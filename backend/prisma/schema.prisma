@@ -1,0 +1,366 @@
+// ============================================================================
+// RPG Live — Esquema de base de datos (PostgreSQL vía Prisma)
+// ============================================================================
+// Convenciones:
+// - Todo lo "de contenido" (razas, clases, enemigos, objetos, habilidades) se
+//   referencia por `contentId` (string), un identificador estable que vive en
+//   los JSON de backend/content/*.json.
+// - Un personaje (Character) es propiedad de un usuario y es INDEPENDIENTE de
+//   cualquier campaña: puede crearse desde el lobby, editarse, guardarse y
+//   usarse en varias campañas a lo largo del tiempo. La relación entre un
+//   personaje y una campaña concreta vive en CampaignMember (quién se unió,
+//   con qué personaje, si está listo, si fue expulsado...), que hace además
+//   de "historial de campañas" del personaje.
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Usuarios y autenticación
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  PLAYER
+  MASTER
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  displayName  String
+  role         UserRole @default(PLAYER)
+  createdAt    DateTime @default(now())
+
+  characters        Character[]
+  masteredCampaigns Campaign[]       @relation("CampaignMaster")
+  campaignMembers   CampaignMember[]
+  chatMessages      ChatMessage[]
+
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------------
+// Campañas / salas de partida
+// ---------------------------------------------------------------------------
+
+// Ciclo de vida de UNA PARTIDA dentro de una campaña ya creada.
+enum CampaignStatus {
+  LOBBY // sala de espera: los jugadores se unen y se marcan "preparado"
+  EXPLORATION // narrativa, sin combate activo
+  COMBAT // combate activo
+  PAUSED
+  FINISHED
+}
+
+enum CampaignVisibility {
+  PUBLIC // aparece listada en "campañas disponibles"
+  PRIVATE // solo accesible por código (+ contraseña opcional)
+}
+
+model Campaign {
+  id          String             @id @default(uuid())
+  code        String             @unique // código de sala, ej. "DRAGON-7248"
+  name        String
+  description String?
+  imageUrl    String?
+  passwordHash String? // null = sin contraseña
+  maxPlayers  Int?               @default(6)
+  visibility  CampaignVisibility @default(PUBLIC)
+  isOpen      Boolean            @default(true) // el máster puede cerrar la campaña a nuevas uniones
+
+  status      CampaignStatus @default(LOBBY)
+  currentTurn Int            @default(0)
+  location    String? // "ubicación actual" que muestra la Pantalla General
+
+  masterId String
+  master   User   @relation("CampaignMaster", fields: [masterId], references: [id])
+
+  // Mapa de combate activo (grid), null si no hay combate
+  mapWidth  Int?   @default(12)
+  mapHeight Int?   @default(8)
+  mapShape  String @default("square") // "square" | "hex"
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members      CampaignMember[]
+  enemies      EnemyInstance[]
+  npcs         NpcInstance[]
+  combats      Combat[]
+  events       GameEvent[]
+  chatMessages ChatMessage[]
+  quests       Quest[]
+
+  @@map("campaigns")
+}
+
+// Un jugador dentro de una campaña concreta: qué personaje eligió, si está
+// listo en la sala de espera, si el máster lo expulsó. Esta tabla ES el
+// historial de campañas de un personaje (se consulta por characterId).
+model CampaignMember {
+  id         String   @id @default(uuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+
+  characterId String?
+  character   Character? @relation(fields: [characterId], references: [id])
+
+  isReady  Boolean @default(false)
+  kicked   Boolean @default(false)
+  joinedAt DateTime @default(now())
+
+  @@unique([campaignId, userId])
+  @@map("campaign_members")
+}
+
+// ---------------------------------------------------------------------------
+// Personajes de jugador (independientes de campaña)
+// ---------------------------------------------------------------------------
+
+model Character {
+  id         String   @id @default(uuid())
+  name       String
+  raceId     String // referencia a content/races.json
+  classId    String // referencia a content/classes.json
+  appearance String? // descripción libre / seed de avatar
+
+  level      Int @default(1)
+  experience Int @default(0)
+  gold       Int @default(0)
+
+  // Estadísticas principales
+  str Int @default(10)
+  dex Int @default(10)
+  con Int @default(10)
+  int Int @default(10)
+  wis Int @default(10)
+  cha Int @default(10)
+  spd Int @default(10)
+
+  // Recursos actuales (los máximos se derivan de las fórmulas, ver combat.formulas.ts)
+  currentHp Int
+  currentMp Int
+
+  // Posición en el mapa de combate (solo tiene sentido mientras participa en un combate)
+  posX Int?
+  posY Int?
+
+  armor     Int @default(0) // aporta a Defensa Física
+  equipment Int @default(0) // aporta a Defensa Mágica
+
+  isAlive Boolean @default(true)
+
+  ownerId String
+  owner   User   @relation(fields: [ownerId], references: [id])
+
+  inventory      InventoryItem[]
+  learnedSkills  CharacterSkill[]
+  statusEffects  StatusEffectInstance[]
+  combatants     CombatParticipant[]
+  chatMessages   ChatMessage[]
+  campaignHistory CampaignMember[] // en qué campañas ha participado este personaje
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("characters")
+}
+
+model InventoryItem {
+  id          String    @id @default(uuid())
+  itemId      String // referencia a content/items.json
+  quantity    Int       @default(1)
+  equipped    Boolean   @default(false)
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@map("inventory_items")
+}
+
+model CharacterSkill {
+  id          String    @id @default(uuid())
+  skillId     String // referencia a content/skills.json
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@unique([characterId, skillId])
+  @@map("character_skills")
+}
+
+// ---------------------------------------------------------------------------
+// Enemigos y NPCs (instancias en una campaña concreta)
+// ---------------------------------------------------------------------------
+
+model EnemyInstance {
+  id          String  @id @default(uuid())
+  enemyId     String // referencia a content/enemies.json (plantilla base)
+  displayName String? // ej. "Goblin #2" si el DM quiere personalizarlo
+
+  currentHp Int
+  posX      Int?
+  posY      Int?
+  isAlive   Boolean @default(true)
+
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+
+  statusEffects StatusEffectInstance[]
+  combatants    CombatParticipant[]
+
+  createdAt DateTime @default(now())
+
+  @@map("enemy_instances")
+}
+
+model NpcInstance {
+  id                 String  @id @default(uuid())
+  name               String
+  description        String?
+  controlledByMaster Boolean @default(true)
+
+  currentHp Int?
+  posX      Int?
+  posY      Int?
+
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id])
+
+  combatants CombatParticipant[]
+
+  @@map("npc_instances")
+}
+
+// ---------------------------------------------------------------------------
+// Combate
+// ---------------------------------------------------------------------------
+
+enum CombatStatus {
+  PENDING // creado, esperando iniciativa
+  ACTIVE
+  FINISHED
+}
+
+model Combat {
+  id         String       @id @default(uuid())
+  campaignId String
+  campaign   Campaign     @relation(fields: [campaignId], references: [id])
+  status     CombatStatus @default(PENDING)
+  round      Int          @default(1)
+  turnIndex  Int          @default(0) // índice dentro de `participants` ordenados por iniciativa
+
+  participants CombatParticipant[]
+
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@map("combats")
+}
+
+// Une un combatiente (personaje, enemigo o NPC) a un combate concreto,
+// con su valor de iniciativa y el estado de sus acciones en el turno actual.
+model CombatParticipant {
+  id       String @id @default(uuid())
+  combatId String
+  combat   Combat @relation(fields: [combatId], references: [id], onDelete: Cascade)
+
+  characterId String?
+  character   Character?     @relation(fields: [characterId], references: [id])
+  enemyId     String?
+  enemy       EnemyInstance? @relation(fields: [enemyId], references: [id])
+  npcId       String?
+  npc         NpcInstance?   @relation(fields: [npcId], references: [id])
+
+  initiative          Int
+  movementLeft        Int     @default(0)
+  usedMainAction      Boolean @default(false)
+  usedSecondaryAction Boolean @default(false)
+
+  @@map("combat_participants")
+}
+
+model StatusEffectInstance {
+  id             String @id @default(uuid())
+  statusId       String // "burned" | "frozen" | "poisoned" | "stunned" | "bleeding" | "blinded" | "feared"
+  remainingTurns Int
+  magnitude      Int    @default(0) // efecto numérico (ej. daño por turno)
+
+  characterId     String?
+  character       Character?     @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  enemyInstanceId String?
+  enemyInstance   EnemyInstance? @relation(fields: [enemyInstanceId], references: [id], onDelete: Cascade)
+
+  @@map("status_effect_instances")
+}
+
+// ---------------------------------------------------------------------------
+// Narrativa
+// ---------------------------------------------------------------------------
+
+enum GameEventType {
+  NARRATION
+  DECISION
+  DICE_ROLL
+  REWARD
+  SYSTEM
+}
+
+model GameEvent {
+  id         String        @id @default(uuid())
+  campaignId String
+  campaign   Campaign      @relation(fields: [campaignId], references: [id])
+  type       GameEventType
+  text       String
+  options    Json? // ["Abrir", "Escuchar", "Forzar", "Ignorar"]
+  resolution String? // decidido por el máster
+  createdAt  DateTime      @default(now())
+
+  @@map("game_events")
+}
+
+model Quest {
+  id          String   @id @default(uuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id])
+  title       String
+  description String
+  completed   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@map("quests")
+}
+
+// ---------------------------------------------------------------------------
+// Chat
+// ---------------------------------------------------------------------------
+
+enum ChatChannel {
+  GLOBAL
+  GROUP
+  COMBAT
+  MASTER_PRIVATE
+}
+
+model ChatMessage {
+  id          String      @id @default(uuid())
+  campaignId  String
+  campaign    Campaign    @relation(fields: [campaignId], references: [id])
+  channel     ChatChannel
+  authorId    String?
+  author      User?       @relation(fields: [authorId], references: [id])
+  characterId String?
+  character   Character?  @relation(fields: [characterId], references: [id])
+  text        String
+  createdAt   DateTime    @default(now())
+
+  @@map("chat_messages")
+}

@@ -1,0 +1,8 @@
+[
+  { "id": "health_potion", "name": "Poción de Vida", "type": "consumable", "slot": "secondary_action", "effect": "heal", "value": 40 },
+  { "id": "mana_potion", "name": "Poción de Maná", "type": "consumable", "slot": "secondary_action", "effect": "restore_mana", "value": 30 },
+  { "id": "leather_armor", "name": "Armadura de Cuero", "type": "armor", "armorBonus": 5 },
+  { "id": "iron_armor", "name": "Armadura de Hierro", "type": "armor", "armorBonus": 12 },
+  { "id": "arcane_amulet", "name": "Amuleto Arcano", "type": "equipment", "equipmentBonus": 8 },
+  { "id": "steel_sword", "name": "Espada de Acero", "type": "weapon", "damageBonus": 8 }
+]

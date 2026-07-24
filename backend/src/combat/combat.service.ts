@@ -1,0 +1,318 @@
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+import { ContentService } from '../content/content.service';
+import {
+  CoreStats,
+  accuracy,
+  computeDamage,
+  critChance,
+  dodgeChance,
+  magicalDefense,
+  physicalDefense,
+  resolveCritical,
+  rollAttack,
+  rollDie,
+  rollInitiative,
+  sortByInitiative,
+} from './combat.formulas';
+import { StartCombatDto, UseSkillDto, MoveDto, UseItemDto } from './dto/combat-events.dto';
+
+interface ParticipantSnapshot {
+  participantId: string;
+  kind: 'character' | 'enemy' | 'npc';
+  refId: string;
+  stats: CoreStats;
+  armor: number;
+  equipment: number;
+  hp: number;
+  classAccuracyBonus: number;
+}
+
+export type CombatOutcome = 'victory' | 'defeat' | null;
+
+/**
+ * CombatService
+ * ---------------------------------------------------------------------------
+ * Orquesta el estado de un combate en base de datos apoyándose exclusivamente
+ * en las funciones puras de combat.formulas.ts para cualquier cálculo. Este
+ * servicio es el que decide QUÉ se calcula y CUÁNDO (turnos, validaciones,
+ * persistencia, fin de combate); las fórmulas deciden CÓMO.
+ */
+@Injectable()
+export class CombatService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly content: ContentService,
+  ) {}
+
+  async startCombat(dto: StartCombatDto) {
+    const characters = await this.prisma.character.findMany({ where: { id: { in: dto.characterIds } } });
+    const enemies = await this.prisma.enemyInstance.findMany({ where: { id: { in: dto.enemyInstanceIds } } });
+
+    const combat = await this.prisma.combat.create({
+      data: { campaignId: dto.campaignId, status: 'ACTIVE' },
+    });
+
+    const participantsData = [
+      ...characters.map((c) => ({
+        combatId: combat.id,
+        characterId: c.id,
+        initiative: rollInitiative(c.spd),
+        movementLeft: c.spd,
+      })),
+      ...await Promise.all(
+        enemies.map(async (e) => {
+          const template = this.content.findById('enemies', e.enemyId);
+          return {
+            combatId: combat.id,
+            enemyId: e.id,
+            initiative: rollInitiative(template.speed),
+            movementLeft: template.speed,
+          };
+        }),
+      ),
+    ];
+
+    await this.prisma.combatParticipant.createMany({ data: participantsData });
+    await this.prisma.campaign.update({ where: { id: dto.campaignId }, data: { status: 'COMBAT' } });
+
+    return this.getCombatState(combat.id);
+  }
+
+  async getCombatState(combatId: string) {
+    const combat = await this.prisma.combat.findUnique({
+      where: { id: combatId },
+      include: {
+        participants: {
+          include: { character: true, enemy: true, npc: true },
+        },
+      },
+    });
+    if (!combat) throw new NotFoundException('Combate no encontrado.');
+
+    const ordered = sortByInitiative(combat.participants);
+    return { ...combat, participants: ordered };
+  }
+
+  /** Construye la instantánea de estadísticas de un participante para poder calcular ataques */
+  private async snapshot(participantId: string): Promise<ParticipantSnapshot> {
+    const p = await this.prisma.combatParticipant.findUnique({
+      where: { id: participantId },
+      include: { character: true, enemy: true },
+    });
+    if (!p) throw new NotFoundException('Participante no encontrado en este combate.');
+
+    if (p.character) {
+      const c = p.character;
+      const klass = this.content.findById('classes', c.classId);
+      return {
+        participantId,
+        kind: 'character',
+        refId: c.id,
+        stats: { str: c.str, dex: c.dex, con: c.con, int: c.int, wis: c.wis, cha: c.cha, spd: c.spd },
+        armor: c.armor,
+        equipment: c.equipment,
+        hp: c.currentHp,
+        classAccuracyBonus: klass.accuracyBonus ?? 0,
+      };
+    }
+    if (p.enemy) {
+      const template = this.content.findById('enemies', p.enemy.enemyId);
+      return {
+        participantId,
+        kind: 'enemy',
+        refId: p.enemy.id,
+        stats: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, spd: template.speed },
+        armor: template.defense,
+        equipment: template.defense,
+        hp: p.enemy.currentHp,
+        classAccuracyBonus: 0,
+      };
+    }
+    throw new BadRequestException('Tipo de participante no soportado todavía (NPC).');
+  }
+
+  /**
+   * Resuelve el uso de una habilidad de un participante sobre otro con dados
+   * VISIBLES: primero se tira un d20 de ataque contra el umbral que exige la
+   * Precisión (un 20 natural siempre impacta y es crítico automático, un 1
+   * natural siempre falla); si impacta, se tira el dado de daño propio de la
+   * habilidad (content/skills.json → damageDie). Devuelve ambas tiradas para
+   * que la interfaz las muestre tal cual, no un porcentaje oculto.
+   */
+  async useSkill(dto: UseSkillDto) {
+    const skill = this.content.findById('skills', dto.skillId);
+    const actor = await this.snapshot(dto.actorParticipantId);
+    const target = await this.snapshot(dto.targetParticipantId);
+
+    const isMagic = skill.school === 'magic';
+    const targetDefense = isMagic
+      ? magicalDefense(target.stats, target.equipment)
+      : physicalDefense(target.stats, target.armor);
+
+    const targetDodge = dodgeChance(target.stats);
+    const acc = accuracy((actor.classAccuracyBonus ?? 0) + (skill.accuracyBonus ?? 0), targetDodge);
+    const attack = rollAttack(acc);
+
+    if (!attack.hit) {
+      return {
+        hit: false,
+        attackRoll: attack.roll,
+        neededRoll: attack.neededRoll,
+        actor,
+        target,
+        skill,
+        damage: 0,
+        combatEnded: null as CombatOutcome,
+      };
+    }
+
+    const isCritical = attack.isNatural20 || resolveCritical(critChance(actor.stats) + (skill.critBonus ? skill.critBonus * 100 : 0));
+    const damageDie = skill.damageDie ?? 6;
+    const damageRoll = rollDie(damageDie);
+    const mainStatKey = isMagic ? 'int' : 'str';
+    const damage = computeDamage({
+      damageRoll,
+      mainStat: actor.stats[mainStatKey as keyof CoreStats],
+      skillMultiplier: skill.damageMultiplier ?? 1,
+      targetDefense,
+      isCritical,
+    });
+
+    await this.applyDamageToParticipant(target, damage);
+    const combatEnded = await this.checkAndFinishCombat(dto.combatId);
+
+    return {
+      hit: true,
+      attackRoll: attack.roll,
+      neededRoll: attack.neededRoll,
+      isCritical,
+      damageDie,
+      damageRoll,
+      actor,
+      target,
+      skill,
+      damage,
+      combatEnded,
+    };
+  }
+
+  /** Aplica daño y lo acota en 0 — la vida NUNCA queda en negativo. Marca isAlive. */
+  private async applyDamageToParticipant(target: ParticipantSnapshot, damage: number) {
+    const newHp = Math.max(0, target.hp - damage);
+    if (target.kind === 'character') {
+      await this.prisma.character.update({
+        where: { id: target.refId },
+        data: { currentHp: newHp, isAlive: newHp > 0 },
+      });
+    } else if (target.kind === 'enemy') {
+      await this.prisma.enemyInstance.update({
+        where: { id: target.refId },
+        data: { currentHp: newHp, isAlive: newHp > 0 },
+      });
+    }
+  }
+
+  /**
+   * Comprueba si el combate ha terminado (todos los personajes caídos =
+   * derrota, todos los enemigos caídos = victoria) y, si es así, lo cierra
+   * automáticamente — así un combate activo nunca se queda "colgado" a la
+   * espera de que alguien lo cierre a mano.
+   */
+  private async checkAndFinishCombat(combatId: string): Promise<CombatOutcome> {
+    const combat = await this.prisma.combat.findUnique({
+      where: { id: combatId },
+      include: { participants: { include: { character: true, enemy: true, npc: true } } },
+    });
+    if (!combat || combat.status !== 'ACTIVE') return null;
+
+    const characterParticipants = combat.participants.filter((p) => p.character);
+    const nonPlayerParticipants = combat.participants.filter((p) => p.enemy || p.npc);
+
+    const allCharactersDown = characterParticipants.length > 0 && characterParticipants.every((p) => (p.character?.currentHp ?? 0) <= 0);
+    const allEnemiesDown = nonPlayerParticipants.length > 0 && nonPlayerParticipants.every((p) => (p.enemy?.currentHp ?? p.npc?.currentHp ?? 0) <= 0);
+
+    if (allCharactersDown) {
+      await this.finishCombat(combatId);
+      return 'defeat';
+    }
+    if (allEnemiesDown) {
+      await this.finishCombat(combatId);
+      return 'victory';
+    }
+    return null;
+  }
+
+  async move(dto: MoveDto) {
+    const participant = await this.prisma.combatParticipant.findUnique({
+      where: { id: dto.participantId },
+      include: { character: true },
+    });
+    if (!participant) throw new NotFoundException('Participante no encontrado.');
+    if (!participant.character) throw new BadRequestException('Solo los personajes de jugador se mueven con este evento.');
+
+    const from = { x: participant.character.posX ?? 0, y: participant.character.posY ?? 0 };
+    const distance = Math.abs(dto.toX - from.x) + Math.abs(dto.toY - from.y); // distancia Manhattan (grid cuadrada)
+    if (distance > participant.movementLeft) {
+      throw new BadRequestException('No tienes suficiente movimiento restante.');
+    }
+
+    await this.prisma.character.update({
+      where: { id: participant.character.id },
+      data: { posX: dto.toX, posY: dto.toY },
+    });
+    await this.prisma.combatParticipant.update({
+      where: { id: dto.participantId },
+      data: { movementLeft: { decrement: distance } },
+    });
+
+    return { participantId: dto.participantId, posX: dto.toX, posY: dto.toY };
+  }
+
+  /** Avanza el turno; si se completa la vuelta, incrementa `round` y resetea acciones/movimiento */
+  async endTurn(combatId: string) {
+    const combat = await this.getCombatState(combatId);
+    const nextIndex = (combat.turnIndex + 1) % combat.participants.length;
+    const nextRound = nextIndex === 0 ? combat.round + 1 : combat.round;
+
+    await this.prisma.combat.update({
+      where: { id: combatId },
+      data: { turnIndex: nextIndex, round: nextRound },
+    });
+
+    if (nextIndex === 0) {
+      await this.prisma.combatParticipant.updateMany({
+        where: { combatId },
+        data: { usedMainAction: false, usedSecondaryAction: false },
+      });
+    }
+
+    return this.getCombatState(combatId);
+  }
+
+  /** Reservado al DM: forzar el fin del combate en cualquier momento */
+  async finishCombat(combatId: string) {
+    const combat = await this.prisma.combat.update({
+      where: { id: combatId },
+      data: { status: 'FINISHED', finishedAt: new Date() },
+    });
+    await this.prisma.campaign.update({ where: { id: combat.campaignId }, data: { status: 'EXPLORATION' } });
+    return combat;
+  }
+
+  /** Reservado al DM: modificar vida de cualquier combatiente directamente (sin tirada), acotada en 0 */
+  async dmSetHp(participantId: string, hp: number) {
+    const snap = await this.snapshot(participantId);
+    const clamped = Math.max(0, hp);
+
+    const participant = await this.prisma.combatParticipant.findUnique({ where: { id: participantId } });
+
+    const entity =
+      snap.kind === 'character'
+        ? await this.prisma.character.update({ where: { id: snap.refId }, data: { currentHp: clamped, isAlive: clamped > 0 } })
+        : await this.prisma.enemyInstance.update({ where: { id: snap.refId }, data: { currentHp: clamped, isAlive: clamped > 0 } });
+
+    const combatEnded = participant ? await this.checkAndFinishCombat(participant.combatId) : null;
+    return { entity, combatEnded };
+  }
+}

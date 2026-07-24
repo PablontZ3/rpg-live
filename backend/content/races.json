@@ -1,0 +1,7 @@
+[
+  { "id": "human", "name": "Humano", "description": "Versátil y adaptable.", "statModifiers": { "str": 1, "dex": 1, "con": 1, "int": 1, "wis": 1, "cha": 1, "spd": 1 } },
+  { "id": "elf", "name": "Elfo", "description": "Ágil y perceptivo.", "statModifiers": { "dex": 3, "wis": 2, "con": -1 } },
+  { "id": "dwarf", "name": "Enano", "description": "Resistente y fuerte.", "statModifiers": { "con": 3, "str": 2, "dex": -1 } },
+  { "id": "orc", "name": "Orco", "description": "Bruto y temible.", "statModifiers": { "str": 4, "con": 1, "int": -2 } },
+  { "id": "halfling", "name": "Mediano", "description": "Rápido y sigiloso.", "statModifiers": { "dex": 3, "spd": 2, "str": -2 } }
+]

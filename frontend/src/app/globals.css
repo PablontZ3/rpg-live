@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-stone-950 text-parchment-100;
+  }
+  body {
+    @apply bg-stone-950 bg-stone-texture font-body antialiased;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-wide;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply bg-stone-900/80 border border-stone-700 rounded-sm shadow-lg backdrop-blur-sm;
+  }
+  .stat-bar-track {
+    @apply h-3 w-full rounded-full bg-stone-800 overflow-hidden border border-stone-700;
+  }
+  .btn-primary {
+    @apply px-4 py-2 rounded-sm bg-ember-500 hover:bg-ember-400 text-parchment-100 font-body font-semibold transition-colors;
+  }
+  .btn-secondary {
+    @apply px-4 py-2 rounded-sm bg-stone-800 hover:bg-stone-700 border border-stone-600 text-parchment-300 font-body transition-colors;
+  }
+}

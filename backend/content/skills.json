@@ -1,0 +1,142 @@
+[
+  {
+    "id": "stab",
+    "name": "Puñalada",
+    "owner": "goblin",
+    "type": "main",
+    "damageMultiplier": 1.2,
+    "cost": 0,
+    "damageDie": 6
+  },
+  {
+    "id": "ambush",
+    "name": "Emboscada",
+    "owner": "goblin",
+    "type": "main",
+    "damageMultiplier": 1.5,
+    "cost": 0,
+    "requiresFirstTurn": true,
+    "damageDie": 8
+  },
+  {
+    "id": "bite",
+    "name": "Mordisco",
+    "owner": "wild_wolf",
+    "type": "main",
+    "damageMultiplier": 1.3,
+    "cost": 0,
+    "damageDie": 6
+  },
+  {
+    "id": "howl",
+    "name": "Aullido",
+    "owner": "wild_wolf",
+    "type": "secondary",
+    "effect": "buff_allies_speed",
+    "cost": 0
+  },
+  {
+    "id": "sword_strike",
+    "name": "Espadazo",
+    "owner": "skeleton",
+    "type": "main",
+    "damageMultiplier": 1.25,
+    "cost": 0,
+    "damageDie": 8
+  },
+  {
+    "id": "bone_guard",
+    "name": "Defensa Ósea",
+    "owner": "skeleton",
+    "type": "secondary",
+    "effect": "buff_defense",
+    "cost": 0
+  },
+  {
+    "id": "dark_orb",
+    "name": "Bola Oscura",
+    "owner": "dark_shaman",
+    "type": "main",
+    "damageMultiplier": 1.6,
+    "school": "magic",
+    "cost": 15,
+    "damageDie": 10
+  },
+  {
+    "id": "curse",
+    "name": "Maldición",
+    "owner": "dark_shaman",
+    "type": "secondary",
+    "effect": "apply_status:feared",
+    "cost": 10
+  },
+  {
+    "id": "brutal_strike",
+    "name": "Golpe Brutal",
+    "owner": "ogre",
+    "type": "main",
+    "damageMultiplier": 1.8,
+    "cost": 0,
+    "damageDie": 12
+  },
+  {
+    "id": "stomp",
+    "name": "Pisotón",
+    "owner": "ogre",
+    "type": "main",
+    "effect": "apply_status:stunned",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "areaOfEffect": true,
+    "damageDie": 8
+  },
+  {
+    "id": "fireball",
+    "name": "Bola de Fuego",
+    "owner": "class:mage",
+    "type": "main",
+    "school": "magic",
+    "damageMultiplier": 1.7,
+    "cost": 20,
+    "effect": "apply_status:burned",
+    "damageDie": 10
+  },
+  {
+    "id": "heal",
+    "name": "Curar Heridas",
+    "owner": "class:cleric",
+    "type": "main",
+    "school": "magic",
+    "healMultiplier": 1.5,
+    "cost": 15
+  },
+  {
+    "id": "power_strike",
+    "name": "Golpe Poderoso",
+    "owner": "class:warrior",
+    "type": "main",
+    "damageMultiplier": 1.4,
+    "cost": 0,
+    "damageDie": 8
+  },
+  {
+    "id": "backstab",
+    "name": "Puñalada Trapera",
+    "owner": "class:rogue",
+    "type": "main",
+    "damageMultiplier": 1.6,
+    "cost": 0,
+    "critBonus": 0.15,
+    "damageDie": 8
+  },
+  {
+    "id": "aimed_shot",
+    "name": "Disparo Certero",
+    "owner": "class:ranger",
+    "type": "main",
+    "damageMultiplier": 1.3,
+    "cost": 0,
+    "accuracyBonus": 10,
+    "damageDie": 8
+  }
+]

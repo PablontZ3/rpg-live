@@ -1,0 +1,9 @@
+[
+  { "id": "burned", "name": "Quemado", "visualEffect": "flame_overlay", "numericEffect": { "type": "damage_per_turn", "value": 8 }, "defaultDuration": 3 },
+  { "id": "frozen", "name": "Congelado", "visualEffect": "ice_overlay", "numericEffect": { "type": "skip_turn", "value": 1 }, "defaultDuration": 1 },
+  { "id": "poisoned", "name": "Envenenado", "visualEffect": "green_drip", "numericEffect": { "type": "damage_per_turn", "value": 6 }, "defaultDuration": 4 },
+  { "id": "stunned", "name": "Aturdido", "visualEffect": "stars_overlay", "numericEffect": { "type": "skip_turn", "value": 1 }, "defaultDuration": 1 },
+  { "id": "bleeding", "name": "Sangrado", "visualEffect": "blood_drip", "numericEffect": { "type": "damage_per_turn", "value": 5 }, "defaultDuration": 3 },
+  { "id": "blinded", "name": "Cegado", "visualEffect": "dark_vignette", "numericEffect": { "type": "accuracy_penalty", "value": 30 }, "defaultDuration": 2 },
+  { "id": "feared", "name": "Miedo", "visualEffect": "shake", "numericEffect": { "type": "cannot_use_main_action", "value": 1 }, "defaultDuration": 2 }
+]

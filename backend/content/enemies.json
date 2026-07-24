@@ -1,0 +1,47 @@
+[
+  {
+    "id": "goblin",
+    "name": "Goblin",
+    "hp": 80,
+    "damage": 12,
+    "defense": 5,
+    "speed": 12,
+    "skills": ["stab", "ambush"]
+  },
+  {
+    "id": "wild_wolf",
+    "name": "Lobo Salvaje",
+    "hp": 90,
+    "damage": 15,
+    "defense": 4,
+    "speed": 15,
+    "skills": ["bite", "howl"]
+  },
+  {
+    "id": "skeleton",
+    "name": "Esqueleto",
+    "hp": 120,
+    "damage": 18,
+    "defense": 10,
+    "speed": 8,
+    "skills": ["sword_strike", "bone_guard"]
+  },
+  {
+    "id": "dark_shaman",
+    "name": "Chamán Oscuro",
+    "hp": 150,
+    "damage": 25,
+    "defense": 8,
+    "speed": 10,
+    "skills": ["dark_orb", "curse"]
+  },
+  {
+    "id": "ogre",
+    "name": "Ogro",
+    "hp": 300,
+    "damage": 35,
+    "defense": 20,
+    "speed": 5,
+    "skills": ["brutal_strike", "stomp"]
+  }
+]

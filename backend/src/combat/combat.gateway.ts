@@ -1,0 +1,127 @@
+import {
+  ConnectedSocket,
+  MessageBody,
+  OnGatewayConnection,
+  SubscribeMessage,
+  WebSocketGateway,
+  WebSocketServer,
+} from '@nestjs/websockets';
+import { UseGuards } from '@nestjs/common';
+import { Server, Socket } from 'socket.io';
+import { JwtService } from '@nestjs/jwt';
+import { CombatService } from './combat.service';
+import { RoomService } from '../realtime/room.service';
+import { WsJwtGuard } from '../realtime/ws-jwt.guard';
+import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
+import { StartCombatDto, UseSkillDto, MoveDto, EndTurnDto } from './dto/combat-events.dto';
+import { PrismaService } from '../prisma.service';
+
+/**
+ * CombatGateway
+ * ---------------------------------------------------------------------------
+ * Namespace dedicado (/combat) para no mezclar tráfico de combate con chat o
+ * narrativa. Todos los eventos de combate se emiten a la room de campaña
+ * completa (`campaign:<code>`) para que Pantalla General, Jugadores y Máster
+ * reciban el mismo estado a la vez. `handleConnection` une el socket a esa
+ * room automáticamente (ver realtime/socket-auth.util.ts).
+ *
+ * Eventos que mutan estado global (start_combat, dm_set_hp, force_end_combat)
+ * están protegidos comprobando `client.data.user.role === 'MASTER'` a mano,
+ * porque WsJwtGuard solo valida identidad, no autorización por rol.
+ */
+@WebSocketGateway({ namespace: '/combat', cors: { origin: '*' } })
+export class CombatGateway implements OnGatewayConnection {
+  @WebSocketServer()
+  server: Server;
+
+  constructor(
+    private readonly combat: CombatService,
+    private readonly rooms: RoomService,
+    private readonly prisma: PrismaService,
+    private readonly jwt: JwtService,
+  ) {}
+
+  handleConnection(client: Socket) {
+    authenticateAndJoinRoom(this.jwt, this.rooms, client);
+  }
+
+  private assertMaster(client: Socket) {
+    if (client.data.user?.role !== 'MASTER') {
+      client.emit('error', { message: 'Esta acción requiere permisos de Máster.' });
+      return false;
+    }
+    return true;
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('start_combat')
+  async startCombat(@ConnectedSocket() client: Socket, @MessageBody() dto: StartCombatDto) {
+    if (!this.assertMaster(client)) return;
+
+    const state = await this.combat.startCombat(dto);
+    const campaign = await this.prisma.campaign.findUnique({ where: { id: dto.campaignId } });
+    this.server.to(this.rooms.campaignRoom(campaign!.code)).emit('combat_started', state);
+    return state;
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('use_skill')
+  async useSkill(@ConnectedSocket() client: Socket, @MessageBody() dto: UseSkillDto) {
+    const result = await this.combat.useSkill(dto);
+    const code = client.data.campaignCode as string;
+    this.server.to(this.rooms.campaignRoom(code)).emit('skill_resolved', result);
+    if (result.combatEnded) {
+      this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
+    }
+    return result;
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('move')
+  async move(@ConnectedSocket() client: Socket, @MessageBody() dto: MoveDto) {
+    const result = await this.combat.move(dto);
+    const code = client.data.campaignCode as string;
+    this.server.to(this.rooms.campaignRoom(code)).emit('participant_moved', result);
+    return result;
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('end_turn')
+  async endTurn(@ConnectedSocket() client: Socket, @MessageBody() dto: EndTurnDto) {
+    const state = await this.combat.endTurn(dto.combatId);
+    const code = client.data.campaignCode as string;
+    this.server.to(this.rooms.campaignRoom(code)).emit('turn_advanced', state);
+    return state;
+  }
+
+  // --- Acciones exclusivas del Máster -------------------------------------
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_set_hp')
+  async dmSetHp(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: { participantId: string; combatId: string; hp: number; campaignCode: string },
+  ) {
+    if (!this.assertMaster(client)) return;
+    const { entity, combatEnded } = await this.combat.dmSetHp(body.participantId, body.hp);
+    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('hp_updated', {
+      participantId: body.participantId,
+      hp: body.hp,
+      entity,
+    });
+    if (combatEnded) {
+      this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('combat_finished', { outcome: combatEnded, combatId: body.combatId });
+    }
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('force_end_combat')
+  async forceEndCombat(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: { combatId: string; campaignCode: string },
+  ) {
+    if (!this.assertMaster(client)) return;
+    const combat = await this.combat.finishCombat(body.combatId);
+    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('combat_finished', combat);
+  }
+}

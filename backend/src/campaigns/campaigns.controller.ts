@@ -1,0 +1,125 @@
+import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
+import { CampaignsService } from './campaigns.service';
+import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
+import { DmGuard } from '../auth/dm.guard';
+import { AuthService } from '../auth/auth.service';
+
+@Controller('campaigns')
+export class CampaignsController {
+  constructor(
+    private readonly campaigns: CampaignsService,
+    private readonly auth: AuthService,
+  ) {}
+
+  // --- Panel del Máster: CRUD de campañas ---------------------------------
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post()
+  create(@Req() req, @Body() dto: CreateCampaignDto) {
+    return this.campaigns.create(req.user.sub, dto);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Get('mastered')
+  findMastered(@Req() req) {
+    return this.campaigns.findMasteredBy(req.user.sub);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Patch(':id')
+  update(@Req() req, @Param('id') id: string, @Body() dto: UpdateCampaignDto) {
+    return this.campaigns.update(id, req.user.sub, dto);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Delete(':id')
+  remove(@Req() req, @Param('id') id: string) {
+    return this.campaigns.remove(id, req.user.sub);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/open')
+  open(@Req() req, @Param('id') id: string) {
+    return this.campaigns.setOpen(id, req.user.sub, true);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/close')
+  close(@Req() req, @Param('id') id: string) {
+    return this.campaigns.setOpen(id, req.user.sub, false);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/start')
+  start(@Req() req, @Param('id') id: string) {
+    return this.campaigns.startGame(id, req.user.sub);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/kick/:userId')
+  kick(@Req() req, @Param('id') id: string, @Param('userId') userId: string) {
+    return this.campaigns.kick(id, req.user.sub, userId);
+  }
+
+  // --- Pantalla de stand-by / lobby de jugador ----------------------------
+
+  // "Ver campañas disponibles"
+  @Get()
+  findPublic() {
+    return this.campaigns.findPublic();
+  }
+
+  @UseGuards(AuthGuard('jwt'))
+  @Post(':code/join')
+  join(@Req() req, @Param('code') code: string, @Body() dto: JoinCampaignDto) {
+    return this.campaigns.join(code, req.user.sub, dto);
+  }
+
+  @UseGuards(AuthGuard('jwt'))
+  @Delete(':id/leave')
+  leave(@Req() req, @Param('id') id: string) {
+    return this.campaigns.leave(id, req.user.sub);
+  }
+
+  @UseGuards(AuthGuard('jwt'))
+  @Post(':id/ready')
+  ready(@Req() req, @Param('id') id: string, @Body('isReady') isReady: boolean) {
+    return this.campaigns.setReady(id, req.user.sub, isReady);
+  }
+
+  // Corrección administrativa: el máster reasigna el personaje de un miembro
+  // (los jugadores ya no pueden cambiar el suyo tras unirse).
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/reassign-character')
+  reassignCharacter(
+    @Req() req,
+    @Param('id') id: string,
+    @Body('userId') userId: string,
+    @Body('characterId') characterId: string,
+  ) {
+    return this.campaigns.masterReassignCharacter(id, req.user.sub, userId, characterId);
+  }
+
+  // --- Vistas de lectura ---------------------------------------------------
+
+  @UseGuards(AuthGuard('jwt'))
+  @Get(':code')
+  findOne(@Param('code') code: string) {
+    return this.campaigns.findByCode(code);
+  }
+
+  // Vista pública de solo-lectura para la Pantalla General (sin datos privados)
+  @Get(':code/screen')
+  screenView(@Param('code') code: string) {
+    return this.campaigns.findScreenView(code);
+  }
+
+  // Token de espectador de solo lectura para que la Pantalla General se una
+  // a la room de Socket.IO sin necesitar una cuenta de usuario.
+  @Get(':code/spectator-token')
+  async spectatorToken(@Param('code') code: string) {
+    await this.campaigns.findByCode(code); // 404 si la sala no existe
+    return { token: this.auth.issueSpectatorToken(code) };
+  }
+}

@@ -1,0 +1,87 @@
+import {
+  ConnectedSocket,
+  MessageBody,
+  OnGatewayConnection,
+  SubscribeMessage,
+  WebSocketGateway,
+  WebSocketServer,
+} from '@nestjs/websockets';
+import { UseGuards } from '@nestjs/common';
+import { Server, Socket } from 'socket.io';
+import { JwtService } from '@nestjs/jwt';
+import { CampaignsService } from './campaigns.service';
+import { RoomService } from '../realtime/room.service';
+import { WsJwtGuard } from '../realtime/ws-jwt.guard';
+import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
+
+/**
+ * LobbyGateway
+ * ---------------------------------------------------------------------------
+ * Namespace /lobby. Cubre la SALA DE ESPERA de una campaña (después de que
+ * un jugador se une con el código, antes de que el máster inicie la
+ * partida): marcarse "preparado" y las acciones del máster (expulsar,
+ * iniciar). Se emite siempre `lobby_updated` con la lista de miembros para
+ * que tanto jugadores como máster refresquen la misma vista.
+ */
+@WebSocketGateway({ namespace: '/lobby', cors: { origin: '*' } })
+export class LobbyGateway implements OnGatewayConnection {
+  @WebSocketServer()
+  server: Server;
+
+  constructor(
+    private readonly campaigns: CampaignsService,
+    private readonly rooms: RoomService,
+    private readonly jwt: JwtService,
+  ) {}
+
+  handleConnection(client: Socket) {
+    authenticateAndJoinRoom(this.jwt, this.rooms, client);
+  }
+
+  private async broadcastLobby(campaignId: string, campaignCode: string) {
+    const campaign = await this.campaigns.findByCode(campaignCode);
+    this.server.to(this.rooms.campaignRoom(campaignCode)).emit('lobby_updated', {
+      status: campaign.status,
+      members: campaign.members,
+    });
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('set_ready')
+  async setReady(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: { campaignId: string; campaignCode: string; isReady: boolean },
+  ) {
+    await this.campaigns.setReady(body.campaignId, client.data.user.sub, body.isReady);
+    await this.broadcastLobby(body.campaignId, body.campaignCode);
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('kick_player')
+  async kickPlayer(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: { campaignId: string; campaignCode: string; userId: string },
+  ) {
+    if (client.data.user?.role !== 'MASTER') {
+      client.emit('error', { message: 'Solo el Máster puede expulsar jugadores.' });
+      return;
+    }
+    await this.campaigns.kick(body.campaignId, client.data.user.sub, body.userId);
+    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('player_kicked', { userId: body.userId });
+    await this.broadcastLobby(body.campaignId, body.campaignCode);
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('start_game')
+  async startGame(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: { campaignId: string; campaignCode: string },
+  ) {
+    if (client.data.user?.role !== 'MASTER') {
+      client.emit('error', { message: 'Solo el Máster puede iniciar la partida.' });
+      return;
+    }
+    const campaign = await this.campaigns.startGame(body.campaignId, client.data.user.sub);
+    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('game_started', campaign);
+  }
+}

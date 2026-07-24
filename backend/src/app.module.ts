@@ -1,0 +1,27 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { AuthModule } from './auth/auth.module';
+import { CampaignsModule } from './campaigns/campaigns.module';
+import { CharactersModule } from './characters/characters.module';
+import { CombatModule } from './combat/combat.module';
+import { ContentModule } from './content/content.module';
+import { DiceModule } from './dice/dice.module';
+import { ChatModule } from './chat/chat.module';
+import { NarrativeModule } from './narrative/narrative.module';
+import { RealtimeModule } from './realtime/realtime.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({ isGlobal: true }),
+    RealtimeModule, // global: expone WsJwtGuard/RoomService/PresenceGateway a todos los demás módulos
+    AuthModule,
+    ContentModule,
+    CampaignsModule,
+    CharactersModule,
+    CombatModule,
+    DiceModule,
+    ChatModule,
+    NarrativeModule,
+  ],
+})
+export class AppModule {}

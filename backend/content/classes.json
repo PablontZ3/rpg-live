@@ -1,0 +1,7 @@
+[
+  { "id": "warrior", "name": "Guerrero", "description": "Combate cuerpo a cuerpo, alta vida.", "mainStat": "str", "statModifiers": { "str": 3, "con": 2 }, "accuracyBonus": 5, "startingSkills": ["power_strike"] },
+  { "id": "mage", "name": "Mago", "description": "Magia ofensiva de área.", "mainStat": "int", "statModifiers": { "int": 4, "wis": 1 }, "accuracyBonus": 0, "startingSkills": ["fireball"] },
+  { "id": "cleric", "name": "Clérigo", "description": "Sanación y soporte.", "mainStat": "wis", "statModifiers": { "wis": 4, "con": 1 }, "accuracyBonus": 0, "startingSkills": ["heal"] },
+  { "id": "rogue", "name": "Pícaro", "description": "Daño crítico y sigilo.", "mainStat": "dex", "statModifiers": { "dex": 4, "spd": 1 }, "accuracyBonus": 5, "startingSkills": ["backstab"] },
+  { "id": "ranger", "name": "Explorador", "description": "Ataques a distancia precisos.", "mainStat": "dex", "statModifiers": { "dex": 3, "wis": 1, "spd": 1 }, "accuracyBonus": 10, "startingSkills": ["aimed_shot"] }
+]
