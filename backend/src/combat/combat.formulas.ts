@@ -45,14 +45,14 @@ export function maxMana(stats: CoreStats): number {
   return 50 + stats.int * 10;
 }
 
-/** Defensa Física = DEX + ARMADURA */
+/** Defensa Física = modificador de DES + ARMADURA (no la puntuación en bruto — ver abilityModifier) */
 export function physicalDefense(stats: CoreStats, armor: number): number {
-  return stats.dex + armor;
+  return abilityModifier(stats.dex) + armor;
 }
 
-/** Defensa Mágica = WIS + EQUIPO */
+/** Defensa Mágica = modificador de SAB + EQUIPO */
 export function magicalDefense(stats: CoreStats, equipment: number): number {
-  return stats.wis + equipment;
+  return abilityModifier(stats.wis) + equipment;
 }
 
 /** Probabilidad de crítico = 5% + (DEX × 0.5%) */

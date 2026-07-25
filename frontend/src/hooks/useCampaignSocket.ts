@@ -38,6 +38,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [combatOutcome, setCombatOutcome] = useState<'victory' | 'defeat' | 'ended' | null>(null);
   const [characterHp, setCharacterHp] = useState<Record<string, { currentHp: number; isAlive: boolean }>>({});
   const [combatError, setCombatError] = useState<string | null>(null);
+  const [campaignChangedAt, setCampaignChangedAt] = useState<number>(0);
 
   useEffect(() => {
     if (!token || !campaignCode) return;
@@ -162,6 +163,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     );
 
     lobbySocket.current.on('lobby_updated', setLobby);
+    lobbySocket.current.on('campaign_changed', () => setCampaignChangedAt(Date.now()));
     lobbySocket.current.on('game_started', (campaign) => {
       setGameStarted(campaign);
       // El estado de campaña que guardamos en `lobby` (de los últimos
@@ -282,6 +284,10 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     [campaignCode],
   );
 
+  const notifyCampaignChanged = useCallback(() => {
+    lobbySocket.current?.emit('notify_campaign_changed', { campaignCode });
+  }, [campaignCode]);
+
   return {
     connected,
     combatState,
@@ -305,6 +311,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     characterHp,
     combatError,
     clearCombatError: () => setCombatError(null),
+    campaignChangedAt,
+    notifyCampaignChanged,
     raiseEvent,
     resolveEventLive,
     setReadyLive,

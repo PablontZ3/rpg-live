@@ -86,6 +86,12 @@ export const api = {
     request(`/campaigns/${campaignId}/enemies`, { method: 'POST', body: JSON.stringify(data) }, token),
   removeEnemy: (campaignId: string, enemyInstanceId: string, token: string) =>
     request(`/campaigns/${campaignId}/enemies/${enemyInstanceId}`, { method: 'DELETE' }, token),
+  createQuest: (campaignId: string, data: { title: string; description: string }, token: string) =>
+    request(`/campaigns/${campaignId}/quests`, { method: 'POST', body: JSON.stringify(data) }, token),
+  setQuestCompleted: (campaignId: string, questId: string, completed: boolean, token: string) =>
+    request(`/campaigns/${campaignId}/quests/${questId}`, { method: 'PATCH', body: JSON.stringify({ completed }) }, token),
+  removeQuest: (campaignId: string, questId: string, token: string) =>
+    request(`/campaigns/${campaignId}/quests/${questId}`, { method: 'DELETE' }, token),
 
   // --- Combate: recuperación tras recarga --------------------------------
   getActiveCombat: (campaignId: string, token: string) =>

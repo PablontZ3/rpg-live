@@ -7,7 +7,7 @@ import { StatBar } from '@/components/shared/StatBar';
 import { Character } from '@/lib/types';
 import { abilityModifier, formatModifier } from '@/lib/stats';
 
-type Tab = 'personaje' | 'inventario' | 'habilidades' | 'misiones' | 'chat';
+type Tab = 'personaje' | 'inventario' | 'habilidades' | 'nivel' | 'misiones' | 'chat';
 
 function decodeUserId(token: string): string {
   return JSON.parse(atob(token.split('.')[1])).sub;
@@ -48,12 +48,19 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   }, [code, token]);
 
   const socket = useCampaignSocket({ token, campaignCode: code });
-  const { lobby, gameStarted } = socket;
+  const { lobby, gameStarted, campaignChangedAt } = socket;
 
   // Refresca la vista completa de campaña cuando el máster inicia la partida
   useEffect(() => {
     if (gameStarted && token) refreshCampaign(token);
   }, [gameStarted, token]);
+
+  // Igual, pero para cambios sueltos que no tienen su propio evento en tiempo
+  // real: el máster te da un objeto, ajusta tu oro/XP, o te cura/daña fuera
+  // de combate desde su panel de "Jugadores".
+  useEffect(() => {
+    if (campaignChangedAt && token) refreshCampaign(token);
+  }, [campaignChangedAt, token]);
 
   if (!token) return <AuthGate code={code} onAuth={setToken} />;
   if (!campaign) return <Loading text={`Cargando sala ${code}…`} />;
@@ -210,7 +217,8 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
 function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; onCharacterChanged: () => void }) {
   const [tab, setTab] = useState<Tab>('personaje');
   const [chatDraft, setChatDraft] = useState('');
-  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError } = socket;
+  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError, characterHp } = socket;
+  const liveHp = characterHp[character.id]?.currentHp ?? character.currentHp;
 
   const myTurn = useMemo(() => {
     if (!combatState) return false;
@@ -233,7 +241,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       </header>
 
       <div className="mx-4 mb-4 grid grid-cols-2 gap-3">
-        <StatBar label="Vida" current={character.currentHp} max={100 + character.con * 10} color="ember" />
+        <StatBar label="Vida" current={liveHp} max={100 + character.con * 10} color="ember" />
         <StatBar label="Maná" current={character.currentMp} max={50 + character.int * 10} color="arcane" />
       </div>
       <div className="mx-4 mb-4">
@@ -242,7 +250,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       </div>
 
       <nav className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono">
-        {(['personaje', 'inventario', 'habilidades', 'misiones', 'chat'] as Tab[]).map((t) => (
+        {(['personaje', 'inventario', 'habilidades', 'nivel', 'misiones', 'chat'] as Tab[]).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 capitalize ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
         ))}
       </nav>
@@ -273,6 +281,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             onEndTurn={() => combatState && endTurn(combatState.id)}
           />
         )}
+        {tab === 'nivel' && <LevelUpMockup character={character} />}
         {tab === 'misiones' && (
           <ul className="space-y-2 text-sm text-parchment-500">
             {campaign.quests?.length ? campaign.quests.map((q: any) => <li key={q.id} className={q.completed ? 'line-through text-stone-600' : ''}>{q.title}</li>) : <li className="text-stone-600">Sin misiones activas todavía.</li>}
@@ -382,6 +391,82 @@ function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: 
         ) : (
           <p className="text-xs text-stone-600">Nada más en la mochila.</p>
         )}
+      </div>
+    </div>
+  );
+}
+
+function LevelUpMockup({ character }: { character: Character }) {
+  const [allocated, setAllocated] = useState<Record<string, number>>({});
+  const [unlockedTier, setUnlockedTier] = useState(1);
+  const pointsAvailable = 2; // fijo, ver combat.formulas.ts:levelUpGains — +2 por nivel
+  const spent = Object.values(allocated).reduce((a, b) => a + b, 0);
+  const remaining = pointsAvailable - spent;
+
+  const stats: [string, string][] = [
+    ['str', 'FUE'], ['dex', 'DES'], ['con', 'CON'], ['int', 'INT'], ['wis', 'SAB'], ['cha', 'CAR'],
+  ];
+
+  const tiers = [
+    { level: 1, skills: ['Golpe básico', 'Guardia'] },
+    { level: 2, skills: ['Ataque en área', 'Contraataque'] },
+    { level: 3, skills: ['Furia', 'Golpe definitivo'] },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <div className="bg-gold-500/10 border border-gold-500 rounded-sm px-3 py-2 text-xs text-gold-500">
+        Vista previa — todavía no funcional. Cuando definamos la curva de subida de nivel, esto se conectará de verdad al personaje.
+      </div>
+
+      <div>
+        <p className="text-parchment-300 mb-1">Nivel {character.level} → {character.level + 1}</p>
+        <p className="text-xs text-parchment-700 mb-3">Reparte {pointsAvailable} puntos de atributo ({remaining} sin asignar)</p>
+        <div className="grid grid-cols-3 gap-2">
+          {stats.map(([key, label]) => (
+            <div key={key} className="bg-stone-800 border border-stone-700 rounded-sm p-2 text-center">
+              <p className="text-[10px] text-parchment-700">{label}</p>
+              <div className="flex items-center justify-center gap-2 mt-1">
+                <button
+                  onClick={() => setAllocated((p) => ({ ...p, [key]: Math.max(0, (p[key] ?? 0) - 1) }))}
+                  className="w-6 h-6 rounded-sm border border-stone-600 text-parchment-500 text-xs"
+                >−</button>
+                <span className="font-mono text-sm w-6">{allocated[key] ?? 0}</span>
+                <button
+                  disabled={remaining <= 0}
+                  onClick={() => setAllocated((p) => ({ ...p, [key]: (p[key] ?? 0) + 1 }))}
+                  className="w-6 h-6 rounded-sm border border-gold-500 text-gold-500 text-xs disabled:opacity-30"
+                >+</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <p className="text-parchment-300 mb-3">Árbol de habilidades</p>
+        <div className="space-y-4">
+          {tiers.map((tier) => (
+            <div key={tier.level}>
+              <p className="text-[10px] text-parchment-700 mb-1">Nivel {tier.level}</p>
+              <div className="flex gap-3">
+                {tier.skills.map((skill) => {
+                  const unlocked = tier.level <= unlockedTier;
+                  return (
+                    <button
+                      key={skill}
+                      onClick={() => tier.level === unlockedTier + 1 && setUnlockedTier(tier.level)}
+                      className={`px-3 py-2 rounded-sm border text-xs text-left ${unlocked ? 'border-arcane-500 bg-arcane-600/10 text-arcane-400' : 'border-stone-700 text-stone-600'}`}
+                    >
+                      {skill}
+                    </button>
+                  );
+                })}
+              </div>
+              {tier.level < tiers.length && <div className="w-px h-3 bg-stone-700 ml-4 mt-1" />}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

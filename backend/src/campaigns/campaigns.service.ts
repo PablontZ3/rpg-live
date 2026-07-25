@@ -105,6 +105,27 @@ export class CampaignsService {
     return this.prisma.enemyInstance.delete({ where: { id: enemyInstanceId } });
   }
 
+  // ---------------------------------------------------------------------
+  // Misiones: el máster crea objetivos con seguimiento (distinto de un
+  // evento narrativo puntual — una misión persiste hasta que se marca
+  // completada).
+  // ---------------------------------------------------------------------
+
+  async createQuest(campaignId: string, masterId: string, dto: { title: string; description: string }) {
+    await this.assertMaster(campaignId, masterId);
+    return this.prisma.quest.create({ data: { campaignId, title: dto.title, description: dto.description } });
+  }
+
+  async setQuestCompleted(campaignId: string, masterId: string, questId: string, completed: boolean) {
+    await this.assertMaster(campaignId, masterId);
+    return this.prisma.quest.update({ where: { id: questId }, data: { completed } });
+  }
+
+  async removeQuest(campaignId: string, masterId: string, questId: string) {
+    await this.assertMaster(campaignId, masterId);
+    return this.prisma.quest.delete({ where: { id: questId } });
+  }
+
   /** "Ver campañas disponibles" en la pantalla de stand-by: solo públicas y abiertas */
   findPublic() {
     return this.prisma.campaign.findMany({

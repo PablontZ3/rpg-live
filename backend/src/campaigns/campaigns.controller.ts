@@ -76,6 +76,25 @@ export class CampaignsController {
     return this.campaigns.removeEnemy(id, req.user.sub, enemyInstanceId);
   }
 
+  // Misiones: crear, marcar completada/pendiente, eliminar
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/quests')
+  createQuest(@Req() req, @Param('id') id: string, @Body() dto: { title: string; description: string }) {
+    return this.campaigns.createQuest(id, req.user.sub, dto);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Patch(':id/quests/:questId')
+  setQuestCompleted(@Req() req, @Param('id') id: string, @Param('questId') questId: string, @Body('completed') completed: boolean) {
+    return this.campaigns.setQuestCompleted(id, req.user.sub, questId, completed);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Delete(':id/quests/:questId')
+  removeQuest(@Req() req, @Param('id') id: string, @Param('questId') questId: string) {
+    return this.campaigns.removeQuest(id, req.user.sub, questId);
+  }
+
   // --- Pantalla de stand-by / lobby de jugador ----------------------------
 
   // "Ver campañas disponibles"

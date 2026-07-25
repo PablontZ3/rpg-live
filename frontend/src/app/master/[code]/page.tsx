@@ -51,7 +51,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const {
     combatState, events, presence, diceRolls, lobby, gameStarted, combatOutcome,
     startCombat, dmAdjustHp, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
-    setReadyLive, kickPlayerLive, startGameLive, hydrateCombat,
+    setReadyLive, kickPlayerLive, startGameLive, hydrateCombat, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp,
   } = socket;
 
@@ -127,7 +127,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       <section className="col-span-2 panel p-4">
         <h2 className="text-parchment-300 mb-3">Narrativa</h2>
         <button onClick={() => setShowNarrativeModal(true)} className="btn-primary mb-4">Nuevo evento narrativo</button>
-        <EventLog events={events} members={members} itemTemplates={itemTemplates} token={token} onResolve={resolveEventLive} onItemGranted={() => refresh(token)} />
+        <EventLog events={events} members={members} itemTemplates={itemTemplates} token={token} onResolve={resolveEventLive} onItemGranted={() => { refresh(token); notifyCampaignChanged(); }} />
       </section>
 
       <section className="panel p-4">
@@ -150,6 +150,11 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         </ul>
       </section>
 
+      <section className="panel p-4 col-span-3">
+        <h2 className="text-parchment-300 mb-3">Misiones</h2>
+        <QuestsPanel campaign={campaign} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
+      </section>
+
       {showEncounterModal && (
         <EncounterModal
           campaign={campaign}
@@ -157,7 +162,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           enemyTemplates={enemyTemplates}
           token={token}
           onClose={() => setShowEncounterModal(false)}
-          onCampaignChanged={() => refresh(token)}
+          onCampaignChanged={() => { refresh(token); notifyCampaignChanged(); }}
           onStart={(characterIds: string[], enemyInstanceIds: string[], initiativeModifiers: Record<string, number>) => {
             startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, initiativeModifiers });
             setShowEncounterModal(false);
@@ -174,7 +179,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           statusEffects={statusEffects}
           onClose={() => setSelectedMemberId(null)}
           onAdjustHp={(characterId: string, delta: number) => dmAdjustCharacterHp(characterId, delta)}
-          onItemGranted={() => refresh(token)}
+          onItemGranted={() => { refresh(token); notifyCampaignChanged(); }}
         />
       )}
 
@@ -603,6 +608,53 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, statusEf
           <button onClick={grant} className="btn-secondary text-sm">Dar objeto</button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function QuestsPanel({ campaign, token, onChanged }: any) {
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const quests = campaign.quests ?? [];
+
+  async function create() {
+    if (!title.trim()) return;
+    await api.createQuest(campaign.id, { title, description }, token);
+    setTitle('');
+    setDescription('');
+    onChanged();
+  }
+  async function toggle(quest: any) {
+    await api.setQuestCompleted(campaign.id, quest.id, !quest.completed, token);
+    onChanged();
+  }
+  async function remove(quest: any) {
+    await api.removeQuest(campaign.id, quest.id, token);
+    onChanged();
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2 flex-wrap">
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título de la misión" className="flex-1 min-w-[160px] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
+        <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción (opcional)" className="flex-1 min-w-[200px] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
+        <button onClick={create} className="btn-primary text-sm">Añadir misión</button>
+      </div>
+      <ul className="space-y-2 text-sm">
+        {quests.map((q: any) => (
+          <li key={q.id} className="flex items-center justify-between border border-stone-700 rounded-sm p-2">
+            <div>
+              <p className={q.completed ? 'line-through text-stone-600' : 'text-parchment-100'}>{q.title}</p>
+              {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
+            </div>
+            <div className="flex gap-2 text-xs shrink-0">
+              <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>
+              <button onClick={() => remove(q)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
+            </div>
+          </li>
+        ))}
+        {quests.length === 0 && <li className="text-stone-600">Todavía no hay misiones.</li>}
+      </ul>
     </div>
   );
 }

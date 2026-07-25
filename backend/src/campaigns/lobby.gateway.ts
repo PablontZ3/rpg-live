@@ -84,4 +84,17 @@ export class LobbyGateway implements OnGatewayConnection {
     const campaign = await this.campaigns.startGame(body.campaignId, client.data.user.sub);
     this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('game_started', campaign);
   }
+
+  /**
+   * Notificación genérica de "algo de la campaña cambió, vuelve a pedir los
+   * datos". Se usa tras mutaciones que van por REST y no tienen su propio
+   * evento en tiempo real (dar un objeto, ajustar oro/XP, curar/dañar fuera
+   * de combate desde el detalle de jugador del máster) — sin esto, el
+   * jugador afectado no lo veía hasta recargar la página.
+   */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('notify_campaign_changed')
+  notifyCampaignChanged(@MessageBody() body: { campaignCode: string }) {
+    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('campaign_changed');
+  }
 }
