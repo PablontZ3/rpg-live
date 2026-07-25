@@ -19,6 +19,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [campaign, setCampaign] = useState<any>(null);
   const [enemyTemplates, setEnemyTemplates] = useState<any[]>([]);
   const [itemTemplates, setItemTemplates] = useState<any[]>([]);
+  const [statusEffects, setStatusEffects] = useState<any[]>([]);
   const [showEncounterModal, setShowEncounterModal] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [showNarrativeModal, setShowNarrativeModal] = useState(false);
@@ -43,6 +44,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     refresh(token);
     api.getContent('enemies').then(setEnemyTemplates as any);
     api.getContent('items').then(setItemTemplates as any);
+    api.getContent('status_effects').then(setStatusEffects as any);
   }, [code, token]);
 
   const socket = useCampaignSocket({ token, campaignCode: code });
@@ -169,6 +171,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           characterHp={characterHp}
           token={token}
           itemTemplates={itemTemplates}
+          statusEffects={statusEffects}
           onClose={() => setSelectedMemberId(null)}
           onAdjustHp={(characterId: string, delta: number) => dmAdjustCharacterHp(characterId, delta)}
           onItemGranted={() => refresh(token)}
@@ -179,6 +182,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <NarrativeModal
           campaignId={campaign.id}
           itemTemplates={itemTemplates}
+          statusEffects={statusEffects}
           onClose={() => setShowNarrativeModal(false)}
           onRaise={(payload: any) => {
             raiseEvent(payload);
@@ -393,12 +397,94 @@ function EncounterModal({ campaign, members, enemyTemplates, token, onClose, onC
   );
 }
 
-function PlayerDetailModal({ member, characterHp, token, itemTemplates, onClose, onAdjustHp, onItemGranted }: any) {
+const STAT_LABELS: [key: string, label: string][] = [
+  ['str', 'FUE'], ['dex', 'DES'], ['con', 'CON'], ['int', 'INT'], ['wis', 'SAB'], ['cha', 'CAR'], ['spd', 'VEL'],
+];
+
+function ItemBuilderForm({ value, onChange, statusEffects }: any) {
+  function patch(p: any) {
+    onChange({ ...value, ...p });
+  }
+  function patchStat(key: string, raw: string) {
+    const n = parseInt(raw, 10);
+    const statMods = { ...(value.statModifiers ?? {}) };
+    if (!raw || n === 0) delete statMods[key];
+    else statMods[key] = n;
+    patch({ statModifiers: statMods });
+  }
+
+  return (
+    <div className="space-y-3">
+      <input value={value.name ?? ''} onChange={(e) => patch({ name: e.target.value })} placeholder="Nombre del objeto" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
+      <textarea value={value.description ?? ''} onChange={(e) => patch({ description: e.target.value })} placeholder="Descripción: qué es o para qué sirve" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm h-16" />
+
+      <div>
+        <p className="text-xs text-parchment-700 mb-1">Mejora de estadísticas (déjalo a 0 si no aplica)</p>
+        <div className="grid grid-cols-7 gap-1">
+          {STAT_LABELS.map(([key, label]) => (
+            <div key={key} className="text-center">
+              <p className="text-[10px] text-parchment-700">{label}</p>
+              <input type="number" value={value.statModifiers?.[key] ?? ''} onChange={(e) => patchStat(key, e.target.value)} placeholder="0" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-1 py-1 text-xs text-center" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <label className="flex items-center gap-2 text-sm text-parchment-500">
+        <input type="checkbox" checked={!!value.usable} onChange={(e) => patch({ usable: e.target.checked ? { effect: 'heal', value: 10 } : undefined })} />
+        Usable
+      </label>
+      {value.usable && (
+        <div className="pl-5 space-y-2 border-l border-stone-700">
+          <select value={value.usable.effect} onChange={(e) => patch({ usable: { ...value.usable, effect: e.target.value } })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs">
+            <option value="heal">Curar vida</option>
+            <option value="restore_mana">Restaurar maná</option>
+            <option value="cure_status">Eliminar estado alterado</option>
+            <option value="buff">Buff temporal (definido, aún sin efecto en juego)</option>
+          </select>
+          {(value.usable.effect === 'heal' || value.usable.effect === 'restore_mana') && (
+            <input type="number" value={value.usable.value ?? ''} onChange={(e) => patch({ usable: { ...value.usable, value: parseInt(e.target.value, 10) || 0 } })} placeholder="Cantidad" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs" />
+          )}
+          {value.usable.effect === 'cure_status' && (
+            <select value={value.usable.statusId ?? ''} onChange={(e) => patch({ usable: { ...value.usable, statusId: e.target.value } })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs">
+              <option value="">Elige estado…</option>
+              {statusEffects.map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </select>
+          )}
+        </div>
+      )}
+
+      <label className="flex items-center gap-2 text-sm text-parchment-500">
+        <input type="checkbox" checked={!!value.equipable} onChange={(e) => patch({ equipable: e.target.checked ? { slot: 'weapon' } : undefined })} />
+        Equipable
+      </label>
+      {value.equipable && (
+        <div className="pl-5 space-y-2 border-l border-stone-700">
+          <select value={value.equipable.slot} onChange={(e) => patch({ equipable: { slot: e.target.value } })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs">
+            <option value="weapon">Arma</option>
+            <option value="armor">Armadura</option>
+            <option value="accessory">Accesorio (defensa mágica)</option>
+          </select>
+          {value.equipable.slot === 'weapon' && (
+            <input value={value.equipable.weaponDamage ?? ''} onChange={(e) => patch({ equipable: { ...value.equipable, weaponDamage: e.target.value } })} placeholder='Daño, ej. "1d8+FUE" o "2d6+2"' className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs" />
+          )}
+          {value.equipable.slot === 'armor' && (
+            <input type="number" value={value.equipable.armorBonus ?? ''} onChange={(e) => patch({ equipable: { ...value.equipable, armorBonus: parseInt(e.target.value, 10) || 0 } })} placeholder="Bonificador de defensa física" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs" />
+          )}
+          {value.equipable.slot === 'accessory' && (
+            <input type="number" value={value.equipable.equipmentBonus ?? ''} onChange={(e) => patch({ equipable: { ...value.equipable, equipmentBonus: parseInt(e.target.value, 10) || 0 } })} placeholder="Bonificador de defensa mágica" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs" />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlayerDetailModal({ member, characterHp, token, itemTemplates, statusEffects, onClose, onAdjustHp, onItemGranted }: any) {
   const [amount, setAmount] = useState('10');
   const [grantMode, setGrantMode] = useState<'catalog' | 'custom'>('catalog');
   const [itemId, setItemId] = useState('');
-  const [customName, setCustomName] = useState('');
-  const [customDescription, setCustomDescription] = useState('');
+  const [customItem, setCustomItem] = useState<any>({ name: '' });
 
   if (!member?.character) return null;
   const c = member.character;
@@ -407,16 +493,15 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, onClose,
   const n = Math.max(0, parseInt(amount, 10) || 0);
 
   async function grant() {
-    if (grantMode === 'catalog' && !itemId) return;
-    if (grantMode === 'custom' && !customName.trim()) return;
-    await api.grantItem(
-      c.id,
-      grantMode === 'catalog' ? { itemId } : { customName, customDescription: customDescription || undefined },
-      token,
-    );
-    setItemId('');
-    setCustomName('');
-    setCustomDescription('');
+    if (grantMode === 'catalog') {
+      if (!itemId) return;
+      await api.grantItem(c.id, { itemId }, token);
+      setItemId('');
+    } else {
+      if (!customItem.name?.trim()) return;
+      await api.grantItem(c.id, { definition: customItem }, token);
+      setCustomItem({ name: '' });
+    }
     onItemGranted();
   }
 
@@ -450,17 +535,20 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, onClose,
         <div>
           <p className="text-sm text-parchment-500 mb-2">Inventario</p>
           <ul className="text-sm font-mono space-y-1 mb-3">
-            {c.inventory?.length ? c.inventory.map((it: any) => (
-              <li key={it.id} className="text-parchment-300">
-                {it.itemId ? (itemTemplates.find((t: any) => t.id === it.itemId)?.name ?? it.itemId) : it.customName}
-                {it.quantity > 1 ? ` ×${it.quantity}` : ''}
-              </li>
-            )) : <li className="text-stone-600">Sin objetos todavía.</li>}
+            {c.inventory?.length ? c.inventory.map((it: any) => {
+              const def = it.itemId ? itemTemplates.find((t: any) => t.id === it.itemId) : it.definition;
+              return (
+                <li key={it.id} className="text-parchment-300 flex items-center gap-1">
+                  <span>{def?.name ?? it.itemId}{it.quantity > 1 ? ` ×${it.quantity}` : ''}</span>
+                  {it.equipped && <span className="text-[10px] text-arcane-400 border border-arcane-500 rounded-sm px-1">equipado</span>}
+                </li>
+              );
+            }) : <li className="text-stone-600">Sin objetos todavía.</li>}
           </ul>
 
           <div className="flex gap-2 mb-2 text-xs">
             <button onClick={() => setGrantMode('catalog')} className={`px-2 py-1 rounded-sm border ${grantMode === 'catalog' ? 'border-gold-500 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>Del catálogo</button>
-            <button onClick={() => setGrantMode('custom')} className={`px-2 py-1 rounded-sm border ${grantMode === 'custom' ? 'border-gold-500 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>Objeto improvisado</button>
+            <button onClick={() => setGrantMode('custom')} className={`px-2 py-1 rounded-sm border ${grantMode === 'custom' ? 'border-gold-500 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>Crear objeto nuevo</button>
           </div>
 
           {grantMode === 'catalog' ? (
@@ -469,9 +557,8 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, onClose,
               {itemTemplates.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           ) : (
-            <div className="space-y-2 mb-2">
-              <input value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="Nombre del objeto" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
-              <input value={customDescription} onChange={(e) => setCustomDescription(e.target.value)} placeholder="Descripción (opcional)" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
+            <div className="mb-2">
+              <ItemBuilderForm value={customItem} onChange={setCustomItem} statusEffects={statusEffects} />
             </div>
           )}
           <button onClick={grant} className="btn-secondary text-sm">Dar objeto</button>
@@ -489,8 +576,9 @@ function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
 
       {last && (
         <div className="bg-stone-800 border border-stone-700 rounded-sm p-2 font-mono text-xs text-parchment-500">
-          <p>🎲 Ataque (d20): {last.attackRoll} {last.neededRoll ? `(necesitaba ${last.neededRoll})` : ''} → {last.hit ? (last.isCritical ? '¡Crítico!' : 'Impacto') : 'Fallo'}</p>
-          {last.hit && <p>🎲 Daño (d{last.damageDie}): {last.damageRoll} → {last.damage} de daño total</p>}
+          <p>🎲 {last.isBasicAttack ? 'Ataque básico' : 'Habilidad'} (d20): {last.attackRoll} {last.neededRoll ? `(necesitaba ${last.neededRoll})` : ''} → {last.hit ? (last.isCritical ? '¡Crítico!' : 'Impacto') : 'Fallo'}</p>
+          {last.hit && last.isBasicAttack && <p>🎲 Arma ({last.weaponNotation}): {last.weaponRolls?.join(' + ')} → {last.damage} de daño total</p>}
+          {last.hit && !last.isBasicAttack && <p>🎲 Daño (d{last.damageDie}): {last.damageRoll} → {last.damage} de daño total</p>}
         </div>
       )}
 
@@ -554,11 +642,11 @@ function DicePanel({ onRoll, rolls }: any) {
   );
 }
 
-function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
+function NarrativeModal({ campaignId, itemTemplates, statusEffects, onClose, onRaise }: any) {
   const [text, setText] = useState('');
   const [isDecision, setIsDecision] = useState(false);
   const [optionLabels, setOptionLabels] = useState<string[]>(['']);
-  const [optionItems, setOptionItems] = useState<Record<number, { mode: 'none' | 'catalog' | 'custom'; itemId?: string; customName?: string; customDescription?: string }>>({});
+  const [optionItems, setOptionItems] = useState<Record<number, { mode: 'none' | 'catalog' | 'custom'; itemId?: string; definition?: any }>>({});
 
   function updateOptionLabel(i: number, value: string) {
     setOptionLabels((prev) => prev.map((o, idx) => (idx === i ? value : o)));
@@ -577,7 +665,7 @@ function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
           if (!label.trim()) return null;
           const item = optionItems[i];
           if (item?.mode === 'catalog' && item.itemId) return { label, itemId: item.itemId };
-          if (item?.mode === 'custom' && item.customName) return { label, customName: item.customName, customDescription: item.customDescription };
+          if (item?.mode === 'custom' && item.definition?.name) return { label, definition: item.definition };
           return { label };
         })
         .filter(Boolean);
@@ -608,7 +696,7 @@ function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
                 <div className="flex gap-2 text-xs">
                   {(['none', 'catalog', 'custom'] as const).map((mode) => (
                     <button key={mode} onClick={() => updateOptionItem(i, { mode })} className={`px-2 py-1 rounded-sm border ${optionItems[i]?.mode === mode || (!optionItems[i] && mode === 'none') ? 'border-gold-500 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>
-                      {mode === 'none' ? 'Sin recompensa' : mode === 'catalog' ? 'Objeto del catálogo' : 'Objeto improvisado'}
+                      {mode === 'none' ? 'Sin recompensa' : mode === 'catalog' ? 'Objeto del catálogo' : 'Objeto nuevo'}
                     </button>
                   ))}
                 </div>
@@ -619,7 +707,7 @@ function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
                   </select>
                 )}
                 {optionItems[i]?.mode === 'custom' && (
-                  <input value={optionItems[i]?.customName ?? ''} onChange={(e) => updateOptionItem(i, { customName: e.target.value })} placeholder="Nombre del objeto" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-xs" />
+                  <ItemBuilderForm value={optionItems[i]?.definition ?? { name: '' }} onChange={(def: any) => updateOptionItem(i, { definition: def })} statusEffects={statusEffects} />
                 )}
               </div>
             ))}
@@ -654,12 +742,12 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
   const players = members.filter((m: any) => m.character);
 
   async function resolveWith(option: any) {
-    if (option.itemId || option.customName) {
+    if (option.itemId || option.definition) {
       const target = players.find((m: any) => m.userId === targetUserId);
       if (!target) return; // hace falta elegir a quién se le da
       await api.grantItem(
         target.character.id,
-        option.itemId ? { itemId: option.itemId } : { customName: option.customName, customDescription: option.customDescription },
+        option.itemId ? { itemId: option.itemId } : { definition: option.definition },
         token,
       );
       onItemGranted();
@@ -667,7 +755,7 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
     onResolve(event.id, option.label);
   }
 
-  const itemLabel = (opt: any) => (opt.itemId ? itemTemplates.find((t: any) => t.id === opt.itemId)?.name : opt.customName);
+  const itemLabel = (opt: any) => (opt.itemId ? itemTemplates.find((t: any) => t.id === opt.itemId)?.name : opt.definition?.name);
 
   return (
     <li className="border-l-2 border-stone-700 pl-3">

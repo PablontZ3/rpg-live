@@ -3,7 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { CharactersService } from './characters.service';
 import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
-import { GrantItemDto, AdjustHpDto } from './dto/grant-item.dto';
+import { GrantItemDto, AdjustHpDto, EquipItemDto } from './dto/grant-item.dto';
 import { DmGuard } from '../auth/dm.guard';
 
 @UseGuards(AuthGuard('jwt'))
@@ -69,5 +69,19 @@ export class CharactersController {
   @Patch(':id/hp')
   adjustHp(@Param('id') id: string, @Body() dto: AdjustHpDto) {
     return this.characters.dmAdjustHp(id, dto.delta);
+  }
+
+  // El propio jugador (o el máster) equipa/desequipa un objeto de su inventario
+  @Patch(':id/inventory/:inventoryItemId/equip')
+  async equipItem(@Req() req, @Param('id') id: string, @Param('inventoryItemId') inventoryItemId: string, @Body() dto: EquipItemDto) {
+    await this.characters.assertOwnership(id, req.user.sub, req.user.role);
+    return this.characters.equipItem(id, inventoryItemId, dto.equipped);
+  }
+
+  // El propio jugador (o el máster) usa un objeto consumible de su inventario
+  @Post(':id/inventory/:inventoryItemId/use')
+  async useItem(@Req() req, @Param('id') id: string, @Param('inventoryItemId') inventoryItemId: string) {
+    await this.characters.assertOwnership(id, req.user.sub, req.user.role);
+    return this.characters.useItem(id, inventoryItemId);
   }
 }

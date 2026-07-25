@@ -1,8 +1,65 @@
 [
-  { "id": "health_potion", "name": "Poción de Vida", "type": "consumable", "slot": "secondary_action", "effect": "heal", "value": 40 },
-  { "id": "mana_potion", "name": "Poción de Maná", "type": "consumable", "slot": "secondary_action", "effect": "restore_mana", "value": 30 },
-  { "id": "leather_armor", "name": "Armadura de Cuero", "type": "armor", "armorBonus": 5 },
-  { "id": "iron_armor", "name": "Armadura de Hierro", "type": "armor", "armorBonus": 12 },
-  { "id": "arcane_amulet", "name": "Amuleto Arcano", "type": "equipment", "equipmentBonus": 8 },
-  { "id": "steel_sword", "name": "Espada de Acero", "type": "weapon", "damageBonus": 8 }
+  {
+    "id": "health_potion",
+    "name": "Poción de Vida",
+    "description": "Un líquido rojo con aroma a hierbas. Cura heridas al beberlo.",
+    "usable": { "effect": "heal", "value": 40 }
+  },
+  {
+    "id": "mana_potion",
+    "name": "Poción de Maná",
+    "description": "Un líquido azul que hormiguea en la lengua. Restaura energía arcana.",
+    "usable": { "effect": "restore_mana", "value": 30 }
+  },
+  {
+    "id": "antidote",
+    "name": "Antídoto",
+    "description": "Neutraliza venenos comunes.",
+    "usable": { "effect": "cure_status", "statusId": "poisoned" }
+  },
+  {
+    "id": "leather_armor",
+    "name": "Armadura de Cuero",
+    "description": "Ligera y flexible, ideal para quien prioriza la movilidad.",
+    "equipable": { "slot": "armor", "armorBonus": 5 }
+  },
+  {
+    "id": "iron_armor",
+    "name": "Armadura de Hierro",
+    "description": "Pesada pero muy protectora.",
+    "equipable": { "slot": "armor", "armorBonus": 12 },
+    "statModifiers": { "spd": -1 }
+  },
+  {
+    "id": "arcane_amulet",
+    "name": "Amuleto Arcano",
+    "description": "Una gema pulsante que refuerza las defensas mágicas de quien lo porta.",
+    "equipable": { "slot": "accessory", "equipmentBonus": 8 }
+  },
+  {
+    "id": "steel_sword",
+    "name": "Espada de Acero",
+    "description": "Un arma equilibrada y fiable.",
+    "equipable": { "slot": "weapon", "weaponDamage": "1d8+FUE" }
+  },
+  {
+    "id": "dagger",
+    "name": "Daga",
+    "description": "Rápida y silenciosa, ideal para golpes precisos.",
+    "equipable": { "slot": "weapon", "weaponDamage": "1d4+DES" },
+    "statModifiers": { "dex": 1 }
+  },
+  {
+    "id": "war_hammer",
+    "name": "Martillo de Guerra",
+    "description": "Lento pero devastador.",
+    "equipable": { "slot": "weapon", "weaponDamage": "2d6+FUE" },
+    "statModifiers": { "spd": -1 }
+  },
+  {
+    "id": "rusty_key",
+    "name": "Llave Oxidada",
+    "description": "Una llave vieja. Parece encajar en alguna cerradura concreta.",
+    "eventTag": "rusty_door"
+  }
 ]

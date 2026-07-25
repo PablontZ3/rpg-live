@@ -1,8 +1,10 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
+import { CharactersService } from '../characters/characters.service';
 import {
   CoreStats,
+  CRIT_DAMAGE_MULTIPLIER,
   accuracy,
   computeDamage,
   critChance,
@@ -14,9 +16,10 @@ import {
   rollAttack,
   rollDie,
   rollInitiative,
+  rollWeaponDamage,
   sortByInitiative,
 } from './combat.formulas';
-import { StartCombatDto, UseSkillDto, MoveDto, UseItemDto } from './dto/combat-events.dto';
+import { StartCombatDto, UseSkillDto, MoveDto, UseItemDto, BasicAttackDto } from './dto/combat-events.dto';
 
 interface ParticipantSnapshot {
   participantId: string;
@@ -27,6 +30,7 @@ interface ParticipantSnapshot {
   equipment: number;
   hp: number;
   classAccuracyBonus: number;
+  weaponDamage?: string; // solo personajes: notación del arma equipada, si hay una
 }
 
 export type CombatOutcome = 'victory' | 'defeat' | null;
@@ -44,6 +48,7 @@ export class CombatService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
+    private readonly characters: CharactersService,
   ) {}
 
   async startCombat(dto: StartCombatDto) {
@@ -117,15 +122,17 @@ export class CombatService {
     if (p.character) {
       const c = p.character;
       const klass = this.content.findById('classes', c.classId);
+      const equipped = await this.characters.getEquippedEffects(c.id);
       return {
         participantId,
         kind: 'character',
         refId: c.id,
-        stats: { str: c.str, dex: c.dex, con: c.con, int: c.int, wis: c.wis, cha: c.cha, spd: c.spd },
-        armor: c.armor,
-        equipment: c.equipment,
+        stats: equipped.stats,
+        armor: c.armor + equipped.armorBonus,
+        equipment: c.equipment + equipped.equipmentBonus,
         hp: c.currentHp,
         classAccuracyBonus: klass.accuracyBonus ?? 0,
+        weaponDamage: equipped.weaponDamage,
       };
     }
     if (p.enemy) {
@@ -204,6 +211,57 @@ export class CombatService {
       actor,
       target,
       skill,
+      damage,
+      combatEnded,
+    };
+  }
+
+  /**
+   * Ataque básico: no cuesta maná, no es una habilidad. Usa el arma
+   * equipada (si hay una) o un puñetazo desarmado (1d4) si no. Pensado para
+   * cuando al jugador no le compensa gastar maná en una habilidad — el
+   * "golpe de siempre" que nunca falta.
+   */
+  async basicAttack(dto: BasicAttackDto) {
+    const actor = await this.snapshot(dto.actorParticipantId);
+    const target = await this.snapshot(dto.targetParticipantId);
+
+    const targetDefense = physicalDefense(target.stats, target.armor);
+    const targetDodge = dodgeChance(target.stats);
+    const acc = accuracy(actor.classAccuracyBonus ?? 0, targetDodge);
+    const attack = rollAttack(acc);
+
+    if (!attack.hit) {
+      return {
+        hit: false,
+        isBasicAttack: true,
+        attackRoll: attack.roll,
+        neededRoll: attack.neededRoll,
+        actor,
+        target,
+        damage: 0,
+        combatEnded: null as CombatOutcome,
+      };
+    }
+
+    const isCritical = attack.isNatural20 || resolveCritical(critChance(actor.stats));
+    const weaponRoll = rollWeaponDamage(actor.weaponDamage, actor.stats);
+    const rawDamage = isCritical ? weaponRoll.total * CRIT_DAMAGE_MULTIPLIER : weaponRoll.total;
+    const damage = Math.max(1, Math.round(rawDamage - targetDefense));
+
+    await this.applyDamageToParticipant(target, damage);
+    const combatEnded = await this.checkAndFinishCombat(dto.combatId);
+
+    return {
+      hit: true,
+      isBasicAttack: true,
+      attackRoll: attack.roll,
+      neededRoll: attack.neededRoll,
+      isCritical,
+      weaponNotation: weaponRoll.notation,
+      weaponRolls: weaponRoll.rolls,
+      actor,
+      target,
       damage,
       combatEnded,
     };

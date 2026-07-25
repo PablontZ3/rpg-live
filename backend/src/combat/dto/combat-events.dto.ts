@@ -57,3 +57,14 @@ export class EndTurnDto {
   @IsUUID()
   combatId: string;
 }
+
+export class BasicAttackDto {
+  @IsUUID()
+  combatId: string;
+
+  @IsUUID()
+  actorParticipantId: string;
+
+  @IsUUID()
+  targetParticipantId: string;
+}

@@ -1,10 +1,11 @@
-import { Injectable, NotFoundException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
 import { CoreStats, maxHp, maxMana } from '../combat/combat.formulas';
+import { resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
 
 const BASE_STAT = 10;
 
@@ -135,15 +136,13 @@ export class CharactersService {
   /**
    * Reservado al DM: subir o bajar vida de un personaje SIN necesidad de que
    * esté en combate (ej. daño narrativo, curación de descanso). `delta`
-   * negativo daña, positivo cura; se acota entre 0 y la vida máxima real.
+   * negativo daña, positivo cura; se acota entre 0 y la vida máxima real
+   * (incluyendo bonificadores de equipo, si algún día CON se ve afectada).
    */
   async dmAdjustHp(characterId: string, delta: number) {
+    const effective = await this.getEffectiveStats(characterId);
     const character = await this.findById(characterId);
-    const stats: CoreStats = {
-      str: character.str, dex: character.dex, con: character.con,
-      int: character.int, wis: character.wis, cha: character.cha, spd: character.spd,
-    };
-    const max = maxHp(stats);
+    const max = maxHp(effective);
     const newHp = Math.max(0, Math.min(max, character.currentHp + delta));
     return this.prisma.character.update({
       where: { id: characterId },
@@ -151,24 +150,121 @@ export class CharactersService {
     });
   }
 
+  /** Estadísticas base + bonificadores de todo lo que el personaje lleve equipado */
+  async getEffectiveStats(characterId: string): Promise<CoreStats> {
+    const character = await this.findById(characterId);
+    const base: CoreStats = {
+      str: character.str, dex: character.dex, con: character.con,
+      int: character.int, wis: character.wis, cha: character.cha, spd: character.spd,
+    };
+    const { stats } = resolveEquippedEffects(base, character.inventory, this.content);
+    return stats;
+  }
+
+  /** Bonificadores de defensa/arma actualmente equipados (para el motor de combate) */
+  async getEquippedEffects(characterId: string) {
+    const character = await this.findById(characterId);
+    const base: CoreStats = {
+      str: character.str, dex: character.dex, con: character.con,
+      int: character.int, wis: character.wis, cha: character.cha, spd: character.spd,
+    };
+    return resolveEquippedEffects(base, character.inventory, this.content);
+  }
+
   /**
    * Reservado al DM: dar un objeto a un personaje, ya sea del catálogo
    * (content/items.json, vía itemId) o uno improvisado sobre la marcha
-   * (customName/customDescription) — por ejemplo algo único que sale de un
-   * cofre narrativo y no tiene por qué existir como contenido predefinido.
+   * (dto.definition, con la misma forma que el catálogo) — por ejemplo algo
+   * único que sale de un cofre narrativo y no tiene por qué existir como
+   * contenido predefinido.
    */
   grantItem(characterId: string, dto: GrantItemDto) {
     if (dto.itemId) {
       this.content.findById('items', dto.itemId); // valida que exista, lanza 404 si no
+    } else if (!dto.definition?.name) {
+      throw new BadRequestException('Un objeto personalizado necesita al menos un nombre.');
     }
     return this.prisma.inventoryItem.create({
       data: {
         characterId,
         itemId: dto.itemId,
-        customName: dto.itemId ? undefined : dto.customName,
-        customDescription: dto.itemId ? undefined : dto.customDescription,
+        definition: dto.itemId ? undefined : (dto.definition as any),
         quantity: dto.quantity ?? 1,
       },
     });
+  }
+
+  /**
+   * Equipa o desequipa un objeto. Si es equipable, primero desequipa
+   * cualquier otro objeto del MISMO slot (arma/armadura/accesorio) que este
+   * personaje ya llevara puesto — solo una arma, una armadura y un accesorio
+   * a la vez. Lo puede hacer el propio jugador (es su turno de usar su
+   * equipo) o el máster.
+   */
+  async equipItem(characterId: string, inventoryItemId: string, equipped: boolean) {
+    const item = await this.prisma.inventoryItem.findUnique({ where: { id: inventoryItemId } });
+    if (!item || item.characterId !== characterId) throw new NotFoundException('Objeto no encontrado en el inventario de este personaje.');
+
+    const definition = resolveItemDefinition(item, this.content);
+    if (!definition.equipable) throw new BadRequestException(`"${definition.name}" no se puede equipar.`);
+
+    if (equipped) {
+      const character = await this.findById(characterId);
+      const sameSlotIds = character.inventory
+        .filter((i) => i.equipped && i.id !== item.id)
+        .filter((i) => resolveItemDefinition(i, this.content).equipable?.slot === definition.equipable!.slot)
+        .map((i) => i.id);
+      if (sameSlotIds.length) {
+        await this.prisma.inventoryItem.updateMany({ where: { id: { in: sameSlotIds } }, data: { equipped: false } });
+      }
+    }
+
+    return this.prisma.inventoryItem.update({ where: { id: inventoryItemId }, data: { equipped } });
+  }
+
+  /**
+   * Usa un objeto consumible: aplica su efecto (curar vida, restaurar maná;
+   * quitar estado alterado y buffs quedan definidos en el modelo pero su
+   * efecto todavía no se aplica) y reduce/consume la cantidad. Lo puede
+   * hacer el propio jugador o el máster.
+   */
+  async useItem(characterId: string, inventoryItemId: string) {
+    const item = await this.prisma.inventoryItem.findUnique({ where: { id: inventoryItemId } });
+    if (!item || item.characterId !== characterId) throw new NotFoundException('Objeto no encontrado en el inventario de este personaje.');
+
+    const definition = resolveItemDefinition(item, this.content);
+    if (!definition.usable) throw new BadRequestException(`"${definition.name}" no es un objeto usable.`);
+
+    const character = await this.findById(characterId);
+    const effective = await this.getEffectiveStats(characterId);
+
+    let updatedCharacter = character as any;
+    const effect = definition.usable;
+
+    if (effect.effect === 'heal') {
+      const max = maxHp(effective);
+      updatedCharacter = await this.prisma.character.update({
+        where: { id: characterId },
+        data: { currentHp: Math.min(max, character.currentHp + effect.value) },
+      });
+    } else if (effect.effect === 'restore_mana') {
+      const max = maxMana(effective);
+      updatedCharacter = await this.prisma.character.update({
+        where: { id: characterId },
+        data: { currentMp: Math.min(max, character.currentMp + effect.value) },
+      });
+    } else if (effect.effect === 'cure_status') {
+      await this.prisma.statusEffectInstance.deleteMany({ where: { characterId, statusId: effect.statusId } });
+    }
+    // 'buff' queda modelado pero todavía sin motor de duración/turnos — no se aplica.
+
+    const remaining = item.quantity - 1;
+    if (remaining > 0) {
+      await this.prisma.inventoryItem.update({ where: { id: inventoryItemId }, data: { quantity: remaining } });
+    } else {
+      await this.prisma.inventoryItem.delete({ where: { id: inventoryItemId } });
+    }
+
+    return { character: updatedCharacter, effect };
   }
 }

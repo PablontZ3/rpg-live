@@ -138,6 +138,60 @@ export function resolveCritical(critChanceValue: number, rng: Rng = Math.random)
 }
 
 // ---------------------------------------------------------------------------
+// Notación de daño de arma: "1d6", "1d8+2", "2d6+FUE"...
+// ---------------------------------------------------------------------------
+// Independiente del sistema de dados narrativos simplificado (dice.service.ts,
+// que solo admite un dado suelto tipo "/d20"): las armas SÍ necesitan poder
+// combinar cantidad, tipo de dado y un modificador plano o de característica,
+// porque es la forma estándar de describir el daño de un arma.
+
+const WEAPON_STAT_ABBR: Record<string, MainStatKey> = {
+  FUE: 'str', DES: 'dex', CON: 'con', INT: 'int', SAB: 'wis', CAR: 'cha', VEL: 'spd',
+};
+
+const WEAPON_DICE_PATTERN = /^\s*(\d*)d(\d+)\s*(?:\+\s*(\d+|FUE|DES|CON|INT|SAB|CAR|VEL))?\s*$/i;
+
+export interface WeaponRollResult {
+  notation: string;
+  rolls: number[];
+  flatModifier: number;
+  statModifier: { key: MainStatKey; value: number } | null;
+  total: number;
+}
+
+/**
+ * Tira el daño de un arma a partir de su notación (ej. "2d6+FUE"). Si la
+ * notación es inválida o no se pasa ninguna, se usa un puñetazo desarmado
+ * clásico (1d4, sin bonificador) — golpear sin arma siempre hace algo de
+ * daño, nunca falla por no tener equipo.
+ */
+export function rollWeaponDamage(notation: string | undefined, stats: CoreStats, rng: Rng = Math.random): WeaponRollResult {
+  const source = notation && WEAPON_DICE_PATTERN.test(notation) ? notation : '1d4';
+  const match = WEAPON_DICE_PATTERN.exec(source)!;
+
+  const count = match[1] ? parseInt(match[1], 10) : 1;
+  const sides = parseInt(match[2], 10);
+  const modifierToken = match[3];
+
+  const rolls = Array.from({ length: Math.max(1, Math.min(10, count)) }, () => rollDie(sides, rng));
+  const diceTotal = rolls.reduce((sum, r) => sum + r, 0);
+
+  let flatModifier = 0;
+  let statModifier: WeaponRollResult['statModifier'] = null;
+  if (modifierToken) {
+    const asStat = WEAPON_STAT_ABBR[modifierToken.toUpperCase()];
+    if (asStat) {
+      statModifier = { key: asStat, value: stats[asStat] };
+    } else {
+      flatModifier = parseInt(modifierToken, 10);
+    }
+  }
+
+  const total = diceTotal + flatModifier + (statModifier?.value ?? 0);
+  return { notation: source, rolls, flatModifier, statModifier, total };
+}
+
+// ---------------------------------------------------------------------------
 // Progresión de nivel
 // ---------------------------------------------------------------------------
 

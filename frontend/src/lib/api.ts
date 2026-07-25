@@ -39,8 +39,12 @@ export const api = {
     request(`/characters/${id}`, { method: 'DELETE' }, token),
   getCharacterHistory: (id: string, token: string) =>
     request(`/characters/${id}/history`, {}, token),
-  grantItem: (characterId: string, data: { itemId?: string; customName?: string; customDescription?: string; quantity?: number }, token: string) =>
+  grantItem: (characterId: string, data: { itemId?: string; definition?: any; quantity?: number }, token: string) =>
     request(`/characters/${characterId}/inventory`, { method: 'POST', body: JSON.stringify(data) }, token),
+  equipItem: (characterId: string, inventoryItemId: string, equipped: boolean, token: string) =>
+    request(`/characters/${characterId}/inventory/${inventoryItemId}/equip`, { method: 'PATCH', body: JSON.stringify({ equipped }) }, token),
+  useItem: (characterId: string, inventoryItemId: string, token: string) =>
+    request(`/characters/${characterId}/inventory/${inventoryItemId}/use`, { method: 'POST' }, token),
 
   // --- Campañas: descubrimiento y unión (lobby de jugador) -------------------
   getPublicCampaigns: () => request('/campaigns'),

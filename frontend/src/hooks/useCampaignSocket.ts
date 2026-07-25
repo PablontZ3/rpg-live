@@ -162,6 +162,13 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     [],
   );
 
+  const basicAttack = useCallback(
+    (payload: { combatId: string; actorParticipantId: string; targetParticipantId: string }) => {
+      combatSocket.current?.emit('basic_attack', payload);
+    },
+    [],
+  );
+
   const endTurn = useCallback((combatId: string) => {
     combatSocket.current?.emit('end_turn', { combatId });
   }, []);
@@ -247,6 +254,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     sendMessage,
     rollDice,
     useSkill,
+    basicAttack,
     endTurn,
     startCombat,
     dmAdjustHp,

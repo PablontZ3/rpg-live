@@ -27,6 +27,8 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   const [token, setToken] = useState<string | null>(null);
   const [campaign, setCampaign] = useState<any>(null);
   const [myCharacters, setMyCharacters] = useState<Character[]>([]);
+  const [itemTemplates, setItemTemplates] = useState<any[]>([]);
+  const [skillTemplates, setSkillTemplates] = useState<any[]>([]);
 
   useEffect(() => {
     setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
@@ -40,6 +42,8 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     if (!token) return;
     refreshCampaign(token);
     api.getMyCharacters(token).then(setMyCharacters as any);
+    api.getContent('items').then(setItemTemplates as any);
+    api.getContent('skills').then(setSkillTemplates as any);
   }, [code, token]);
 
   const socket = useCampaignSocket({ token, campaignCode: code });
@@ -76,7 +80,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     return <Loading text="Esperando a que se confirme tu personaje…" />;
   }
 
-  return <PlayerGame code={code} campaign={campaign} character={membership.character} socket={socket} />;
+  return <PlayerGame code={code} campaign={campaign} character={membership.character} socket={socket} token={token} itemTemplates={itemTemplates} skillTemplates={skillTemplates} onCharacterChanged={() => refreshCampaign(token)} />;
 }
 
 function Loading({ text }: { text: string }) {
@@ -202,10 +206,10 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
   );
 }
 
-function PlayerGame({ code, campaign, character, socket }: { code: string; campaign: any; character: Character; socket: any }) {
+function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; onCharacterChanged: () => void }) {
   const [tab, setTab] = useState<Tab>('personaje');
   const [chatDraft, setChatDraft] = useState('');
-  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, endTurn } = socket;
+  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn } = socket;
 
   const myTurn = useMemo(() => {
     if (!combatState) return false;
@@ -240,17 +244,24 @@ function PlayerGame({ code, campaign, character, socket }: { code: string; campa
 
       <div className="flex-1 m-4 panel p-6">
         {tab === 'personaje' && <StatsTab character={character} />}
-        {tab === 'inventario' && <p className="text-parchment-500 text-sm">Inventario: gestión de objetos y equipo (endpoint /characters/:id/inventory, pendiente de UI detallada).</p>}
+        {tab === 'inventario' && <InventoryTab character={character} token={token} itemTemplates={itemTemplates} onChanged={onCharacterChanged} />}
         {tab === 'habilidades' && (
           <SkillsTab
             myTurn={myTurn}
             combatState={combatState}
             character={character}
+            skillTemplates={skillTemplates}
             onUseSkill={(skillId: string, targetId: string) => {
               if (!combatState) return;
               const actor = combatState.participants.find((p: any) => p.character?.id === character.id);
               if (!actor) return;
               useSkill({ combatId: combatState.id, actorParticipantId: actor.id, skillId, targetParticipantId: targetId });
+            }}
+            onBasicAttack={(targetId: string) => {
+              if (!combatState) return;
+              const actor = combatState.participants.find((p: any) => p.character?.id === character.id);
+              if (!actor) return;
+              basicAttack({ combatId: combatState.id, actorParticipantId: actor.id, targetParticipantId: targetId });
             }}
             onEndTurn={() => combatState && endTurn(combatState.id)}
           />
@@ -277,6 +288,55 @@ function PlayerGame({ code, campaign, character, socket }: { code: string; campa
   );
 }
 
+function InventoryTab({ character, token, itemTemplates, onChanged }: { character: any; token: string; itemTemplates: any[]; onChanged: () => void }) {
+  const items = character.inventory ?? [];
+
+  async function toggleEquip(item: any) {
+    await api.equipItem(character.id, item.id, !item.equipped, token);
+    onChanged();
+  }
+  async function use(item: any) {
+    await api.useItem(character.id, item.id, token);
+    onChanged();
+  }
+
+  if (items.length === 0) {
+    return <p className="text-parchment-500 text-sm">Todavía no tienes ningún objeto. El Máster puede dártelos durante la partida.</p>;
+  }
+
+  return (
+    <ul className="space-y-2">
+      {items.map((item: any) => {
+        const def = item.itemId ? itemTemplates.find((t: any) => t.id === item.itemId) : item.definition;
+        const name = def?.name ?? item.itemId;
+        const description = def?.description;
+        const equipable = !!(def?.equipable);
+        const usable = !!(def?.usable);
+        return (
+          <li key={item.id} className="border border-stone-700 rounded-sm p-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-parchment-100">{name} {item.quantity > 1 ? `×${item.quantity}` : ''}</p>
+                {description && <p className="text-xs text-parchment-700">{description}</p>}
+              </div>
+              <div className="flex gap-2 text-xs">
+                {equipable && (
+                  <button onClick={() => toggleEquip(item)} className={item.equipped ? 'btn-secondary px-2 py-1' : 'btn-primary px-2 py-1'}>
+                    {item.equipped ? 'Desequipar' : 'Equipar'}
+                  </button>
+                )}
+                {usable && (
+                  <button onClick={() => use(item)} className="btn-secondary px-2 py-1">Usar</button>
+                )}
+              </div>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function StatsTab({ character }: { character: Character }) {
   const stats: [string, number][] = [
     ['FUE', character.str], ['DES', character.dex], ['CON', character.con],
@@ -294,18 +354,45 @@ function StatsTab({ character }: { character: Character }) {
   );
 }
 
-function SkillsTab({ myTurn, combatState, character, onUseSkill, onEndTurn }: any) {
-  if (!combatState) return <p className="text-parchment-500 text-sm">No hay combate activo. Cuando el Máster inicie un encuentro, tus habilidades aparecerán aquí.</p>;
+function SkillsTab({ myTurn, combatState, character, skillTemplates, onUseSkill, onBasicAttack, onEndTurn }: any) {
+  if (!combatState) return <p className="text-parchment-500 text-sm">No hay combate activo. Cuando el Máster inicie un encuentro, tus opciones de ataque aparecerán aquí.</p>;
+
   const enemies = combatState.participants.filter((p: any) => p.enemy);
+  const learnedSkills = (character.learnedSkills ?? [])
+    .map((ls: any) => skillTemplates.find((s: any) => s.id === ls.skillId))
+    .filter(Boolean);
+
   return (
     <div className="space-y-4">
-      <p className="text-sm text-parchment-500">{myTurn ? 'Elige una habilidad y un objetivo.' : 'Espera tu turno…'}</p>
-      <div className="flex flex-wrap gap-2">
+      <p className="text-sm text-parchment-500">
+        {myTurn ? 'Elige un objetivo: ataque básico (gratis) o una habilidad (gasta maná).' : 'Espera tu turno…'}
+      </p>
+      <div className="space-y-3">
         {enemies.map((p: any) => (
-          <button key={p.id} disabled={!myTurn} onClick={() => onUseSkill('power_strike', p.id)} className="btn-secondary text-sm disabled:opacity-40">
-            Atacar a {p.enemy.displayName ?? 'Enemigo'} ({p.enemy.currentHp} HP)
-          </button>
+          <div key={p.id} className="border border-stone-700 rounded-sm p-3">
+            <p className="text-sm text-parchment-300 mb-2">{p.enemy.displayName ?? 'Enemigo'} ({p.enemy.currentHp} HP)</p>
+            <div className="flex flex-wrap gap-2">
+              <button disabled={!myTurn} onClick={() => onBasicAttack(p.id)} className="btn-secondary text-xs disabled:opacity-40">
+                Ataque básico
+              </button>
+              {learnedSkills.map((skill: any) => {
+                const affordable = character.currentMp >= (skill.cost ?? 0);
+                return (
+                  <button
+                    key={skill.id}
+                    disabled={!myTurn || !affordable}
+                    onClick={() => onUseSkill(skill.id, p.id)}
+                    className="btn-secondary text-xs disabled:opacity-40"
+                    title={affordable ? '' : 'No tienes maná suficiente'}
+                  >
+                    {skill.name} {skill.cost ? `(${skill.cost} MP)` : ''}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         ))}
+        {enemies.length === 0 && <p className="text-stone-600 text-sm">No hay enemigos en este combate.</p>}
       </div>
       {myTurn && <button onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
     </div>

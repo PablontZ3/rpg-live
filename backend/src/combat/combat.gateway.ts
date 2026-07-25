@@ -13,7 +13,7 @@ import { CombatService } from './combat.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
-import { StartCombatDto, UseSkillDto, MoveDto, EndTurnDto } from './dto/combat-events.dto';
+import { StartCombatDto, UseSkillDto, MoveDto, EndTurnDto, BasicAttackDto } from './dto/combat-events.dto';
 import { PrismaService } from '../prisma.service';
 import { CharactersService } from '../characters/characters.service';
 
@@ -70,6 +70,20 @@ export class CombatGateway implements OnGatewayConnection {
   @SubscribeMessage('use_skill')
   async useSkill(@ConnectedSocket() client: Socket, @MessageBody() dto: UseSkillDto) {
     const result = await this.combat.useSkill(dto);
+    const code = client.data.campaignCode as string;
+    this.server.to(this.rooms.campaignRoom(code)).emit('skill_resolved', result);
+    if (result.combatEnded) {
+      this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
+    }
+    return result;
+  }
+
+  // Reutiliza el mismo canal "skill_resolved" que use_skill (result.isBasicAttack
+  // distingue uno de otro) para que el cliente no necesite un listener aparte.
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('basic_attack')
+  async basicAttack(@ConnectedSocket() client: Socket, @MessageBody() dto: BasicAttackDto) {
+    const result = await this.combat.basicAttack(dto);
     const code = client.data.campaignCode as string;
     this.server.to(this.rooms.campaignRoom(code)).emit('skill_resolved', result);
     if (result.combatEnded) {
