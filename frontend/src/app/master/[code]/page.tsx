@@ -480,6 +480,8 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, onClose,
     </div>
   );
 }
+
+function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
   const last = combatState.lastAction;
   return (
     <div className="space-y-3 text-sm">
