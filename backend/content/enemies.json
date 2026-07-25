@@ -6,7 +6,11 @@
     "damage": 12,
     "defense": 5,
     "speed": 12,
-    "skills": ["stab", "ambush"]
+    "skills": [
+      "stab",
+      "ambush"
+    ],
+    "xpReward": 20
   },
   {
     "id": "wild_wolf",
@@ -15,7 +19,11 @@
     "damage": 15,
     "defense": 4,
     "speed": 15,
-    "skills": ["bite", "howl"]
+    "skills": [
+      "bite",
+      "howl"
+    ],
+    "xpReward": 25
   },
   {
     "id": "skeleton",
@@ -24,7 +32,11 @@
     "damage": 18,
     "defense": 10,
     "speed": 8,
-    "skills": ["sword_strike", "bone_guard"]
+    "skills": [
+      "sword_strike",
+      "bone_guard"
+    ],
+    "xpReward": 35
   },
   {
     "id": "dark_shaman",
@@ -33,7 +45,11 @@
     "damage": 25,
     "defense": 8,
     "speed": 10,
-    "skills": ["dark_orb", "curse"]
+    "skills": [
+      "dark_orb",
+      "curse"
+    ],
+    "xpReward": 60
   },
   {
     "id": "ogre",
@@ -42,6 +58,10 @@
     "damage": 35,
     "defense": 20,
     "speed": 5,
-    "skills": ["brutal_strike", "stomp"]
+    "skills": [
+      "brutal_strike",
+      "stomp"
+    ],
+    "xpReward": 100
   }
 ]

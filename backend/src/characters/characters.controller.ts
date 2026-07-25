@@ -3,7 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { CharactersService } from './characters.service';
 import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
-import { GrantItemDto, AdjustHpDto, EquipItemDto } from './dto/grant-item.dto';
+import { GrantItemDto, AdjustHpDto, EquipItemDto, AdjustResourceDto } from './dto/grant-item.dto';
 import { DmGuard } from '../auth/dm.guard';
 
 @UseGuards(AuthGuard('jwt'))
@@ -69,6 +69,20 @@ export class CharactersController {
   @Patch(':id/hp')
   adjustHp(@Param('id') id: string, @Body() dto: AdjustHpDto) {
     return this.characters.dmAdjustHp(id, dto.delta);
+  }
+
+  // Solo el Máster: dar/quitar oro (recompensa narrativa)
+  @UseGuards(DmGuard)
+  @Patch(':id/gold')
+  adjustGold(@Param('id') id: string, @Body() dto: AdjustResourceDto) {
+    return this.characters.dmAdjustGold(id, dto.delta);
+  }
+
+  // Solo el Máster: dar/quitar experiencia (recompensa narrativa o de combate)
+  @UseGuards(DmGuard)
+  @Patch(':id/xp')
+  adjustXp(@Param('id') id: string, @Body() dto: AdjustResourceDto) {
+    return this.characters.dmAdjustXp(id, dto.delta);
   }
 
   // El propio jugador (o el máster) equipa/desequipa un objeto de su inventario

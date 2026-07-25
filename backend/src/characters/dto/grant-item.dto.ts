@@ -1,4 +1,4 @@
-import { IsInt, IsObject, IsOptional, IsString, Min, ValidateIf } from 'class-validator';
+import { IsBoolean, IsInt, IsObject, IsOptional, IsString, Min, ValidateIf } from 'class-validator';
 import { ItemDefinition } from '../../common/interfaces/item-definition.interface';
 
 /**
@@ -27,5 +27,11 @@ export class AdjustHpDto {
 }
 
 export class EquipItemDto {
+  @IsBoolean()
   equipped: boolean;
+}
+
+export class AdjustResourceDto {
+  @IsInt()
+  delta: number; // negativo resta, positivo suma
 }

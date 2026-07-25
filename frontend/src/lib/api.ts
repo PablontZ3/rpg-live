@@ -45,6 +45,10 @@ export const api = {
     request(`/characters/${characterId}/inventory/${inventoryItemId}/equip`, { method: 'PATCH', body: JSON.stringify({ equipped }) }, token),
   useItem: (characterId: string, inventoryItemId: string, token: string) =>
     request(`/characters/${characterId}/inventory/${inventoryItemId}/use`, { method: 'POST' }, token),
+  adjustGold: (characterId: string, delta: number, token: string) =>
+    request(`/characters/${characterId}/gold`, { method: 'PATCH', body: JSON.stringify({ delta }) }, token),
+  adjustXp: (characterId: string, delta: number, token: string) =>
+    request(`/characters/${characterId}/xp`, { method: 'PATCH', body: JSON.stringify({ delta }) }, token),
 
   // --- Campañas: descubrimiento y unión (lobby de jugador) -------------------
   getPublicCampaigns: () => request('/campaigns'),

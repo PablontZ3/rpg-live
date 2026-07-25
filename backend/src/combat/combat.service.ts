@@ -198,7 +198,7 @@ export class CombatService {
       isCritical,
     });
 
-    await this.applyDamageToParticipant(target, damage);
+    const targetHpAfter = await this.applyDamageToParticipant(target, damage);
     const combatEnded = await this.checkAndFinishCombat(dto.combatId);
 
     return {
@@ -210,6 +210,7 @@ export class CombatService {
       damageRoll,
       actor,
       target,
+      targetHpAfter,
       skill,
       damage,
       combatEnded,
@@ -249,7 +250,7 @@ export class CombatService {
     const rawDamage = isCritical ? weaponRoll.total * CRIT_DAMAGE_MULTIPLIER : weaponRoll.total;
     const damage = Math.max(1, Math.round(rawDamage - targetDefense));
 
-    await this.applyDamageToParticipant(target, damage);
+    const targetHpAfter = await this.applyDamageToParticipant(target, damage);
     const combatEnded = await this.checkAndFinishCombat(dto.combatId);
 
     return {
@@ -262,13 +263,14 @@ export class CombatService {
       weaponRolls: weaponRoll.rolls,
       actor,
       target,
+      targetHpAfter,
       damage,
       combatEnded,
     };
   }
 
   /** Aplica daño y lo acota en 0 — la vida NUNCA queda en negativo. Marca isAlive. */
-  private async applyDamageToParticipant(target: ParticipantSnapshot, damage: number) {
+  private async applyDamageToParticipant(target: ParticipantSnapshot, damage: number): Promise<number> {
     const newHp = Math.max(0, target.hp - damage);
     if (target.kind === 'character') {
       await this.prisma.character.update({
@@ -281,6 +283,7 @@ export class CombatService {
         data: { currentHp: newHp, isAlive: newHp > 0 },
       });
     }
+    return newHp;
   }
 
   /**
@@ -308,9 +311,26 @@ export class CombatService {
     }
     if (allEnemiesDown) {
       await this.finishCombat(combatId);
+      await this.grantVictoryXp(combat.participants);
       return 'victory';
     }
     return null;
+  }
+
+  /** Reparte a partes iguales la XP total de los enemigos derrotados entre todos los personajes que participaron */
+  private async grantVictoryXp(participants: { character: any; enemy: any }[]) {
+    const characterIds = participants.filter((p) => p.character).map((p) => p.character.id);
+    if (characterIds.length === 0) return;
+
+    const totalXp = participants
+      .filter((p) => p.enemy)
+      .reduce((sum, p) => sum + (this.content.findById('enemies', p.enemy.enemyId).xpReward ?? 0), 0);
+    if (totalXp === 0) return;
+
+    const share = Math.max(1, Math.round(totalXp / characterIds.length));
+    for (const characterId of characterIds) {
+      await this.characters.dmAdjustXp(characterId, share);
+    }
   }
 
   async move(dto: MoveDto) {

@@ -331,7 +331,7 @@ function EncounterModal({ campaign, members, enemyTemplates, token, onClose, onC
                 const c = playerCharacters.find((x: any) => x.id === id);
                 return (
                   <button key={id} onClick={() => toggleModifier(id, 10)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === 10 ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>
-                    {c?.name}: Ataque sorpresa (+10 iniciativa)
+                    {c?.name}: Ventaja de iniciativa (+10) {modifiers[id] === 10 ? '✓' : ''}
                   </button>
                 );
               })}
@@ -358,8 +358,8 @@ function EncounterModal({ campaign, members, enemyTemplates, token, onClose, onC
               {selectedEnemies.map((id) => {
                 const e = campaign.enemies.find((x: any) => x.id === id);
                 return (
-                  <button key={id} onClick={() => toggleModifier(id, -10)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === -10 ? 'border-ember-500 bg-stone-800 text-ember-400' : 'border-stone-700 text-parchment-700'}`}>
-                    {e?.displayName}: Emboscado (−10 iniciativa)
+                  <button key={id} onClick={() => toggleModifier(id, 10)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === 10 ? 'border-ember-500 bg-stone-800 text-ember-400' : 'border-stone-700 text-parchment-700'}`}>
+                    {e?.displayName}: Ventaja de iniciativa (+10) {modifiers[id] === 10 ? '✓' : ''}
                   </button>
                 );
               })}
@@ -400,6 +400,43 @@ function EncounterModal({ campaign, members, enemyTemplates, token, onClose, onC
 const STAT_LABELS: [key: string, label: string][] = [
   ['str', 'FUE'], ['dex', 'DES'], ['con', 'CON'], ['int', 'INT'], ['wis', 'SAB'], ['cha', 'CAR'], ['spd', 'VEL'],
 ];
+
+function GoldXpAdjuster({ characterId, token, onChanged }: any) {
+  const [goldAmount, setGoldAmount] = useState('10');
+  const [xpAmount, setXpAmount] = useState('10');
+
+  async function adjustGold(sign: 1 | -1) {
+    const n = Math.max(0, parseInt(goldAmount, 10) || 0);
+    await api.adjustGold(characterId, sign * n, token);
+    onChanged();
+  }
+  async function adjustXp(sign: 1 | -1) {
+    const n = Math.max(0, parseInt(xpAmount, 10) || 0);
+    await api.adjustXp(characterId, sign * n, token);
+    onChanged();
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <div>
+        <p className="text-sm text-parchment-500 mb-2">Oro</p>
+        <div className="flex items-center gap-1">
+          <input type="number" min={0} value={goldAmount} onChange={(e) => setGoldAmount(e.target.value)} className="w-16 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm text-center" />
+          <button onClick={() => adjustGold(-1)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-xs">−</button>
+          <button onClick={() => adjustGold(1)} className="px-2 py-1 rounded-sm border border-gold-500 text-gold-500 hover:bg-gold-500/20 text-xs">+</button>
+        </div>
+      </div>
+      <div>
+        <p className="text-sm text-parchment-500 mb-2">Experiencia</p>
+        <div className="flex items-center gap-1">
+          <input type="number" min={0} value={xpAmount} onChange={(e) => setXpAmount(e.target.value)} className="w-16 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm text-center" />
+          <button onClick={() => adjustXp(-1)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-xs">−</button>
+          <button onClick={() => adjustXp(1)} className="px-2 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-xs">+</button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function ItemBuilderForm({ value, onChange, statusEffects }: any) {
   function patch(p: any) {
@@ -531,6 +568,8 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, statusEf
             <button onClick={() => onAdjustHp(c.id, n)} className="px-3 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-sm">Curar</button>
           </div>
         </div>
+
+        <GoldXpAdjuster characterId={c.id} token={token} onChanged={onItemGranted} />
 
         <div>
           <p className="text-sm text-parchment-500 mb-2">Inventario</p>
@@ -664,9 +703,12 @@ function NarrativeModal({ campaignId, itemTemplates, statusEffects, onClose, onR
         .map((label, i) => {
           if (!label.trim()) return null;
           const item = optionItems[i];
-          if (item?.mode === 'catalog' && item.itemId) return { label, itemId: item.itemId };
-          if (item?.mode === 'custom' && item.definition?.name) return { label, definition: item.definition };
-          return { label };
+          const base: any = { label };
+          if (item?.mode === 'catalog' && item.itemId) base.itemId = item.itemId;
+          if (item?.mode === 'custom' && item.definition?.name) base.definition = item.definition;
+          if (item?.goldReward) base.goldReward = item.goldReward;
+          if (item?.xpReward) base.xpReward = item.xpReward;
+          return base;
         })
         .filter(Boolean);
     }
@@ -709,6 +751,16 @@ function NarrativeModal({ campaignId, itemTemplates, statusEffects, onClose, onR
                 {optionItems[i]?.mode === 'custom' && (
                   <ItemBuilderForm value={optionItems[i]?.definition ?? { name: '' }} onChange={(def: any) => updateOptionItem(i, { definition: def })} statusEffects={statusEffects} />
                 )}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <p className="text-[10px] text-parchment-700 mb-1">Oro (opcional)</p>
+                    <input type="number" min={0} value={optionItems[i]?.goldReward ?? ''} onChange={(e) => updateOptionItem(i, { goldReward: parseInt(e.target.value, 10) || 0 })} placeholder="0" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs" />
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-parchment-700 mb-1">XP (opcional)</p>
+                    <input type="number" min={0} value={optionItems[i]?.xpReward ?? ''} onChange={(e) => updateOptionItem(i, { xpReward: parseInt(e.target.value, 10) || 0 })} placeholder="0" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs" />
+                  </div>
+                </div>
               </div>
             ))}
             <button onClick={() => setOptionLabels((prev) => [...prev, ''])} className="btn-secondary text-xs">+ Añadir opción</button>
@@ -742,20 +794,32 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
   const players = members.filter((m: any) => m.character);
 
   async function resolveWith(option: any) {
-    if (option.itemId || option.definition) {
+    const needsTarget = option.itemId || option.definition || option.goldReward || option.xpReward;
+    if (needsTarget) {
       const target = players.find((m: any) => m.userId === targetUserId);
       if (!target) return; // hace falta elegir a quién se le da
-      await api.grantItem(
-        target.character.id,
-        option.itemId ? { itemId: option.itemId } : { definition: option.definition },
-        token,
-      );
+      if (option.itemId || option.definition) {
+        await api.grantItem(
+          target.character.id,
+          option.itemId ? { itemId: option.itemId } : { definition: option.definition },
+          token,
+        );
+      }
+      if (option.goldReward) await api.adjustGold(target.character.id, option.goldReward, token);
+      if (option.xpReward) await api.adjustXp(target.character.id, option.xpReward, token);
       onItemGranted();
     }
     onResolve(event.id, option.label);
   }
 
-  const itemLabel = (opt: any) => (opt.itemId ? itemTemplates.find((t: any) => t.id === opt.itemId)?.name : opt.definition?.name);
+  const itemLabel = (opt: any) => {
+    const parts: string[] = [];
+    const itemName = opt.itemId ? itemTemplates.find((t: any) => t.id === opt.itemId)?.name : opt.definition?.name;
+    if (itemName) parts.push(itemName);
+    if (opt.goldReward) parts.push(`${opt.goldReward} oro`);
+    if (opt.xpReward) parts.push(`${opt.xpReward} XP`);
+    return parts.join(', ');
+  };
 
   return (
     <li className="border-l-2 border-stone-700 pl-3">

@@ -58,7 +58,31 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     combatSocket.current.on('combat_started', setCombatState);
     combatSocket.current.on('turn_advanced', setCombatState);
     combatSocket.current.on('skill_resolved', (result) => {
-      setCombatState((prev: any) => (prev ? { ...prev, lastAction: result } : prev));
+      setCombatState((prev: any) => {
+        if (!prev) return prev;
+        let next = { ...prev, lastAction: result };
+        if (result.hit) {
+          next = {
+            ...next,
+            participants: next.participants.map((p: any) => {
+              if (p.id !== result.target?.participantId) return p;
+              if (p.character) return { ...p, character: { ...p.character, currentHp: result.targetHpAfter } };
+              if (p.enemy) return { ...p, enemy: { ...p.enemy, currentHp: result.targetHpAfter } };
+              return p;
+            }),
+          };
+        }
+        return next;
+      });
+
+      // Si el objetivo dañado es un personaje de jugador, actualizamos
+      // también el mapa general de vida (lo usa "Jugadores" en el máster).
+      if (result.hit && result.target?.kind === 'character') {
+        setCharacterHp((prev) => ({
+          ...prev,
+          [result.target.refId]: { currentHp: result.targetHpAfter, isAlive: result.targetHpAfter > 0 },
+        }));
+      }
 
       // Las tiradas de ataque de los jugadores también deben verse en el
       // panel de dados del máster, no solo las que él mismo tira a mano.
@@ -72,13 +96,23 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
           rolledBy: result.hit ? (result.isCritical ? 'Ataque ¡crítico!' : 'Ataque: impacto') : 'Ataque: fallo',
         } as any);
         if (result.hit) {
-          next.push({
-            expression: `d${result.damageDie} (daño)`,
-            sides: result.damageDie,
-            result: result.damageRoll,
-            visibility: 'all',
-            rolledBy: `${result.damage} de daño total`,
-          } as any);
+          if (result.isBasicAttack) {
+            next.push({
+              expression: `Arma (${result.weaponNotation})`,
+              sides: 0,
+              result: (result.weaponRolls ?? []).join(' + '),
+              visibility: 'all',
+              rolledBy: `${result.damage} de daño total`,
+            } as any);
+          } else {
+            next.push({
+              expression: `d${result.damageDie} (daño)`,
+              sides: result.damageDie,
+              result: result.damageRoll,
+              visibility: 'all',
+              rolledBy: `${result.damage} de daño total`,
+            } as any);
+          }
         }
         return next.slice(-49);
       });

@@ -150,6 +150,20 @@ export class CharactersService {
     });
   }
 
+  /** Reservado al DM: sumar o restar oro (ej. recompensa narrativa) */
+  async dmAdjustGold(characterId: string, delta: number) {
+    const character = await this.findById(characterId);
+    const newGold = Math.max(0, character.gold + delta);
+    return this.prisma.character.update({ where: { id: characterId }, data: { gold: newGold } });
+  }
+
+  /** Reservado al DM: sumar o restar experiencia (ej. recompensa narrativa o victoria en combate) */
+  async dmAdjustXp(characterId: string, delta: number) {
+    const character = await this.findById(characterId);
+    const newXp = Math.max(0, character.experience + delta);
+    return this.prisma.character.update({ where: { id: characterId }, data: { experience: newXp } });
+  }
+
   /** Estadísticas base + bonificadores de todo lo que el personaje lleve equipado */
   async getEffectiveStats(characterId: string): Promise<CoreStats> {
     const character = await this.findById(characterId);
