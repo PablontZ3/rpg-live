@@ -36,6 +36,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [lobby, setLobby] = useState<{ status: string; members: any[] } | null>(null);
   const [gameStarted, setGameStarted] = useState<any>(null);
   const [combatOutcome, setCombatOutcome] = useState<'victory' | 'defeat' | 'ended' | null>(null);
+  const [characterHp, setCharacterHp] = useState<Record<string, { currentHp: number; isAlive: boolean }>>({});
 
   useEffect(() => {
     if (!token || !campaignCode) return;
@@ -99,6 +100,15 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
           }),
         };
       });
+      // Si el combatiente dañado/curado es un personaje de jugador, también
+      // actualizamos el mapa general de vida (lo usa el apartado "Jugadores"
+      // del máster, esté o no en combate en ese momento).
+      if (payload.entity?.raceId) {
+        setCharacterHp((prev) => ({ ...prev, [payload.entity.id]: { currentHp: payload.entity.currentHp, isAlive: payload.entity.isAlive } }));
+      }
+    });
+    combatSocket.current.on('character_hp_updated', (payload: { characterId: string; currentHp: number; isAlive: boolean }) => {
+      setCharacterHp((prev) => ({ ...prev, [payload.characterId]: { currentHp: payload.currentHp, isAlive: payload.isAlive } }));
     });
 
     chatSocket.current.on('new_message', (msg: ChatMessage) => setMessages((prev) => [...prev.slice(-99), msg]));
@@ -182,9 +192,23 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     [campaignCode],
   );
 
+  const dmAdjustCharacterHp = useCallback(
+    (characterId: string, delta: number) => {
+      combatSocket.current?.emit('dm_adjust_character_hp', { characterId, delta, campaignCode });
+    },
+    [campaignCode],
+  );
+
   const raiseEvent = useCallback(
-    (payload: { campaignId: string; type: GameEvent['type']; text: string; options?: string[] }) => {
+    (payload: { campaignId: string; type: GameEvent['type']; text: string; options?: any[] }) => {
       narrativeSocket.current?.emit('raise_event', { ...payload, campaignCode });
+    },
+    [campaignCode],
+  );
+
+  const resolveEventLive = useCallback(
+    (eventId: string, resolution: string) => {
+      narrativeSocket.current?.emit('resolve_event', { eventId, campaignCode, resolution });
     },
     [campaignCode],
   );
@@ -228,7 +252,10 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     dmAdjustHp,
     forceEndCombat,
     hydrateCombat,
+    dmAdjustCharacterHp,
+    characterHp,
     raiseEvent,
+    resolveEventLive,
     setReadyLive,
     kickPlayerLive,
     startGameLive,

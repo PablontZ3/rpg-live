@@ -178,7 +178,9 @@ model Character {
 
 model InventoryItem {
   id          String    @id @default(uuid())
-  itemId      String // referencia a content/items.json
+  itemId      String? // referencia a content/items.json — null si es un objeto personalizado creado por el máster
+  customName  String? // nombre del objeto si es personalizado (itemId es null)
+  customDescription String?
   quantity    Int       @default(1)
   equipped    Boolean   @default(false)
   characterId String

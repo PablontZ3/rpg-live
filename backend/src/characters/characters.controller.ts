@@ -3,6 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { CharactersService } from './characters.service';
 import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
+import { GrantItemDto, AdjustHpDto } from './dto/grant-item.dto';
 import { DmGuard } from '../auth/dm.guard';
 
 @UseGuards(AuthGuard('jwt'))
@@ -54,5 +55,19 @@ export class CharactersController {
   @Patch(':id/stats')
   updateStats(@Param('id') id: string, @Body() dto: UpdateStatsDto) {
     return this.characters.updateStats(id, dto);
+  }
+
+  // Solo el Máster: dar un objeto (del catálogo o improvisado) a un personaje
+  @UseGuards(DmGuard)
+  @Post(':id/inventory')
+  grantItem(@Param('id') id: string, @Body() dto: GrantItemDto) {
+    return this.characters.grantItem(id, dto);
+  }
+
+  // Solo el Máster: subir/bajar vida sin estar en combate (daño/curación narrativa)
+  @UseGuards(DmGuard)
+  @Patch(':id/hp')
+  adjustHp(@Param('id') id: string, @Body() dto: AdjustHpDto) {
+    return this.characters.dmAdjustHp(id, dto.delta);
   }
 }

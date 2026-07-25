@@ -127,7 +127,13 @@ export class CampaignsService {
     const campaign = await this.prisma.campaign.findUnique({
       where: { code },
       include: {
-        members: { include: { character: true, user: { select: { displayName: true } } }, where: { kicked: false } },
+        members: {
+          include: {
+            character: { include: { inventory: true, learnedSkills: true } },
+            user: { select: { displayName: true } },
+          },
+          where: { kicked: false },
+        },
         enemies: { where: { isAlive: true } },
         npcs: true,
         events: { orderBy: { createdAt: 'desc' }, take: 20 },

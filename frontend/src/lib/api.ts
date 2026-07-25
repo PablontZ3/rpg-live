@@ -39,6 +39,8 @@ export const api = {
     request(`/characters/${id}`, { method: 'DELETE' }, token),
   getCharacterHistory: (id: string, token: string) =>
     request(`/characters/${id}/history`, {}, token),
+  grantItem: (characterId: string, data: { itemId?: string; customName?: string; customDescription?: string; quantity?: number }, token: string) =>
+    request(`/characters/${characterId}/inventory`, { method: 'POST', body: JSON.stringify(data) }, token),
 
   // --- Campañas: descubrimiento y unión (lobby de jugador) -------------------
   getPublicCampaigns: () => request('/campaigns'),

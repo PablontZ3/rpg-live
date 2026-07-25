@@ -18,7 +18,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [token, setToken] = useState<string | null>(null);
   const [campaign, setCampaign] = useState<any>(null);
   const [enemyTemplates, setEnemyTemplates] = useState<any[]>([]);
+  const [itemTemplates, setItemTemplates] = useState<any[]>([]);
   const [showEncounterModal, setShowEncounterModal] = useState(false);
+  const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+  const [showNarrativeModal, setShowNarrativeModal] = useState(false);
 
   useEffect(() => {
     setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
@@ -39,13 +42,15 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     if (!token) return;
     refresh(token);
     api.getContent('enemies').then(setEnemyTemplates as any);
+    api.getContent('items').then(setItemTemplates as any);
   }, [code, token]);
 
   const socket = useCampaignSocket({ token, campaignCode: code });
   const {
     combatState, events, presence, diceRolls, lobby, gameStarted, combatOutcome,
-    startCombat, dmAdjustHp, forceEndCombat, endTurn, raiseEvent, rollDice,
+    startCombat, dmAdjustHp, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, hydrateCombat,
+    dmAdjustCharacterHp, characterHp,
   } = socket;
 
   useEffect(() => {
@@ -119,18 +124,27 @@ export default function MasterPage({ params }: { params: { code: string } }) {
 
       <section className="col-span-2 panel p-4">
         <h2 className="text-parchment-300 mb-3">Narrativa</h2>
-        <NarrativePanel campaignId={campaign.id} onRaise={raiseEvent} events={events} />
+        <button onClick={() => setShowNarrativeModal(true)} className="btn-primary mb-4">Nuevo evento narrativo</button>
+        <EventLog events={events} members={members} itemTemplates={itemTemplates} token={token} onResolve={resolveEventLive} onItemGranted={() => refresh(token)} />
       </section>
 
       <section className="panel p-4">
         <h2 className="text-parchment-300 mb-3">Jugadores</h2>
         <ul className="space-y-2 text-sm font-mono">
-          {members.filter((m: any) => m.character).map((m: any) => (
-            <li key={m.id} className="flex justify-between">
-              <span>{m.character.name}</span>
-              <span className="text-parchment-500">{m.character.currentHp} HP</span>
-            </li>
-          ))}
+          {members.filter((m: any) => m.character).map((m: any) => {
+            const live = characterHp[m.character.id];
+            const hp = live?.currentHp ?? m.character.currentHp;
+            const alive = live?.isAlive ?? m.character.isAlive;
+            return (
+              <li key={m.id}>
+                <button onClick={() => setSelectedMemberId(m.id)} className="w-full flex justify-between hover:text-gold-500 text-left">
+                  <span className={alive ? '' : 'text-stone-600 line-through'}>{m.character.name}</span>
+                  <span className={hp <= 0 ? 'text-ember-500' : 'text-parchment-500'}>{hp} HP</span>
+                </button>
+              </li>
+            );
+          })}
+          {members.filter((m: any) => m.character).length === 0 && <li className="text-stone-600">Nadie con personaje asignado todavía.</li>}
         </ul>
       </section>
 
@@ -145,6 +159,30 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           onStart={(characterIds: string[], enemyInstanceIds: string[], initiativeModifiers: Record<string, number>) => {
             startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, initiativeModifiers });
             setShowEncounterModal(false);
+          }}
+        />
+      )}
+
+      {selectedMemberId && (
+        <PlayerDetailModal
+          member={members.find((m: any) => m.id === selectedMemberId)}
+          characterHp={characterHp}
+          token={token}
+          itemTemplates={itemTemplates}
+          onClose={() => setSelectedMemberId(null)}
+          onAdjustHp={(characterId: string, delta: number) => dmAdjustCharacterHp(characterId, delta)}
+          onItemGranted={() => refresh(token)}
+        />
+      )}
+
+      {showNarrativeModal && (
+        <NarrativeModal
+          campaignId={campaign.id}
+          itemTemplates={itemTemplates}
+          onClose={() => setShowNarrativeModal(false)}
+          onRaise={(payload: any) => {
+            raiseEvent(payload);
+            setShowNarrativeModal(false);
           }}
         />
       )}
@@ -355,7 +393,93 @@ function EncounterModal({ campaign, members, enemyTemplates, token, onClose, onC
   );
 }
 
-function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
+function PlayerDetailModal({ member, characterHp, token, itemTemplates, onClose, onAdjustHp, onItemGranted }: any) {
+  const [amount, setAmount] = useState('10');
+  const [grantMode, setGrantMode] = useState<'catalog' | 'custom'>('catalog');
+  const [itemId, setItemId] = useState('');
+  const [customName, setCustomName] = useState('');
+  const [customDescription, setCustomDescription] = useState('');
+
+  if (!member?.character) return null;
+  const c = member.character;
+  const live = characterHp[c.id];
+  const hp = live?.currentHp ?? c.currentHp;
+  const n = Math.max(0, parseInt(amount, 10) || 0);
+
+  async function grant() {
+    if (grantMode === 'catalog' && !itemId) return;
+    if (grantMode === 'custom' && !customName.trim()) return;
+    await api.grantItem(
+      c.id,
+      grantMode === 'catalog' ? { itemId } : { customName, customDescription: customDescription || undefined },
+      token,
+    );
+    setItemId('');
+    setCustomName('');
+    setCustomDescription('');
+    onItemGranted();
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+      <div className="panel w-full max-w-lg max-h-[90vh] overflow-y-auto p-8 space-y-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl text-gold-500">{c.name}</h2>
+            <p className="text-xs font-mono text-parchment-700">{member.user?.displayName} · {c.raceId} · {c.classId}</p>
+          </div>
+          <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
+        </div>
+
+        <div className="grid grid-cols-4 gap-2 font-mono text-center text-sm">
+          <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">Nivel</p><p>{c.level}</p></div>
+          <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">XP</p><p>{c.experience}</p></div>
+          <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">Oro</p><p>{c.gold}</p></div>
+          <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">Vida</p><p className={hp <= 0 ? 'text-ember-500' : ''}>{hp}</p></div>
+        </div>
+
+        <div>
+          <p className="text-sm text-parchment-500 mb-2">Daño / curación narrativa (sin necesidad de combate)</p>
+          <div className="flex items-center gap-2">
+            <input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="w-20 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm text-center" />
+            <button onClick={() => onAdjustHp(c.id, -n)} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Dañar</button>
+            <button onClick={() => onAdjustHp(c.id, n)} className="px-3 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-sm">Curar</button>
+          </div>
+        </div>
+
+        <div>
+          <p className="text-sm text-parchment-500 mb-2">Inventario</p>
+          <ul className="text-sm font-mono space-y-1 mb-3">
+            {c.inventory?.length ? c.inventory.map((it: any) => (
+              <li key={it.id} className="text-parchment-300">
+                {it.itemId ? (itemTemplates.find((t: any) => t.id === it.itemId)?.name ?? it.itemId) : it.customName}
+                {it.quantity > 1 ? ` ×${it.quantity}` : ''}
+              </li>
+            )) : <li className="text-stone-600">Sin objetos todavía.</li>}
+          </ul>
+
+          <div className="flex gap-2 mb-2 text-xs">
+            <button onClick={() => setGrantMode('catalog')} className={`px-2 py-1 rounded-sm border ${grantMode === 'catalog' ? 'border-gold-500 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>Del catálogo</button>
+            <button onClick={() => setGrantMode('custom')} className={`px-2 py-1 rounded-sm border ${grantMode === 'custom' ? 'border-gold-500 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>Objeto improvisado</button>
+          </div>
+
+          {grantMode === 'catalog' ? (
+            <select value={itemId} onChange={(e) => setItemId(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm mb-2">
+              <option value="">Elige un objeto…</option>
+              {itemTemplates.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          ) : (
+            <div className="space-y-2 mb-2">
+              <input value={customName} onChange={(e) => setCustomName(e.target.value)} placeholder="Nombre del objeto" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
+              <input value={customDescription} onChange={(e) => setCustomDescription(e.target.value)} placeholder="Descripción (opcional)" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
+            </div>
+          )}
+          <button onClick={grant} className="btn-secondary text-sm">Dar objeto</button>
+        </div>
+      </div>
+    </div>
+  );
+}
   const last = combatState.lastAction;
   return (
     <div className="space-y-3 text-sm">
@@ -428,26 +552,142 @@ function DicePanel({ onRoll, rolls }: any) {
   );
 }
 
-function NarrativePanel({ campaignId, onRaise, events }: any) {
+function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
   const [text, setText] = useState('');
-  const [options, setOptions] = useState('');
+  const [isDecision, setIsDecision] = useState(false);
+  const [optionLabels, setOptionLabels] = useState<string[]>(['']);
+  const [optionItems, setOptionItems] = useState<Record<number, { mode: 'none' | 'catalog' | 'custom'; itemId?: string; customName?: string; customDescription?: string }>>({});
+
+  function updateOptionLabel(i: number, value: string) {
+    setOptionLabels((prev) => prev.map((o, idx) => (idx === i ? value : o)));
+  }
+
+  function updateOptionItem(i: number, patch: any) {
+    setOptionItems((prev) => ({ ...prev, [i]: { ...(prev[i] ?? { mode: 'none' }), ...patch } }));
+  }
 
   function submit() {
     if (!text.trim()) return;
-    const opts = options.split(',').map((o) => o.trim()).filter(Boolean);
-    onRaise({ campaignId, type: opts.length ? 'DECISION' : 'NARRATION', text, options: opts.length ? opts : undefined });
-    setText('');
-    setOptions('');
+    let options: any[] | undefined;
+    if (isDecision) {
+      options = optionLabels
+        .map((label, i) => {
+          if (!label.trim()) return null;
+          const item = optionItems[i];
+          if (item?.mode === 'catalog' && item.itemId) return { label, itemId: item.itemId };
+          if (item?.mode === 'custom' && item.customName) return { label, customName: item.customName, customDescription: item.customDescription };
+          return { label };
+        })
+        .filter(Boolean);
+    }
+    onRaise({ campaignId, type: isDecision ? 'DECISION' : 'NARRATION', text, options });
   }
 
   return (
-    <div className="space-y-3 text-sm">
-      <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Oís un ruido detrás de la puerta…" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-20" />
-      <input value={options} onChange={(e) => setOptions(e.target.value)} placeholder="Opciones separadas por coma: Abrir, Escuchar, Forzar, Ignorar" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-      <button onClick={submit} className="btn-primary">Lanzar evento</button>
-      <ul className="space-y-2 max-h-48 overflow-y-auto">
-        {events.map((ev: any) => <li key={ev.id} className="border-l-2 border-stone-700 pl-2 text-parchment-500">{ev.text}</li>)}
-      </ul>
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+      <div className="panel w-full max-w-2xl max-h-[90vh] overflow-y-auto p-8 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl text-gold-500">Nuevo evento narrativo</h2>
+          <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
+        </div>
+
+        <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Oís un ruido detrás de la puerta…" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-24 text-sm" />
+
+        <label className="flex items-center gap-2 text-sm text-parchment-500">
+          <input type="checkbox" checked={isDecision} onChange={(e) => setIsDecision(e.target.checked)} />
+          Es una decisión con opciones
+        </label>
+
+        {isDecision && (
+          <div className="space-y-3">
+            {optionLabels.map((label, i) => (
+              <div key={i} className="border border-stone-700 rounded-sm p-3 space-y-2">
+                <input value={label} onChange={(e) => updateOptionLabel(i, e.target.value)} placeholder={`Opción ${i + 1}, ej. "Abrir"`} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
+                <div className="flex gap-2 text-xs">
+                  {(['none', 'catalog', 'custom'] as const).map((mode) => (
+                    <button key={mode} onClick={() => updateOptionItem(i, { mode })} className={`px-2 py-1 rounded-sm border ${optionItems[i]?.mode === mode || (!optionItems[i] && mode === 'none') ? 'border-gold-500 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>
+                      {mode === 'none' ? 'Sin recompensa' : mode === 'catalog' ? 'Objeto del catálogo' : 'Objeto improvisado'}
+                    </button>
+                  ))}
+                </div>
+                {optionItems[i]?.mode === 'catalog' && (
+                  <select value={optionItems[i]?.itemId ?? ''} onChange={(e) => updateOptionItem(i, { itemId: e.target.value })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-xs">
+                    <option value="">Elige un objeto…</option>
+                    {itemTemplates.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select>
+                )}
+                {optionItems[i]?.mode === 'custom' && (
+                  <input value={optionItems[i]?.customName ?? ''} onChange={(e) => updateOptionItem(i, { customName: e.target.value })} placeholder="Nombre del objeto" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-xs" />
+                )}
+              </div>
+            ))}
+            <button onClick={() => setOptionLabels((prev) => [...prev, ''])} className="btn-secondary text-xs">+ Añadir opción</button>
+          </div>
+        )}
+
+        <div className="flex gap-2 justify-end pt-2 border-t border-stone-700">
+          <button onClick={onClose} className="btn-secondary">Cancelar</button>
+          <button onClick={submit} className="btn-primary">Lanzar evento</button>
+        </div>
+      </div>
     </div>
+  );
+}
+
+function EventLog({ events, members, itemTemplates, token, onResolve, onItemGranted }: any) {
+  return (
+    <ul className="space-y-3 max-h-96 overflow-y-auto">
+      {events.map((ev: any) => (
+        <EventLogItem key={ev.id} event={ev} members={members} itemTemplates={itemTemplates} token={token} onResolve={onResolve} onItemGranted={onItemGranted} />
+      ))}
+      {events.length === 0 && <li className="text-stone-600 text-sm">Todavía no se ha lanzado ningún evento.</li>}
+    </ul>
+  );
+}
+
+function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemGranted }: any) {
+  const [targetUserId, setTargetUserId] = useState('');
+  const isPendingDecision = event.type === 'DECISION' && !event.resolution;
+  const options: any[] = Array.isArray(event.options) ? event.options : [];
+  const players = members.filter((m: any) => m.character);
+
+  async function resolveWith(option: any) {
+    if (option.itemId || option.customName) {
+      const target = players.find((m: any) => m.userId === targetUserId);
+      if (!target) return; // hace falta elegir a quién se le da
+      await api.grantItem(
+        target.character.id,
+        option.itemId ? { itemId: option.itemId } : { customName: option.customName, customDescription: option.customDescription },
+        token,
+      );
+      onItemGranted();
+    }
+    onResolve(event.id, option.label);
+  }
+
+  const itemLabel = (opt: any) => (opt.itemId ? itemTemplates.find((t: any) => t.id === opt.itemId)?.name : opt.customName);
+
+  return (
+    <li className="border-l-2 border-stone-700 pl-3">
+      <p className="text-parchment-300 text-sm">{event.text}</p>
+      {event.resolution && <p className="text-xs text-arcane-400 mt-1">Resuelto: {event.resolution}</p>}
+      {isPendingDecision && (
+        <div className="mt-2 space-y-2">
+          {players.length > 0 && (
+            <select value={targetUserId} onChange={(e) => setTargetUserId(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs">
+              <option value="">¿A quién se lo das si hay recompensa?</option>
+              {players.map((m: any) => <option key={m.userId} value={m.userId}>{m.character.name}</option>)}
+            </select>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {options.map((opt: any, i: number) => (
+              <button key={i} onClick={() => resolveWith(opt)} className="px-3 py-1 rounded-sm border border-stone-600 text-xs text-parchment-300 hover:border-gold-500 hover:text-gold-500">
+                {opt.label}{itemLabel(opt) ? ` (${itemLabel(opt)})` : ''}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </li>
   );
 }

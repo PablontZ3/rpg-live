@@ -329,11 +329,16 @@ function ChatTab({ messages, draft, setDraft, onSend, onRoll, rolls }: any) {
 
 function DecisionBanner({ event }: { event: any }) {
   if (event.type !== 'DECISION' || event.resolution) return null;
+  const options: any[] = Array.isArray(event.options) ? event.options : [];
   return (
     <div className="panel m-4 p-4 border-gold-500">
       <p className="text-parchment-100 mb-2">{event.text}</p>
       <div className="flex gap-2 flex-wrap">
-        {(event.options ?? []).map((opt: string) => <span key={opt} className="px-3 py-1 bg-stone-800 rounded-sm text-sm text-parchment-500">{opt}</span>)}
+        {options.map((opt: any, i: number) => (
+          <span key={i} className="px-3 py-1 bg-stone-800 rounded-sm text-sm text-parchment-500">
+            {typeof opt === 'string' ? opt : opt.label}
+          </span>
+        ))}
       </div>
       <p className="text-xs text-stone-600 mt-2">El resultado lo decide el Máster.</p>
     </div>

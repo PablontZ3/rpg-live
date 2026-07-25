@@ -15,6 +15,7 @@ import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
 import { StartCombatDto, UseSkillDto, MoveDto, EndTurnDto } from './dto/combat-events.dto';
 import { PrismaService } from '../prisma.service';
+import { CharactersService } from '../characters/characters.service';
 
 /**
  * CombatGateway
@@ -39,6 +40,7 @@ export class CombatGateway implements OnGatewayConnection {
     private readonly rooms: RoomService,
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    private readonly characters: CharactersService,
   ) {}
 
   handleConnection(client: Socket) {
@@ -123,5 +125,27 @@ export class CombatGateway implements OnGatewayConnection {
     if (!this.assertMaster(client)) return;
     const combat = await this.combat.finishCombat(body.combatId);
     this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('combat_finished', combat);
+  }
+
+  /**
+   * Ajuste de vida de un personaje FUERA de combate (daño o curación
+   * narrativa, ej. una trampa, un descanso). No depende de que haya un
+   * CombatParticipant — actúa directamente sobre el Character. Se difunde a
+   * toda la sala para que el apartado "Jugadores" del máster, la ficha del
+   * jugador y la Pantalla General se actualicen en el momento.
+   */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_adjust_character_hp')
+  async dmAdjustCharacterHp(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() body: { characterId: string; delta: number; campaignCode: string },
+  ) {
+    if (!this.assertMaster(client)) return;
+    const character = await this.characters.dmAdjustHp(body.characterId, body.delta);
+    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('character_hp_updated', {
+      characterId: character.id,
+      currentHp: character.currentHp,
+      isAlive: character.isAlive,
+    });
   }
 }

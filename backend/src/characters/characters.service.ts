@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
+import { GrantItemDto } from './dto/grant-item.dto';
 import { CoreStats, maxHp, maxMana } from '../combat/combat.formulas';
 
 const BASE_STAT = 10;
@@ -128,6 +129,46 @@ export class CharactersService {
     return this.prisma.character.update({
       where: { id: characterId },
       data: { currentHp: { increment: amount } },
+    });
+  }
+
+  /**
+   * Reservado al DM: subir o bajar vida de un personaje SIN necesidad de que
+   * esté en combate (ej. daño narrativo, curación de descanso). `delta`
+   * negativo daña, positivo cura; se acota entre 0 y la vida máxima real.
+   */
+  async dmAdjustHp(characterId: string, delta: number) {
+    const character = await this.findById(characterId);
+    const stats: CoreStats = {
+      str: character.str, dex: character.dex, con: character.con,
+      int: character.int, wis: character.wis, cha: character.cha, spd: character.spd,
+    };
+    const max = maxHp(stats);
+    const newHp = Math.max(0, Math.min(max, character.currentHp + delta));
+    return this.prisma.character.update({
+      where: { id: characterId },
+      data: { currentHp: newHp, isAlive: newHp > 0 },
+    });
+  }
+
+  /**
+   * Reservado al DM: dar un objeto a un personaje, ya sea del catálogo
+   * (content/items.json, vía itemId) o uno improvisado sobre la marcha
+   * (customName/customDescription) — por ejemplo algo único que sale de un
+   * cofre narrativo y no tiene por qué existir como contenido predefinido.
+   */
+  grantItem(characterId: string, dto: GrantItemDto) {
+    if (dto.itemId) {
+      this.content.findById('items', dto.itemId); // valida que exista, lanza 404 si no
+    }
+    return this.prisma.inventoryItem.create({
+      data: {
+        characterId,
+        itemId: dto.itemId,
+        customName: dto.itemId ? undefined : dto.customName,
+        customDescription: dto.itemId ? undefined : dto.customDescription,
+        quantity: dto.quantity ?? 1,
+      },
     });
   }
 }
