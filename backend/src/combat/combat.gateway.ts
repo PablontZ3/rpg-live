@@ -25,7 +25,7 @@ import { PrismaService } from '../prisma.service';
  * reciban el mismo estado a la vez. `handleConnection` une el socket a esa
  * room automáticamente (ver realtime/socket-auth.util.ts).
  *
- * Eventos que mutan estado global (start_combat, dm_set_hp, force_end_combat)
+ * Eventos que mutan estado global (start_combat, dm_adjust_hp, force_end_combat)
  * están protegidos comprobando `client.data.user.role === 'MASTER'` a mano,
  * porque WsJwtGuard solo valida identidad, no autorización por rol.
  */
@@ -97,16 +97,16 @@ export class CombatGateway implements OnGatewayConnection {
   // --- Acciones exclusivas del Máster -------------------------------------
 
   @UseGuards(WsJwtGuard)
-  @SubscribeMessage('dm_set_hp')
-  async dmSetHp(
+  @SubscribeMessage('dm_adjust_hp')
+  async dmAdjustHp(
     @ConnectedSocket() client: Socket,
-    @MessageBody() body: { participantId: string; combatId: string; hp: number; campaignCode: string },
+    @MessageBody() body: { participantId: string; combatId: string; delta: number; campaignCode: string },
   ) {
     if (!this.assertMaster(client)) return;
-    const { entity, combatEnded } = await this.combat.dmSetHp(body.participantId, body.hp);
+    const { entity, combatEnded } = await this.combat.dmAdjustHp(body.participantId, body.delta);
     this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('hp_updated', {
       participantId: body.participantId,
-      hp: body.hp,
+      delta: body.delta,
       entity,
     });
     if (combatEnded) {

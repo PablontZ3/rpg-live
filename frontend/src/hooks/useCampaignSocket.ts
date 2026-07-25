@@ -57,13 +57,48 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     combatSocket.current.on('combat_started', setCombatState);
     combatSocket.current.on('turn_advanced', setCombatState);
     combatSocket.current.on('skill_resolved', (result) => {
-      // el estado detallado se pide de nuevo por REST si hace falta; aquí solo
-      // mantenemos un log ligero para animaciones/toasts
       setCombatState((prev: any) => (prev ? { ...prev, lastAction: result } : prev));
+
+      // Las tiradas de ataque de los jugadores también deben verse en el
+      // panel de dados del máster, no solo las que él mismo tira a mano.
+      setDiceRolls((prev) => {
+        const next = [...prev];
+        next.push({
+          expression: 'd20 (ataque)',
+          sides: 20,
+          result: result.attackRoll,
+          visibility: 'all',
+          rolledBy: result.hit ? (result.isCritical ? 'Ataque ¡crítico!' : 'Ataque: impacto') : 'Ataque: fallo',
+        } as any);
+        if (result.hit) {
+          next.push({
+            expression: `d${result.damageDie} (daño)`,
+            sides: result.damageDie,
+            result: result.damageRoll,
+            visibility: 'all',
+            rolledBy: `${result.damage} de daño total`,
+          } as any);
+        }
+        return next.slice(-49);
+      });
     });
     combatSocket.current.on('combat_finished', (payload: any) => {
       setCombatState(null);
       setCombatOutcome(payload?.outcome ?? 'ended');
+    });
+    combatSocket.current.on('hp_updated', (payload: any) => {
+      setCombatState((prev: any) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          participants: prev.participants.map((p: any) => {
+            if (p.id !== payload.participantId) return p;
+            if (p.character) return { ...p, character: { ...p.character, currentHp: payload.entity.currentHp } };
+            if (p.enemy) return { ...p, enemy: { ...p.enemy, currentHp: payload.entity.currentHp } };
+            return p;
+          }),
+        };
+      });
     });
 
     chatSocket.current.on('new_message', (msg: ChatMessage) => setMessages((prev) => [...prev.slice(-99), msg]));
@@ -122,18 +157,23 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   }, []);
 
   const startCombat = useCallback(
-    (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[] }) => {
+    (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; initiativeModifiers?: Record<string, number> }) => {
       combatSocket.current?.emit('start_combat', payload);
     },
     [],
   );
 
-  const dmSetHp = useCallback(
-    (participantId: string, combatId: string, hp: number) => {
-      combatSocket.current?.emit('dm_set_hp', { participantId, combatId, hp, campaignCode });
+  const dmAdjustHp = useCallback(
+    (participantId: string, combatId: string, delta: number) => {
+      combatSocket.current?.emit('dm_adjust_hp', { participantId, combatId, delta, campaignCode });
     },
     [campaignCode],
   );
+
+  /** Rehidrata el combate activo tras una recarga de página (ver api.getActiveCombat) */
+  const hydrateCombat = useCallback((state: any) => {
+    setCombatState(state);
+  }, []);
 
   const forceEndCombat = useCallback(
     (combatId: string) => {
@@ -185,8 +225,9 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     useSkill,
     endTurn,
     startCombat,
-    dmSetHp,
+    dmAdjustHp,
     forceEndCombat,
+    hydrateCombat,
     raiseEvent,
     setReadyLive,
     kickPlayerLive,

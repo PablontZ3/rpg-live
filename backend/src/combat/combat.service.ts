@@ -8,6 +8,7 @@ import {
   critChance,
   dodgeChance,
   magicalDefense,
+  maxHp,
   physicalDefense,
   resolveCritical,
   rollAttack,
@@ -48,6 +49,7 @@ export class CombatService {
   async startCombat(dto: StartCombatDto) {
     const characters = await this.prisma.character.findMany({ where: { id: { in: dto.characterIds } } });
     const enemies = await this.prisma.enemyInstance.findMany({ where: { id: { in: dto.enemyInstanceIds } } });
+    const modifiers = dto.initiativeModifiers ?? {};
 
     const combat = await this.prisma.combat.create({
       data: { campaignId: dto.campaignId, status: 'ACTIVE' },
@@ -57,7 +59,7 @@ export class CombatService {
       ...characters.map((c) => ({
         combatId: combat.id,
         characterId: c.id,
-        initiative: rollInitiative(c.spd),
+        initiative: rollInitiative(c.spd) + (modifiers[c.id] ?? 0),
         movementLeft: c.spd,
       })),
       ...await Promise.all(
@@ -66,7 +68,7 @@ export class CombatService {
           return {
             combatId: combat.id,
             enemyId: e.id,
-            initiative: rollInitiative(template.speed),
+            initiative: rollInitiative(template.speed) + (modifiers[e.id] ?? 0),
             movementLeft: template.speed,
           };
         }),
@@ -76,6 +78,16 @@ export class CombatService {
     await this.prisma.combatParticipant.createMany({ data: participantsData });
     await this.prisma.campaign.update({ where: { id: dto.campaignId }, data: { status: 'COMBAT' } });
 
+    return this.getCombatState(combat.id);
+  }
+
+  /** Recupera el combate ACTIVE de una campaña, si lo hay — para sobrevivir a un F5 */
+  async findActiveByCampaign(campaignId: string) {
+    const combat = await this.prisma.combat.findFirst({
+      where: { campaignId, status: 'ACTIVE' },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!combat) return null;
     return this.getCombatState(combat.id);
   }
 
@@ -300,17 +312,35 @@ export class CombatService {
     return combat;
   }
 
-  /** Reservado al DM: modificar vida de cualquier combatiente directamente (sin tirada), acotada en 0 */
-  async dmSetHp(participantId: string, hp: number) {
+  /**
+   * Reservado al DM: aplicar daño o curación manual por una cantidad
+   * cualquiera (no solo ±10) — `delta` negativo daña, positivo cura. Se
+   * acota entre 0 y la vida máxima real del combatiente (fórmula de nivel
+   * para personajes, vida base de la plantilla para enemigos), así una
+   * curación nunca "sobrecura" por encima del máximo.
+   */
+  async dmAdjustHp(participantId: string, delta: number) {
     const snap = await this.snapshot(participantId);
-    const clamped = Math.max(0, hp);
-
     const participant = await this.prisma.combatParticipant.findUnique({ where: { id: participantId } });
 
-    const entity =
-      snap.kind === 'character'
-        ? await this.prisma.character.update({ where: { id: snap.refId }, data: { currentHp: clamped, isAlive: clamped > 0 } })
-        : await this.prisma.enemyInstance.update({ where: { id: snap.refId }, data: { currentHp: clamped, isAlive: clamped > 0 } });
+    let max: number;
+    let entity;
+    if (snap.kind === 'character') {
+      max = maxHp(snap.stats);
+      const newHp = Math.max(0, Math.min(max, snap.hp + delta));
+      entity = await this.prisma.character.update({
+        where: { id: snap.refId },
+        data: { currentHp: newHp, isAlive: newHp > 0 },
+      });
+    } else {
+      const template = this.content.findById('enemies', (await this.prisma.enemyInstance.findUnique({ where: { id: snap.refId } }))!.enemyId);
+      max = template.hp;
+      const newHp = Math.max(0, Math.min(max, snap.hp + delta));
+      entity = await this.prisma.enemyInstance.update({
+        where: { id: snap.refId },
+        data: { currentHp: newHp, isAlive: newHp > 0 },
+      });
+    }
 
     const combatEnded = participant ? await this.checkAndFinishCombat(participant.combatId) : null;
     return { entity, combatEnded };

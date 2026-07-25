@@ -70,4 +70,12 @@ export const api = {
   startGame: (id: string, token: string) => request(`/campaigns/${id}/start`, { method: 'POST' }, token),
   kickPlayer: (campaignId: string, userId: string, token: string) =>
     request(`/campaigns/${campaignId}/kick/${userId}`, { method: 'POST' }, token),
+  addEnemy: (campaignId: string, data: { enemyId: string; displayName?: string }, token: string) =>
+    request(`/campaigns/${campaignId}/enemies`, { method: 'POST', body: JSON.stringify(data) }, token),
+  removeEnemy: (campaignId: string, enemyInstanceId: string, token: string) =>
+    request(`/campaigns/${campaignId}/enemies/${enemyInstanceId}`, { method: 'DELETE' }, token),
+
+  // --- Combate: recuperación tras recarga --------------------------------
+  getActiveCombat: (campaignId: string, token: string) =>
+    request(`/combats/campaign/${campaignId}/active`, {}, token),
 };

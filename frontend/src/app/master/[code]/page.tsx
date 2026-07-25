@@ -18,13 +18,21 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [token, setToken] = useState<string | null>(null);
   const [campaign, setCampaign] = useState<any>(null);
   const [enemyTemplates, setEnemyTemplates] = useState<any[]>([]);
+  const [showEncounterModal, setShowEncounterModal] = useState(false);
 
   useEffect(() => {
     setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
   }, []);
 
   function refresh(t: string) {
-    api.getCampaign(code, t).then(setCampaign);
+    api.getCampaign(code, t).then((c: any) => {
+      setCampaign(c);
+      if (c.status === 'COMBAT') {
+        api.getActiveCombat(c.id, t).then((combat: any) => {
+          if (combat) hydrateCombat(combat);
+        });
+      }
+    });
   }
 
   useEffect(() => {
@@ -36,8 +44,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const socket = useCampaignSocket({ token, campaignCode: code });
   const {
     combatState, events, presence, diceRolls, lobby, gameStarted, combatOutcome,
-    startCombat, dmSetHp, forceEndCombat, endTurn, raiseEvent, rollDice,
-    setReadyLive, kickPlayerLive, startGameLive,
+    startCombat, dmAdjustHp, forceEndCombat, endTurn, raiseEvent, rollDice,
+    setReadyLive, kickPlayerLive, startGameLive, hydrateCombat,
   } = socket;
 
   useEffect(() => {
@@ -77,12 +85,12 @@ export default function MasterPage({ params }: { params: { code: string } }) {
 
       <section className="panel p-4">
         <h2 className="text-parchment-300 mb-3">Encuentro</h2>
-        <EncounterBuilder
-          campaign={campaign}
-          members={members}
-          enemyTemplates={enemyTemplates}
-          onStart={(characterIds: string[], enemyInstanceIds: string[]) => startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds })}
-        />
+        <p className="text-sm text-parchment-500 mb-3">
+          Una campaña vive muchos combates a lo largo de la historia. Abre el constructor de encuentros para elegir quién participa, añadir enemigos nuevos del catálogo y aplicar modificadores antes de tirar iniciativa.
+        </p>
+        <button onClick={() => setShowEncounterModal(true)} className="btn-primary" disabled={!!combatState}>
+          {combatState ? 'Ya hay un combate en curso' : 'Nuevo encuentro'}
+        </button>
       </section>
 
       <section className="panel p-4">
@@ -95,7 +103,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         {combatState ? (
           <CombatControl
             combatState={combatState}
-            onSetHp={(participantId: string, hp: number) => dmSetHp(participantId, combatState.id, hp)}
+            onAdjustHp={(participantId: string, delta: number) => dmAdjustHp(participantId, combatState.id, delta)}
             onEndTurn={() => endTurn(combatState.id)}
             onFinish={() => forceEndCombat(combatState.id)}
           />
@@ -125,6 +133,21 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           ))}
         </ul>
       </section>
+
+      {showEncounterModal && (
+        <EncounterModal
+          campaign={campaign}
+          members={members}
+          enemyTemplates={enemyTemplates}
+          token={token}
+          onClose={() => setShowEncounterModal(false)}
+          onCampaignChanged={() => refresh(token)}
+          onStart={(characterIds: string[], enemyInstanceIds: string[], initiativeModifiers: Record<string, number>) => {
+            startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, initiativeModifiers });
+            setShowEncounterModal(false);
+          }}
+        />
+      )}
     </main>
   );
 }
@@ -205,48 +228,134 @@ function WaitingRoomMaster({ campaign, members, onKick, onStart }: any) {
   );
 }
 
-function EncounterBuilder({ campaign, members, enemyTemplates, onStart }: any) {
+function EncounterModal({ campaign, members, enemyTemplates, token, onClose, onCampaignChanged, onStart }: any) {
   const [selectedChars, setSelectedChars] = useState<string[]>([]);
   const [selectedEnemies, setSelectedEnemies] = useState<string[]>([]);
+  const [modifiers, setModifiers] = useState<Record<string, number>>({});
+  const [addingEnemyId, setAddingEnemyId] = useState('');
   const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
 
   function toggle(list: string[], setList: (v: string[]) => void, id: string) {
     setList(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
   }
 
+  function toggleModifier(id: string, amount: number) {
+    setModifiers((prev) => {
+      const next = { ...prev };
+      if (next[id] === amount) delete next[id];
+      else next[id] = amount;
+      return next;
+    });
+  }
+
+  async function addEnemyFromCatalog() {
+    if (!addingEnemyId) return;
+    await api.addEnemy(campaign.id, { enemyId: addingEnemyId }, token);
+    setAddingEnemyId('');
+    onCampaignChanged();
+  }
+
+  async function removeEnemyInstance(enemyInstanceId: string) {
+    await api.removeEnemy(campaign.id, enemyInstanceId, token);
+    setSelectedEnemies((prev) => prev.filter((id) => id !== enemyInstanceId));
+    onCampaignChanged();
+  }
+
   return (
-    <div className="space-y-4 text-sm">
-      <div>
-        <p className="text-parchment-500 mb-2">Personajes</p>
-        <div className="flex flex-wrap gap-2">
-          {playerCharacters.map((c: any) => (
-            <button key={c.id} onClick={() => toggle(selectedChars, setSelectedChars, c.id)} className={`px-2 py-1 rounded-sm border ${selectedChars.includes(c.id) ? 'border-gold-500 bg-stone-800' : 'border-stone-700'}`}>
-              {c.name}
-            </button>
-          ))}
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+      <div className="panel w-full max-w-3xl max-h-[90vh] overflow-y-auto p-8 space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl text-gold-500">Nuevo encuentro</h2>
+          <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
+        </div>
+
+        <div>
+          <p className="text-parchment-300 mb-2">Jugadores (vida actual)</p>
+          <div className="grid grid-cols-2 gap-2">
+            {playerCharacters.map((c: any) => (
+              <label key={c.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border cursor-pointer ${selectedChars.includes(c.id) ? 'border-gold-500 bg-stone-800' : 'border-stone-700'}`}>
+                <span className="flex items-center gap-2">
+                  <input type="checkbox" checked={selectedChars.includes(c.id)} onChange={() => toggle(selectedChars, setSelectedChars, c.id)} />
+                  <span className="text-sm">{c.name} <span className="text-parchment-700">(Nv.{c.level})</span></span>
+                </span>
+                <span className="text-xs font-mono text-parchment-500">{c.currentHp} HP</span>
+              </label>
+            ))}
+            {playerCharacters.length === 0 && <p className="text-stone-600 text-sm col-span-2">Nadie tiene personaje asignado todavía.</p>}
+          </div>
+          {selectedChars.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-2">
+              {selectedChars.map((id) => {
+                const c = playerCharacters.find((x: any) => x.id === id);
+                return (
+                  <button key={id} onClick={() => toggleModifier(id, 10)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === 10 ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>
+                    {c?.name}: Ataque sorpresa (+10 iniciativa)
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        <div>
+          <p className="text-parchment-300 mb-2">Enemigos ya colocados en la campaña</p>
+          <div className="grid grid-cols-2 gap-2 mb-3">
+            {campaign.enemies?.map((e: any) => (
+              <div key={e.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border ${selectedEnemies.includes(e.id) ? 'border-ember-500 bg-stone-800' : 'border-stone-700'}`}>
+                <label className="flex items-center gap-2 cursor-pointer flex-1">
+                  <input type="checkbox" checked={selectedEnemies.includes(e.id)} onChange={() => toggle(selectedEnemies, setSelectedEnemies, e.id)} />
+                  <span className="text-sm">{e.displayName} <span className="text-parchment-700 text-xs">({e.currentHp} HP)</span></span>
+                </label>
+                <button onClick={() => removeEnemyInstance(e.id)} className="text-ember-400 hover:underline text-xs ml-2">Quitar</button>
+              </div>
+            ))}
+            {(!campaign.enemies || campaign.enemies.length === 0) && <p className="text-stone-600 text-sm col-span-2">Ningún enemigo colocado todavía — añade uno del catálogo abajo.</p>}
+          </div>
+          {selectedEnemies.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-3">
+              {selectedEnemies.map((id) => {
+                const e = campaign.enemies.find((x: any) => x.id === id);
+                return (
+                  <button key={id} onClick={() => toggleModifier(id, -10)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === -10 ? 'border-ember-500 bg-stone-800 text-ember-400' : 'border-stone-700 text-parchment-700'}`}>
+                    {e?.displayName}: Emboscado (−10 iniciativa)
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <p className="text-parchment-300 mb-2 text-sm">Catálogo de enemigos</p>
+          <div className="grid grid-cols-2 gap-2 mb-2">
+            {enemyTemplates.map((t: any) => (
+              <button
+                key={t.id}
+                onClick={() => setAddingEnemyId(t.id)}
+                className={`text-left p-2 rounded-sm border text-xs ${addingEnemyId === t.id ? 'border-gold-500 bg-stone-800' : 'border-stone-700'}`}
+              >
+                <p className="text-parchment-100">{t.name}</p>
+                <p className="text-parchment-700 font-mono">HP {t.hp} · Daño {t.damage} · Def {t.defense} · Vel {t.speed}</p>
+              </button>
+            ))}
+          </div>
+          <button onClick={addEnemyFromCatalog} disabled={!addingEnemyId} className="btn-secondary text-sm disabled:opacity-40">Añadir a la campaña</button>
+        </div>
+
+        <div className="flex gap-2 justify-end pt-2 border-t border-stone-700">
+          <button onClick={onClose} className="btn-secondary">Cancelar</button>
+          <button
+            onClick={() => onStart(selectedChars, selectedEnemies, modifiers)}
+            disabled={!selectedChars.length || !selectedEnemies.length}
+            className="btn-primary disabled:opacity-40"
+          >
+            Iniciar combate
+          </button>
         </div>
       </div>
-      <div>
-        <p className="text-parchment-500 mb-2">Enemigos ya colocados en la campaña</p>
-        <div className="flex flex-wrap gap-2">
-          {campaign.enemies?.map((e: any) => (
-            <button key={e.id} onClick={() => toggle(selectedEnemies, setSelectedEnemies, e.id)} className={`px-2 py-1 rounded-sm border ${selectedEnemies.includes(e.id) ? 'border-ember-500 bg-stone-800' : 'border-stone-700'}`}>
-              {e.displayName}
-            </button>
-          ))}
-        </div>
-        <p className="text-xs text-stone-600 mt-2">
-          Catálogo disponible ({enemyTemplates.length} tipos): {enemyTemplates.map((t: any) => t.name).join(', ')}. Añadir instancias nuevas: POST /campaigns/:id/enemies (pendiente de UI).
-        </p>
-      </div>
-      <button onClick={() => onStart(selectedChars, selectedEnemies)} disabled={!selectedChars.length || !selectedEnemies.length} className="btn-primary disabled:opacity-40">
-        Iniciar combate
-      </button>
     </div>
   );
 }
 
-function CombatControl({ combatState, onSetHp, onEndTurn, onFinish }: any) {
+function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
   const last = combatState.lastAction;
   return (
     <div className="space-y-3 text-sm">
@@ -260,26 +369,40 @@ function CombatControl({ combatState, onSetHp, onEndTurn, onFinish }: any) {
       )}
 
       <ul className="space-y-2 max-h-64 overflow-y-auto">
-        {combatState.participants.map((p: any) => {
-          const entity = p.character ?? p.enemy;
-          const hp = p.character?.currentHp ?? p.enemy?.currentHp;
-          return (
-            <li key={p.id} className="flex items-center justify-between font-mono">
-              <span>{entity?.name ?? entity?.displayName}</span>
-              <span className="flex items-center gap-2">
-                <button onClick={() => onSetHp(p.id, Math.max(0, hp - 10))} className="btn-secondary px-2 py-0.5 text-xs">-10</button>
-                <span>{hp} HP</span>
-                <button onClick={() => onSetHp(p.id, hp + 10)} className="btn-secondary px-2 py-0.5 text-xs">+10</button>
-              </span>
-            </li>
-          );
-        })}
+        {combatState.participants.map((p: any) => (
+          <ParticipantHpRow key={p.id} participant={p} onAdjustHp={onAdjustHp} />
+        ))}
       </ul>
       <div className="flex gap-2">
         <button onClick={onEndTurn} className="btn-secondary text-sm">Forzar avance de turno</button>
         <button onClick={onFinish} className="px-3 py-2 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Finalizar combate</button>
       </div>
     </div>
+  );
+}
+
+function ParticipantHpRow({ participant: p, onAdjustHp }: any) {
+  const [amount, setAmount] = useState('10');
+  const entity = p.character ?? p.enemy;
+  const hp = p.character?.currentHp ?? p.enemy?.currentHp;
+  const n = Math.max(0, parseInt(amount, 10) || 0);
+
+  return (
+    <li className="flex items-center justify-between font-mono gap-2">
+      <span className="truncate">{entity?.name ?? entity?.displayName}</span>
+      <span className="flex items-center gap-1 shrink-0">
+        <span className="text-parchment-300">{hp} HP</span>
+        <input
+          type="number"
+          min={0}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value)}
+          className="w-14 bg-stone-800 border border-stone-600 rounded-sm px-1 py-0.5 text-xs text-center"
+        />
+        <button onClick={() => onAdjustHp(p.id, -n)} className="px-2 py-0.5 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-xs">Dañar</button>
+        <button onClick={() => onAdjustHp(p.id, n)} className="px-2 py-0.5 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-xs">Curar</button>
+      </span>
+    </li>
   );
 }
 

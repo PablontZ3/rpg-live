@@ -7,7 +7,8 @@ import {
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma.service';
-import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
+import { ContentService } from '../content/content.service';
+import { AddEnemyDto, CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
 
 function randomCode(): string {
   const words = ['DRAGON', 'FOREST', 'CRYPT', 'RIVER', 'PEAK', 'RUINS', 'TOWER', 'CAVE', 'MARSH'];
@@ -18,7 +19,10 @@ function randomCode(): string {
 
 @Injectable()
 export class CampaignsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly content: ContentService,
+  ) {}
 
   // ---------------------------------------------------------------------
   // CRUD del Máster
@@ -80,9 +84,26 @@ export class CampaignsService {
     return this.prisma.campaign.update({ where: { id: campaignId }, data: { status: 'EXPLORATION' } });
   }
 
-  // ---------------------------------------------------------------------
-  // Lobby / stand-by: listar, unirse, sala de espera
-  // ---------------------------------------------------------------------
+  /** El máster añade un enemigo nuevo a la campaña desde el catálogo — reutilizable a lo largo de toda la campaña, no solo en el primer combate */
+  async addEnemy(campaignId: string, masterId: string, dto: AddEnemyDto) {
+    await this.assertMaster(campaignId, masterId);
+    const template = this.content.findById('enemies', dto.enemyId);
+    return this.prisma.enemyInstance.create({
+      data: {
+        campaignId,
+        enemyId: dto.enemyId,
+        displayName: dto.displayName ?? template.name,
+        currentHp: template.hp,
+        posX: dto.posX,
+        posY: dto.posY,
+      },
+    });
+  }
+
+  async removeEnemy(campaignId: string, masterId: string, enemyInstanceId: string) {
+    await this.assertMaster(campaignId, masterId);
+    return this.prisma.enemyInstance.delete({ where: { id: enemyInstanceId } });
+  }
 
   /** "Ver campañas disponibles" en la pantalla de stand-by: solo públicas y abiertas */
   findPublic() {

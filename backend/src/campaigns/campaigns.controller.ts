@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { CampaignsService } from './campaigns.service';
-import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
+import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto, AddEnemyDto } from './dto/create-campaign.dto';
 import { DmGuard } from '../auth/dm.guard';
 import { AuthService } from '../auth/auth.service';
 
@@ -60,6 +60,20 @@ export class CampaignsController {
   @Post(':id/kick/:userId')
   kick(@Req() req, @Param('id') id: string, @Param('userId') userId: string) {
     return this.campaigns.kick(id, req.user.sub, userId);
+  }
+
+  // El máster añade enemigos del catálogo a la campaña, reutilizable en
+  // cualquier combate futuro (no solo el primero).
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/enemies')
+  addEnemy(@Req() req, @Param('id') id: string, @Body() dto: AddEnemyDto) {
+    return this.campaigns.addEnemy(id, req.user.sub, dto);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Delete(':id/enemies/:enemyInstanceId')
+  removeEnemy(@Req() req, @Param('id') id: string, @Param('enemyInstanceId') enemyInstanceId: string) {
+    return this.campaigns.removeEnemy(id, req.user.sub, enemyInstanceId);
   }
 
   // --- Pantalla de stand-by / lobby de jugador ----------------------------

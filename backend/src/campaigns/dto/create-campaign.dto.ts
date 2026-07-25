@@ -40,3 +40,17 @@ export class JoinCampaignDto {
   @IsString()
   characterId: string; // obligatorio: el personaje se elige ANTES de unirse y no cambia después
 }
+
+export class AddEnemyDto {
+  @IsString()
+  enemyId: string; // referencia a content/enemies.json
+
+  @IsOptional() @IsString()
+  displayName?: string;
+
+  @IsOptional() @IsInt()
+  posX?: number;
+
+  @IsOptional() @IsInt()
+  posY?: number;
+}

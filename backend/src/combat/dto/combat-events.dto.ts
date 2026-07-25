@@ -9,6 +9,9 @@ export class StartCombatDto {
 
   @IsUUID(undefined, { each: true })
   enemyInstanceIds: string[];
+
+  @IsOptional()
+  initiativeModifiers?: Record<string, number>; // characterId/enemyInstanceId -> bonus/penalización, ej. "ataque sorpresa"
 }
 
 export class UseSkillDto {
