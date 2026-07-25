@@ -175,6 +175,25 @@ export class CharactersService {
     return stats;
   }
 
+  /**
+   * Desglose completo para la ficha de personaje: puntuación base, cuánto
+   * suma el equipo por separado, y el resultado final — ej. Fuerza 13 +3.
+   */
+  async getFullStats(characterId: string) {
+    const character = await this.findById(characterId);
+    const base: CoreStats = {
+      str: character.str, dex: character.dex, con: character.con,
+      int: character.int, wis: character.wis, cha: character.cha, spd: character.spd,
+    };
+    const { stats: effective } = resolveEquippedEffects(base, character.inventory, this.content);
+    const bonus: Partial<CoreStats> = {};
+    for (const key of Object.keys(base) as (keyof CoreStats)[]) {
+      const diff = effective[key] - base[key];
+      if (diff !== 0) bonus[key] = diff;
+    }
+    return { base, bonus, effective };
+  }
+
   /** Bonificadores de defensa/arma actualmente equipados (para el motor de combate) */
   async getEquippedEffects(characterId: string) {
     const character = await this.findById(characterId);
@@ -240,14 +259,27 @@ export class CharactersService {
    * Usa un objeto consumible: aplica su efecto (curar vida, restaurar maná;
    * quitar estado alterado y buffs quedan definidos en el modelo pero su
    * efecto todavía no se aplica) y reduce/consume la cantidad. Lo puede
-   * hacer el propio jugador o el máster.
+   * hacer el propio jugador o el máster. Si se pasa `combatId` (el personaje
+   * está en ese combate activo), cuenta como la acción secundaria del turno
+   * y no se puede repetir hasta el siguiente — fuera de combate no hay límite.
    */
-  async useItem(characterId: string, inventoryItemId: string) {
+  async useItem(characterId: string, inventoryItemId: string, combatId?: string) {
     const item = await this.prisma.inventoryItem.findUnique({ where: { id: inventoryItemId } });
     if (!item || item.characterId !== characterId) throw new NotFoundException('Objeto no encontrado en el inventario de este personaje.');
 
     const definition = resolveItemDefinition(item, this.content);
     if (!definition.usable) throw new BadRequestException(`"${definition.name}" no es un objeto usable.`);
+
+    let participant: { id: string } | null = null;
+    if (combatId) {
+      participant = await this.prisma.combatParticipant.findFirst({ where: { combatId, characterId } });
+      if (participant) {
+        const fresh = await this.prisma.combatParticipant.findUnique({ where: { id: participant.id } });
+        if (fresh?.usedSecondaryAction) {
+          throw new BadRequestException('Ya has usado tu acción secundaria este turno.');
+        }
+      }
+    }
 
     const character = await this.findById(characterId);
     const effective = await this.getEffectiveStats(characterId);
@@ -271,6 +303,10 @@ export class CharactersService {
       await this.prisma.statusEffectInstance.deleteMany({ where: { characterId, statusId: effect.statusId } });
     }
     // 'buff' queda modelado pero todavía sin motor de duración/turnos — no se aplica.
+
+    if (participant) {
+      await this.prisma.combatParticipant.update({ where: { id: participant.id }, data: { usedSecondaryAction: true } });
+    }
 
     const remaining = item.quantity - 1;
     if (remaining > 0) {

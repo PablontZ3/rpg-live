@@ -37,6 +37,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [gameStarted, setGameStarted] = useState<any>(null);
   const [combatOutcome, setCombatOutcome] = useState<'victory' | 'defeat' | 'ended' | null>(null);
   const [characterHp, setCharacterHp] = useState<Record<string, { currentHp: number; isAlive: boolean }>>({});
+  const [combatError, setCombatError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token || !campaignCode) return;
@@ -61,17 +62,20 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       setCombatState((prev: any) => {
         if (!prev) return prev;
         let next = { ...prev, lastAction: result };
-        if (result.hit) {
-          next = {
-            ...next,
-            participants: next.participants.map((p: any) => {
-              if (p.id !== result.target?.participantId) return p;
-              if (p.character) return { ...p, character: { ...p.character, currentHp: result.targetHpAfter } };
-              if (p.enemy) return { ...p, enemy: { ...p.enemy, currentHp: result.targetHpAfter } };
-              return p;
-            }),
-          };
-        }
+        next = {
+          ...next,
+          participants: next.participants.map((p: any) => {
+            let updated = p;
+            if (p.id === result.actor?.participantId) {
+              updated = { ...updated, usedMainAction: true };
+            }
+            if (result.hit && p.id === result.target?.participantId) {
+              if (updated.character) updated = { ...updated, character: { ...updated.character, currentHp: result.targetHpAfter } };
+              if (updated.enemy) updated = { ...updated, enemy: { ...updated.enemy, currentHp: result.targetHpAfter } };
+            }
+            return updated;
+          }),
+        };
         return next;
       });
 
@@ -116,6 +120,9 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
         }
         return next.slice(-49);
       });
+    });
+    combatSocket.current.on('exception', (err: any) => {
+      setCombatError(typeof err === 'string' ? err : err?.message ?? 'No se pudo realizar esa acción.');
     });
     combatSocket.current.on('combat_finished', (payload: any) => {
       setCombatState(null);
@@ -296,6 +303,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     hydrateCombat,
     dmAdjustCharacterHp,
     characterHp,
+    combatError,
+    clearCombatError: () => setCombatError(null),
     raiseEvent,
     resolveEventLive,
     setReadyLive,

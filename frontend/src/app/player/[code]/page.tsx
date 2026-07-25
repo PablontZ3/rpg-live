@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { StatBar } from '@/components/shared/StatBar';
 import { Character } from '@/lib/types';
+import { abilityModifier, formatModifier } from '@/lib/stats';
 
 type Tab = 'personaje' | 'inventario' | 'habilidades' | 'misiones' | 'chat';
 
@@ -209,7 +210,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
 function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; onCharacterChanged: () => void }) {
   const [tab, setTab] = useState<Tab>('personaje');
   const [chatDraft, setChatDraft] = useState('');
-  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn } = socket;
+  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError } = socket;
 
   const myTurn = useMemo(() => {
     if (!combatState) return false;
@@ -222,7 +223,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       <header className="panel m-4 p-4 flex items-center justify-between">
         <div>
           <h1 className="text-2xl text-gold-500">{character.name}</h1>
-          <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {character.raceId} · {character.classId}</p>
+          <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {character.raceId} · {character.classId} · <span className="text-gold-500">{character.gold} oro</span></p>
         </div>
         {combatState && (
           <div className={`px-3 py-1 rounded-sm text-sm font-mono ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
@@ -235,6 +236,10 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         <StatBar label="Vida" current={character.currentHp} max={100 + character.con * 10} color="ember" />
         <StatBar label="Maná" current={character.currentMp} max={50 + character.int * 10} color="arcane" />
       </div>
+      <div className="mx-4 mb-4">
+        {/* Umbral de nivel provisional (nivel × 100) — pendiente de decidir la curva de subida de nivel definitiva */}
+        <StatBar label="Experiencia" current={character.experience % (character.level * 100)} max={character.level * 100} color="gold" />
+      </div>
 
       <nav className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono">
         {(['personaje', 'inventario', 'habilidades', 'misiones', 'chat'] as Tab[]).map((t) => (
@@ -243,14 +248,16 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       </nav>
 
       <div className="flex-1 m-4 panel p-6">
-        {tab === 'personaje' && <StatsTab character={character} />}
-        {tab === 'inventario' && <InventoryTab character={character} token={token} itemTemplates={itemTemplates} onChanged={onCharacterChanged} />}
+        {tab === 'personaje' && <StatsTab character={character} token={token} />}
+        {tab === 'inventario' && <InventoryTab character={character} token={token} itemTemplates={itemTemplates} combatId={combatState?.id} onChanged={onCharacterChanged} />}
         {tab === 'habilidades' && (
           <SkillsTab
             myTurn={myTurn}
             combatState={combatState}
             character={character}
             skillTemplates={skillTemplates}
+            combatError={combatError}
+            clearCombatError={clearCombatError}
             onUseSkill={(skillId: string, targetId: string) => {
               if (!combatState) return;
               const actor = combatState.participants.find((p: any) => p.character?.id === character.id);
@@ -288,16 +295,70 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   );
 }
 
-function InventoryTab({ character, token, itemTemplates, onChanged }: { character: any; token: string; itemTemplates: any[]; onChanged: () => void }) {
+function itemTooltip(def: any): string {
+  if (!def) return '';
+  const lines = [def.name, def.description].filter(Boolean);
+  if (def.statModifiers) {
+    const mods = Object.entries(def.statModifiers).map(([k, v]) => `${k.toUpperCase()} ${v as number >= 0 ? '+' : ''}${v}`);
+    if (mods.length) lines.push(`Mejora: ${mods.join(', ')}`);
+  }
+  if (def.usable) {
+    if (def.usable.effect === 'heal') lines.push(`Usable: cura ${def.usable.value} de vida`);
+    else if (def.usable.effect === 'restore_mana') lines.push(`Usable: restaura ${def.usable.value} de maná`);
+    else if (def.usable.effect === 'cure_status') lines.push(`Usable: elimina el estado "${def.usable.statusId}"`);
+    else if (def.usable.effect === 'buff') lines.push('Usable: buff temporal');
+  }
+  if (def.equipable) {
+    if (def.equipable.slot === 'weapon') lines.push(`Arma: ${def.equipable.weaponDamage ?? '1d4+FUE'}`);
+    if (def.equipable.slot === 'armor') lines.push(`Armadura: +${def.equipable.armorBonus ?? 0} defensa física`);
+    if (def.equipable.slot === 'accessory') lines.push(`Accesorio: +${def.equipable.equipmentBonus ?? 0} defensa mágica`);
+  }
+  return lines.join('\n');
+}
+
+function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: { character: any; token: string; itemTemplates: any[]; combatId?: string; onChanged: () => void }) {
   const items = character.inventory ?? [];
+  const equippedItems = items.filter((i: any) => i.equipped);
+  const restItems = items.filter((i: any) => !i.equipped);
 
   async function toggleEquip(item: any) {
     await api.equipItem(character.id, item.id, !item.equipped, token);
     onChanged();
   }
   async function use(item: any) {
-    await api.useItem(character.id, item.id, token);
+    await api.useItem(character.id, item.id, token, combatId);
     onChanged();
+  }
+
+  function resolveDef(item: any) {
+    return item.itemId ? itemTemplates.find((t: any) => t.id === item.itemId) : item.definition;
+  }
+
+  function Row(item: any) {
+    const def = resolveDef(item);
+    const name = def?.name ?? item.itemId;
+    const equipable = !!(def?.equipable);
+    const usable = !!(def?.usable);
+    return (
+      <li key={item.id} className="border border-stone-700 rounded-sm p-3" title={itemTooltip(def)}>
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-parchment-100">{name} {item.quantity > 1 ? `×${item.quantity}` : ''}</p>
+            {def?.description && <p className="text-xs text-parchment-700">{def.description}</p>}
+          </div>
+          <div className="flex gap-2 text-xs shrink-0">
+            {equipable && (
+              <button onClick={() => toggleEquip(item)} className={item.equipped ? 'btn-secondary px-2 py-1' : 'btn-primary px-2 py-1'}>
+                {item.equipped ? 'Desequipar' : 'Equipar'}
+              </button>
+            )}
+            {usable && (
+              <button onClick={() => use(item)} className="btn-secondary px-2 py-1">Usar</button>
+            )}
+          </div>
+        </div>
+      </li>
+    );
   }
 
   if (items.length === 0) {
@@ -305,74 +366,90 @@ function InventoryTab({ character, token, itemTemplates, onChanged }: { characte
   }
 
   return (
-    <ul className="space-y-2">
-      {items.map((item: any) => {
-        const def = item.itemId ? itemTemplates.find((t: any) => t.id === item.itemId) : item.definition;
-        const name = def?.name ?? item.itemId;
-        const description = def?.description;
-        const equipable = !!(def?.equipable);
-        const usable = !!(def?.usable);
-        return (
-          <li key={item.id} className="border border-stone-700 rounded-sm p-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-parchment-100">{name} {item.quantity > 1 ? `×${item.quantity}` : ''}</p>
-                {description && <p className="text-xs text-parchment-700">{description}</p>}
-              </div>
-              <div className="flex gap-2 text-xs">
-                {equipable && (
-                  <button onClick={() => toggleEquip(item)} className={item.equipped ? 'btn-secondary px-2 py-1' : 'btn-primary px-2 py-1'}>
-                    {item.equipped ? 'Desequipar' : 'Equipar'}
-                  </button>
-                )}
-                {usable && (
-                  <button onClick={() => use(item)} className="btn-secondary px-2 py-1">Usar</button>
-                )}
-              </div>
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function StatsTab({ character }: { character: Character }) {
-  const stats: [string, number][] = [
-    ['FUE', character.str], ['DES', character.dex], ['CON', character.con],
-    ['INT', character.int], ['SAB', character.wis], ['CAR', character.cha], ['VEL', character.spd],
-  ];
-  return (
-    <div className="grid grid-cols-4 gap-4 font-mono">
-      {stats.map(([label, value]) => (
-        <div key={label} className="text-center bg-stone-800 rounded-sm py-3 border border-stone-700">
-          <p className="text-parchment-700 text-xs">{label}</p>
-          <p className="text-2xl text-parchment-100">{value}</p>
-        </div>
-      ))}
+    <div className="space-y-6">
+      <div>
+        <p className="text-sm text-parchment-500 mb-2">Equipado</p>
+        {equippedItems.length > 0 ? (
+          <ul className="space-y-2">{equippedItems.map((item: any) => Row(item))}</ul>
+        ) : (
+          <p className="text-xs text-stone-600">No llevas nada equipado.</p>
+        )}
+      </div>
+      <div>
+        <p className="text-sm text-parchment-500 mb-2">Resto del inventario</p>
+        {restItems.length > 0 ? (
+          <ul className="space-y-2">{restItems.map((item: any) => Row(item))}</ul>
+        ) : (
+          <p className="text-xs text-stone-600">Nada más en la mochila.</p>
+        )}
+      </div>
     </div>
   );
 }
 
-function SkillsTab({ myTurn, combatState, character, skillTemplates, onUseSkill, onBasicAttack, onEndTurn }: any) {
+function StatsTab({ character, token }: { character: Character; token: string }) {
+  const [full, setFull] = useState<{ base: any; bonus: any; effective: any } | null>(null);
+
+  useEffect(() => {
+    api.getFullStats(character.id, token).then(setFull as any);
+  }, [character]);
+
+  const rows: [string, keyof typeof character][] = [
+    ['FUE', 'str'], ['DES', 'dex'], ['CON', 'con'],
+    ['INT', 'int'], ['SAB', 'wis'], ['CAR', 'cha'], ['VEL', 'spd'],
+  ];
+
+  return (
+    <div className="grid grid-cols-4 gap-4 font-mono">
+      {rows.map(([label, key]) => {
+        const base = full?.base?.[key] ?? (character as any)[key];
+        const bonus = full?.bonus?.[key] ?? 0;
+        const effective = full?.effective?.[key] ?? base;
+        const mod = abilityModifier(effective);
+        return (
+          <div key={label} className="text-center bg-stone-800 rounded-sm py-3 border border-stone-700">
+            <p className="text-parchment-700 text-xs">{label}</p>
+            <p className="text-2xl text-parchment-100">
+              {base}{bonus !== 0 && <span className="text-arcane-400 text-base"> {formatModifier(bonus)}</span>}
+            </p>
+            <p className="text-[10px] text-parchment-700">modificador {formatModifier(mod)}</p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError, clearCombatError, onUseSkill, onBasicAttack, onEndTurn }: any) {
   if (!combatState) return <p className="text-parchment-500 text-sm">No hay combate activo. Cuando el Máster inicie un encuentro, tus opciones de ataque aparecerán aquí.</p>;
 
   const enemies = combatState.participants.filter((p: any) => p.enemy);
+  const myParticipant = combatState.participants.find((p: any) => p.character?.id === character.id);
+  const actionAvailable = myTurn && myParticipant && !myParticipant.usedMainAction;
   const learnedSkills = (character.learnedSkills ?? [])
     .map((ls: any) => skillTemplates.find((s: any) => s.id === ls.skillId))
     .filter(Boolean);
 
   return (
     <div className="space-y-4">
+      {combatError && (
+        <p className="text-sm text-ember-400 bg-ember-600/10 border border-ember-600 rounded-sm px-3 py-2 cursor-pointer" onClick={clearCombatError}>
+          {combatError} (toca para cerrar)
+        </p>
+      )}
       <p className="text-sm text-parchment-500">
-        {myTurn ? 'Elige un objetivo: ataque básico (gratis) o una habilidad (gasta maná).' : 'Espera tu turno…'}
+        {!myTurn
+          ? 'Espera tu turno…'
+          : myParticipant?.usedMainAction
+          ? 'Ya has actuado este turno — termina el turno cuando quieras.'
+          : 'Elige un objetivo: ataque básico (gratis) o una habilidad (gasta maná). Solo puedes hacer una acción por turno.'}
       </p>
       <div className="space-y-3">
         {enemies.map((p: any) => (
           <div key={p.id} className="border border-stone-700 rounded-sm p-3">
             <p className="text-sm text-parchment-300 mb-2">{p.enemy.displayName ?? 'Enemigo'} ({p.enemy.currentHp} HP)</p>
             <div className="flex flex-wrap gap-2">
-              <button disabled={!myTurn} onClick={() => onBasicAttack(p.id)} className="btn-secondary text-xs disabled:opacity-40">
+              <button disabled={!actionAvailable} onClick={() => onBasicAttack(p.id)} className="btn-secondary text-xs disabled:opacity-40">
                 Ataque básico
               </button>
               {learnedSkills.map((skill: any) => {
@@ -380,7 +457,7 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, onUseSkill,
                 return (
                   <button
                     key={skill.id}
-                    disabled={!myTurn || !affordable}
+                    disabled={!actionAvailable || !affordable}
                     onClick={() => onUseSkill(skill.id, p.id)}
                     className="btn-secondary text-xs disabled:opacity-40"
                     title={affordable ? '' : 'No tienes maná suficiente'}

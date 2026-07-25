@@ -29,6 +29,7 @@ interface ParticipantSnapshot {
   armor: number;
   equipment: number;
   hp: number;
+  mp?: number; // solo personajes: maná actual, para poder cobrar el coste de las habilidades
   classAccuracyBonus: number;
   weaponDamage?: string; // solo personajes: notación del arma equipada, si hay una
 }
@@ -131,6 +132,7 @@ export class CombatService {
         armor: c.armor + equipped.armorBonus,
         equipment: c.equipment + equipped.equipmentBonus,
         hp: c.currentHp,
+        mp: c.currentMp,
         classAccuracyBonus: klass.accuracyBonus ?? 0,
         weaponDamage: equipped.weaponDamage,
       };
@@ -152,6 +154,33 @@ export class CombatService {
   }
 
   /**
+   * Impide "acciones infinitas": comprueba que sea REALMENTE el turno de
+   * quien actúa (según el orden de iniciativa) y que ese participante no
+   * haya gastado ya su acción principal este turno. Lanza una excepción
+   * clara si no se cumple cualquiera de las dos condiciones. No consume la
+   * acción todavía — eso se hace aparte con `consumeMainAction`, después de
+   * validar que la acción en sí es posible (ej. maná suficiente), para no
+   * "quemar" el turno de alguien por un intento que iba a fallar de todos modos.
+   */
+  private async assertMainAction(combatId: string, actorParticipantId: string) {
+    const combat = await this.getCombatState(combatId);
+    const current = combat.participants[combat.turnIndex];
+    if (!current || current.id !== actorParticipantId) {
+      throw new BadRequestException('No es tu turno todavía.');
+    }
+    if (current.usedMainAction) {
+      throw new BadRequestException('Ya has usado tu acción principal este turno.');
+    }
+  }
+
+  private async consumeMainAction(actorParticipantId: string) {
+    await this.prisma.combatParticipant.update({
+      where: { id: actorParticipantId },
+      data: { usedMainAction: true },
+    });
+  }
+
+  /**
    * Resuelve el uso de una habilidad de un participante sobre otro con dados
    * VISIBLES: primero se tira un d20 de ataque contra el umbral que exige la
    * Precisión (un 20 natural siempre impacta y es crítico automático, un 1
@@ -160,9 +189,20 @@ export class CombatService {
    * que la interfaz las muestre tal cual, no un porcentaje oculto.
    */
   async useSkill(dto: UseSkillDto) {
+    await this.assertMainAction(dto.combatId, dto.actorParticipantId);
+
     const skill = this.content.findById('skills', dto.skillId);
     const actor = await this.snapshot(dto.actorParticipantId);
     const target = await this.snapshot(dto.targetParticipantId);
+
+    const cost = skill.cost ?? 0;
+    if (actor.kind === 'character' && cost > 0) {
+      if ((actor.mp ?? 0) < cost) {
+        throw new BadRequestException('No tienes maná suficiente para esta habilidad.');
+      }
+      await this.prisma.character.update({ where: { id: actor.refId }, data: { currentMp: { decrement: cost } } });
+    }
+    await this.consumeMainAction(dto.actorParticipantId);
 
     const isMagic = skill.school === 'magic';
     const targetDefense = isMagic
@@ -224,8 +264,11 @@ export class CombatService {
    * "golpe de siempre" que nunca falta.
    */
   async basicAttack(dto: BasicAttackDto) {
+    await this.assertMainAction(dto.combatId, dto.actorParticipantId);
+
     const actor = await this.snapshot(dto.actorParticipantId);
     const target = await this.snapshot(dto.targetParticipantId);
+    await this.consumeMainAction(dto.actorParticipantId);
 
     const targetDefense = physicalDefense(target.stats, target.armor);
     const targetDodge = dodgeChance(target.stats);

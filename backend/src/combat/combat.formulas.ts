@@ -30,6 +30,16 @@ export function maxHp(stats: CoreStats): number {
   return 100 + stats.con * 10;
 }
 
+/**
+ * Modificador de atributo, estilo D&D: una puntuación de 10-11 es neutra
+ * (+0); cada 2 puntos por encima suman +1, cada 2 por debajo restan -1.
+ * Esto es lo que de verdad se suma en combate (a un ataque, a un daño de
+ * arma) — no la puntuación en bruto.
+ */
+export function abilityModifier(score: number): number {
+  return Math.floor((score - 10) / 2);
+}
+
 /** Maná = 50 + (INT × 10) */
 export function maxMana(stats: CoreStats): number {
   return 50 + stats.int * 10;
@@ -162,11 +172,12 @@ export interface WeaponRollResult {
 /**
  * Tira el daño de un arma a partir de su notación (ej. "2d6+FUE"). Si la
  * notación es inválida o no se pasa ninguna, se usa un puñetazo desarmado
- * clásico (1d4, sin bonificador) — golpear sin arma siempre hace algo de
- * daño, nunca falla por no tener equipo.
+ * clásico (1d4 + modificador de Fuerza) — golpear sin arma siempre hace
+ * algo de daño y también se beneficia de ser fuerte, nunca falla por no
+ * tener equipo.
  */
 export function rollWeaponDamage(notation: string | undefined, stats: CoreStats, rng: Rng = Math.random): WeaponRollResult {
-  const source = notation && WEAPON_DICE_PATTERN.test(notation) ? notation : '1d4';
+  const source = notation && WEAPON_DICE_PATTERN.test(notation) ? notation : '1d4+FUE';
   const match = WEAPON_DICE_PATTERN.exec(source)!;
 
   const count = match[1] ? parseInt(match[1], 10) : 1;
@@ -181,7 +192,8 @@ export function rollWeaponDamage(notation: string | undefined, stats: CoreStats,
   if (modifierToken) {
     const asStat = WEAPON_STAT_ABBR[modifierToken.toUpperCase()];
     if (asStat) {
-      statModifier = { key: asStat, value: stats[asStat] };
+      // El modificador de atributo (no la puntuación en bruto) es lo que se suma.
+      statModifier = { key: asStat, value: abilityModifier(stats[asStat]) };
     } else {
       flatModifier = parseInt(modifierToken, 10);
     }

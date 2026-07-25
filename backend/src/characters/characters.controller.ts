@@ -38,6 +38,12 @@ export class CharactersController {
     return this.characters.campaignHistory(id);
   }
 
+  // Base + bonificador de equipo + resultado final, para la ficha de personaje
+  @Get(':id/full-stats')
+  fullStats(@Param('id') id: string) {
+    return this.characters.getFullStats(id);
+  }
+
   // "Editar personaje" (solo el dueño)
   @Patch(':id')
   update(@Req() req, @Param('id') id: string, @Body() dto: UpdateCharacterDto) {
@@ -94,8 +100,13 @@ export class CharactersController {
 
   // El propio jugador (o el máster) usa un objeto consumible de su inventario
   @Post(':id/inventory/:inventoryItemId/use')
-  async useItem(@Req() req, @Param('id') id: string, @Param('inventoryItemId') inventoryItemId: string) {
+  async useItem(
+    @Req() req,
+    @Param('id') id: string,
+    @Param('inventoryItemId') inventoryItemId: string,
+    @Body('combatId') combatId?: string,
+  ) {
     await this.characters.assertOwnership(id, req.user.sub, req.user.role);
-    return this.characters.useItem(id, inventoryItemId);
+    return this.characters.useItem(id, inventoryItemId, combatId);
   }
 }
