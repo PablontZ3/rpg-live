@@ -25,9 +25,16 @@ export type MainStatKey = keyof CoreStats;
 // Estadísticas derivadas
 // ---------------------------------------------------------------------------
 
-/** Vida Máxima = 100 + (CON × 10) */
-export function maxHp(stats: CoreStats): number {
-  return 100 + stats.con * 10;
+/**
+ * Vida Máxima — por clase, no una fórmula genérica: cada clase define su
+ * vida inicial (`baseHp`, a nivel 1) y su crecimiento estático por nivel
+ * (`hpPerLevel`, ver content/classes.json). El modificador de Constitución
+ * se suma una vez al empezar y de nuevo en cada nivel adicional (así un
+ * personaje resistente escala mejor con el tiempo, no solo al inicio).
+ */
+export function maxHp(baseHp: number, hpPerLevel: number, level: number, conModifier: number): number {
+  const extraLevels = Math.max(0, level - 1);
+  return baseHp + conModifier + extraLevels * (hpPerLevel + conModifier);
 }
 
 /**
@@ -68,9 +75,15 @@ export function dodgeChance(stats: CoreStats): number {
   return stats.dex * 0.3;
 }
 
-/** Precisión = 90% + bonus de clase - esquiva del enemigo */
-export function accuracy(classBonus: number, targetDodge: number): number {
-  return 90 + classBonus - targetDodge;
+/**
+ * Precisión = 90% + bonus de clase - defensa del objetivo.
+ * La defensa (modificador de DES/SAB + armadura/equipo, ver physicalDefense
+ * / magicalDefense) SOLO decide si el golpe conecta — como una clase de
+ * armadura. Una vez que impacta, la defensa ya no resta nada del daño: el
+ * daño es siempre el total de la tirada (dados + modificador), sin recortes.
+ */
+export function accuracy(classBonus: number, targetDefense: number): number {
+  return 90 + classBonus - targetDefense;
 }
 
 export type DefenseType = 'physical' | 'magical';
@@ -79,20 +92,18 @@ export interface DamageInput {
   damageRoll: number; // valor obtenido al tirar el dado de daño de la habilidad (dX)
   mainStat: number; // valor de la estadística principal del atacante
   skillMultiplier: number; // modificador de habilidad
-  targetDefense: number; // física o mágica según la habilidad usada
   isCritical?: boolean;
 }
 
 /**
- * Daño final = (tirada_del_dado_de_daño + estadística_principal) × modificador_habilidad
- *              - defensa_objetivo, mínimo 1.
- * Si es crítico, se aplica el multiplicador de crítico ANTES de restar defensa,
- * de forma que la defensa siga teniendo peso relativo también en golpes críticos.
+ * Daño final = (tirada_del_dado_de_daño + estadística_principal) × modificador_habilidad,
+ * mínimo 1. La defensa del objetivo NO entra aquí — ya se aplicó al decidir
+ * si el ataque impactaba (ver accuracy/rollAttack). Si es crítico, se aplica
+ * el multiplicador de crítico sobre el total.
  */
 export function computeDamage(input: DamageInput): number {
   const base = (input.damageRoll + input.mainStat) * input.skillMultiplier;
-  const withCrit = input.isCritical ? base * CRIT_DAMAGE_MULTIPLIER : base;
-  const final = withCrit - input.targetDefense;
+  const final = input.isCritical ? base * CRIT_DAMAGE_MULTIPLIER : base;
   return Math.max(1, Math.round(final));
 }
 
@@ -158,6 +169,11 @@ export function resolveCritical(critChanceValue: number, rng: Rng = Math.random)
 const WEAPON_STAT_ABBR: Record<string, MainStatKey> = {
   FUE: 'str', DES: 'dex', CON: 'con', INT: 'int', SAB: 'wis', CAR: 'cha', VEL: 'spd',
 };
+
+/** Inverso de WEAPON_STAT_ABBR — para mostrar "FUE"/"DES"/etc en los resultados de combate */
+export function statAbbr(key: MainStatKey): string {
+  return Object.entries(WEAPON_STAT_ABBR).find(([, v]) => v === key)?.[0] ?? key.toUpperCase();
+}
 
 const WEAPON_DICE_PATTERN = /^\s*(\d*)d(\d+)\s*(?:\+\s*(\d+|FUE|DES|CON|INT|SAB|CAR|VEL))?\s*$/i;
 

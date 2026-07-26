@@ -102,20 +102,25 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
         } as any);
         if (result.hit) {
           if (result.isBasicAttack) {
+            const parts = [...(result.weaponRolls ?? []).map(String)];
+            if (result.weaponStatModifier) parts.push(`${result.weaponStatModifier.value} (${result.weaponStatModifier.abbr})`);
+            if (result.weaponFlatModifier) parts.push(String(result.weaponFlatModifier));
             next.push({
               expression: `Arma (${result.weaponNotation})`,
               sides: 0,
-              result: (result.weaponRolls ?? []).join(' + '),
+              result: parts.join(' + '),
               visibility: 'all',
-              rolledBy: `${result.damage} de daño total`,
+              rolledBy: `→ ${result.damage} de daño total`,
             } as any);
           } else {
+            const parts = [String(result.damageRoll)];
+            if (result.mainStatValue) parts.push(`${result.mainStatValue} (${result.mainStatAbbr})`);
             next.push({
               expression: `d${result.damageDie} (daño)`,
               sides: result.damageDie,
-              result: result.damageRoll,
+              result: parts.join(' + '),
               visibility: 'all',
-              rolledBy: `${result.damage} de daño total`,
+              rolledBy: `→ ${result.damage} de daño total`,
             } as any);
           }
         }

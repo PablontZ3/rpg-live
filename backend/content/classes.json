@@ -1,7 +1,83 @@
 [
-  { "id": "warrior", "name": "Guerrero", "description": "Combate cuerpo a cuerpo, alta vida.", "mainStat": "str", "statModifiers": { "str": 3, "con": 2 }, "accuracyBonus": 5, "startingSkills": ["power_strike"] },
-  { "id": "mage", "name": "Mago", "description": "Magia ofensiva de área.", "mainStat": "int", "statModifiers": { "int": 4, "wis": 1 }, "accuracyBonus": 0, "startingSkills": ["fireball"] },
-  { "id": "cleric", "name": "Clérigo", "description": "Sanación y soporte.", "mainStat": "wis", "statModifiers": { "wis": 4, "con": 1 }, "accuracyBonus": 0, "startingSkills": ["heal"] },
-  { "id": "rogue", "name": "Pícaro", "description": "Daño crítico y sigilo.", "mainStat": "dex", "statModifiers": { "dex": 4, "spd": 1 }, "accuracyBonus": 5, "startingSkills": ["backstab"] },
-  { "id": "ranger", "name": "Explorador", "description": "Ataques a distancia precisos.", "mainStat": "dex", "statModifiers": { "dex": 3, "wis": 1, "spd": 1 }, "accuracyBonus": 10, "startingSkills": ["aimed_shot"] }
+  {
+    "id": "warrior",
+    "name": "Guerrero",
+    "description": "Combate cuerpo a cuerpo, alta vida.",
+    "mainStat": "str",
+    "statModifiers": {
+      "str": 3,
+      "con": 2
+    },
+    "accuracyBonus": 5,
+    "startingSkills": [
+      "power_strike"
+    ],
+    "baseHp": 120,
+    "hpPerLevel": 10
+  },
+  {
+    "id": "mage",
+    "name": "Mago",
+    "description": "Magia ofensiva de área.",
+    "mainStat": "int",
+    "statModifiers": {
+      "int": 4,
+      "wis": 1
+    },
+    "accuracyBonus": 0,
+    "startingSkills": [
+      "fireball"
+    ],
+    "baseHp": 70,
+    "hpPerLevel": 4
+  },
+  {
+    "id": "cleric",
+    "name": "Clérigo",
+    "description": "Sanación y soporte.",
+    "mainStat": "wis",
+    "statModifiers": {
+      "wis": 4,
+      "con": 1
+    },
+    "accuracyBonus": 0,
+    "startingSkills": [
+      "heal"
+    ],
+    "baseHp": 90,
+    "hpPerLevel": 6
+  },
+  {
+    "id": "rogue",
+    "name": "Pícaro",
+    "description": "Daño crítico y sigilo.",
+    "mainStat": "dex",
+    "statModifiers": {
+      "dex": 4,
+      "spd": 1
+    },
+    "accuracyBonus": 5,
+    "startingSkills": [
+      "backstab"
+    ],
+    "baseHp": 85,
+    "hpPerLevel": 6
+  },
+  {
+    "id": "ranger",
+    "name": "Explorador",
+    "description": "Ataques a distancia precisos.",
+    "mainStat": "dex",
+    "statModifiers": {
+      "dex": 3,
+      "wis": 1,
+      "spd": 1
+    },
+    "accuracyBonus": 10,
+    "startingSkills": [
+      "aimed_shot"
+    ],
+    "baseHp": 95,
+    "hpPerLevel": 7
+  }
 ]

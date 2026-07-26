@@ -668,8 +668,12 @@ function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
       {last && (
         <div className="bg-stone-800 border border-stone-700 rounded-sm p-2 font-mono text-xs text-parchment-500">
           <p>🎲 {last.isBasicAttack ? 'Ataque básico' : 'Habilidad'} (d20): {last.attackRoll} {last.neededRoll ? `(necesitaba ${last.neededRoll})` : ''} → {last.hit ? (last.isCritical ? '¡Crítico!' : 'Impacto') : 'Fallo'}</p>
-          {last.hit && last.isBasicAttack && <p>🎲 Arma ({last.weaponNotation}): {last.weaponRolls?.join(' + ')} → {last.damage} de daño total</p>}
-          {last.hit && !last.isBasicAttack && <p>🎲 Daño (d{last.damageDie}): {last.damageRoll} → {last.damage} de daño total</p>}
+          {last.hit && last.isBasicAttack && (
+            <p>🎲 Arma ({last.weaponNotation}): {last.weaponRolls?.join(' + ')}{last.weaponStatModifier ? ` + ${last.weaponStatModifier.value} (${last.weaponStatModifier.abbr})` : ''}{last.weaponFlatModifier ? ` + ${last.weaponFlatModifier}` : ''} → {last.damage} de daño total</p>
+          )}
+          {last.hit && !last.isBasicAttack && (
+            <p>🎲 Daño (d{last.damageDie}): {last.damageRoll}{last.mainStatValue ? ` + ${last.mainStatValue} (${last.mainStatAbbr})` : ''} → {last.damage} de daño total</p>
+          )}
         </div>
       )}
 

@@ -217,8 +217,13 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
 function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; onCharacterChanged: () => void }) {
   const [tab, setTab] = useState<Tab>('personaje');
   const [chatDraft, setChatDraft] = useState('');
+  const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number } | null>(null);
   const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError, characterHp } = socket;
   const liveHp = characterHp[character.id]?.currentHp ?? character.currentHp;
+
+  useEffect(() => {
+    api.getFullStats(character.id, token).then(setFullStats as any);
+  }, [character]);
 
   const myTurn = useMemo(() => {
     if (!combatState) return false;
@@ -241,7 +246,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       </header>
 
       <div className="mx-4 mb-4 grid grid-cols-2 gap-3">
-        <StatBar label="Vida" current={liveHp} max={100 + character.con * 10} color="ember" />
+        <StatBar label="Vida" current={liveHp} max={fullStats?.maxHp ?? liveHp} color="ember" />
         <StatBar label="Maná" current={character.currentMp} max={50 + character.int * 10} color="arcane" />
       </div>
       <div className="mx-4 mb-4">
@@ -256,7 +261,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       </nav>
 
       <div className="flex-1 m-4 panel p-6">
-        {tab === 'personaje' && <StatsTab character={character} token={token} />}
+        {tab === 'personaje' && <StatsTab character={character} fullStats={fullStats} />}
         {tab === 'inventario' && <InventoryTab character={character} token={token} itemTemplates={itemTemplates} combatId={combatState?.id} onChanged={onCharacterChanged} />}
         {tab === 'habilidades' && (
           <SkillsTab
@@ -472,13 +477,7 @@ function LevelUpMockup({ character }: { character: Character }) {
   );
 }
 
-function StatsTab({ character, token }: { character: Character; token: string }) {
-  const [full, setFull] = useState<{ base: any; bonus: any; effective: any } | null>(null);
-
-  useEffect(() => {
-    api.getFullStats(character.id, token).then(setFull as any);
-  }, [character]);
-
+function StatsTab({ character, fullStats }: { character: Character; fullStats: { base: any; bonus: any; effective: any; maxHp?: number } | null }) {
   const rows: [string, keyof typeof character][] = [
     ['FUE', 'str'], ['DES', 'dex'], ['CON', 'con'],
     ['INT', 'int'], ['SAB', 'wis'], ['CAR', 'cha'], ['VEL', 'spd'],
@@ -487,9 +486,9 @@ function StatsTab({ character, token }: { character: Character; token: string })
   return (
     <div className="grid grid-cols-4 gap-4 font-mono">
       {rows.map(([label, key]) => {
-        const base = full?.base?.[key] ?? (character as any)[key];
-        const bonus = full?.bonus?.[key] ?? 0;
-        const effective = full?.effective?.[key] ?? base;
+        const base = fullStats?.base?.[key] ?? (character as any)[key];
+        const bonus = fullStats?.bonus?.[key] ?? 0;
+        const effective = fullStats?.effective?.[key] ?? base;
         const mod = abilityModifier(effective);
         return (
           <div key={label} className="text-center bg-stone-800 rounded-sm py-3 border border-stone-700">
@@ -566,7 +565,11 @@ function ChatTab({ messages, draft, setDraft, onSend, onRoll, rolls }: any) {
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto space-y-2 mb-3 max-h-72">
         {messages.map((m: any) => <p key={m.id} className="text-sm text-parchment-300"><span className="text-parchment-700">[{m.channel}]</span> {m.text}</p>)}
-        {rolls.map((r: any, i: number) => <p key={i} className="text-sm text-gold-500 font-mono">🎲 {r.rolledBy} tiró {r.expression} → {r.result}</p>)}
+        {rolls.map((r: any, i: number) => (
+          <p key={i} className="text-sm text-gold-500 font-mono">
+            🎲 {r.expression}: {r.result} {r.rolledBy ? (String(r.rolledBy).startsWith('→') ? r.rolledBy : `(${r.rolledBy})`) : ''}
+          </p>
+        ))}
       </div>
       <div className="flex gap-2">
         <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Mensaje o /d20…" className="flex-1 bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />

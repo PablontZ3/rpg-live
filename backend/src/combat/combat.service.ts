@@ -8,9 +8,7 @@ import {
   accuracy,
   computeDamage,
   critChance,
-  dodgeChance,
   magicalDefense,
-  maxHp,
   physicalDefense,
   resolveCritical,
   rollAttack,
@@ -18,6 +16,7 @@ import {
   rollInitiative,
   rollWeaponDamage,
   sortByInitiative,
+  statAbbr,
 } from './combat.formulas';
 import { StartCombatDto, UseSkillDto, MoveDto, UseItemDto, BasicAttackDto } from './dto/combat-events.dto';
 
@@ -209,8 +208,7 @@ export class CombatService {
       ? magicalDefense(target.stats, target.equipment)
       : physicalDefense(target.stats, target.armor);
 
-    const targetDodge = dodgeChance(target.stats);
-    const acc = accuracy((actor.classAccuracyBonus ?? 0) + (skill.accuracyBonus ?? 0), targetDodge);
+    const acc = accuracy((actor.classAccuracyBonus ?? 0) + (skill.accuracyBonus ?? 0), targetDefense);
     const attack = rollAttack(acc);
 
     if (!attack.hit) {
@@ -229,12 +227,12 @@ export class CombatService {
     const isCritical = attack.isNatural20 || resolveCritical(critChance(actor.stats) + (skill.critBonus ? skill.critBonus * 100 : 0));
     const damageDie = skill.damageDie ?? 6;
     const damageRoll = rollDie(damageDie);
-    const mainStatKey = isMagic ? 'int' : 'str';
+    const mainStatKey = (isMagic ? 'int' : 'str') as keyof CoreStats;
+    const mainStatValue = actor.stats[mainStatKey];
     const damage = computeDamage({
       damageRoll,
-      mainStat: actor.stats[mainStatKey as keyof CoreStats],
+      mainStat: mainStatValue,
       skillMultiplier: skill.damageMultiplier ?? 1,
-      targetDefense,
       isCritical,
     });
 
@@ -248,6 +246,8 @@ export class CombatService {
       isCritical,
       damageDie,
       damageRoll,
+      mainStatValue,
+      mainStatAbbr: statAbbr(mainStatKey),
       actor,
       target,
       targetHpAfter,
@@ -271,8 +271,7 @@ export class CombatService {
     await this.consumeMainAction(dto.actorParticipantId);
 
     const targetDefense = physicalDefense(target.stats, target.armor);
-    const targetDodge = dodgeChance(target.stats);
-    const acc = accuracy(actor.classAccuracyBonus ?? 0, targetDodge);
+    const acc = accuracy(actor.classAccuracyBonus ?? 0, targetDefense);
     const attack = rollAttack(acc);
 
     if (!attack.hit) {
@@ -291,7 +290,7 @@ export class CombatService {
     const isCritical = attack.isNatural20 || resolveCritical(critChance(actor.stats));
     const weaponRoll = rollWeaponDamage(actor.weaponDamage, actor.stats);
     const rawDamage = isCritical ? weaponRoll.total * CRIT_DAMAGE_MULTIPLIER : weaponRoll.total;
-    const damage = Math.max(1, Math.round(rawDamage - targetDefense));
+    const damage = Math.max(1, Math.round(rawDamage));
 
     const targetHpAfter = await this.applyDamageToParticipant(target, damage);
     const combatEnded = await this.checkAndFinishCombat(dto.combatId);
@@ -304,6 +303,8 @@ export class CombatService {
       isCritical,
       weaponNotation: weaponRoll.notation,
       weaponRolls: weaponRoll.rolls,
+      weaponFlatModifier: weaponRoll.flatModifier,
+      weaponStatModifier: weaponRoll.statModifier ? { abbr: statAbbr(weaponRoll.statModifier.key), value: weaponRoll.statModifier.value } : null,
       actor,
       target,
       targetHpAfter,
@@ -447,7 +448,7 @@ export class CombatService {
     let max: number;
     let entity;
     if (snap.kind === 'character') {
-      max = maxHp(snap.stats);
+      max = await this.characters.getMaxHp(snap.refId);
       const newHp = Math.max(0, Math.min(max, snap.hp + delta));
       entity = await this.prisma.character.update({
         where: { id: snap.refId },

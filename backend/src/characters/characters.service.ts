@@ -4,7 +4,7 @@ import { ContentService } from '../content/content.service';
 import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
-import { CoreStats, maxHp, maxMana } from '../combat/combat.formulas';
+import { CoreStats, abilityModifier, maxHp, maxMana } from '../combat/combat.formulas';
 import { resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
 
 const BASE_STAT = 10;
@@ -44,7 +44,7 @@ export class CharactersService {
         appearance: dto.appearance,
         ownerId,
         ...stats,
-        currentHp: maxHp(stats),
+        currentHp: maxHp(klass.baseHp, klass.hpPerLevel, 1, abilityModifier(stats.con)),
         currentMp: maxMana(stats),
       },
     });
@@ -133,6 +133,14 @@ export class CharactersService {
     });
   }
 
+  /** Vida máxima real de un personaje: depende de su clase y nivel, no solo de las estadísticas */
+  async getMaxHp(characterId: string): Promise<number> {
+    const character = await this.findById(characterId);
+    const klass = this.content.findById('classes', character.classId);
+    const effective = await this.getEffectiveStats(characterId);
+    return maxHp(klass.baseHp, klass.hpPerLevel, character.level, abilityModifier(effective.con));
+  }
+
   /**
    * Reservado al DM: subir o bajar vida de un personaje SIN necesidad de que
    * esté en combate (ej. daño narrativo, curación de descanso). `delta`
@@ -140,9 +148,8 @@ export class CharactersService {
    * (incluyendo bonificadores de equipo, si algún día CON se ve afectada).
    */
   async dmAdjustHp(characterId: string, delta: number) {
-    const effective = await this.getEffectiveStats(characterId);
+    const max = await this.getMaxHp(characterId);
     const character = await this.findById(characterId);
-    const max = maxHp(effective);
     const newHp = Math.max(0, Math.min(max, character.currentHp + delta));
     return this.prisma.character.update({
       where: { id: characterId },
@@ -177,7 +184,9 @@ export class CharactersService {
 
   /**
    * Desglose completo para la ficha de personaje: puntuación base, cuánto
-   * suma el equipo por separado, y el resultado final — ej. Fuerza 13 +3.
+   * suma el equipo por separado, el resultado final (ej. Fuerza 13 +3), y
+   * la vida máxima real (depende de la clase y el nivel, no de una fórmula
+   * genérica — ver maxHp en combat.formulas.ts).
    */
   async getFullStats(characterId: string) {
     const character = await this.findById(characterId);
@@ -191,7 +200,9 @@ export class CharactersService {
       const diff = effective[key] - base[key];
       if (diff !== 0) bonus[key] = diff;
     }
-    return { base, bonus, effective };
+    const klass = this.content.findById('classes', character.classId);
+    const maxHitPoints = maxHp(klass.baseHp, klass.hpPerLevel, character.level, abilityModifier(effective.con));
+    return { base, bonus, effective, maxHp: maxHitPoints };
   }
 
   /** Bonificadores de defensa/arma actualmente equipados (para el motor de combate) */
@@ -288,7 +299,7 @@ export class CharactersService {
     const effect = definition.usable;
 
     if (effect.effect === 'heal') {
-      const max = maxHp(effective);
+      const max = await this.getMaxHp(characterId);
       updatedCharacter = await this.prisma.character.update({
         where: { id: characterId },
         data: { currentHp: Math.min(max, character.currentHp + effect.value) },
