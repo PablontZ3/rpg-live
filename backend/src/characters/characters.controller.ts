@@ -109,4 +109,24 @@ export class CharactersController {
     await this.characters.assertOwnership(id, req.user.sub, req.user.role);
     return this.characters.useItem(id, inventoryItemId, combatId);
   }
+
+  // El propio jugador reparte un punto de atributo pendiente de subir de nivel
+  @Post(':id/allocate-stat')
+  async allocateStat(@Req() req, @Param('id') id: string, @Body() body: { stat: string; amount?: number }) {
+    await this.characters.assertOwnership(id, req.user.sub, req.user.role);
+    return this.characters.allocateStatPoint(id, body.stat as any, body.amount ?? 1);
+  }
+
+  // Tramos del árbol de habilidades disponibles según el nivel actual
+  @Get(':id/skill-choices')
+  async skillChoices(@Param('id') id: string) {
+    return this.characters.getAvailableSkillChoices(id);
+  }
+
+  // El propio jugador elige una de las dos habilidades ofrecidas en un tramo
+  @Post(':id/choose-skill')
+  async chooseSkill(@Req() req, @Param('id') id: string, @Body() body: { tier: number; skillId: string }) {
+    await this.characters.assertOwnership(id, req.user.sub, req.user.role);
+    return this.characters.chooseSkill(id, body.tier, body.skillId);
+  }
 }

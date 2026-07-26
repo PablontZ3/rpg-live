@@ -4,7 +4,7 @@ import { ContentService } from '../content/content.service';
 import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
-import { CoreStats, abilityModifier, maxHp, maxMana } from '../combat/combat.formulas';
+import { CoreStats, abilityModifier, maxHp, maxMana, levelForXp, ATTRIBUTE_POINTS_PER_LEVEL, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
 import { resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
 
 const BASE_STAT = 10;
@@ -164,11 +164,87 @@ export class CharactersService {
     return this.prisma.character.update({ where: { id: characterId }, data: { gold: newGold } });
   }
 
-  /** Reservado al DM: sumar o restar experiencia (ej. recompensa narrativa o victoria en combate) */
+  /**
+   * Reservado al DM: sumar o restar experiencia (ej. recompensa narrativa o
+   * victoria en combate). Si la XP acumulada cruza el umbral del siguiente
+   * nivel, sube de nivel de verdad (incluso varios de golpe si la ganancia
+   * es grande), concediendo puntos de atributo sin repartir por cada nivel
+   * ganado. No sube más allá de MAX_LEVEL.
+   */
   async dmAdjustXp(characterId: string, delta: number) {
     const character = await this.findById(characterId);
     const newXp = Math.max(0, character.experience + delta);
-    return this.prisma.character.update({ where: { id: characterId }, data: { experience: newXp } });
+    const newLevel = levelForXp(newXp);
+    const levelsGained = Math.max(0, newLevel - character.level);
+
+    return this.prisma.character.update({
+      where: { id: characterId },
+      data: {
+        experience: newXp,
+        level: newLevel,
+        unspentStatPoints: { increment: levelsGained * ATTRIBUTE_POINTS_PER_LEVEL },
+      },
+    });
+  }
+
+  /** El propio jugador reparte un punto de atributo pendiente (o el máster, para corregir) */
+  async allocateStatPoint(characterId: string, stat: keyof CoreStats, amount: number) {
+    if (amount <= 0) throw new BadRequestException('La cantidad a repartir debe ser positiva.');
+    const character = await this.findById(characterId);
+    if (character.unspentStatPoints < amount) {
+      throw new BadRequestException('No tienes suficientes puntos de atributo pendientes.');
+    }
+    return this.prisma.character.update({
+      where: { id: characterId },
+      data: {
+        [stat]: { increment: amount },
+        unspentStatPoints: { decrement: amount },
+      },
+    });
+  }
+
+  /**
+   * Tramos del árbol de habilidades (5/10/15/20) que el personaje ya puede
+   * elegir según su nivel, con sus dos opciones — y si ya resolvió ese
+   * tramo (aprendió una de las dos). Se deriva de content/classes.json +
+   * las habilidades ya aprendidas, sin necesitar una tabla nueva.
+   */
+  async getAvailableSkillChoices(characterId: string) {
+    const character = await this.findById(characterId);
+    const klass = this.content.findById('classes', character.classId);
+    const learnedIds = new Set(character.learnedSkills.map((s) => s.skillId));
+    const tiers: { tier: number; options: any[]; resolved: boolean; chosen?: string }[] = [];
+
+    for (const tier of SKILL_CHOICE_TIERS) {
+      const optionIds: string[] = klass.skillTiers?.[String(tier)] ?? [];
+      if (optionIds.length === 0) continue;
+      const chosen = optionIds.find((id) => learnedIds.has(id));
+      tiers.push({
+        tier,
+        options: optionIds.map((id) => this.content.findById('skills', id)),
+        resolved: !!chosen,
+        chosen,
+      });
+    }
+    return { level: character.level, tiers };
+  }
+
+  /** El jugador elige una de las dos habilidades ofrecidas en un tramo — solo si ya tiene el nivel y no ha elegido ya para ese tramo */
+  async chooseSkill(characterId: string, tier: number, skillId: string) {
+    const character = await this.findById(characterId);
+    if (character.level < tier) {
+      throw new BadRequestException(`Necesitas nivel ${tier} para elegir en este tramo.`);
+    }
+    const klass = this.content.findById('classes', character.classId);
+    const optionIds: string[] = klass.skillTiers?.[String(tier)] ?? [];
+    if (!optionIds.includes(skillId)) {
+      throw new BadRequestException('Esa habilidad no pertenece a este tramo de tu clase.');
+    }
+    const learnedIds = new Set(character.learnedSkills.map((s) => s.skillId));
+    if (optionIds.some((id) => learnedIds.has(id))) {
+      throw new BadRequestException('Ya has elegido una habilidad para este tramo.');
+    }
+    return this.prisma.characterSkill.create({ data: { characterId, skillId } });
   }
 
   /** Estadísticas base + bonificadores de todo lo que el personaje lleve equipado */

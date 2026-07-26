@@ -21,6 +21,7 @@ export interface Character extends CoreStats {
   appearance: string | null;
   level: number;
   experience: number;
+  unspentStatPoints: number;
   gold: number;
   currentHp: number;
   currentMp: number;

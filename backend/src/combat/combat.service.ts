@@ -5,8 +5,8 @@ import { CharactersService } from '../characters/characters.service';
 import {
   CoreStats,
   CRIT_DAMAGE_MULTIPLIER,
+  abilityModifier,
   accuracy,
-  computeDamage,
   critChance,
   magicalDefense,
   physicalDefense,
@@ -225,16 +225,58 @@ export class CombatService {
     }
 
     const isCritical = attack.isNatural20 || resolveCritical(critChance(actor.stats) + (skill.critBonus ? skill.critBonus * 100 : 0));
-    const damageDie = skill.damageDie ?? 6;
-    const damageRoll = rollDie(damageDie);
-    const mainStatKey = (isMagic ? 'int' : 'str') as keyof CoreStats;
-    const mainStatValue = actor.stats[mainStatKey];
-    const damage = computeDamage({
-      damageRoll,
-      mainStat: mainStatValue,
-      skillMultiplier: skill.damageMultiplier ?? 1,
-      isCritical,
-    });
+    const damageSource: 'weapon' | 'stat' = skill.damageSource === 'stat' ? 'stat' : 'weapon';
+
+    let damage: number;
+    let damagePayload: Record<string, unknown>;
+
+    if (damageSource === 'weapon') {
+      // "Potenciadora": el daño parte del arma equipada (o puñetazo si no hay
+      // ninguna) y le suma el dado extra propio de la habilidad, si tiene.
+      // Así un pícaro que envenena con la daga sigue pegando con la daga.
+      const weaponRoll = rollWeaponDamage(actor.weaponDamage, actor.stats);
+      const bonusRoll = skill.bonusDamageDie ? rollDie(skill.bonusDamageDie) : 0;
+      const rawTotal = weaponRoll.total + bonusRoll;
+      damage = Math.max(1, Math.round(rawTotal * (skill.damageMultiplier ?? 1) * (isCritical ? CRIT_DAMAGE_MULTIPLIER : 1)));
+      damagePayload = {
+        damageSource,
+        weaponNotation: weaponRoll.notation,
+        weaponRolls: weaponRoll.rolls,
+        weaponStatModifier: weaponRoll.statModifier ? { abbr: statAbbr(weaponRoll.statModifier.key), value: weaponRoll.statModifier.value } : null,
+        bonusDamageDie: skill.bonusDamageDie ?? null,
+        bonusDamageRoll: skill.bonusDamageDie ? bonusRoll : null,
+      };
+    } else {
+      // Habilidad "pura": no depende del arma ni de la fuerza — solo de la
+      // característica que mejor le vaya (normalmente INT o SAB), como una
+      // bola de fuego.
+      const damageDie = skill.damageDie ?? 6;
+      const damageRoll = rollDie(damageDie);
+      const mainStatKey = (skill.mainStat ?? (isMagic ? 'int' : 'wis')) as keyof CoreStats;
+      const modifier = abilityModifier(actor.stats[mainStatKey]);
+      const rawTotal = damageRoll + modifier;
+      damage = Math.max(1, Math.round(rawTotal * (skill.damageMultiplier ?? 1) * (isCritical ? CRIT_DAMAGE_MULTIPLIER : 1)));
+      damagePayload = {
+        damageSource,
+        damageDie,
+        damageRoll,
+        mainStatValue: modifier,
+        mainStatAbbr: statAbbr(mainStatKey),
+      };
+    }
+
+    if (skill.statusEffect) {
+      // Modelado pero todavía sin motor de turnos que lo cuente/aplique cada
+      // ronda (igual que los buffs de objetos) — se registra para más adelante.
+      await this.prisma.statusEffectInstance.create({
+        data: {
+          statusId: skill.statusEffect.statusId,
+          remainingTurns: skill.statusEffect.duration ?? 3,
+          characterId: target.kind === 'character' ? target.refId : undefined,
+          enemyInstanceId: target.kind === 'enemy' ? target.refId : undefined,
+        },
+      });
+    }
 
     const targetHpAfter = await this.applyDamageToParticipant(target, damage);
     const combatEnded = await this.checkAndFinishCombat(dto.combatId);
@@ -244,10 +286,7 @@ export class CombatService {
       attackRoll: attack.roll,
       neededRoll: attack.neededRoll,
       isCritical,
-      damageDie,
-      damageRoll,
-      mainStatValue,
-      mainStatAbbr: statAbbr(mainStatKey),
+      ...damagePayload,
       actor,
       target,
       targetHpAfter,

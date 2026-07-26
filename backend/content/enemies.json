@@ -2,7 +2,7 @@
   {
     "id": "goblin",
     "name": "Goblin",
-    "hp": 80,
+    "hp": 12,
     "damage": 12,
     "defense": 5,
     "speed": 12,
@@ -15,7 +15,7 @@
   {
     "id": "wild_wolf",
     "name": "Lobo Salvaje",
-    "hp": 90,
+    "hp": 15,
     "damage": 15,
     "defense": 4,
     "speed": 15,
@@ -28,7 +28,7 @@
   {
     "id": "skeleton",
     "name": "Esqueleto",
-    "hp": 120,
+    "hp": 18,
     "damage": 18,
     "defense": 10,
     "speed": 8,
@@ -41,7 +41,7 @@
   {
     "id": "dark_shaman",
     "name": "Chamán Oscuro",
-    "hp": 150,
+    "hp": 25,
     "damage": 25,
     "defense": 8,
     "speed": 10,
@@ -54,7 +54,7 @@
   {
     "id": "ogre",
     "name": "Ogro",
-    "hp": 300,
+    "hp": 45,
     "damage": 35,
     "defense": 20,
     "speed": 5,

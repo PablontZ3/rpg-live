@@ -12,8 +12,26 @@
     "startingSkills": [
       "power_strike"
     ],
-    "baseHp": 120,
-    "hpPerLevel": 10
+    "baseHp": 14,
+    "hpPerLevel": 7,
+    "skillTiers": {
+      "5": [
+        "cleave",
+        "heavy_blow"
+      ],
+      "10": [
+        "whirlwind",
+        "precise_strike"
+      ],
+      "15": [
+        "berserk",
+        "execute"
+      ],
+      "20": [
+        "rampage",
+        "final_stand"
+      ]
+    }
   },
   {
     "id": "mage",
@@ -28,8 +46,26 @@
     "startingSkills": [
       "fireball"
     ],
-    "baseHp": 70,
-    "hpPerLevel": 4
+    "baseHp": 7,
+    "hpPerLevel": 4,
+    "skillTiers": {
+      "5": [
+        "frost_bolt",
+        "arcane_missile"
+      ],
+      "10": [
+        "lightning_bolt",
+        "chain_spark"
+      ],
+      "15": [
+        "meteor",
+        "mind_spike"
+      ],
+      "20": [
+        "arcane_devastation",
+        "singularity"
+      ]
+    }
   },
   {
     "id": "cleric",
@@ -44,8 +80,26 @@
     "startingSkills": [
       "heal"
     ],
-    "baseHp": 90,
-    "hpPerLevel": 6
+    "baseHp": 10,
+    "hpPerLevel": 5,
+    "skillTiers": {
+      "5": [
+        "smite",
+        "radiant_spark"
+      ],
+      "10": [
+        "holy_fire",
+        "judgment"
+      ],
+      "15": [
+        "wrath",
+        "divine_spear"
+      ],
+      "20": [
+        "holy_nova",
+        "ascension"
+      ]
+    }
   },
   {
     "id": "rogue",
@@ -60,8 +114,26 @@
     "startingSkills": [
       "backstab"
     ],
-    "baseHp": 85,
-    "hpPerLevel": 6
+    "baseHp": 9,
+    "hpPerLevel": 5,
+    "skillTiers": {
+      "5": [
+        "poison_strike",
+        "quick_slash"
+      ],
+      "10": [
+        "flurry",
+        "venomous_edge"
+      ],
+      "15": [
+        "assassinate",
+        "shadow_strike"
+      ],
+      "20": [
+        "death_mark",
+        "thousand_cuts"
+      ]
+    }
   },
   {
     "id": "ranger",
@@ -77,7 +149,25 @@
     "startingSkills": [
       "aimed_shot"
     ],
-    "baseHp": 95,
-    "hpPerLevel": 7
+    "baseHp": 11,
+    "hpPerLevel": 6,
+    "skillTiers": {
+      "5": [
+        "multi_shot",
+        "piercing_arrow"
+      ],
+      "10": [
+        "explosive_arrow",
+        "hunters_mark_shot"
+      ],
+      "15": [
+        "rain_of_arrows",
+        "deadeye"
+      ],
+      "20": [
+        "storm_of_arrows",
+        "final_shot"
+      ]
+    }
   }
 ]

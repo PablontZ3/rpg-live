@@ -286,7 +286,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             onEndTurn={() => combatState && endTurn(combatState.id)}
           />
         )}
-        {tab === 'nivel' && <LevelUpMockup character={character} />}
+        {tab === 'nivel' && <LevelPanel character={character} token={token} onChanged={onCharacterChanged} />}
         {tab === 'misiones' && (
           <ul className="space-y-2 text-sm text-parchment-500">
             {campaign.quests?.length ? campaign.quests.map((q: any) => <li key={q.id} className={q.completed ? 'line-through text-stone-600' : ''}>{q.title}</li>) : <li className="text-stone-600">Sin misiones activas todavía.</li>}
@@ -401,48 +401,48 @@ function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: 
   );
 }
 
-function LevelUpMockup({ character }: { character: Character }) {
-  const [allocated, setAllocated] = useState<Record<string, number>>({});
-  const [unlockedTier, setUnlockedTier] = useState(1);
-  const pointsAvailable = 2; // fijo, ver combat.formulas.ts:levelUpGains — +2 por nivel
-  const spent = Object.values(allocated).reduce((a, b) => a + b, 0);
-  const remaining = pointsAvailable - spent;
+function LevelPanel({ character, token, onChanged }: { character: any; token: string; onChanged: () => void }) {
+  const [choices, setChoices] = useState<{ level: number; tiers: any[] } | null>(null);
+
+  function refresh() {
+    api.getSkillChoices(character.id, token).then(setChoices as any);
+  }
+  useEffect(() => { refresh(); }, [character]);
 
   const stats: [string, string][] = [
-    ['str', 'FUE'], ['dex', 'DES'], ['con', 'CON'], ['int', 'INT'], ['wis', 'SAB'], ['cha', 'CAR'],
+    ['str', 'FUE'], ['dex', 'DES'], ['con', 'CON'], ['int', 'INT'], ['wis', 'SAB'], ['cha', 'CAR'], ['spd', 'VEL'],
   ];
 
-  const tiers = [
-    { level: 1, skills: ['Golpe básico', 'Guardia'] },
-    { level: 2, skills: ['Ataque en área', 'Contraataque'] },
-    { level: 3, skills: ['Furia', 'Golpe definitivo'] },
-  ];
+  async function allocate(stat: string) {
+    await api.allocateStat(character.id, stat, 1, token);
+    onChanged();
+  }
+
+  async function pick(tier: number, skillId: string) {
+    await api.chooseSkill(character.id, tier, skillId, token);
+    onChanged();
+    refresh();
+  }
 
   return (
     <div className="space-y-6">
-      <div className="bg-gold-500/10 border border-gold-500 rounded-sm px-3 py-2 text-xs text-gold-500">
-        Vista previa — todavía no funcional. Cuando definamos la curva de subida de nivel, esto se conectará de verdad al personaje.
-      </div>
-
       <div>
-        <p className="text-parchment-300 mb-1">Nivel {character.level} → {character.level + 1}</p>
-        <p className="text-xs text-parchment-700 mb-3">Reparte {pointsAvailable} puntos de atributo ({remaining} sin asignar)</p>
-        <div className="grid grid-cols-3 gap-2">
+        <p className="text-parchment-300 mb-1">Nivel {character.level} <span className="text-parchment-700 text-sm">(máximo 20)</span></p>
+        <p className="text-xs text-parchment-700 mb-3">
+          {character.unspentStatPoints > 0
+            ? `Tienes ${character.unspentStatPoints} punto(s) de atributo sin repartir`
+            : 'No tienes puntos de atributo pendientes ahora mismo — se ganan al subir de nivel.'}
+        </p>
+        <div className="grid grid-cols-4 gap-2">
           {stats.map(([key, label]) => (
             <div key={key} className="bg-stone-800 border border-stone-700 rounded-sm p-2 text-center">
               <p className="text-[10px] text-parchment-700">{label}</p>
-              <div className="flex items-center justify-center gap-2 mt-1">
-                <button
-                  onClick={() => setAllocated((p) => ({ ...p, [key]: Math.max(0, (p[key] ?? 0) - 1) }))}
-                  className="w-6 h-6 rounded-sm border border-stone-600 text-parchment-500 text-xs"
-                >−</button>
-                <span className="font-mono text-sm w-6">{allocated[key] ?? 0}</span>
-                <button
-                  disabled={remaining <= 0}
-                  onClick={() => setAllocated((p) => ({ ...p, [key]: (p[key] ?? 0) + 1 }))}
-                  className="w-6 h-6 rounded-sm border border-gold-500 text-gold-500 text-xs disabled:opacity-30"
-                >+</button>
-              </div>
+              <p className="font-mono text-sm mb-1">{character[key]}</p>
+              <button
+                disabled={character.unspentStatPoints <= 0}
+                onClick={() => allocate(key)}
+                className="w-6 h-6 rounded-sm border border-gold-500 text-gold-500 text-xs disabled:opacity-30"
+              >+</button>
             </div>
           ))}
         </div>
@@ -451,26 +451,38 @@ function LevelUpMockup({ character }: { character: Character }) {
       <div>
         <p className="text-parchment-300 mb-3">Árbol de habilidades</p>
         <div className="space-y-4">
-          {tiers.map((tier) => (
-            <div key={tier.level}>
-              <p className="text-[10px] text-parchment-700 mb-1">Nivel {tier.level}</p>
-              <div className="flex gap-3">
-                {tier.skills.map((skill) => {
-                  const unlocked = tier.level <= unlockedTier;
+          {(choices?.tiers ?? []).map((tier) => (
+            <div key={tier.tier}>
+              <p className="text-[10px] text-parchment-700 mb-1">
+                Nivel {tier.tier} {tier.resolved ? '· elegido' : character.level >= tier.tier ? '· disponible' : '· bloqueado'}
+              </p>
+              <div className="flex gap-3 flex-wrap">
+                {tier.options.map((skill: any) => {
+                  const isChosen = tier.chosen === skill.id;
+                  const canPick = !tier.resolved && character.level >= tier.tier;
                   return (
                     <button
-                      key={skill}
-                      onClick={() => tier.level === unlockedTier + 1 && setUnlockedTier(tier.level)}
-                      className={`px-3 py-2 rounded-sm border text-xs text-left ${unlocked ? 'border-arcane-500 bg-arcane-600/10 text-arcane-400' : 'border-stone-700 text-stone-600'}`}
+                      key={skill.id}
+                      disabled={!canPick}
+                      onClick={() => canPick && pick(tier.tier, skill.id)}
+                      className={`px-3 py-2 rounded-sm border text-xs text-left ${
+                        isChosen
+                          ? 'border-arcane-500 bg-arcane-600/10 text-arcane-400'
+                          : canPick
+                          ? 'border-gold-500 text-gold-500 hover:bg-gold-500/10'
+                          : 'border-stone-700 text-stone-600'
+                      }`}
                     >
-                      {skill}
+                      {skill.name}
                     </button>
                   );
                 })}
               </div>
-              {tier.level < tiers.length && <div className="w-px h-3 bg-stone-700 ml-4 mt-1" />}
             </div>
           ))}
+          {(!choices || choices.tiers.length === 0) && (
+            <p className="text-xs text-stone-600">Esta clase todavía no tiene tramos de habilidades definidos.</p>
+          )}
         </div>
       </div>
     </div>

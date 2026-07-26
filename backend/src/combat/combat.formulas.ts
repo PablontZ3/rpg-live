@@ -223,19 +223,32 @@ export function rollWeaponDamage(notation: string | undefined, stats: CoreStats,
 // Progresión de nivel
 // ---------------------------------------------------------------------------
 
-export const MAX_LEVEL = 50;
+export const MAX_LEVEL = 20;
+export const ATTRIBUTE_POINTS_PER_LEVEL = 2;
+/** Cada 5 niveles se elige una habilidad nueva de entre 2 opciones, hasta el máximo */
+export const SKILL_CHOICE_TIERS = [5, 10, 15, 20] as const;
 
-export interface LevelUpResult {
-  attributePoints: number;
-  bonusHp: number;
-  bonusMana: number;
+/**
+ * XP acumulada necesaria para ALCANZAR un nivel dado (no para el siguiente).
+ * Curva triangular simple: subir del nivel N al N+1 exige N×100 de XP más
+ * que el nivel anterior — cada nivel es un poco más largo que el anterior.
+ * Nivel 2 → 100 acumulado; nivel 3 → 300; nivel 4 → 600; nivel 5 → 1000...
+ */
+export function cumulativeXpForLevel(level: number): number {
+  if (level <= 1) return 0;
+  const n = level - 1;
+  return 100 * (n * (n + 1)) / 2;
 }
 
-/** Cada nivel concede +2 puntos de atributos, +5 vida, +2 maná */
-export function levelUpGains(levelsGained: number): LevelUpResult {
-  return {
-    attributePoints: levelsGained * 2,
-    bonusHp: levelsGained * 5,
-    bonusMana: levelsGained * 2,
-  };
+/**
+ * Dada la XP total acumulada, calcula el nivel que le corresponde (acotado
+ * a MAX_LEVEL). Útil para "cuántos niveles ha subido" tras un reparto grande
+ * de experiencia de una sola vez (ej. victoria en combate compartida).
+ */
+export function levelForXp(totalXp: number): number {
+  let level = 1;
+  while (level < MAX_LEVEL && totalXp >= cumulativeXpForLevel(level + 1)) {
+    level++;
+  }
+  return level;
 }

@@ -101,10 +101,11 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
           rolledBy: result.hit ? (result.isCritical ? 'Ataque ¡crítico!' : 'Ataque: impacto') : 'Ataque: fallo',
         } as any);
         if (result.hit) {
-          if (result.isBasicAttack) {
+          if (result.isBasicAttack || result.damageSource === 'weapon') {
             const parts = [...(result.weaponRolls ?? []).map(String)];
             if (result.weaponStatModifier) parts.push(`${result.weaponStatModifier.value} (${result.weaponStatModifier.abbr})`);
             if (result.weaponFlatModifier) parts.push(String(result.weaponFlatModifier));
+            if (result.bonusDamageRoll) parts.push(`${result.bonusDamageRoll} (bono d${result.bonusDamageDie})`);
             next.push({
               expression: `Arma (${result.weaponNotation})`,
               sides: 0,

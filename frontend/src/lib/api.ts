@@ -41,6 +41,12 @@ export const api = {
     request(`/characters/${id}/history`, {}, token),
   getFullStats: (id: string, token: string) =>
     request(`/characters/${id}/full-stats`, {}, token),
+  allocateStat: (id: string, stat: string, amount: number, token: string) =>
+    request(`/characters/${id}/allocate-stat`, { method: 'POST', body: JSON.stringify({ stat, amount }) }, token),
+  getSkillChoices: (id: string, token: string) =>
+    request(`/characters/${id}/skill-choices`, {}, token),
+  chooseSkill: (id: string, tier: number, skillId: string, token: string) =>
+    request(`/characters/${id}/choose-skill`, { method: 'POST', body: JSON.stringify({ tier, skillId }) }, token),
   grantItem: (characterId: string, data: { itemId?: string; definition?: any; quantity?: number }, token: string) =>
     request(`/characters/${characterId}/inventory`, { method: 'POST', body: JSON.stringify(data) }, token),
   equipItem: (characterId: string, inventoryItemId: string, equipped: boolean, token: string) =>

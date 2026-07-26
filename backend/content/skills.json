@@ -4,28 +4,31 @@
     "name": "Puñalada",
     "owner": "goblin",
     "type": "main",
-    "damageMultiplier": 1.2,
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
     "cost": 0,
-    "damageDie": 6
+    "bonusDamageDie": "1d4"
   },
   {
     "id": "ambush",
     "name": "Emboscada",
     "owner": "goblin",
     "type": "main",
-    "damageMultiplier": 1.5,
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
     "cost": 0,
-    "requiresFirstTurn": true,
-    "damageDie": 8
+    "bonusDamageDie": "1d6",
+    "critBonus": 0.15
   },
   {
     "id": "bite",
     "name": "Mordisco",
     "owner": "wild_wolf",
     "type": "main",
-    "damageMultiplier": 1.3,
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
     "cost": 0,
-    "damageDie": 6
+    "bonusDamageDie": "1d4"
   },
   {
     "id": "howl",
@@ -40,9 +43,10 @@
     "name": "Espadazo",
     "owner": "skeleton",
     "type": "main",
-    "damageMultiplier": 1.25,
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
     "cost": 0,
-    "damageDie": 8
+    "bonusDamageDie": "1d6"
   },
   {
     "id": "bone_guard",
@@ -57,10 +61,12 @@
     "name": "Bola Oscura",
     "owner": "dark_shaman",
     "type": "main",
-    "damageMultiplier": 1.6,
     "school": "magic",
-    "cost": 15,
-    "damageDie": 10
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 10,
+    "damageMultiplier": 1.1,
+    "cost": 15
   },
   {
     "id": "curse",
@@ -75,20 +81,119 @@
     "name": "Golpe Brutal",
     "owner": "ogre",
     "type": "main",
-    "damageMultiplier": 1.8,
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
     "cost": 0,
-    "damageDie": 12
+    "bonusDamageDie": "1d10"
   },
   {
     "id": "stomp",
     "name": "Pisotón",
     "owner": "ogre",
     "type": "main",
-    "effect": "apply_status:stunned",
+    "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "areaOfEffect": true,
-    "damageDie": 8
+    "bonusDamageDie": "1d6",
+    "statusEffect": {
+      "statusId": "stunned",
+      "duration": 3
+    }
+  },
+  {
+    "id": "power_strike",
+    "name": "Golpe Poderoso",
+    "owner": "class:warrior",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "1d6"
+  },
+  {
+    "id": "cleave",
+    "name": "Tajo Amplio",
+    "owner": "class:warrior",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "1d4"
+  },
+  {
+    "id": "heavy_blow",
+    "name": "Golpe Pesado",
+    "owner": "class:warrior",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "1d10",
+    "accuracyBonus": -5
+  },
+  {
+    "id": "whirlwind",
+    "name": "Torbellino",
+    "owner": "class:warrior",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "2d6"
+  },
+  {
+    "id": "precise_strike",
+    "name": "Golpe Preciso",
+    "owner": "class:warrior",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "1d6",
+    "accuracyBonus": 15
+  },
+  {
+    "id": "berserk",
+    "name": "Furia",
+    "owner": "class:warrior",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "2d8",
+    "critBonus": 0.1
+  },
+  {
+    "id": "execute",
+    "name": "Ejecución",
+    "owner": "class:warrior",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "3d6"
+  },
+  {
+    "id": "rampage",
+    "name": "Arrasar",
+    "owner": "class:warrior",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "3d8",
+    "critBonus": 0.15
+  },
+  {
+    "id": "final_stand",
+    "name": "Última Resistencia",
+    "owner": "class:warrior",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "4d6",
+    "accuracyBonus": 10
   },
   {
     "id": "fireball",
@@ -96,10 +201,111 @@
     "owner": "class:mage",
     "type": "main",
     "school": "magic",
-    "damageMultiplier": 1.7,
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 8,
+    "damageMultiplier": 1.2,
+    "cost": 20
+  },
+  {
+    "id": "frost_bolt",
+    "name": "Rayo de Escarcha",
+    "owner": "class:mage",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 8,
+    "damageMultiplier": 1.0,
+    "cost": 15
+  },
+  {
+    "id": "arcane_missile",
+    "name": "Proyectil Arcano",
+    "owner": "class:mage",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 6,
+    "damageMultiplier": 1.0,
+    "cost": 12,
+    "accuracyBonus": 15
+  },
+  {
+    "id": "lightning_bolt",
+    "name": "Rayo",
+    "owner": "class:mage",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 10,
+    "damageMultiplier": 1.0,
+    "cost": 20
+  },
+  {
+    "id": "chain_spark",
+    "name": "Chispa en Cadena",
+    "owner": "class:mage",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 8,
+    "damageMultiplier": 1.0,
+    "cost": 16,
+    "critBonus": 0.1
+  },
+  {
+    "id": "meteor",
+    "name": "Meteoro",
+    "owner": "class:mage",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 12,
+    "damageMultiplier": 1.0,
+    "cost": 28
+  },
+  {
+    "id": "mind_spike",
+    "name": "Punción Mental",
+    "owner": "class:mage",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 10,
+    "damageMultiplier": 1.0,
     "cost": 20,
-    "effect": "apply_status:burned",
-    "damageDie": 10
+    "accuracyBonus": 10
+  },
+  {
+    "id": "arcane_devastation",
+    "name": "Devastación Arcana",
+    "owner": "class:mage",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 12,
+    "damageMultiplier": 1.3,
+    "cost": 32
+  },
+  {
+    "id": "singularity",
+    "name": "Singularidad",
+    "owner": "class:mage",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 10,
+    "damageMultiplier": 1.0,
+    "cost": 26,
+    "critBonus": 0.2
   },
   {
     "id": "heal",
@@ -111,32 +317,302 @@
     "cost": 15
   },
   {
-    "id": "power_strike",
-    "name": "Golpe Poderoso",
-    "owner": "class:warrior",
+    "id": "smite",
+    "name": "Castigo",
+    "owner": "class:cleric",
     "type": "main",
-    "damageMultiplier": 1.4,
-    "cost": 0,
-    "damageDie": 8
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "wis",
+    "damageDie": 8,
+    "damageMultiplier": 1.0,
+    "cost": 15
+  },
+  {
+    "id": "radiant_spark",
+    "name": "Chispa Radiante",
+    "owner": "class:cleric",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "wis",
+    "damageDie": 6,
+    "damageMultiplier": 1.0,
+    "cost": 12,
+    "accuracyBonus": 15
+  },
+  {
+    "id": "holy_fire",
+    "name": "Fuego Sagrado",
+    "owner": "class:cleric",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "wis",
+    "damageDie": 10,
+    "damageMultiplier": 1.0,
+    "cost": 20
+  },
+  {
+    "id": "judgment",
+    "name": "Juicio",
+    "owner": "class:cleric",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "wis",
+    "damageDie": 8,
+    "damageMultiplier": 1.0,
+    "cost": 16,
+    "critBonus": 0.1
+  },
+  {
+    "id": "wrath",
+    "name": "Ira Divina",
+    "owner": "class:cleric",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "wis",
+    "damageDie": 12,
+    "damageMultiplier": 1.0,
+    "cost": 28
+  },
+  {
+    "id": "divine_spear",
+    "name": "Lanza Divina",
+    "owner": "class:cleric",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "wis",
+    "damageDie": 10,
+    "damageMultiplier": 1.0,
+    "cost": 20,
+    "accuracyBonus": 10
+  },
+  {
+    "id": "holy_nova",
+    "name": "Nova Sagrada",
+    "owner": "class:cleric",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "wis",
+    "damageDie": 12,
+    "damageMultiplier": 1.3,
+    "cost": 32
+  },
+  {
+    "id": "ascension",
+    "name": "Ascensión",
+    "owner": "class:cleric",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "wis",
+    "damageDie": 10,
+    "damageMultiplier": 1.0,
+    "cost": 26,
+    "critBonus": 0.2
   },
   {
     "id": "backstab",
     "name": "Puñalada Trapera",
     "owner": "class:rogue",
     "type": "main",
-    "damageMultiplier": 1.6,
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
     "cost": 0,
-    "critBonus": 0.15,
-    "damageDie": 8
+    "bonusDamageDie": "1d6",
+    "critBonus": 0.15
+  },
+  {
+    "id": "poison_strike",
+    "name": "Golpe Envenenado",
+    "owner": "class:rogue",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "1d4",
+    "statusEffect": {
+      "statusId": "poisoned",
+      "duration": 3
+    }
+  },
+  {
+    "id": "quick_slash",
+    "name": "Corte Rápido",
+    "owner": "class:rogue",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "1d6",
+    "accuracyBonus": 10
+  },
+  {
+    "id": "flurry",
+    "name": "Ráfaga de Golpes",
+    "owner": "class:rogue",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "2d6"
+  },
+  {
+    "id": "venomous_edge",
+    "name": "Filo Venenoso",
+    "owner": "class:rogue",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "1d8",
+    "statusEffect": {
+      "statusId": "poisoned",
+      "duration": 3
+    }
+  },
+  {
+    "id": "assassinate",
+    "name": "Asesinar",
+    "owner": "class:rogue",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "3d6",
+    "critBonus": 0.15
+  },
+  {
+    "id": "shadow_strike",
+    "name": "Golpe de Sombra",
+    "owner": "class:rogue",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "2d8",
+    "accuracyBonus": 15
+  },
+  {
+    "id": "death_mark",
+    "name": "Marca de Muerte",
+    "owner": "class:rogue",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "4d6",
+    "critBonus": 0.2
+  },
+  {
+    "id": "thousand_cuts",
+    "name": "Mil Cortes",
+    "owner": "class:rogue",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "3d8",
+    "accuracyBonus": 10
   },
   {
     "id": "aimed_shot",
     "name": "Disparo Certero",
     "owner": "class:ranger",
     "type": "main",
-    "damageMultiplier": 1.3,
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
     "cost": 0,
-    "accuracyBonus": 10,
-    "damageDie": 8
+    "bonusDamageDie": "1d6",
+    "accuracyBonus": 10
+  },
+  {
+    "id": "multi_shot",
+    "name": "Disparo Múltiple",
+    "owner": "class:ranger",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "1d6"
+  },
+  {
+    "id": "piercing_arrow",
+    "name": "Flecha Perforante",
+    "owner": "class:ranger",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "1d8",
+    "accuracyBonus": 10
+  },
+  {
+    "id": "explosive_arrow",
+    "name": "Flecha Explosiva",
+    "owner": "class:ranger",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "2d6"
+  },
+  {
+    "id": "hunters_mark_shot",
+    "name": "Marca del Cazador",
+    "owner": "class:ranger",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "1d10",
+    "critBonus": 0.1
+  },
+  {
+    "id": "rain_of_arrows",
+    "name": "Lluvia de Flechas",
+    "owner": "class:ranger",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "2d8"
+  },
+  {
+    "id": "deadeye",
+    "name": "Ojo Certero",
+    "owner": "class:ranger",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "2d10",
+    "accuracyBonus": 15
+  },
+  {
+    "id": "storm_of_arrows",
+    "name": "Tormenta de Flechas",
+    "owner": "class:ranger",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "3d8"
+  },
+  {
+    "id": "final_shot",
+    "name": "Disparo Final",
+    "owner": "class:ranger",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "3d10",
+    "critBonus": 0.2
   }
 ]
