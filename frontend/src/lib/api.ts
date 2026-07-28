@@ -47,7 +47,7 @@ export const api = {
     request(`/characters/${id}/skill-choices`, {}, token),
   chooseSkill: (id: string, tier: number, skillId: string, token: string) =>
     request(`/characters/${id}/choose-skill`, { method: 'POST', body: JSON.stringify({ tier, skillId }) }, token),
-  grantItem: (characterId: string, data: { itemId?: string; definition?: any; quantity?: number }, token: string) =>
+  grantItem: (characterId: string, data: { itemId: string; quantity?: number }, token: string) =>
     request(`/characters/${characterId}/inventory`, { method: 'POST', body: JSON.stringify(data) }, token),
   equipItem: (characterId: string, inventoryItemId: string, equipped: boolean, token: string) =>
     request(`/characters/${characterId}/inventory/${inventoryItemId}/equip`, { method: 'PATCH', body: JSON.stringify({ equipped }) }, token),

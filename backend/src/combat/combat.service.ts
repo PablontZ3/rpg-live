@@ -6,7 +6,6 @@ import {
   CoreStats,
   CRIT_DAMAGE_MULTIPLIER,
   abilityModifier,
-  accuracy,
   critChance,
   magicalDefense,
   physicalDefense,
@@ -17,6 +16,7 @@ import {
   rollWeaponDamage,
   sortByInitiative,
   statAbbr,
+  weaponAttackStat,
 } from './combat.formulas';
 import { StartCombatDto, UseSkillDto, MoveDto, UseItemDto, BasicAttackDto } from './dto/combat-events.dto';
 
@@ -204,18 +204,30 @@ export class CombatService {
     await this.consumeMainAction(dto.actorParticipantId);
 
     const isMagic = skill.school === 'magic';
-    const targetDefense = isMagic
+    const targetArmor = isMagic
       ? magicalDefense(target.stats, target.equipment)
       : physicalDefense(target.stats, target.armor);
 
-    const acc = accuracy((actor.classAccuracyBonus ?? 0) + (skill.accuracyBonus ?? 0), targetDefense);
-    const attack = rollAttack(acc);
+    const damageSource: 'weapon' | 'stat' = skill.damageSource === 'stat' ? 'stat' : 'weapon';
+    // El atributo que se suma a LA TIRADA DE ATAQUE (no solo al daño) depende
+    // de qué mueve la habilidad: si es "de arma", el arma decide (FUE, o DES
+    // si es un arma de finura); si es "pura", su propia característica manda
+    // (normalmente INT o SAB, la que mejor le vaya, ej. una bola de fuego).
+    const attackStatKey: keyof CoreStats = damageSource === 'weapon'
+      ? weaponAttackStat(actor.weaponDamage)
+      : ((skill.mainStat ?? (isMagic ? 'int' : 'wis')) as keyof CoreStats);
+    const attackerModifier = abilityModifier(actor.stats[attackStatKey]);
+
+    const attack = rollAttack(attackerModifier, (actor.classAccuracyBonus ?? 0) + (skill.accuracyBonus ?? 0), targetArmor);
 
     if (!attack.hit) {
       return {
         hit: false,
         attackRoll: attack.roll,
-        neededRoll: attack.neededRoll,
+        attackTotal: attack.total,
+        attackerModifier,
+        attackStatAbbr: statAbbr(attackStatKey),
+        targetArmor,
         actor,
         target,
         skill,
@@ -225,7 +237,6 @@ export class CombatService {
     }
 
     const isCritical = attack.isNatural20 || resolveCritical(critChance(actor.stats) + (skill.critBonus ? skill.critBonus * 100 : 0));
-    const damageSource: 'weapon' | 'stat' = skill.damageSource === 'stat' ? 'stat' : 'weapon';
 
     let damage: number;
     let damagePayload: Record<string, unknown>;
@@ -252,8 +263,7 @@ export class CombatService {
       // bola de fuego.
       const damageDie = skill.damageDie ?? 6;
       const damageRoll = rollDie(damageDie);
-      const mainStatKey = (skill.mainStat ?? (isMagic ? 'int' : 'wis')) as keyof CoreStats;
-      const modifier = abilityModifier(actor.stats[mainStatKey]);
+      const modifier = attackerModifier; // misma característica que decidió la tirada de ataque
       const rawTotal = damageRoll + modifier;
       damage = Math.max(1, Math.round(rawTotal * (skill.damageMultiplier ?? 1) * (isCritical ? CRIT_DAMAGE_MULTIPLIER : 1)));
       damagePayload = {
@@ -261,7 +271,7 @@ export class CombatService {
         damageDie,
         damageRoll,
         mainStatValue: modifier,
-        mainStatAbbr: statAbbr(mainStatKey),
+        mainStatAbbr: statAbbr(attackStatKey),
       };
     }
 
@@ -284,7 +294,10 @@ export class CombatService {
     return {
       hit: true,
       attackRoll: attack.roll,
-      neededRoll: attack.neededRoll,
+      attackTotal: attack.total,
+      attackerModifier,
+      attackStatAbbr: statAbbr(attackStatKey),
+      targetArmor,
       isCritical,
       ...damagePayload,
       actor,
@@ -309,16 +322,20 @@ export class CombatService {
     const target = await this.snapshot(dto.targetParticipantId);
     await this.consumeMainAction(dto.actorParticipantId);
 
-    const targetDefense = physicalDefense(target.stats, target.armor);
-    const acc = accuracy(actor.classAccuracyBonus ?? 0, targetDefense);
-    const attack = rollAttack(acc);
+    const targetArmor = physicalDefense(target.stats, target.armor); // el ataque básico siempre es físico
+    const attackStatKey = weaponAttackStat(actor.weaponDamage); // FUE por defecto desarmado, o la que pida el arma (ej. DES en una daga)
+    const attackerModifier = abilityModifier(actor.stats[attackStatKey]);
+    const attack = rollAttack(attackerModifier, actor.classAccuracyBonus ?? 0, targetArmor);
 
     if (!attack.hit) {
       return {
         hit: false,
         isBasicAttack: true,
         attackRoll: attack.roll,
-        neededRoll: attack.neededRoll,
+        attackTotal: attack.total,
+        attackerModifier,
+        attackStatAbbr: statAbbr(attackStatKey),
+        targetArmor,
         actor,
         target,
         damage: 0,
@@ -338,7 +355,10 @@ export class CombatService {
       hit: true,
       isBasicAttack: true,
       attackRoll: attack.roll,
-      neededRoll: attack.neededRoll,
+      attackTotal: attack.total,
+      attackerModifier,
+      attackStatAbbr: statAbbr(attackStatKey),
+      targetArmor,
       isCritical,
       weaponNotation: weaponRoll.notation,
       weaponRolls: weaponRoll.rolls,

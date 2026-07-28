@@ -8,6 +8,7 @@ import {
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
+import { CharactersService } from '../characters/characters.service';
 import { AddEnemyDto, CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
 
 function randomCode(): string {
@@ -22,6 +23,7 @@ export class CampaignsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
+    private readonly characters: CharactersService,
   ) {}
 
   // ---------------------------------------------------------------------
@@ -251,6 +253,22 @@ export class CampaignsService {
       include: { participants: { include: { character: true, enemy: true, npc: true } } },
     });
 
+    const players = await Promise.all(
+      campaign.members
+        .filter((m) => m.character)
+        .map(async (m) => ({
+          name: m.character!.name,
+          level: m.character!.level,
+          isAlive: m.character!.isAlive,
+          posX: m.character!.posX,
+          posY: m.character!.posY,
+          currentHp: m.character!.currentHp,
+          maxHp: await this.characters.getMaxHp(m.character!.id),
+          isReady: m.isReady,
+          displayName: m.user?.displayName ?? m.character!.name,
+        })),
+    );
+
     return {
       name: campaign.name,
       status: campaign.status,
@@ -259,15 +277,7 @@ export class CampaignsService {
       mapWidth: campaign.mapWidth,
       mapHeight: campaign.mapHeight,
       mapShape: campaign.mapShape,
-      players: campaign.members
-        .filter((m) => m.character)
-        .map((m) => ({
-          name: m.character!.name,
-          level: m.character!.level,
-          isAlive: m.character!.isAlive,
-          posX: m.character!.posX,
-          posY: m.character!.posY,
-        })),
+      players,
       enemiesAlive: campaign.enemies.map((e) => ({
         id: e.id,
         displayName: e.displayName,
@@ -278,6 +288,7 @@ export class CampaignsService {
       activeCombat: activeCombat
         ? {
             round: activeCombat.round,
+            turnIndex: activeCombat.turnIndex,
             turnOrder: activeCombat.participants
               .sort((a, b) => b.initiative - a.initiative)
               .map((p) => p.character?.name ?? p.enemy?.displayName ?? p.npc?.name),

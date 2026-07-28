@@ -1,21 +1,13 @@
-import { IsBoolean, IsInt, IsObject, IsOptional, IsString, Min, ValidateIf } from 'class-validator';
-import { ItemDefinition } from '../../common/interfaces/item-definition.interface';
+import { IsBoolean, IsInt, IsOptional, IsString, Min } from 'class-validator';
 
 /**
- * El máster da un objeto a un personaje. O bien `itemId` (referencia al
- * catálogo de content/items.json), o bien `definition` — un objeto
- * improvisado con la MISMA forma que el catálogo (descripción, mejora de
- * estadísticas, si es usable y su efecto, si es equipable y sus datos de
- * armadura/arma) — uno de los dos es obligatorio.
+ * El máster da un objeto a un personaje. Siempre por `itemId`, referencia al
+ * catálogo de content/items.json — ya no se admiten objetos improvisados
+ * desde la interfaz. Si hace falta un objeto nuevo, se añade al JSON.
  */
 export class GrantItemDto {
-  @ValidateIf((o) => !o.definition)
   @IsString()
-  itemId?: string;
-
-  @ValidateIf((o) => !o.itemId)
-  @IsObject()
-  definition?: ItemDefinition;
+  itemId: string;
 
   @IsOptional() @IsInt() @Min(1)
   quantity?: number;

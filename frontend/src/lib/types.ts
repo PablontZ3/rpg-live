@@ -73,6 +73,18 @@ export interface EnemyInstance {
 
 export type CampaignStatus = 'LOBBY' | 'EXPLORATION' | 'COMBAT' | 'PAUSED' | 'FINISHED';
 
+export interface ScreenPlayer {
+  name: string;
+  displayName: string;
+  level: number;
+  isAlive: boolean;
+  posX: number | null;
+  posY: number | null;
+  currentHp: number;
+  maxHp: number;
+  isReady: boolean;
+}
+
 export interface ScreenView {
   name: string;
   status: CampaignStatus;
@@ -81,9 +93,9 @@ export interface ScreenView {
   mapWidth: number;
   mapHeight: number;
   mapShape: 'square' | 'hex';
-  players: Pick<Character, 'name' | 'level' | 'isAlive' | 'posX' | 'posY'>[];
+  players: ScreenPlayer[];
   enemiesAlive: Pick<EnemyInstance, 'id' | 'displayName' | 'currentHp' | 'posX' | 'posY'>[];
-  activeCombat: { round: number; turnOrder: (string | undefined)[] } | null;
+  activeCombat: { round: number; turnIndex: number; turnOrder: (string | undefined)[] } | null;
   recentEvents: GameEvent[];
 }
 

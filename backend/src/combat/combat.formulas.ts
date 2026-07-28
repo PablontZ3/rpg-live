@@ -52,14 +52,20 @@ export function maxMana(stats: CoreStats): number {
   return 50 + stats.int * 10;
 }
 
-/** Defensa Física = modificador de DES + ARMADURA (no la puntuación en bruto — ver abilityModifier) */
+/**
+ * Armadura (Clase de Armadura física) = 10 + modificador de DES + armadura equipada.
+ * Es el número que la tirada de ataque física debe igualar o superar.
+ */
 export function physicalDefense(stats: CoreStats, armor: number): number {
-  return abilityModifier(stats.dex) + armor;
+  return 10 + abilityModifier(stats.dex) + armor;
 }
 
-/** Defensa Mágica = modificador de SAB + EQUIPO */
+/**
+ * Armadura Mágica = 10 + modificador de SAB + equipo mágico.
+ * Es el número que la tirada de ataque mágica debe igualar o superar.
+ */
 export function magicalDefense(stats: CoreStats, equipment: number): number {
-  return abilityModifier(stats.wis) + equipment;
+  return 10 + abilityModifier(stats.wis) + equipment;
 }
 
 /** Probabilidad de crítico = 5% + (DEX × 0.5%) */
@@ -70,20 +76,9 @@ export function critChance(stats: CoreStats): number {
 /** Daño crítico = 150% (constante de diseño, aislada por si se quiere modular por clase/objeto) */
 export const CRIT_DAMAGE_MULTIPLIER = 1.5;
 
-/** Esquiva = DEX × 0.3% */
+/** Esquiva = DEX × 0.3% (reservado para mecánicas futuras de esquiva activa) */
 export function dodgeChance(stats: CoreStats): number {
   return stats.dex * 0.3;
-}
-
-/**
- * Precisión = 90% + bonus de clase - defensa del objetivo.
- * La defensa (modificador de DES/SAB + armadura/equipo, ver physicalDefense
- * / magicalDefense) SOLO decide si el golpe conecta — como una clase de
- * armadura. Una vez que impacta, la defensa ya no resta nada del daño: el
- * daño es siempre el total de la tirada (dados + modificador), sin recortes.
- */
-export function accuracy(classBonus: number, targetDefense: number): number {
-  return 90 + classBonus - targetDefense;
 }
 
 export type DefenseType = 'physical' | 'magical';
@@ -128,29 +123,32 @@ export function sortByInitiative<T extends { initiative: number }>(participants:
 }
 
 export interface AttackRollResult {
-  roll: number; // resultado del d20
-  neededRoll: number; // lo que hacía falta sacar para impactar
+  roll: number; // resultado del d20 en bruto
+  attackerModifier: number; // modificador del atributo asociado al ataque (FUE/DES/INT/SAB)
+  classBonus: number; // bono fijo de clase/habilidad, aparte del atributo
+  total: number; // roll + attackerModifier + classBonus — esto es lo que se compara contra la Armadura
+  targetArmor: number; // Armadura o Armadura Mágica del objetivo (physicalDefense/magicalDefense)
   hit: boolean;
   isNatural20: boolean; // pega siempre, y además es crítico automático
   isNatural1: boolean; // falla siempre
 }
 
 /**
- * Tirada de ataque VISIBLE: se lanza un d20 de verdad (no un porcentaje
- * oculto) y se compara contra el umbral que exige la Precisión calculada
- * (accuracy()). Un 20 natural impacta siempre (y es crítico automático); un
- * 1 natural falla siempre, aunque la Precisión fuese altísima — así el dado
- * en pantalla es el que decide, no un número invisible.
+ * Tirada de ataque clásica: d20 + modificador del atributo asociado al
+ * ataque (Fuerza para golpes cuerpo a cuerpo, Destreza para armas de
+ * finura/distancia, Inteligencia o Sabiduría para hechizos — lo decide
+ * quien llama a esta función, ver combat.service.ts) + un bono fijo de
+ * clase/habilidad, comparado contra la Armadura (física o mágica) del
+ * objetivo. Un 20 natural impacta siempre y es crítico automático; un 1
+ * natural falla siempre, sin importar cuánto sume el resto.
  */
-export function rollAttack(accuracyPercent: number, rng: Rng = Math.random): AttackRollResult {
-  const clamped = Math.max(5, Math.min(95, accuracyPercent));
-  // accuracyPercent% de probabilidad de impactar ⇔ sacar >= neededRoll en un d20
-  const neededRoll = Math.max(1, Math.min(20, Math.ceil((100 - clamped) / 5)));
+export function rollAttack(attackerModifier: number, classBonus: number, targetArmor: number, rng: Rng = Math.random): AttackRollResult {
   const roll = rollDie(20, rng);
+  const total = roll + attackerModifier + classBonus;
   const isNatural20 = roll === 20;
   const isNatural1 = roll === 1;
-  const hit = isNatural20 || (!isNatural1 && roll >= neededRoll);
-  return { roll, neededRoll, hit, isNatural20, isNatural1 };
+  const hit = isNatural20 || (!isNatural1 && total >= targetArmor);
+  return { roll, attackerModifier, classBonus, total, targetArmor, hit, isNatural20, isNatural1 };
 }
 
 /** Determina si un ataque es crítico (además del crítico automático por 20 natural) */
@@ -176,6 +174,24 @@ export function statAbbr(key: MainStatKey): string {
 }
 
 const WEAPON_DICE_PATTERN = /^\s*(\d*)d(\d+)\s*(?:\+\s*(\d+|FUE|DES|CON|INT|SAB|CAR|VEL))?\s*$/i;
+
+/**
+ * Extrae qué característica usa un arma (ej. "2d6+FUE" → 'str') sin tirar
+ * dados — hace falta para saber qué modificador sumar a la TIRADA DE ATAQUE
+ * (no solo al daño): un arma de Destreza ataca con Destreza, una de Fuerza
+ * ataca con Fuerza. Sin arma (desarmado) o si el arma no lleva característica
+ * asociada, se usa Fuerza por defecto (puñetazo).
+ */
+export function weaponAttackStat(notation: string | undefined): MainStatKey {
+  const source = notation && WEAPON_DICE_PATTERN.test(notation) ? notation : '1d4+FUE';
+  const match = WEAPON_DICE_PATTERN.exec(source)!;
+  const modifierToken = match[3];
+  if (modifierToken) {
+    const asStat = WEAPON_STAT_ABBR[modifierToken.toUpperCase()];
+    if (asStat) return asStat;
+  }
+  return 'str';
+}
 
 export interface WeaponRollResult {
   notation: string;

@@ -5,9 +5,10 @@ import { LobbyGateway } from './lobby.gateway';
 import { PrismaService } from '../prisma.service';
 import { AuthModule } from '../auth/auth.module';
 import { ContentModule } from '../content/content.module';
+import { CharactersModule } from '../characters/characters.module';
 
 @Module({
-  imports: [AuthModule, ContentModule],
+  imports: [AuthModule, ContentModule, CharactersModule],
   providers: [CampaignsService, LobbyGateway, PrismaService],
   controllers: [CampaignsController],
   exports: [CampaignsService],

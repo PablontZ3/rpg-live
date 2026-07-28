@@ -299,16 +299,11 @@ export class CharactersService {
    * contenido predefinido.
    */
   grantItem(characterId: string, dto: GrantItemDto) {
-    if (dto.itemId) {
-      this.content.findById('items', dto.itemId); // valida que exista, lanza 404 si no
-    } else if (!dto.definition?.name) {
-      throw new BadRequestException('Un objeto personalizado necesita al menos un nombre.');
-    }
+    this.content.findById('items', dto.itemId); // valida que exista en el catálogo, lanza 404 si no
     return this.prisma.inventoryItem.create({
       data: {
         characterId,
         itemId: dto.itemId,
-        definition: dto.itemId ? undefined : (dto.definition as any),
         quantity: dto.quantity ?? 1,
       },
     });

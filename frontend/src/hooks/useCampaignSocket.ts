@@ -96,7 +96,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
         next.push({
           expression: 'd20 (ataque)',
           sides: 20,
-          result: result.attackRoll,
+          result: `${result.attackRoll} + ${result.attackerModifier} (${result.attackStatAbbr}) = ${result.attackTotal} vs Armadura ${result.targetArmor}`,
           visibility: 'all',
           rolledBy: result.hit ? (result.isCritical ? 'Ataque ¡crítico!' : 'Ataque: impacto') : 'Ataque: fallo',
         } as any);
