@@ -250,10 +250,14 @@ export const SKILL_CHOICE_TIERS = [5, 10, 15, 20] as const;
  * que el nivel anterior — cada nivel es un poco más largo que el anterior.
  * Nivel 2 → 100 acumulado; nivel 3 → 300; nivel 4 → 600; nivel 5 → 1000...
  */
+/**
+ * XP acumulada necesaria para ALCANZAR un nivel dado (no para el siguiente).
+ * Nivel 2 → 100 acumulado. Nivel 3 → 400 acumulado (300 más que el nivel 2).
+ * Nivel 4 → 900. Nivel 5 → 1600. Cada nivel exige más que el anterior.
+ */
 export function cumulativeXpForLevel(level: number): number {
   if (level <= 1) return 0;
-  const n = level - 1;
-  return 100 * (n * (n + 1)) / 2;
+  return 100 * (level - 1) * (level - 1);
 }
 
 /**

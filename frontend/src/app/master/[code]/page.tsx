@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
+import { localizeName } from '@/lib/stats';
 
 /**
  * Interfaz del Máster en directo (/master/[code])
@@ -19,6 +20,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [campaign, setCampaign] = useState<any>(null);
   const [enemyTemplates, setEnemyTemplates] = useState<any[]>([]);
   const [itemTemplates, setItemTemplates] = useState<any[]>([]);
+  const [raceTemplates, setRaceTemplates] = useState<any[]>([]);
+  const [classTemplates, setClassTemplates] = useState<any[]>([]);
   const [showEncounterModal, setShowEncounterModal] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [showNarrativeModal, setShowNarrativeModal] = useState(false);
@@ -43,6 +46,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     refresh(token);
     api.getContent('enemies').then(setEnemyTemplates as any);
     api.getContent('items').then(setItemTemplates as any);
+    api.getContent('races').then(setRaceTemplates as any);
+    api.getContent('classes').then(setClassTemplates as any);
   }, [code, token]);
 
   const socket = useCampaignSocket({ token, campaignCode: code });
@@ -174,6 +179,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           characterHp={characterHp}
           token={token}
           itemTemplates={itemTemplates}
+          raceTemplates={raceTemplates}
+          classTemplates={classTemplates}
           onClose={() => setSelectedMemberId(null)}
           onAdjustHp={(characterId: string, delta: number) => dmAdjustCharacterHp(characterId, delta)}
           onItemGranted={() => { refresh(token); notifyCampaignChanged(); }}
@@ -435,7 +442,7 @@ function GoldXpAdjuster({ characterId, token, onChanged }: any) {
   );
 }
 
-function PlayerDetailModal({ member, characterHp, token, itemTemplates, onClose, onAdjustHp, onItemGranted }: any) {
+function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemplates, classTemplates, onClose, onAdjustHp, onItemGranted }: any) {
   const [amount, setAmount] = useState('10');
   const [itemId, setItemId] = useState('');
 
@@ -458,7 +465,7 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, onClose,
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl text-gold-500">{c.name}</h2>
-            <p className="text-xs font-mono text-parchment-700">{member.user?.displayName} · {c.raceId} · {c.classId}</p>
+            <p className="text-xs font-mono text-parchment-700">{member.user?.displayName} · {localizeName(raceTemplates, c.raceId)} · {localizeName(classTemplates, c.classId)}</p>
           </div>
           <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
         </div>
@@ -562,7 +569,11 @@ function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
 
       {last && (
         <div className="bg-stone-800 border border-stone-700 rounded-sm p-2 font-mono text-xs text-parchment-500">
-          <p>🎲 {last.isBasicAttack ? 'Ataque básico' : 'Habilidad'} (d20): {last.attackRoll} + {last.attackerModifier} ({last.attackStatAbbr}) = {last.attackTotal} vs Armadura {last.targetArmor} → {last.hit ? (last.isCritical ? '¡Crítico!' : 'Impacto') : 'Fallo'}</p>
+          {last.outOfRange ? (
+            <p>📏 Fuera de alcance — se movió {last.moved} casilla(s) pero no llegó. No ha gastado el turno.</p>
+          ) : (
+            <p>🎲 {last.isBasicAttack ? 'Ataque básico' : 'Habilidad'} (d20): {last.attackRoll} + {last.attackerModifier} ({last.attackStatAbbr}) = {last.attackTotal} vs Armadura {last.targetArmor}{last.moved ? ` (se movió ${last.moved})` : ''} → {last.hit ? (last.isCritical ? '¡Crítico!' : 'Impacto') : 'Fallo'}</p>
+          )}
           {last.hit && (last.isBasicAttack || last.damageSource === 'weapon') && (
             <p>🎲 Arma ({last.weaponNotation}): {last.weaponRolls?.join(' + ')}{last.weaponStatModifier ? ` + ${last.weaponStatModifier.value} (${last.weaponStatModifier.abbr})` : ''}{last.weaponFlatModifier ? ` + ${last.weaponFlatModifier}` : ''}{last.bonusDamageRoll ? ` + ${last.bonusDamageRoll} (bono d${last.bonusDamageDie})` : ''} → {last.damage} de daño total</p>
           )}

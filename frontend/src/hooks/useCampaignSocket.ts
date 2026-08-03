@@ -67,7 +67,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
           ...next,
           participants: next.participants.map((p: any) => {
             let updated = p;
-            if (p.id === result.actor?.participantId) {
+            if (!result.outOfRange && p.id === result.actor?.participantId) {
               updated = { ...updated, usedMainAction: true };
             }
             if (result.hit && p.id === result.target?.participantId) {
@@ -88,6 +88,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
           [result.target.refId]: { currentHp: result.targetHpAfter, isAlive: result.targetHpAfter > 0 },
         }));
       }
+
+      if (result.outOfRange) return; // no hubo tirada — nada que añadir al registro de dados
 
       // Las tiradas de ataque de los jugadores también deben verse en el
       // panel de dados del máster, no solo las que él mismo tira a mano.

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { Character } from '@/lib/types';
+import { localizeName } from '@/lib/stats';
 
 type Tab = 'personajes' | 'campañas';
 
@@ -23,6 +24,8 @@ export default function LobbyPage() {
   const [characters, setCharacters] = useState<Character[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [campaigns, setCampaigns] = useState<any[]>([]);
+  const [races, setRaces] = useState<any[]>([]);
+  const [classes, setClasses] = useState<any[]>([]);
   const [showCreate, setShowCreate] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [joinPassword, setJoinPassword] = useState('');
@@ -37,6 +40,8 @@ export default function LobbyPage() {
     api.getMyCharacters(t).then(setCharacters as any);
     api.getGlobalStats(t).then(setStats);
     api.getPublicCampaigns().then(setCampaigns as any);
+    api.getContent('races').then(setRaces as any);
+    api.getContent('classes').then(setClasses as any);
   }
 
   useEffect(() => {
@@ -87,7 +92,7 @@ export default function LobbyPage() {
           <button onClick={() => setShowCreate(true)} className="btn-primary text-sm">+ Crear personaje</button>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {characters.map((c) => (
-              <CharacterCard key={c.id} character={c} token={token} onChanged={() => refresh(token)} />
+              <CharacterCard key={c.id} character={c} token={token} races={races} classes={classes} onChanged={() => refresh(token)} />
             ))}
             {characters.length === 0 && <p className="text-stone-600 text-sm">Todavía no tienes personajes. Crea el primero.</p>}
           </div>
@@ -180,7 +185,7 @@ function AuthGate({ onAuth }: { onAuth: (t: string) => void }) {
   );
 }
 
-function CharacterCard({ character, token, onChanged }: { character: Character; token: string; onChanged: () => void }) {
+function CharacterCard({ character, token, races, classes, onChanged }: { character: Character; token: string; races: any[]; classes: any[]; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(character.name);
 
@@ -203,7 +208,7 @@ function CharacterCard({ character, token, onChanged }: { character: Character; 
       ) : (
         <p className="text-parchment-100 font-display">{character.name}</p>
       )}
-      <p className="text-xs text-parchment-700 mb-3">Nv.{character.level} · {character.raceId} · {character.classId} · {character.gold} oro</p>
+      <p className="text-xs text-parchment-700 mb-3">Nv.{character.level} · {localizeName(races, character.raceId)} · {localizeName(classes, character.classId)} · {character.gold} oro</p>
       <div className="flex gap-2 text-xs">
         {editing ? (
           <button onClick={save} className="btn-secondary px-2 py-1">Guardar</button>

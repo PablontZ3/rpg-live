@@ -4,8 +4,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { StatBar } from '@/components/shared/StatBar';
+import { ActionTracker } from '@/components/shared/ActionTracker';
+import { SkillTooltip } from '@/components/shared/SkillTooltip';
 import { Character } from '@/lib/types';
-import { abilityModifier, formatModifier } from '@/lib/stats';
+import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
 
 type Tab = 'personaje' | 'inventario' | 'habilidades' | 'nivel' | 'misiones' | 'chat';
 
@@ -30,6 +32,8 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   const [myCharacters, setMyCharacters] = useState<Character[]>([]);
   const [itemTemplates, setItemTemplates] = useState<any[]>([]);
   const [skillTemplates, setSkillTemplates] = useState<any[]>([]);
+  const [raceTemplates, setRaceTemplates] = useState<any[]>([]);
+  const [classTemplates, setClassTemplates] = useState<any[]>([]);
 
   useEffect(() => {
     setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
@@ -45,6 +49,8 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     api.getMyCharacters(token).then(setMyCharacters as any);
     api.getContent('items').then(setItemTemplates as any);
     api.getContent('skills').then(setSkillTemplates as any);
+    api.getContent('races').then(setRaceTemplates as any);
+    api.getContent('classes').then(setClassTemplates as any);
   }, [code, token]);
 
   const socket = useCampaignSocket({ token, campaignCode: code });
@@ -88,7 +94,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     return <Loading text="Esperando a que se confirme tu personaje…" />;
   }
 
-  return <PlayerGame code={code} campaign={campaign} character={membership.character} socket={socket} token={token} itemTemplates={itemTemplates} skillTemplates={skillTemplates} onCharacterChanged={() => refreshCampaign(token)} />;
+  return <PlayerGame code={code} campaign={campaign} character={membership.character} socket={socket} token={token} itemTemplates={itemTemplates} skillTemplates={skillTemplates} raceTemplates={raceTemplates} classTemplates={classTemplates} onCharacterChanged={() => refreshCampaign(token)} />;
 }
 
 function Loading({ text }: { text: string }) {
@@ -214,7 +220,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
   );
 }
 
-function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; onCharacterChanged: () => void }) {
+function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, raceTemplates, classTemplates, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; raceTemplates: any[]; classTemplates: any[]; onCharacterChanged: () => void }) {
   const [tab, setTab] = useState<Tab>('personaje');
   const [chatDraft, setChatDraft] = useState('');
   const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number } | null>(null);
@@ -236,7 +242,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       <header className="panel m-4 p-4 flex items-center justify-between">
         <div>
           <h1 className="text-2xl text-gold-500">{character.name}</h1>
-          <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {character.raceId} · {character.classId} · <span className="text-gold-500">{character.gold} oro</span></p>
+          <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)} · <span className="text-gold-500">{character.gold} oro</span></p>
         </div>
         {combatState && (
           <div className={`px-3 py-1 rounded-sm text-sm font-mono ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
@@ -250,8 +256,13 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         <StatBar label="Maná" current={character.currentMp} max={50 + character.int * 10} color="arcane" />
       </div>
       <div className="mx-4 mb-4">
-        {/* Umbral de nivel provisional (nivel × 100) — pendiente de decidir la curva de subida de nivel definitiva */}
-        <StatBar label="Experiencia" current={character.experience % (character.level * 100)} max={character.level * 100} color="gold" />
+        {/* XP acumulada real (nunca se reinicia) frente al umbral del siguiente nivel — ver lib/stats.ts:cumulativeXpForLevel */}
+        <StatBar
+          label="Experiencia"
+          current={character.experience}
+          max={character.level >= 20 ? character.experience : cumulativeXpForLevel(character.level + 1)}
+          color="gold"
+        />
       </div>
 
       <nav className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono">
@@ -461,8 +472,8 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
                   const isChosen = tier.chosen === skill.id;
                   const canPick = !tier.resolved && character.level >= tier.tier;
                   return (
+                    <SkillTooltip key={skill.id} description={skill.description ?? 'Sin descripción.'}>
                     <button
-                      key={skill.id}
                       disabled={!canPick}
                       onClick={() => canPick && pick(tier.tier, skill.id)}
                       className={`px-3 py-2 rounded-sm border text-xs text-left ${
@@ -475,6 +486,7 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
                     >
                       {skill.name}
                     </button>
+                    </SkillTooltip>
                   );
                 })}
               </div>
@@ -526,6 +538,9 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
     .map((ls: any) => skillTemplates.find((s: any) => s.id === ls.skillId))
     .filter(Boolean);
 
+  const last = combatState.lastAction;
+  const lastWasMine = last && last.actor?.refId === character.id;
+
   return (
     <div className="space-y-4">
       {combatError && (
@@ -533,12 +548,31 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
           {combatError} (toca para cerrar)
         </p>
       )}
+
+      {myParticipant && (
+        <ActionTracker
+          usedMainAction={myParticipant.usedMainAction}
+          usedSecondaryAction={myParticipant.usedSecondaryAction}
+          movementLeft={myParticipant.movementLeft}
+        />
+      )}
+
+      {lastWasMine && (
+        <p className={`text-sm px-3 py-2 rounded-sm border ${last.hit ? (last.isCritical ? 'border-gold-500 bg-gold-500/10 text-gold-500' : 'border-arcane-500 bg-arcane-500/10 text-arcane-400') : 'border-stone-600 bg-stone-800 text-parchment-500'}`}>
+          {last.hit
+            ? (last.isCritical ? `¡Crítico! ${last.damage} de daño.` : `Impacto: ${last.damage} de daño.`)
+            : last.outOfRange
+            ? `Fuera de alcance — te has movido ${last.moved} casilla(s) pero no llegas. Tu turno no se ha gastado.`
+            : `Has fallado el ataque${last.moved ? ` (te acercaste ${last.moved} casilla(s))` : ''} — tu turno se ha usado, pero no ha impactado.`}
+        </p>
+      )}
+
       <p className="text-sm text-parchment-500">
         {!myTurn
           ? 'Espera tu turno…'
           : myParticipant?.usedMainAction
           ? 'Ya has actuado este turno — termina el turno cuando quieras.'
-          : 'Elige un objetivo: ataque básico (gratis) o una habilidad (gasta maná). Solo puedes hacer una acción por turno.'}
+          : 'Elige un objetivo: ataque básico (gratis) o una habilidad (gasta maná). El sistema te acerca solo si puedes llegar.'}
       </p>
       <div className="space-y-3">
         {enemies.map((p: any) => (
@@ -551,15 +585,15 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
               {learnedSkills.map((skill: any) => {
                 const affordable = character.currentMp >= (skill.cost ?? 0);
                 return (
-                  <button
-                    key={skill.id}
-                    disabled={!actionAvailable || !affordable}
-                    onClick={() => onUseSkill(skill.id, p.id)}
-                    className="btn-secondary text-xs disabled:opacity-40"
-                    title={affordable ? '' : 'No tienes maná suficiente'}
-                  >
-                    {skill.name} {skill.cost ? `(${skill.cost} MP)` : ''}
-                  </button>
+                  <SkillTooltip key={skill.id} description={skill.description ?? 'Sin descripción.'}>
+                    <button
+                      disabled={!actionAvailable || !affordable}
+                      onClick={() => onUseSkill(skill.id, p.id)}
+                      className="btn-secondary text-xs disabled:opacity-40"
+                    >
+                      {skill.name} {skill.cost ? `(${skill.cost} MP)` : ''}
+                    </button>
+                  </SkillTooltip>
                 );
               })}
             </div>

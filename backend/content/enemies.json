@@ -4,64 +4,69 @@
     "name": "Goblin",
     "hp": 12,
     "damage": 12,
-    "defense": 5,
+    "defense": 3,
     "speed": 12,
     "skills": [
       "stab",
       "ambush"
     ],
-    "xpReward": 20
+    "xpReward": 20,
+    "behavior": "aggressive_weakest"
   },
   {
     "id": "wild_wolf",
     "name": "Lobo Salvaje",
     "hp": 15,
     "damage": 15,
-    "defense": 4,
+    "defense": 2,
     "speed": 15,
     "skills": [
       "bite",
       "howl"
     ],
-    "xpReward": 25
+    "xpReward": 25,
+    "behavior": "aggressive_weakest"
   },
   {
     "id": "skeleton",
     "name": "Esqueleto",
     "hp": 18,
     "damage": 18,
-    "defense": 10,
+    "defense": 4,
     "speed": 8,
     "skills": [
       "sword_strike",
       "bone_guard"
     ],
-    "xpReward": 35
+    "xpReward": 35,
+    "behavior": "aggressive_weakest"
   },
   {
     "id": "dark_shaman",
     "name": "Chamán Oscuro",
     "hp": 25,
     "damage": 25,
-    "defense": 8,
+    "defense": 2,
     "speed": 10,
     "skills": [
       "dark_orb",
       "curse"
     ],
-    "xpReward": 60
+    "xpReward": 60,
+    "behavior": "aggressive_weakest"
   },
   {
     "id": "ogre",
     "name": "Ogro",
     "hp": 45,
     "damage": 35,
-    "defense": 20,
+    "defense": 6,
     "speed": 5,
     "skills": [
       "brutal_strike",
       "stomp"
     ],
-    "xpReward": 100
+    "xpReward": 100,
+    "behavior": "aggressive_weakest"
   }
 ]

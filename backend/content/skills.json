@@ -7,7 +7,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "1d4"
+    "bonusDamageDie": "1d4",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d4 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "ambush",
@@ -18,7 +19,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "1d6",
-    "critBonus": 0.15
+    "critBonus": 0.15,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d6 de daño extra. Coste: ninguno (gratis). Efectos: +15% de probabilidad de crítico. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "bite",
@@ -28,7 +30,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "1d4"
+    "bonusDamageDie": "1d4",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d4 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "howl",
@@ -36,7 +39,8 @@
     "owner": "wild_wolf",
     "type": "secondary",
     "effect": "buff_allies_speed",
-    "cost": 0
+    "cost": 0,
+    "description": "Efecto de apoyo/control, sin daño directo. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "sword_strike",
@@ -46,7 +50,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "1d6"
+    "bonusDamageDie": "1d6",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d6 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "bone_guard",
@@ -54,7 +59,8 @@
     "owner": "skeleton",
     "type": "secondary",
     "effect": "buff_defense",
-    "cost": 0
+    "cost": 0,
+    "description": "Efecto de apoyo/control, sin daño directo. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "dark_orb",
@@ -66,7 +72,8 @@
     "mainStat": "int",
     "damageDie": 10,
     "damageMultiplier": 1.1,
-    "cost": 15
+    "cost": 15,
+    "description": "Ataque a distancia basado en Inteligencia, no depende del arma equipada. Coste: 15 maná. Efectos: 1d10 + modificador, ×1.1 de multiplicador. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "curse",
@@ -74,7 +81,8 @@
     "owner": "dark_shaman",
     "type": "secondary",
     "effect": "apply_status:feared",
-    "cost": 10
+    "cost": 10,
+    "description": "Efecto de apoyo/control, sin daño directo. Coste: 10 maná. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "brutal_strike",
@@ -84,7 +92,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "1d10"
+    "bonusDamageDie": "1d10",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d10 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "stomp",
@@ -98,7 +107,8 @@
     "statusEffect": {
       "statusId": "stunned",
       "duration": 3
-    }
+    },
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d6 de daño extra. Coste: ninguno (gratis). Efectos: aplica el estado \"stunned\" (3 turnos). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "power_strike",
@@ -108,7 +118,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "1d6"
+    "bonusDamageDie": "1d6",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d6 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "cleave",
@@ -118,7 +129,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "1d4"
+    "bonusDamageDie": "1d4",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d4 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "heavy_blow",
@@ -129,7 +141,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "1d10",
-    "accuracyBonus": -5
+    "accuracyBonus": -5,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d10 de daño extra. Coste: ninguno (gratis). Efectos: -5 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "whirlwind",
@@ -139,7 +152,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "2d6"
+    "bonusDamageDie": "2d6",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 2d6 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "precise_strike",
@@ -150,7 +164,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "1d6",
-    "accuracyBonus": 15
+    "accuracyBonus": 15,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d6 de daño extra. Coste: ninguno (gratis). Efectos: +15 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "berserk",
@@ -161,7 +176,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "2d8",
-    "critBonus": 0.1
+    "critBonus": 0.1,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 2d8 de daño extra. Coste: ninguno (gratis). Efectos: +10% de probabilidad de crítico. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "execute",
@@ -171,7 +187,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "3d6"
+    "bonusDamageDie": "3d6",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 3d6 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "rampage",
@@ -182,7 +199,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "3d8",
-    "critBonus": 0.15
+    "critBonus": 0.15,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 3d8 de daño extra. Coste: ninguno (gratis). Efectos: +15% de probabilidad de crítico. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "final_stand",
@@ -193,7 +211,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "4d6",
-    "accuracyBonus": 10
+    "accuracyBonus": 10,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 4d6 de daño extra. Coste: ninguno (gratis). Efectos: +10 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "fireball",
@@ -205,7 +224,8 @@
     "mainStat": "int",
     "damageDie": 8,
     "damageMultiplier": 1.2,
-    "cost": 20
+    "cost": 20,
+    "description": "Ataque a distancia basado en Inteligencia, no depende del arma equipada. Coste: 20 maná. Efectos: 1d8 + modificador, ×1.2 de multiplicador. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "frost_bolt",
@@ -217,7 +237,8 @@
     "mainStat": "int",
     "damageDie": 8,
     "damageMultiplier": 1.0,
-    "cost": 15
+    "cost": 15,
+    "description": "Ataque a distancia basado en Inteligencia, no depende del arma equipada. Coste: 15 maná. Efectos: 1d8 + modificador. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "arcane_missile",
@@ -230,7 +251,8 @@
     "damageDie": 6,
     "damageMultiplier": 1.0,
     "cost": 12,
-    "accuracyBonus": 15
+    "accuracyBonus": 15,
+    "description": "Ataque a distancia basado en Inteligencia, no depende del arma equipada. Coste: 12 maná. Efectos: 1d6 + modificador, +15 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "lightning_bolt",
@@ -242,7 +264,8 @@
     "mainStat": "int",
     "damageDie": 10,
     "damageMultiplier": 1.0,
-    "cost": 20
+    "cost": 20,
+    "description": "Ataque a distancia basado en Inteligencia, no depende del arma equipada. Coste: 20 maná. Efectos: 1d10 + modificador. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "chain_spark",
@@ -255,7 +278,8 @@
     "damageDie": 8,
     "damageMultiplier": 1.0,
     "cost": 16,
-    "critBonus": 0.1
+    "critBonus": 0.1,
+    "description": "Ataque a distancia basado en Inteligencia, no depende del arma equipada. Coste: 16 maná. Efectos: 1d8 + modificador, +10% de probabilidad de crítico. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "meteor",
@@ -267,7 +291,8 @@
     "mainStat": "int",
     "damageDie": 12,
     "damageMultiplier": 1.0,
-    "cost": 28
+    "cost": 28,
+    "description": "Ataque a distancia basado en Inteligencia, no depende del arma equipada. Coste: 28 maná. Efectos: 1d12 + modificador. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "mind_spike",
@@ -280,7 +305,8 @@
     "damageDie": 10,
     "damageMultiplier": 1.0,
     "cost": 20,
-    "accuracyBonus": 10
+    "accuracyBonus": 10,
+    "description": "Ataque a distancia basado en Inteligencia, no depende del arma equipada. Coste: 20 maná. Efectos: 1d10 + modificador, +10 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "arcane_devastation",
@@ -292,7 +318,8 @@
     "mainStat": "int",
     "damageDie": 12,
     "damageMultiplier": 1.3,
-    "cost": 32
+    "cost": 32,
+    "description": "Ataque a distancia basado en Inteligencia, no depende del arma equipada. Coste: 32 maná. Efectos: 1d12 + modificador, ×1.3 de multiplicador. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "singularity",
@@ -305,7 +332,8 @@
     "damageDie": 10,
     "damageMultiplier": 1.0,
     "cost": 26,
-    "critBonus": 0.2
+    "critBonus": 0.2,
+    "description": "Ataque a distancia basado en Inteligencia, no depende del arma equipada. Coste: 26 maná. Efectos: 1d10 + modificador, +20% de probabilidad de crítico. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "heal",
@@ -314,7 +342,8 @@
     "type": "main",
     "school": "magic",
     "healMultiplier": 1.5,
-    "cost": 15
+    "cost": 15,
+    "description": "Habilidad de combate. Coste: 15 maná. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "smite",
@@ -326,7 +355,8 @@
     "mainStat": "wis",
     "damageDie": 8,
     "damageMultiplier": 1.0,
-    "cost": 15
+    "cost": 15,
+    "description": "Ataque a distancia basado en Sabiduría, no depende del arma equipada. Coste: 15 maná. Efectos: 1d8 + modificador. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "radiant_spark",
@@ -339,7 +369,8 @@
     "damageDie": 6,
     "damageMultiplier": 1.0,
     "cost": 12,
-    "accuracyBonus": 15
+    "accuracyBonus": 15,
+    "description": "Ataque a distancia basado en Sabiduría, no depende del arma equipada. Coste: 12 maná. Efectos: 1d6 + modificador, +15 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "holy_fire",
@@ -351,7 +382,8 @@
     "mainStat": "wis",
     "damageDie": 10,
     "damageMultiplier": 1.0,
-    "cost": 20
+    "cost": 20,
+    "description": "Ataque a distancia basado en Sabiduría, no depende del arma equipada. Coste: 20 maná. Efectos: 1d10 + modificador. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "judgment",
@@ -364,7 +396,8 @@
     "damageDie": 8,
     "damageMultiplier": 1.0,
     "cost": 16,
-    "critBonus": 0.1
+    "critBonus": 0.1,
+    "description": "Ataque a distancia basado en Sabiduría, no depende del arma equipada. Coste: 16 maná. Efectos: 1d8 + modificador, +10% de probabilidad de crítico. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "wrath",
@@ -376,7 +409,8 @@
     "mainStat": "wis",
     "damageDie": 12,
     "damageMultiplier": 1.0,
-    "cost": 28
+    "cost": 28,
+    "description": "Ataque a distancia basado en Sabiduría, no depende del arma equipada. Coste: 28 maná. Efectos: 1d12 + modificador. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "divine_spear",
@@ -389,7 +423,8 @@
     "damageDie": 10,
     "damageMultiplier": 1.0,
     "cost": 20,
-    "accuracyBonus": 10
+    "accuracyBonus": 10,
+    "description": "Ataque a distancia basado en Sabiduría, no depende del arma equipada. Coste: 20 maná. Efectos: 1d10 + modificador, +10 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "holy_nova",
@@ -401,7 +436,8 @@
     "mainStat": "wis",
     "damageDie": 12,
     "damageMultiplier": 1.3,
-    "cost": 32
+    "cost": 32,
+    "description": "Ataque a distancia basado en Sabiduría, no depende del arma equipada. Coste: 32 maná. Efectos: 1d12 + modificador, ×1.3 de multiplicador. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "ascension",
@@ -414,7 +450,8 @@
     "damageDie": 10,
     "damageMultiplier": 1.0,
     "cost": 26,
-    "critBonus": 0.2
+    "critBonus": 0.2,
+    "description": "Ataque a distancia basado en Sabiduría, no depende del arma equipada. Coste: 26 maná. Efectos: 1d10 + modificador, +20% de probabilidad de crítico. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "backstab",
@@ -425,7 +462,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "1d6",
-    "critBonus": 0.15
+    "critBonus": 0.15,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d6 de daño extra. Coste: ninguno (gratis). Efectos: +15% de probabilidad de crítico. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "poison_strike",
@@ -439,7 +477,8 @@
     "statusEffect": {
       "statusId": "poisoned",
       "duration": 3
-    }
+    },
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d4 de daño extra. Coste: ninguno (gratis). Efectos: aplica el estado \"poisoned\" (3 turnos). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "quick_slash",
@@ -450,7 +489,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "1d6",
-    "accuracyBonus": 10
+    "accuracyBonus": 10,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d6 de daño extra. Coste: ninguno (gratis). Efectos: +10 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "flurry",
@@ -460,7 +500,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "2d6"
+    "bonusDamageDie": "2d6",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 2d6 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "venomous_edge",
@@ -474,7 +515,8 @@
     "statusEffect": {
       "statusId": "poisoned",
       "duration": 3
-    }
+    },
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d8 de daño extra. Coste: ninguno (gratis). Efectos: aplica el estado \"poisoned\" (3 turnos). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "assassinate",
@@ -485,7 +527,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "3d6",
-    "critBonus": 0.15
+    "critBonus": 0.15,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 3d6 de daño extra. Coste: ninguno (gratis). Efectos: +15% de probabilidad de crítico. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "shadow_strike",
@@ -496,7 +539,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "2d8",
-    "accuracyBonus": 15
+    "accuracyBonus": 15,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 2d8 de daño extra. Coste: ninguno (gratis). Efectos: +15 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "death_mark",
@@ -507,7 +551,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "4d6",
-    "critBonus": 0.2
+    "critBonus": 0.2,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 4d6 de daño extra. Coste: ninguno (gratis). Efectos: +20% de probabilidad de crítico. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "thousand_cuts",
@@ -518,7 +563,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "3d8",
-    "accuracyBonus": 10
+    "accuracyBonus": 10,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 3d8 de daño extra. Coste: ninguno (gratis). Efectos: +10 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "aimed_shot",
@@ -529,7 +575,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "1d6",
-    "accuracyBonus": 10
+    "accuracyBonus": 10,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d6 de daño extra. Coste: ninguno (gratis). Efectos: +10 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "multi_shot",
@@ -539,7 +586,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "1d6"
+    "bonusDamageDie": "1d6",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d6 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "piercing_arrow",
@@ -550,7 +598,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "1d8",
-    "accuracyBonus": 10
+    "accuracyBonus": 10,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d8 de daño extra. Coste: ninguno (gratis). Efectos: +10 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "explosive_arrow",
@@ -560,7 +609,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "2d6"
+    "bonusDamageDie": "2d6",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 2d6 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "hunters_mark_shot",
@@ -571,7 +621,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "1d10",
-    "critBonus": 0.1
+    "critBonus": 0.1,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d10 de daño extra. Coste: ninguno (gratis). Efectos: +10% de probabilidad de crítico. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "rain_of_arrows",
@@ -581,7 +632,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "2d8"
+    "bonusDamageDie": "2d8",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 2d8 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "deadeye",
@@ -592,7 +644,8 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "2d10",
-    "accuracyBonus": 15
+    "accuracyBonus": 15,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 2d10 de daño extra. Coste: ninguno (gratis). Efectos: +15 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "storm_of_arrows",
@@ -602,7 +655,8 @@
     "damageSource": "weapon",
     "damageMultiplier": 1.0,
     "cost": 0,
-    "bonusDamageDie": "3d8"
+    "bonusDamageDie": "3d8",
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 3d8 de daño extra. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
     "id": "final_shot",
@@ -613,6 +667,7 @@
     "damageMultiplier": 1.0,
     "cost": 0,
     "bonusDamageDie": "3d10",
-    "critBonus": 0.2
+    "critBonus": 0.2,
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 3d10 de daño extra. Coste: ninguno (gratis). Efectos: +20% de probabilidad de crítico. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   }
 ]

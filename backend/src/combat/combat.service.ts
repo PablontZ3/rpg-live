@@ -19,6 +19,7 @@ import {
   weaponAttackStat,
 } from './combat.formulas';
 import { StartCombatDto, UseSkillDto, MoveDto, UseItemDto, BasicAttackDto } from './dto/combat-events.dto';
+import { EnemyTargetCandidate, resolveEnemyBehavior } from './enemy-ai';
 
 interface ParticipantSnapshot {
   participantId: string;
@@ -31,6 +32,8 @@ interface ParticipantSnapshot {
   mp?: number; // solo personajes: maná actual, para poder cobrar el coste de las habilidades
   classAccuracyBonus: number;
   weaponDamage?: string; // solo personajes: notación del arma equipada, si hay una
+  posX: number | null;
+  posY: number | null;
 }
 
 export type CombatOutcome = 'victory' | 'defeat' | null;
@@ -134,6 +137,8 @@ export class CombatService {
         mp: c.currentMp,
         classAccuracyBonus: klass.accuracyBonus ?? 0,
         weaponDamage: equipped.weaponDamage,
+        posX: c.posX,
+        posY: c.posY,
       };
     }
     if (p.enemy) {
@@ -147,9 +152,66 @@ export class CombatService {
         equipment: template.defense,
         hp: p.enemy.currentHp,
         classAccuracyBonus: 0,
+        posX: p.enemy.posX,
+        posY: p.enemy.posY,
       };
     }
     throw new BadRequestException('Tipo de participante no soportado todavía (NPC).');
+  }
+
+  /**
+   * Movimiento automático: en vez de mover manualmente y luego atacar, al
+   * elegir un objetivo el sistema comprueba si el atacante puede llegar a
+   * distancia de ataque (rango 1 = cuerpo a cuerpo/arma; rango mayor para
+   * habilidades "puras" a distancia) y se acerca solo, gastando movimiento.
+   * Si no llega ni acercándose al máximo, informa que está fuera de alcance
+   * y NO se ejecuta el ataque (ni se consume la acción — ver callers).
+   */
+  private async moveIntoRange(
+    actorParticipantId: string,
+    actor: ParticipantSnapshot,
+    target: ParticipantSnapshot,
+    range: number,
+  ): Promise<{ inRange: boolean; moved: number; distanceRemaining: number }> {
+    if (actor.posX === null || actor.posY === null || target.posX === null || target.posY === null) {
+      // Sin posiciones asignadas (combate sin mapa colocado) — se asume alcance directo.
+      return { inRange: true, moved: 0, distanceRemaining: 0 };
+    }
+
+    const participant = await this.prisma.combatParticipant.findUnique({ where: { id: actorParticipantId } });
+    const movementLeft = participant?.movementLeft ?? 0;
+
+    let x = actor.posX;
+    let y = actor.posY;
+    let distance = Math.abs(target.posX - x) + Math.abs(target.posY - y);
+    let moved = 0;
+
+    while (distance > range && moved < movementLeft) {
+      // Un paso hacia el objetivo: reduce primero el eje con mayor diferencia.
+      if (Math.abs(target.posX - x) >= Math.abs(target.posY - y) && target.posX !== x) {
+        x += target.posX > x ? 1 : -1;
+      } else if (target.posY !== y) {
+        y += target.posY > y ? 1 : -1;
+      } else {
+        break;
+      }
+      moved++;
+      distance = Math.abs(target.posX - x) + Math.abs(target.posY - y);
+    }
+
+    if (moved > 0) {
+      if (actor.kind === 'character') {
+        await this.prisma.character.update({ where: { id: actor.refId }, data: { posX: x, posY: y } });
+      } else if (actor.kind === 'enemy') {
+        await this.prisma.enemyInstance.update({ where: { id: actor.refId }, data: { posX: x, posY: y } });
+      }
+      await this.prisma.combatParticipant.update({
+        where: { id: actorParticipantId },
+        data: { movementLeft: { decrement: moved } },
+      });
+    }
+
+    return { inRange: distance <= range, moved, distanceRemaining: distance };
   }
 
   /**
@@ -194,6 +256,26 @@ export class CombatService {
     const actor = await this.snapshot(dto.actorParticipantId);
     const target = await this.snapshot(dto.targetParticipantId);
 
+    const damageSource: 'weapon' | 'stat' = skill.damageSource === 'stat' ? 'stat' : 'weapon';
+    // Alcance: las habilidades "de arma" son cuerpo a cuerpo (rango 1); las
+    // "puras" (hechizos) llegan más lejos, salvo que la propia habilidad
+    // especifique lo contrario en content/skills.json.
+    const range = skill.range ?? (damageSource === 'weapon' ? 1 : 3);
+    const movement = await this.moveIntoRange(dto.actorParticipantId, actor, target, range);
+    if (!movement.inRange) {
+      return {
+        hit: false,
+        outOfRange: true,
+        moved: movement.moved,
+        distanceRemaining: movement.distanceRemaining,
+        actor,
+        target,
+        skill,
+        damage: 0,
+        combatEnded: null as CombatOutcome,
+      };
+    }
+
     const cost = skill.cost ?? 0;
     if (actor.kind === 'character' && cost > 0) {
       if ((actor.mp ?? 0) < cost) {
@@ -208,7 +290,6 @@ export class CombatService {
       ? magicalDefense(target.stats, target.equipment)
       : physicalDefense(target.stats, target.armor);
 
-    const damageSource: 'weapon' | 'stat' = skill.damageSource === 'stat' ? 'stat' : 'weapon';
     // El atributo que se suma a LA TIRADA DE ATAQUE (no solo al daño) depende
     // de qué mueve la habilidad: si es "de arma", el arma decide (FUE, o DES
     // si es un arma de finura); si es "pura", su propia característica manda
@@ -223,6 +304,7 @@ export class CombatService {
     if (!attack.hit) {
       return {
         hit: false,
+        moved: movement.moved,
         attackRoll: attack.roll,
         attackTotal: attack.total,
         attackerModifier,
@@ -293,6 +375,7 @@ export class CombatService {
 
     return {
       hit: true,
+      moved: movement.moved,
       attackRoll: attack.roll,
       attackTotal: attack.total,
       attackerModifier,
@@ -320,6 +403,22 @@ export class CombatService {
 
     const actor = await this.snapshot(dto.actorParticipantId);
     const target = await this.snapshot(dto.targetParticipantId);
+
+    const movement = await this.moveIntoRange(dto.actorParticipantId, actor, target, 1); // el ataque básico siempre es cuerpo a cuerpo
+    if (!movement.inRange) {
+      return {
+        hit: false,
+        isBasicAttack: true,
+        outOfRange: true,
+        moved: movement.moved,
+        distanceRemaining: movement.distanceRemaining,
+        actor,
+        target,
+        damage: 0,
+        combatEnded: null as CombatOutcome,
+      };
+    }
+
     await this.consumeMainAction(dto.actorParticipantId);
 
     const targetArmor = physicalDefense(target.stats, target.armor); // el ataque básico siempre es físico
@@ -331,6 +430,7 @@ export class CombatService {
       return {
         hit: false,
         isBasicAttack: true,
+        moved: movement.moved,
         attackRoll: attack.roll,
         attackTotal: attack.total,
         attackerModifier,
@@ -354,6 +454,7 @@ export class CombatService {
     return {
       hit: true,
       isBasicAttack: true,
+      moved: movement.moved,
       attackRoll: attack.roll,
       attackTotal: attack.total,
       attackerModifier,
@@ -464,6 +565,26 @@ export class CombatService {
 
   /** Avanza el turno; si se completa la vuelta, incrementa `round` y resetea acciones/movimiento */
   async endTurn(combatId: string) {
+    let combat = await this.advanceTurnPointer(combatId);
+
+    // Turnos de enemigo en cadena: si el nuevo turno es de un enemigo (y no
+    // de un NPC, que no tiene IA todavía), actúa solo y pasa el turno de
+    // nuevo, repitiendo hasta que le toque a un personaje o el combate acabe.
+    let safety = combat.participants.length * 2; // por si algo deja el combate en un estado raro, no bucles para siempre
+    while (safety-- > 0) {
+      const current = combat.participants[combat.turnIndex];
+      const stillActive = await this.prisma.combat.findUnique({ where: { id: combatId }, select: { status: true } });
+      if (!current?.enemy || stillActive?.status !== 'ACTIVE') break;
+
+      await this.resolveEnemyTurn(combatId, current.id);
+      combat = await this.advanceTurnPointer(combatId);
+    }
+
+    return combat;
+  }
+
+  /** Solo el avance del puntero de turno + reseteo de acciones al cerrar ronda — sin IA, para poder encadenar */
+  private async advanceTurnPointer(combatId: string) {
     const combat = await this.getCombatState(combatId);
     const nextIndex = (combat.turnIndex + 1) % combat.participants.length;
     const nextRound = nextIndex === 0 ? combat.round + 1 : combat.round;
@@ -481,6 +602,47 @@ export class CombatService {
     }
 
     return this.getCombatState(combatId);
+  }
+
+  /**
+   * Turno de un enemigo controlado por IA: ataca a cualquier objetivo al que
+   * pueda llegar este turno (movimiento + alcance de ataque básico); si
+   * puede llegar a varios, ataca al más débil. El comportamiento concreto
+   * (qué cuenta como "débil", si ataca o hace otra cosa) se decide en
+   * enemy-ai.ts según `behavior` de la plantilla — así cada criatura puede
+   * tener su propia IA sin tocar este método.
+   */
+  private async resolveEnemyTurn(combatId: string, enemyParticipantId: string) {
+    const enemySnap = await this.snapshot(enemyParticipantId);
+    const participant = await this.prisma.combatParticipant.findUnique({ where: { id: enemyParticipantId } });
+    if (!participant || enemySnap.kind !== 'enemy') return;
+
+    const template = this.content.findById('enemies', (await this.prisma.enemyInstance.findUnique({ where: { id: enemySnap.refId } }))!.enemyId);
+    const behavior = resolveEnemyBehavior(template.behavior);
+
+    const combat = await this.getCombatState(combatId);
+    const characterParticipants = combat.participants.filter((p: any) => p.character && p.character.currentHp > 0);
+
+    const candidates: EnemyTargetCandidate[] = [];
+    for (const p of characterParticipants) {
+      const targetSnap = await this.snapshot(p.id);
+      const distance =
+        enemySnap.posX === null || targetSnap.posX === null
+          ? 0
+          : Math.abs(targetSnap.posX! - enemySnap.posX!) + Math.abs(targetSnap.posY! - enemySnap.posY!);
+      const reachable = distance <= (participant.movementLeft ?? 0) + 1; // +1 = alcance del ataque básico
+      if (reachable) candidates.push({ participantId: p.id, currentHp: targetSnap.hp, distance });
+    }
+
+    const chosenId = behavior(candidates);
+    if (!chosenId) return; // nadie alcanzable este turno — no hay nada que hacer
+
+    try {
+      await this.basicAttack({ combatId, actorParticipantId: enemyParticipantId, targetParticipantId: chosenId });
+    } catch {
+      // Si algo impide el ataque (ej. ya sin acción por alguna razón), el
+      // enemigo simplemente no hace nada este turno en vez de romper el flujo.
+    }
   }
 
   /** Reservado al DM: forzar el fin del combate en cualquier momento */
