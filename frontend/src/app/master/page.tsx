@@ -85,13 +85,8 @@ function MasterAuthGate({ onAuth }: { onAuth: (t: string) => void }) {
     setError(null);
     try {
       const result: any =
-        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName, role: 'MASTER' });
-      if (result.user.role !== 'MASTER') {
-        setError('Esta cuenta no tiene permisos de Máster.');
-        return;
-      }
+        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName });
       localStorage.setItem('rpg_token', result.accessToken);
-      localStorage.setItem('rpg_role', 'MASTER');
       onAuth(result.accessToken);
     } catch (err: any) {
       setError(err.message);

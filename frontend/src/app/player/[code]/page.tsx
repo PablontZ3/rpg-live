@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { StatBar } from '@/components/shared/StatBar';
@@ -117,9 +118,8 @@ function AuthGate({ code, onAuth }: { code: string; onAuth: (t: string) => void 
     setError(null);
     try {
       const result: any =
-        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName, role: 'PLAYER' });
+        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName });
       localStorage.setItem('rpg_token', result.accessToken);
-      localStorage.setItem('rpg_role', result.user.role);
       onAuth(result.accessToken);
     } catch (err: any) {
       setError(err.message);
@@ -130,16 +130,33 @@ function AuthGate({ code, onAuth }: { code: string; onAuth: (t: string) => void 
     <main className="min-h-screen flex items-center justify-center px-4">
       <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
         <h1 className="text-2xl text-gold-500">Sala {code}</h1>
+        <p className="text-sm text-parchment-600">Inicia sesión o crea una cuenta para unirte.</p>
+
+        {/* Selector de modo más visible */}
+        <div className="flex gap-2 border-b border-stone-700 pb-3">
+          <button
+            type="button"
+            onClick={() => setMode('login')}
+            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'login' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
+          >
+            Iniciar sesión
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('register')}
+            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'register' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
+          >
+            Crear cuenta
+          </button>
+        </div>
+
         {mode === 'register' && (
-          <input placeholder="Nombre" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+          <input placeholder="Nombre" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" required />
         )}
-        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-        <input placeholder="Contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" type="email" required />
+        <input placeholder="Contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" minLength={8} required />
         {error && <p className="text-ember-400 text-sm">{error}</p>}
         <button className="btn-primary w-full">{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
-        <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')} className="text-xs text-parchment-700 underline w-full text-center">
-          {mode === 'login' ? '¿Nuevo por aquí? Crea una cuenta' : 'Ya tengo cuenta'}
-        </button>
       </form>
     </main>
   );
@@ -189,12 +206,29 @@ function JoinPrompt({ code, token, myCharacters, onJoined }: any) {
 
 function WaitingRoom({ campaign, membership, members, socket }: any) {
   const { setReadyLive } = socket;
+  const router = useRouter();
+
+  function handleLogout() {
+    if (confirm('¿Salir de la sala de espera?')) {
+      localStorage.removeItem('rpg_token');
+      router.push('/lobby');
+    }
+  }
 
   return (
     <main className="min-h-screen flex flex-col p-4 max-w-3xl mx-auto">
-      <header className="panel p-4 mb-4">
-        <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
-        <p className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Esperando a que el Máster inicie la partida…</p>
+      <header className="panel p-4 mb-4 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
+          <p className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Esperando a que el Máster inicie la partida…</p>
+        </div>
+        <button
+          onClick={handleLogout}
+          className="text-xs text-parchment-700 hover:text-ember-400 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-ember-600"
+          title="Salir"
+        >
+          Salir
+        </button>
       </header>
 
       <div className="panel p-4 mb-4">
@@ -221,6 +255,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
 }
 
 function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, raceTemplates, classTemplates, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; raceTemplates: any[]; classTemplates: any[]; onCharacterChanged: () => void }) {
+  const router = useRouter();
   const [tab, setTab] = useState<Tab>('personaje');
   const [chatDraft, setChatDraft] = useState('');
   const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number } | null>(null);
@@ -237,6 +272,13 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     return current?.character?.id === character.id;
   }, [combatState, character]);
 
+  function handleLogout() {
+    if (confirm('¿Salir de la partida? Cualquier cambio no guardado se perderá.')) {
+      localStorage.removeItem('rpg_token');
+      router.push('/lobby');
+    }
+  }
+
   return (
     <main className="min-h-screen flex flex-col">
       <header className="panel m-4 p-4 flex items-center justify-between">
@@ -244,11 +286,20 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           <h1 className="text-2xl text-gold-500">{character.name}</h1>
           <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)} · <span className="text-gold-500">{character.gold} oro</span></p>
         </div>
-        {combatState && (
-          <div className={`px-3 py-1 rounded-sm text-sm font-mono ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
-            {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round}`}
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {combatState && (
+            <div className={`px-3 py-1 rounded-sm text-sm font-mono ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
+              {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round}`}
+            </div>
+          )}
+          <button
+            onClick={handleLogout}
+            className="text-xs text-parchment-700 hover:text-ember-400 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-ember-600"
+            title="Salir de la partida"
+          >
+            Salir
+          </button>
+        </div>
       </header>
 
       <div className="mx-4 mb-4 grid grid-cols-2 gap-3">
@@ -343,11 +394,13 @@ function itemTooltip(def: any): string {
 
 function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: { character: any; token: string; itemTemplates: any[]; combatId?: string; onChanged: () => void }) {
   const items = character.inventory ?? [];
-  const equippedItems = items.filter((i: any) => i.equipped);
-  const restItems = items.filter((i: any) => !i.equipped);
+  const equippedItems = items.filter((i: any) => i.equippedSlot !== null);
+  const restItems = items.filter((i: any) => i.equippedSlot === null);
 
-  async function toggleEquip(item: any) {
-    await api.equipItem(character.id, item.id, !item.equipped, token);
+  async function toggleEquip(item: any, def: any) {
+    // If equipped, unequip (set slot to null). If not equipped, equip to the item's default slot
+    const newSlot = item.equippedSlot ? null : (def?.equipable?.slot ?? 'mainHand');
+    await api.equipItem(character.id, item.id, newSlot, token);
     onChanged();
   }
   async function use(item: any) {
@@ -364,17 +417,19 @@ function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: 
     const name = def?.name ?? item.itemId;
     const equipable = !!(def?.equipable);
     const usable = !!(def?.usable);
+    const isEquipped = item.equippedSlot !== null;
     return (
       <li key={item.id} className="border border-stone-700 rounded-sm p-3" title={itemTooltip(def)}>
         <div className="flex items-center justify-between">
           <div>
             <p className="text-parchment-100">{name} {item.quantity > 1 ? `×${item.quantity}` : ''}</p>
             {def?.description && <p className="text-xs text-parchment-700">{def.description}</p>}
+            {isEquipped && <p className="text-xs text-gold-500 mt-1">Equipado en: {item.equippedSlot}</p>}
           </div>
           <div className="flex gap-2 text-xs shrink-0">
             {equipable && (
-              <button onClick={() => toggleEquip(item)} className={item.equipped ? 'btn-secondary px-2 py-1' : 'btn-primary px-2 py-1'}>
-                {item.equipped ? 'Desequipar' : 'Equipar'}
+              <button onClick={() => toggleEquip(item, def)} className={isEquipped ? 'btn-secondary px-2 py-1' : 'btn-primary px-2 py-1'}>
+                {isEquipped ? 'Desequipar' : 'Equipar'}
               </button>
             )}
             {usable && (

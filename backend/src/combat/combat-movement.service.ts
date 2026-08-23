@@ -26,7 +26,7 @@ export class CombatMovementService {
   async moveIntoRange(
     actorParticipantId: string,
     actorRefId: string,
-    actorKind: 'character' | 'enemy',
+    actorKind: 'character' | 'enemy' | 'npc',
     actor: ParticipantPosition,
     target: ParticipantPosition,
     range: number,

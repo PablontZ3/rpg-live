@@ -14,13 +14,15 @@ export class CampaignsController {
 
   // --- Panel del Máster: CRUD de campañas ---------------------------------
 
-  @UseGuards(AuthGuard('jwt'), DmGuard)
+  // Note: Create campaign doesn't need DmGuard - users auto-upgrade to MASTER on first creation
+  @UseGuards(AuthGuard('jwt'))
   @Post()
   create(@Req() req, @Body() dto: CreateCampaignDto) {
     return this.campaigns.create(req.user.sub, dto);
   }
 
-  @UseGuards(AuthGuard('jwt'), DmGuard)
+  // Note: Allow PLAYER users to fetch their campaigns (will be empty until they create one)
+  @UseGuards(AuthGuard('jwt'))
   @Get('mastered')
   findMastered(@Req() req) {
     return this.campaigns.findMasteredBy(req.user.sub);

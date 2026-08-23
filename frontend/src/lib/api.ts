@@ -19,7 +19,7 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
 
 export const api = {
   // --- Auth ---------------------------------------------------------------
-  register: (data: { email: string; password: string; displayName: string; role: 'PLAYER' | 'MASTER' }) =>
+  register: (data: { email: string; password: string; displayName: string }) =>
     request('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
 
   login: (data: { email: string; password: string }) =>
@@ -49,8 +49,8 @@ export const api = {
     request(`/characters/${id}/choose-skill`, { method: 'POST', body: JSON.stringify({ tier, skillId }) }, token),
   grantItem: (characterId: string, data: { itemId: string; quantity?: number }, token: string) =>
     request(`/characters/${characterId}/inventory`, { method: 'POST', body: JSON.stringify(data) }, token),
-  equipItem: (characterId: string, inventoryItemId: string, equipped: boolean, token: string) =>
-    request(`/characters/${characterId}/inventory/${inventoryItemId}/equip`, { method: 'PATCH', body: JSON.stringify({ equipped }) }, token),
+  equipItem: (characterId: string, inventoryItemId: string, slot: string | null, token: string) =>
+    request(`/characters/${characterId}/inventory/${inventoryItemId}/equip`, { method: 'PATCH', body: JSON.stringify({ slot }) }, token),
   useItem: (characterId: string, inventoryItemId: string, token: string, combatId?: string) =>
     request(`/characters/${characterId}/inventory/${inventoryItemId}/use`, { method: 'POST', body: JSON.stringify({ combatId }) }, token),
   adjustGold: (characterId: string, delta: number, token: string) =>

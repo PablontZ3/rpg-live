@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { localizeName } from '@/lib/stats';
@@ -15,6 +16,7 @@ import { localizeName } from '@/lib/stats';
  * dados, HP).
  */
 export default function MasterPage({ params }: { params: { code: string } }) {
+  const router = useRouter();
   const code = params.code.toUpperCase();
   const [token, setToken] = useState<string | null>(null);
   const [campaign, setCampaign] = useState<any>(null);
@@ -68,6 +70,13 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const status = lobby?.status ?? campaign.status;
   const members = lobby?.members ?? campaign.members;
 
+  function handleLogout() {
+    if (confirm('¿Salir del panel de máster? Cualquier cambio no guardado se perderá.')) {
+      localStorage.removeItem('rpg_token');
+      router.push('/lobby');
+    }
+  }
+
   if (status === 'LOBBY') {
     return (
       <WaitingRoomMaster
@@ -75,6 +84,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         members={members}
         onKick={(userId: string) => kickPlayerLive(campaign.id, userId)}
         onStart={() => startGameLive(campaign.id)}
+        onLogout={handleLogout}
       />
     );
   }
@@ -86,10 +96,19 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
           <p className="font-mono text-xs text-parchment-700">Sala {code} · comparte /screen/{code} en la TV</p>
         </div>
-        <div className="flex items-center gap-2 text-xs font-mono text-parchment-500">
-          {presence.slice(-5).map((p, i) => (
-            <span key={i} className="px-2 py-1 bg-stone-800 rounded-sm">{p.displayName} {p.event === 'joined' ? '↩' : '↪'}</span>
-          ))}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 text-xs font-mono text-parchment-500">
+            {presence.slice(-5).map((p, i) => (
+              <span key={i} className="px-2 py-1 bg-stone-800 rounded-sm">{p.displayName} {p.event === 'joined' ? '↩' : '↪'}</span>
+            ))}
+          </div>
+          <button
+            onClick={handleLogout}
+            className="text-xs text-parchment-700 hover:text-ember-400 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-ember-600"
+            title="Salir"
+          >
+            Salir
+          </button>
         </div>
       </header>
 
@@ -214,13 +233,8 @@ function MasterLogin({ code, onAuth }: { code: string; onAuth: (t: string) => vo
     setError(null);
     try {
       const result: any =
-        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName, role: 'MASTER' });
-      if (result.user.role !== 'MASTER') {
-        setError('Esta cuenta no tiene permisos de Máster.');
-        return;
-      }
+        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName });
       localStorage.setItem('rpg_token', result.accessToken);
-      localStorage.setItem('rpg_role', 'MASTER');
       onAuth(result.accessToken);
     } catch (err: any) {
       setError(err.message);
@@ -231,28 +245,54 @@ function MasterLogin({ code, onAuth }: { code: string; onAuth: (t: string) => vo
     <main className="min-h-screen flex items-center justify-center px-4">
       <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
         <h1 className="text-2xl text-gold-500">Panel de Máster · {code}</h1>
+        <p className="text-sm text-parchment-600">Inicia sesión para dirigir esta campaña.</p>
+
+        {/* Selector de modo más visible */}
+        <div className="flex gap-2 border-b border-stone-700 pb-3">
+          <button
+            type="button"
+            onClick={() => setMode('login')}
+            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'login' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
+          >
+            Iniciar sesión
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('register')}
+            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'register' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
+          >
+            Crear cuenta
+          </button>
+        </div>
+
         {mode === 'register' && (
-          <input placeholder="Nombre" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+          <input placeholder="Nombre" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" required />
         )}
-        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-        <input placeholder="Contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" type="email" required />
+        <input placeholder="Contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" minLength={8} required />
         {error && <p className="text-ember-400 text-sm">{error}</p>}
-        <button className="btn-primary w-full">{mode === 'login' ? 'Entrar como Máster' : 'Crear cuenta de Máster'}</button>
-        <button type="button" onClick={() => setMode(mode === 'login' ? 'register' : 'login')} className="text-xs text-parchment-700 underline w-full text-center">
-          {mode === 'login' ? 'Crear cuenta nueva' : 'Ya tengo cuenta'}
-        </button>
+        <button className="btn-primary w-full">{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
       </form>
     </main>
   );
 }
 
-function WaitingRoomMaster({ campaign, members, onKick, onStart }: any) {
+function WaitingRoomMaster({ campaign, members, onKick, onStart, onLogout }: any) {
   const allReady = members.length > 0 && members.every((m: any) => m.isReady && m.character);
   return (
     <main className="min-h-screen p-4 max-w-3xl mx-auto">
-      <header className="panel p-4 mb-4">
-        <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
-        <p className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Sala de espera</p>
+      <header className="panel p-4 mb-4 flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
+          <p className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Sala de espera</p>
+        </div>
+        <button
+          onClick={onLogout}
+          className="text-xs text-parchment-700 hover:text-ember-400 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-ember-600"
+          title="Salir"
+        >
+          Salir
+        </button>
       </header>
 
       <div className="panel p-4 mb-4">
@@ -496,7 +536,7 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
               return (
                 <li key={it.id} className="text-parchment-300 flex items-center gap-1">
                   <span>{def?.name ?? it.itemId}{it.quantity > 1 ? ` ×${it.quantity}` : ''}</span>
-                  {it.equipped && <span className="text-[10px] text-arcane-400 border border-arcane-500 rounded-sm px-1">equipado</span>}
+                  {it.equippedSlot && <span className="text-[10px] text-arcane-400 border border-arcane-500 rounded-sm px-1">{it.equippedSlot}</span>}
                 </li>
               );
             }) : <li className="text-stone-600">Sin objetos todavía.</li>}
@@ -667,8 +707,8 @@ function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
           const item = optionItems[i];
           const base: any = { label };
           if (item?.mode === 'catalog' && item.itemId) base.itemId = item.itemId;
-          if (item?.goldReward) base.goldReward = item.goldReward;
-          if (item?.xpReward) base.xpReward = item.xpReward;
+          if ((item as any)?.goldReward) base.goldReward = (item as any).goldReward;
+          if ((item as any)?.xpReward) base.xpReward = (item as any).xpReward;
           return base;
         })
         .filter(Boolean);
@@ -712,11 +752,11 @@ function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <p className="text-[10px] text-parchment-700 mb-1">Oro (opcional)</p>
-                    <input type="number" min={0} value={optionItems[i]?.goldReward ?? ''} onChange={(e) => updateOptionItem(i, { goldReward: parseInt(e.target.value, 10) || 0 })} placeholder="0" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs" />
+                    <input type="number" min={0} value={(optionItems[i] as any)?.goldReward ?? ''} onChange={(e) => updateOptionItem(i, { goldReward: parseInt(e.target.value, 10) || 0 } as any)} placeholder="0" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs" />
                   </div>
                   <div>
                     <p className="text-[10px] text-parchment-700 mb-1">XP (opcional)</p>
-                    <input type="number" min={0} value={optionItems[i]?.xpReward ?? ''} onChange={(e) => updateOptionItem(i, { xpReward: parseInt(e.target.value, 10) || 0 })} placeholder="0" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs" />
+                    <input type="number" min={0} value={(optionItems[i] as any)?.xpReward ?? ''} onChange={(e) => updateOptionItem(i, { xpReward: parseInt(e.target.value, 10) || 0 } as any)} placeholder="0" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs" />
                   </div>
                 </div>
               </div>

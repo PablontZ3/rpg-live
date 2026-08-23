@@ -24,7 +24,7 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const user = await this.prisma.user.create({
-      data: { email: dto.email, passwordHash, displayName: dto.displayName, role: dto.role },
+      data: { email: dto.email, passwordHash, displayName: dto.displayName, role: 'PLAYER' },
     });
     return this.buildToken(user.id, user.role as 'PLAYER' | 'MASTER', user.displayName);
   }

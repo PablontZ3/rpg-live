@@ -37,6 +37,15 @@ export class CampaignsService {
     }
     const passwordHash = dto.password ? await bcrypt.hash(dto.password, 10) : null;
 
+    // Auto-upgrade user to MASTER role if they're creating their first campaign
+    const user = await this.prisma.user.findUnique({ where: { id: masterId } });
+    if (user && user.role === 'PLAYER') {
+      await this.prisma.user.update({
+        where: { id: masterId },
+        data: { role: 'MASTER' },
+      });
+    }
+
     return this.prisma.campaign.create({
       data: {
         name: dto.name,

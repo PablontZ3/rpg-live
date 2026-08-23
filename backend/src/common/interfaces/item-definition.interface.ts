@@ -25,10 +25,12 @@ export type UsableEffect =
   | { effect: 'buff'; buffStat: StatKey; buffAmount: number; buffDuration: number };
 
 export interface EquipableDefinition {
-  slot: 'weapon' | 'armor' | 'accessory';
-  armorBonus?: number; // solo slot "armor": suma a Defensa Física
-  equipmentBonus?: number; // solo slot "accessory": suma a Defensa Mágica
-  weaponDamage?: string; // solo slot "weapon": notación de dados, ej. "1d8+FUE"
+  slot: 'helmet' | 'armor' | 'accessory1' | 'accessory2' | 'ring1' | 'ring2' | 'necklace' | 'mainHand' | 'offHand';
+  armorBonus?: number; // suma a Defensa Física (helmet, armor)
+  equipmentBonus?: number; // suma a Defensa Mágica (accessory, ring, necklace)
+  weaponDamage?: string; // notación de dados, ej. "1d8+FUE" (mainHand, offHand)
+  handedness?: 'one' | 'two'; // para armas: a una o dos manos
+  weaponCategory?: string; // sword, dagger, bow, staff, shield, etc.
 }
 
 export interface ItemDefinition {
