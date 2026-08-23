@@ -95,7 +95,7 @@ export class CharactersController {
   @Patch(':id/inventory/:inventoryItemId/equip')
   async equipItem(@Req() req, @Param('id') id: string, @Param('inventoryItemId') inventoryItemId: string, @Body() dto: EquipItemDto) {
     await this.characters.assertOwnership(id, req.user.sub, req.user.role);
-    return this.characters.equipItem(id, inventoryItemId, dto.equipped);
+    return this.characters.equipItem(id, inventoryItemId, dto.slot ?? null);
   }
 
   // El propio jugador (o el máster) usa un objeto consumible de su inventario

@@ -4,7 +4,7 @@ import { ContentService } from '../content/content.service';
 import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
-import { CoreStats, abilityModifier, maxHp, maxMana, levelForXp, ATTRIBUTE_POINTS_PER_LEVEL, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
+import { CoreStats, abilityModifier, maxHp, maxResource, levelForXp, ATTRIBUTE_POINTS_PER_LEVEL, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
 import { resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
 
 const BASE_STAT = 10;
@@ -36,6 +36,7 @@ export class CharactersService {
       stats[key] += mod as number;
     }
 
+    const resourceStatMod = abilityModifier(stats[klass.resourceStat as keyof CoreStats] ?? 10);
     const character = await this.prisma.character.create({
       data: {
         name: dto.name,
@@ -45,7 +46,7 @@ export class CharactersService {
         ownerId,
         ...stats,
         currentHp: maxHp(klass.baseHp, klass.hpPerLevel, 1, abilityModifier(stats.con)),
-        currentMp: maxMana(stats),
+        currentMp: maxResource(klass.resourceBaseAtLevel1, klass.resourcePerLevel, 1, resourceStatMod),
       },
     });
 
@@ -139,6 +140,15 @@ export class CharactersService {
     const klass = this.content.findById('classes', character.classId);
     const effective = await this.getEffectiveStats(characterId);
     return maxHp(klass.baseHp, klass.hpPerLevel, character.level, abilityModifier(effective.con));
+  }
+
+  /** Recurso máximo (Maná/Furia/etc.) de un personaje: depende de su clase y nivel */
+  async getMaxResource(characterId: string): Promise<number> {
+    const character = await this.findById(characterId);
+    const klass = this.content.findById('classes', character.classId);
+    const effective = await this.getEffectiveStats(characterId);
+    const resourceStatMod = abilityModifier(effective[klass.resourceStat as keyof CoreStats] ?? 10);
+    return maxResource(klass.resourceBaseAtLevel1, klass.resourcePerLevel, character.level, resourceStatMod);
   }
 
   /**
@@ -310,31 +320,45 @@ export class CharactersService {
   }
 
   /**
-   * Equipa o desequipa un objeto. Si es equipable, primero desequipa
-   * cualquier otro objeto del MISMO slot (arma/armadura/accesorio) que este
-   * personaje ya llevara puesto — solo una arma, una armadura y un accesorio
-   * a la vez. Lo puede hacer el propio jugador (es su turno de usar su
-   * equipo) o el máster.
+   * Equipa un objeto en un slot específico. Desequipa automáticamente lo que
+   * estuviera en ese slot. Si el objeto es un arma a dos manos y se equipa en
+   * mainHand, vacía offHand automáticamente.
    */
-  async equipItem(characterId: string, inventoryItemId: string, equipped: boolean) {
+  async equipItem(characterId: string, inventoryItemId: string, slot: string | null) {
     const item = await this.prisma.inventoryItem.findUnique({ where: { id: inventoryItemId } });
     if (!item || item.characterId !== characterId) throw new NotFoundException('Objeto no encontrado en el inventario de este personaje.');
 
     const definition = resolveItemDefinition(item, this.content);
     if (!definition.equipable) throw new BadRequestException(`"${definition.name}" no se puede equipar.`);
 
-    if (equipped) {
+    if (slot !== null) {
       const character = await this.findById(characterId);
-      const sameSlotIds = character.inventory
-        .filter((i) => i.equipped && i.id !== item.id)
-        .filter((i) => resolveItemDefinition(i, this.content).equipable?.slot === definition.equipable!.slot)
-        .map((i) => i.id);
-      if (sameSlotIds.length) {
-        await this.prisma.inventoryItem.updateMany({ where: { id: { in: sameSlotIds } }, data: { equipped: false } });
+
+      const sameSlotItem = character.inventory.find((i) => i.equippedSlot === slot && i.id !== item.id);
+      if (sameSlotItem) {
+        await this.prisma.inventoryItem.update({ where: { id: sameSlotItem.id }, data: { equippedSlot: null } });
+      }
+
+      if (definition.equipable.handedness === 'two' && slot === 'mainHand') {
+        const offHandItem = character.inventory.find((i) => i.equippedSlot === 'offHand');
+        if (offHandItem) {
+          await this.prisma.inventoryItem.update({ where: { id: offHandItem.id }, data: { equippedSlot: null } });
+        }
+      }
+
+      if (slot === 'mainHand' || slot === 'offHand') {
+        const otherSlot = slot === 'mainHand' ? 'offHand' : 'mainHand';
+        const otherHandItem = character.inventory.find((i) => i.equippedSlot === otherSlot);
+        if (otherHandItem) {
+          const otherDef = resolveItemDefinition(otherHandItem, this.content);
+          if (otherDef.equipable?.handedness === 'two') {
+            throw new BadRequestException('No puedes equipar nada en la otra mano mientras llevas un arma a dos manos.');
+          }
+        }
       }
     }
 
-    return this.prisma.inventoryItem.update({ where: { id: inventoryItemId }, data: { equipped } });
+    return this.prisma.inventoryItem.update({ where: { id: inventoryItemId }, data: { equippedSlot: slot } });
   }
 
   /**
@@ -376,7 +400,7 @@ export class CharactersService {
         data: { currentHp: Math.min(max, character.currentHp + effect.value) },
       });
     } else if (effect.effect === 'restore_mana') {
-      const max = maxMana(effective);
+      const max = await this.getMaxResource(characterId);
       updatedCharacter = await this.prisma.character.update({
         where: { id: characterId },
         data: { currentMp: Math.min(max, character.currentMp + effect.value) },

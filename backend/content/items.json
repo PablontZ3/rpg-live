@@ -34,26 +34,26 @@
     "id": "arcane_amulet",
     "name": "Amuleto Arcano",
     "description": "Una gema pulsante que refuerza las defensas mágicas de quien lo porta.",
-    "equipable": { "slot": "accessory", "equipmentBonus": 8 }
+    "equipable": { "slot": "necklace", "equipmentBonus": 8 }
   },
   {
     "id": "steel_sword",
     "name": "Espada de Acero",
     "description": "Un arma equilibrada y fiable.",
-    "equipable": { "slot": "weapon", "weaponDamage": "1d8+FUE" }
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "handedness": "one", "weaponCategory": "sword" }
   },
   {
     "id": "dagger",
     "name": "Daga",
     "description": "Rápida y silenciosa, ideal para golpes precisos.",
-    "equipable": { "slot": "weapon", "weaponDamage": "1d4+DES" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d4+DES", "handedness": "one", "weaponCategory": "dagger" },
     "statModifiers": { "dex": 1 }
   },
   {
     "id": "war_hammer",
     "name": "Martillo de Guerra",
     "description": "Lento pero devastador.",
-    "equipable": { "slot": "weapon", "weaponDamage": "2d6+FUE" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "2d6+FUE", "handedness": "two", "weaponCategory": "hammer" },
     "statModifiers": { "spd": -1 }
   },
   {

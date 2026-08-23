@@ -19,8 +19,9 @@ export class AdjustHpDto {
 }
 
 export class EquipItemDto {
-  @IsBoolean()
-  equipped: boolean;
+  @IsOptional()
+  @IsString()
+  slot?: string | null;
 }
 
 export class AdjustResourceDto {

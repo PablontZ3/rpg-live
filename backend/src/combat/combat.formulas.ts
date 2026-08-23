@@ -47,7 +47,19 @@ export function abilityModifier(score: number): number {
   return Math.floor((score - 10) / 2);
 }
 
-/** Maná = 50 + (INT × 10) */
+/**
+ * Recurso de clase (Maná/Furia/etc.) — por clase, análogo a maxHp:
+ * cada clase define su recurso inicial (baseAtLevel1) y su crecimiento
+ * por nivel (perLevel). El modificador de la característica asociada
+ * (INT para magos, STR para guerreros, etc.) se suma una vez al empezar
+ * y de nuevo en cada nivel adicional.
+ */
+export function maxResource(base: number, perLevel: number, level: number, statModifier: number): number {
+  const extraLevels = Math.max(0, level - 1);
+  return base + statModifier + extraLevels * (perLevel + statModifier);
+}
+
+/** @deprecated Use maxResource con los valores de la clase */
 export function maxMana(stats: CoreStats): number {
   return 50 + stats.int * 10;
 }

@@ -6,7 +6,7 @@ export interface InventoryItemLike {
   id: string;
   itemId: string | null;
   definition: unknown; // JSON de Prisma
-  equipped: boolean;
+  equippedSlot: string | null;
 }
 
 /** Resuelve la definición de un objeto de inventario, venga del catálogo o sea personalizado */
@@ -24,17 +24,15 @@ export interface EquippedEffects {
 
 /**
  * Combina las estadísticas base de un personaje con los bonificadores de
- * todo lo que tenga equipado (arma, armadura, accesorios). No hay límite de
- * "un solo objeto por slot" a nivel de cálculo — eso se fuerza al equipar
- * (ver CharactersService.equipItem) — así que aquí simplemente se suma todo
- * lo que esté marcado como equipado.
+ * todo lo que tenga equipado en los 9 slots disponibles: helmet, armor,
+ * accessory1/2, ring1/2, necklace, mainHand, offHand.
  */
 export function resolveEquippedEffects(
   baseStats: CoreStats,
   inventory: InventoryItemLike[],
   content: ContentService,
 ): EquippedEffects {
-  const equipped = inventory.filter((i) => i.equipped);
+  const equipped = inventory.filter((i) => i.equippedSlot !== null);
   const definitions = equipped.map((i) => resolveItemDefinition(i, content)).filter(Boolean);
 
   const stats = applyStatModifiers(baseStats, definitions);
@@ -46,8 +44,11 @@ export function resolveEquippedEffects(
   for (const def of definitions) {
     if (!def.equipable) continue;
     if (def.equipable.slot === 'armor' && def.equipable.armorBonus) armorBonus += def.equipable.armorBonus;
-    if (def.equipable.slot === 'accessory' && def.equipable.equipmentBonus) equipmentBonus += def.equipable.equipmentBonus;
-    if (def.equipable.slot === 'weapon' && def.equipable.weaponDamage) weaponDamage = def.equipable.weaponDamage;
+    if (def.equipable.slot === 'helmet' && def.equipable.armorBonus) armorBonus += def.equipable.armorBonus;
+    if (['necklace', 'accessory1', 'accessory2', 'ring1', 'ring2'].includes(def.equipable.slot) && def.equipable.equipmentBonus) {
+      equipmentBonus += def.equipable.equipmentBonus;
+    }
+    if (def.equipable.slot === 'mainHand' && def.equipable.weaponDamage) weaponDamage = def.equipable.weaponDamage;
   }
 
   return { stats, armorBonus, equipmentBonus, weaponDamage };

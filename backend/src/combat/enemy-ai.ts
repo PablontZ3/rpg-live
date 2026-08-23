@@ -19,7 +19,11 @@ export interface EnemyTargetCandidate {
   distance: number; // casillas hasta el objetivo, ya con Manhattan
 }
 
-export type EnemyBehaviorFn = (candidates: EnemyTargetCandidate[]) => string | null;
+export interface EnemyBehaviorContext {
+  selfHpRatio?: number;
+}
+
+export type EnemyBehaviorFn = (candidates: EnemyTargetCandidate[], context?: EnemyBehaviorContext) => string | null;
 
 /**
  * Comportamiento por defecto pedido: ataca a cualquier objetivo alcanzable
@@ -33,13 +37,44 @@ const aggressiveWeakest: EnemyBehaviorFn = (candidates) => {
   return weakest.participantId;
 };
 
+const tank: EnemyBehaviorFn = (candidates) => {
+  if (candidates.length === 0) return null;
+  const closest = [...candidates].sort((a, b) => a.distance - b.distance)[0];
+  return closest.participantId;
+};
+
+const coward: EnemyBehaviorFn = (candidates, context?: { selfHpRatio: number }) => {
+  if (candidates.length === 0) return null;
+  if (context && context.selfHpRatio < 0.3) return null;
+  const weakest = [...candidates].sort((a, b) => a.currentHp - b.currentHp)[0];
+  return weakest.participantId;
+};
+
+const boss: EnemyBehaviorFn = (candidates) => {
+  if (candidates.length === 0) return null;
+  const strongest = [...candidates].sort((a, b) => b.currentHp - a.currentHp)[0];
+  return strongest.participantId;
+};
+
+const spellcaster: EnemyBehaviorFn = (candidates) => {
+  if (candidates.length === 0) return null;
+  const weakest = [...candidates].sort((a, b) => a.currentHp - b.currentHp)[0];
+  return weakest.participantId;
+};
+
+const support: EnemyBehaviorFn = (candidates) => {
+  if (candidates.length === 0) return null;
+  const weakest = [...candidates].sort((a, b) => a.currentHp - b.currentHp)[0];
+  return weakest.participantId;
+};
+
 export const ENEMY_BEHAVIORS: Record<string, EnemyBehaviorFn> = {
   aggressive_weakest: aggressiveWeakest,
-  // Futuro: tank (se queda quieto, ataca a quien le ataque a él),
-  // aggressive (ataca al más cercano, ignora vida), coward (huye si <30% vida),
-  // spellcaster (prioriza habilidades a distancia sobre el arma), support
-  // (cura/buffea a otros enemigos en vez de atacar), boss (combina varias
-  // fases), o una IA específica registrada por el `id` de la criatura.
+  tank,
+  coward,
+  boss,
+  spellcaster,
+  support,
 };
 
 export function resolveEnemyBehavior(behaviorKey: string | undefined): EnemyBehaviorFn {

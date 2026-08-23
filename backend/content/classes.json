@@ -14,6 +14,10 @@
     ],
     "baseHp": 14,
     "hpPerLevel": 7,
+    "resourceName": "Furia",
+    "resourceStat": "str",
+    "resourceBaseAtLevel1": 20,
+    "resourcePerLevel": 3,
     "skillTiers": {
       "5": [
         "cleave",
@@ -48,6 +52,10 @@
     ],
     "baseHp": 7,
     "hpPerLevel": 4,
+    "resourceName": "Maná",
+    "resourceStat": "int",
+    "resourceBaseAtLevel1": 50,
+    "resourcePerLevel": 8,
     "skillTiers": {
       "5": [
         "frost_bolt",
@@ -82,6 +90,10 @@
     ],
     "baseHp": 10,
     "hpPerLevel": 5,
+    "resourceName": "Maná Divino",
+    "resourceStat": "wis",
+    "resourceBaseAtLevel1": 40,
+    "resourcePerLevel": 6,
     "skillTiers": {
       "5": [
         "smite",
@@ -116,6 +128,10 @@
     ],
     "baseHp": 9,
     "hpPerLevel": 5,
+    "resourceName": "Energía",
+    "resourceStat": "dex",
+    "resourceBaseAtLevel1": 30,
+    "resourcePerLevel": 5,
     "skillTiers": {
       "5": [
         "poison_strike",
@@ -151,6 +167,10 @@
     ],
     "baseHp": 11,
     "hpPerLevel": 6,
+    "resourceName": "Concentración",
+    "resourceStat": "wis",
+    "resourceBaseAtLevel1": 35,
+    "resourcePerLevel": 5,
     "skillTiers": {
       "5": [
         "multi_shot",

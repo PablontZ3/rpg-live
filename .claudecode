@@ -1,0 +1,65 @@
+# ==========================================
+# ESCUDO DE TOKENS PARA CLAUDE CODE (RPG-LIVE)
+# ==========================================
+
+# 1. Dependencias y entornos virtuales (¡El mayor gasto de tokens!)
+node_modules/
+vendor/
+.venv/
+env/
+venv/
+pkg/
+
+# 2. Carpetas de compilación y producción
+dist/
+build/
+out/
+.next/
+.nuxt/
+target/
+
+# 3. Archivos multimedia del RPG (Pesados e ilegibles para la IA)
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+*.ico
+*.webp
+*.mp3
+*.wav
+*.ogg
+*.flac
+*.mp4
+*.avi
+*.mov
+
+# 4. Archivos de diseño, mapas de juego y binarios
+*.psd
+*.aseprite
+*.tga
+*.tmx
+*.tsx
+*.tile
+*.exe
+*.dll
+*.so
+*.dylib
+
+# 5. Control de versiones y base de datos locales
+.git/
+.svn/
+.hg/
+*.db
+*.sqlite
+*.sqlite3
+
+# 6. Registros, temporales y configuraciones del sistema
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
