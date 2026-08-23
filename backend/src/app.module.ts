@@ -9,6 +9,7 @@ import { DiceModule } from './dice/dice.module';
 import { ChatModule } from './chat/chat.module';
 import { NarrativeModule } from './narrative/narrative.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { LoggingController } from './logging/logging.controller';
 
 @Module({
   imports: [
@@ -23,5 +24,6 @@ import { RealtimeModule } from './realtime/realtime.module';
     ChatModule,
     NarrativeModule,
   ],
+  controllers: [LoggingController],
 })
 export class AppModule {}
