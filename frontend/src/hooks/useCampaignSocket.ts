@@ -225,7 +225,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   }, []);
 
   const startCombat = useCallback(
-    (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; initiativeModifiers?: Record<string, number> }) => {
+    (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; initiativeModifiers?: Record<string, number>; initialPositions?: Record<string, { x: number; y: number }> }) => {
       combatSocket.current?.emit('start_combat', payload);
     },
     [],

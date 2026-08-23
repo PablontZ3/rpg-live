@@ -9,6 +9,7 @@ export interface StartCombatDto {
   characterIds: string[];
   enemyInstanceIds: string[];
   initiativeModifiers?: Record<string, number>;
+  initialPositions?: Record<string, { x: number; y: number }>; // id → posición
 }
 
 export type CombatOutcome = 'victory' | 'defeat' | null;
@@ -25,26 +26,42 @@ export class CombatLifecycleService {
     const characters = await this.prisma.character.findMany({ where: { id: { in: dto.characterIds } } });
     const enemies = await this.prisma.enemyInstance.findMany({ where: { id: { in: dto.enemyInstanceIds } } });
     const modifiers = dto.initiativeModifiers ?? {};
+    const positions = dto.initialPositions ?? {};
 
     const combat = await this.prisma.combat.create({
       data: { campaignId: dto.campaignId, status: 'ACTIVE' },
     });
 
+    // Si no hay posiciones manuales, asignar automáticamente
+    const autoPositions = this.generateAutoPositions(
+      characters.map(c => c.id),
+      enemies.map(e => e.id),
+      positions
+    );
+
     const participantsData = [
-      ...characters.map((c) => ({
-        combatId: combat.id,
-        characterId: c.id,
-        initiative: rollInitiative(c.spd) + (modifiers[c.id] ?? 0),
-        movementLeft: c.spd,
-      })),
+      ...characters.map((c, idx) => {
+        const pos = autoPositions[c.id];
+        return {
+          combatId: combat.id,
+          characterId: c.id,
+          initiative: rollInitiative(c.spd) + (modifiers[c.id] ?? 0),
+          movementLeft: c.spd,
+          posX: pos.x,
+          posY: pos.y,
+        };
+      }),
       ...await Promise.all(
-        enemies.map(async (e) => {
+        enemies.map(async (e, idx) => {
           const template = this.content.findById('enemies', e.enemyId);
+          const pos = autoPositions[e.id];
           return {
             combatId: combat.id,
             enemyId: e.id,
             initiative: rollInitiative(template.speed) + (modifiers[e.id] ?? 0),
             movementLeft: template.speed,
+            posX: pos.x,
+            posY: pos.y,
           };
         }),
       ),
@@ -54,6 +71,47 @@ export class CombatLifecycleService {
     await this.prisma.campaign.update({ where: { id: dto.campaignId }, data: { status: 'COMBAT' } });
 
     return this.getCombatState(combat.id);
+  }
+
+  /**
+   * Genera posiciones iniciales para todos los participantes.
+   * Usa posiciones manuales si están disponibles, caso contrario asigna automáticamente:
+   * - Jugadores: columna izquierda (x=0-2)
+   * - Enemigos: columna derecha (x=7-9)
+   */
+  private generateAutoPositions(
+    characterIds: string[],
+    enemyIds: string[],
+    manualPositions: Record<string, { x: number; y: number }>
+  ): Record<string, { x: number; y: number }> {
+    const result: Record<string, { x: number; y: number }> = {};
+    const mapWidth = 10;
+    const mapHeight = 10;
+
+    // Aplicar posiciones manuales primero
+    Object.entries(manualPositions).forEach(([id, pos]) => {
+      result[id] = pos;
+    });
+
+    // Auto-asignar jugadores faltantes (columna izquierda)
+    let charY = 0;
+    characterIds.forEach((id) => {
+      if (!result[id]) {
+        result[id] = { x: Math.floor(Math.random() * 3), y: charY % mapHeight };
+        charY++;
+      }
+    });
+
+    // Auto-asignar enemigos faltantes (columna derecha)
+    let enemyY = 0;
+    enemyIds.forEach((id) => {
+      if (!result[id]) {
+        result[id] = { x: 7 + Math.floor(Math.random() * 3), y: enemyY % mapHeight };
+        enemyY++;
+      }
+    });
+
+    return result;
   }
 
   async getCombatState(combatId: string) {

@@ -12,6 +12,9 @@ export class StartCombatDto {
 
   @IsOptional()
   initiativeModifiers?: Record<string, number>; // characterId/enemyInstanceId -> bonus/penalización, ej. "ataque sorpresa"
+
+  @IsOptional()
+  initialPositions?: Record<string, { x: number; y: number }>; // characterId/enemyInstanceId -> posición inicial en el mapa
 }
 
 export class UseSkillDto {

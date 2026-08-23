@@ -17,7 +17,6 @@ export default function MasterDashboard() {
   const [token, setToken] = useState<string | null>(null);
   const [campaigns, setCampaigns] = useState<any[]>([]);
   const [showCreate, setShowCreate] = useState(false);
-  const [editing, setEditing] = useState<any | null>(null);
 
   useEffect(() => {
     setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
@@ -47,7 +46,6 @@ export default function MasterDashboard() {
             campaign={c}
             token={token}
             onChanged={() => refresh(token)}
-            onEdit={() => setEditing(c)}
             onEnter={() => router.push(`/master/${c.code}`)}
           />
         ))}
@@ -59,14 +57,6 @@ export default function MasterDashboard() {
           token={token}
           onClose={() => setShowCreate(false)}
           onSaved={() => { setShowCreate(false); refresh(token); }}
-        />
-      )}
-      {editing && (
-        <CampaignFormModal
-          token={token}
-          initial={editing}
-          onClose={() => setEditing(null)}
-          onSaved={() => { setEditing(null); refresh(token); }}
         />
       )}
     </main>
@@ -112,7 +102,7 @@ function MasterAuthGate({ onAuth }: { onAuth: (t: string) => void }) {
   );
 }
 
-function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
+function CampaignCard({ campaign, token, onChanged, onEnter }: any) {
   async function toggleOpen() {
     if (campaign.isOpen) await api.closeCampaign(campaign.id, token);
     else await api.openCampaign(campaign.id, token);
@@ -142,7 +132,6 @@ function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
       </p>
       <div className="flex gap-2 text-xs flex-wrap">
         <button onClick={onEnter} className="btn-primary px-3 py-1">Entrar</button>
-        <button onClick={onEdit} className="btn-secondary px-3 py-1">Editar</button>
         <button onClick={toggleOpen} className="btn-secondary px-3 py-1">{campaign.isOpen ? 'Cerrar' : 'Abrir'}</button>
         <button onClick={remove} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
       </div>
@@ -150,13 +139,13 @@ function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
   );
 }
 
-function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
-  const [name, setName] = useState(initial?.name ?? '');
-  const [description, setDescription] = useState(initial?.description ?? '');
-  const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? '');
+function CampaignFormModal({ token, onClose, onSaved }: any) {
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
   const [password, setPassword] = useState('');
-  const [maxPlayers, setMaxPlayers] = useState(initial?.maxPlayers ?? 6);
-  const [visibility, setVisibility] = useState(initial?.visibility ?? 'PUBLIC');
+  const [maxPlayers, setMaxPlayers] = useState(6);
+  const [visibility, setVisibility] = useState('PUBLIC');
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
@@ -164,11 +153,7 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
     try {
       const data: any = { name, description, imageUrl, maxPlayers: Number(maxPlayers), visibility };
       if (password) data.password = password;
-      if (initial) {
-        await api.updateCampaign(initial.id, data, token);
-      } else {
-        await api.createCampaign(data, token);
-      }
+      await api.createCampaign(data, token);
       onSaved();
     } catch (err: any) {
       setError(err.message);
@@ -178,7 +163,7 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
       <div className="panel w-full max-w-lg p-8 space-y-4">
-        <h2 className="text-xl text-gold-500">{initial ? 'Editar campaña' : 'Nueva campaña'}</h2>
+        <h2 className="text-xl text-gold-500">Nueva campaña</h2>
         <input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         <textarea placeholder="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-20" />
         <input placeholder="URL de imagen (opcional)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
@@ -189,11 +174,11 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
             <option value="PRIVATE">Privada (solo por código)</option>
           </select>
         </div>
-        <input type="password" placeholder={initial ? 'Nueva contraseña (dejar vacío para no cambiarla)' : 'Contraseña (opcional)'} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+        <input type="password" placeholder="Contraseña (opcional)" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         {error && <p className="text-ember-400 text-sm">{error}</p>}
         <div className="flex gap-2 justify-end pt-2">
           <button onClick={onClose} className="btn-secondary">Cancelar</button>
-          <button onClick={save} className="btn-primary">Guardar</button>
+          <button onClick={save} className="btn-primary">Crear</button>
         </div>
       </div>
     </div>

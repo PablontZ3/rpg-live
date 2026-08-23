@@ -122,13 +122,44 @@ export class CampaignsService {
   // completada).
   // ---------------------------------------------------------------------
 
-  async createQuest(campaignId: string, masterId: string, dto: { title: string; description: string }) {
+  async createQuest(campaignId: string, masterId: string, dto: { title: string; description: string; xpReward?: number; selectedPlayers?: string[] }) {
     await this.assertMaster(campaignId, masterId);
-    return this.prisma.quest.create({ data: { campaignId, title: dto.title, description: dto.description } });
+    return this.prisma.quest.create({
+      data: {
+        campaignId,
+        title: dto.title,
+        description: dto.description,
+        xpReward: dto.xpReward ?? null,
+        selectedPlayers: dto.selectedPlayers ?? [],
+      }
+    });
   }
 
   async setQuestCompleted(campaignId: string, masterId: string, questId: string, completed: boolean) {
     await this.assertMaster(campaignId, masterId);
+    const quest = await this.prisma.quest.findUnique({ where: { id: questId } });
+    if (!quest) throw new NotFoundException('Misión no encontrada.');
+
+    // Si se marca como completada y tiene recompensa de XP, asignarla a los jugadores seleccionados
+    if (completed && !quest.completed && quest.xpReward && quest.xpReward > 0) {
+      const campaign = await this.prisma.campaign.findUnique({
+        where: { id: campaignId },
+        include: { members: { include: { character: true } } },
+      });
+      if (!campaign) throw new NotFoundException('Campaña no encontrada.');
+
+      const targetCharacters = quest.selectedPlayers.length > 0
+        ? campaign.members.filter(m => m.character && quest.selectedPlayers.includes(m.character.id)).map(m => m.character).filter(Boolean)
+        : campaign.members.filter(m => m.character).map(m => m.character).filter(Boolean);
+
+      // Asignar XP a cada personaje seleccionado
+      for (const char of targetCharacters) {
+        if (char) {
+          await this.characters.dmAdjustXp(char.id, quest.xpReward);
+        }
+      }
+    }
+
     return this.prisma.quest.update({ where: { id: questId }, data: { completed } });
   }
 

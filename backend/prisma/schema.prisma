@@ -287,6 +287,14 @@ model CombatParticipant {
   usedMainAction      Boolean @default(false)
   usedSecondaryAction Boolean @default(false)
 
+  // Posición en el mapa de combate
+  posX Int?
+  posY Int?
+
+  // HP actual durante el combate (cache para evitar joins constantes)
+  currentHp Int?
+  maxHp     Int?
+
   @@map("combat_participants")
 }
 
@@ -330,13 +338,15 @@ model GameEvent {
 }
 
 model Quest {
-  id          String   @id @default(uuid())
-  campaignId  String
-  campaign    Campaign @relation(fields: [campaignId], references: [id])
-  title       String
-  description String
-  completed   Boolean  @default(false)
-  createdAt   DateTime @default(now())
+  id              String   @id @default(uuid())
+  campaignId      String
+  campaign        Campaign @relation(fields: [campaignId], references: [id])
+  title           String
+  description     String
+  completed       Boolean  @default(false)
+  xpReward        Int?     // Experiencia que se otorga al completar (opcional)
+  selectedPlayers String[] // IDs de personajes que recibirán la recompensa (vacío = todos)
+  createdAt       DateTime @default(now())
 
   @@map("quests")
 }

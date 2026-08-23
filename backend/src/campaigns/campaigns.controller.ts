@@ -81,7 +81,7 @@ export class CampaignsController {
   // Misiones: crear, marcar completada/pendiente, eliminar
   @UseGuards(AuthGuard('jwt'), DmGuard)
   @Post(':id/quests')
-  createQuest(@Req() req, @Param('id') id: string, @Body() dto: { title: string; description: string }) {
+  createQuest(@Req() req, @Param('id') id: string, @Body() dto: { title: string; description: string; xpReward?: number; selectedPlayers?: string[] }) {
     return this.campaigns.createQuest(id, req.user.sub, dto);
   }
 

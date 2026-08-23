@@ -7,10 +7,11 @@ import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { StatBar } from '@/components/shared/StatBar';
 import { ActionTracker } from '@/components/shared/ActionTracker';
 import { SkillTooltip } from '@/components/shared/SkillTooltip';
+import { CombatGrid } from '@/components/shared/CombatGrid';
 import { Character } from '@/lib/types';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
 
-type Tab = 'personaje' | 'inventario' | 'habilidades' | 'nivel' | 'misiones' | 'chat';
+type Tab = 'personaje' | 'inventario' | 'habilidades' | 'nivel' | 'misiones' | 'chat' | 'mapa';
 
 function decodeUserId(token: string): string {
   return JSON.parse(atob(token.split('.')[1])).sub;
@@ -304,7 +305,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
       <div className="mx-4 mb-4 grid grid-cols-2 gap-3">
         <StatBar label="Vida" current={liveHp} max={fullStats?.maxHp ?? liveHp} color="ember" />
-        <StatBar label="Maná" current={character.currentMp} max={50 + character.int * 10} color="arcane" />
+        <StatBar label="Recurso" current={character.currentMp} max={fullStats?.maxMp ?? character.currentMp} color="arcane" />
       </div>
       <div className="mx-4 mb-4">
         {/* XP acumulada real (nunca se reinicia) frente al umbral del siguiente nivel — ver lib/stats.ts:cumulativeXpForLevel */}
@@ -316,9 +317,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         />
       </div>
 
-      <nav className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono">
-        {(['personaje', 'inventario', 'habilidades', 'nivel', 'misiones', 'chat'] as Tab[]).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 capitalize ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
+      <nav className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono overflow-x-auto">
+        {(['personaje', 'inventario', 'habilidades', 'nivel', 'misiones', 'chat', ...(combatState ? ['mapa'] : [])] as Tab[]).map((t) => (
+          <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
         ))}
       </nav>
 
@@ -363,6 +364,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             onRoll={(cmd: string) => rollDice(cmd, 'all')}
             rolls={diceRolls}
           />
+        )}
+        {tab === 'mapa' && combatState && (
+          <MapTab combatState={combatState} characterId={character.id} />
         )}
       </div>
 
@@ -694,6 +698,37 @@ function DecisionBanner({ event }: { event: any }) {
         ))}
       </div>
       <p className="text-xs text-stone-600 mt-2">El resultado lo decide el Máster.</p>
+    </div>
+  );
+}
+
+function MapTab({ combatState, characterId }: { combatState: any; characterId: string }) {
+  const currentParticipant = combatState.participants[combatState.turnIndex];
+  const myParticipant = combatState.participants.find((p: any) => p.character?.id === characterId);
+
+  return (
+    <div className="space-y-4">
+      <div className="text-center space-y-1">
+        <p className="text-sm text-parchment-500">
+          Ronda {combatState.round} · Turno de{' '}
+          <span className="text-gold-500">{currentParticipant?.character?.name || currentParticipant?.enemy?.displayName}</span>
+        </p>
+        {myParticipant && (
+          <p className="text-xs text-parchment-700">
+            Tu posición: ({myParticipant.posX}, {myParticipant.posY}) · Movimiento restante: {myParticipant.movementLeft}
+          </p>
+        )}
+      </div>
+
+      <CombatGrid
+        participants={combatState.participants}
+        currentTurnParticipantId={currentParticipant?.id}
+      />
+
+      <div className="text-xs text-parchment-700 space-y-1 text-center">
+        <p>● Personajes · ▲ Enemigos</p>
+        <p className="text-gold-500">Borde dorado = turno actual</p>
+      </div>
     </div>
   );
 }

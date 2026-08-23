@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { localizeName } from '@/lib/stats';
+import { TacticalGrid } from './tactical-grid';
 
 /**
  * Interfaz del Máster en directo (/master/[code])
@@ -57,12 +58,16 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     combatState, events, presence, diceRolls, lobby, gameStarted, combatOutcome,
     startCombat, dmAdjustHp, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, hydrateCombat, notifyCampaignChanged,
-    dmAdjustCharacterHp, characterHp,
+    dmAdjustCharacterHp, characterHp, campaignChangedAt,
   } = socket;
 
   useEffect(() => {
     if (gameStarted && token) refresh(token);
   }, [gameStarted, token]);
+
+  useEffect(() => {
+    if (campaignChangedAt && token) refresh(token);
+  }, [campaignChangedAt, token]);
 
   if (!token) return <MasterLogin code={code} onAuth={setToken} />;
   if (!campaign) return <main className="min-h-screen flex items-center justify-center"><p className="text-parchment-500">Cargando…</p></main>;
@@ -185,8 +190,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           token={token}
           onClose={() => setShowEncounterModal(false)}
           onCampaignChanged={() => { refresh(token); notifyCampaignChanged(); }}
-          onStart={(characterIds: string[], enemyInstanceIds: string[], initiativeModifiers: Record<string, number>) => {
-            startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, initiativeModifiers });
+          onStart={(characterIds: string[], enemyInstanceIds: string[], initiativeModifiers: Record<string, number>, initialPositions: Record<string, { x: number; y: number }>) => {
+            startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, initiativeModifiers, initialPositions });
             setShowEncounterModal(false);
           }}
         />
@@ -323,6 +328,8 @@ function EncounterModal({ campaign, members, enemyTemplates, token, onClose, onC
   const [selectedEnemies, setSelectedEnemies] = useState<string[]>([]);
   const [modifiers, setModifiers] = useState<Record<string, number>>({});
   const [addingEnemyId, setAddingEnemyId] = useState('');
+  const [showPositioning, setShowPositioning] = useState(false);
+  const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
   const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
 
   function toggle(list: string[], setList: (v: string[]) => void, id: string) {
@@ -430,10 +437,30 @@ function EncounterModal({ campaign, members, enemyTemplates, token, onClose, onC
           <button onClick={addEnemyFromCatalog} disabled={!addingEnemyId} className="btn-secondary text-sm disabled:opacity-40">Añadir a la campaña</button>
         </div>
 
-        <div className="flex gap-2 justify-end pt-2 border-t border-stone-700">
+        <div className="border-t border-stone-700 pt-4 mt-4">
+          <button
+            type="button"
+            onClick={() => setShowPositioning(!showPositioning)}
+            disabled={!selectedChars.length || !selectedEnemies.length}
+            className="text-sm text-parchment-700 hover:text-parchment-500 disabled:opacity-40 mb-3"
+          >
+            {showPositioning ? '▼' : '▶'} Posicionamiento táctico (opcional)
+          </button>
+
+          {showPositioning && selectedChars.length > 0 && selectedEnemies.length > 0 && (
+            <TacticalGrid
+              characters={playerCharacters.filter((c: any) => selectedChars.includes(c.id))}
+              enemies={campaign.enemies.filter((e: any) => selectedEnemies.includes(e.id))}
+              positions={positions}
+              onPositionChange={setPositions}
+            />
+          )}
+        </div>
+
+        <div className="flex gap-2 justify-end pt-2 border-t border-stone-700 mt-4">
           <button onClick={onClose} className="btn-secondary">Cancelar</button>
           <button
-            onClick={() => onStart(selectedChars, selectedEnemies, modifiers)}
+            onClick={() => onStart(selectedChars, selectedEnemies, modifiers, positions)}
             disabled={!selectedChars.length || !selectedEnemies.length}
             className="btn-primary disabled:opacity-40"
           >
@@ -448,34 +475,48 @@ function EncounterModal({ campaign, members, enemyTemplates, token, onClose, onC
 function GoldXpAdjuster({ characterId, token, onChanged }: any) {
   const [goldAmount, setGoldAmount] = useState('10');
   const [xpAmount, setXpAmount] = useState('10');
+  const [error, setError] = useState<string | null>(null);
 
   async function adjustGold(sign: 1 | -1) {
-    const n = Math.max(0, parseInt(goldAmount, 10) || 0);
-    await api.adjustGold(characterId, sign * n, token);
-    onChanged();
+    setError(null);
+    try {
+      const n = Math.max(0, parseInt(goldAmount, 10) || 0);
+      await api.adjustGold(characterId, sign * n, token);
+      onChanged();
+    } catch (err: any) {
+      setError(err.message || 'Error al ajustar oro');
+    }
   }
   async function adjustXp(sign: 1 | -1) {
-    const n = Math.max(0, parseInt(xpAmount, 10) || 0);
-    await api.adjustXp(characterId, sign * n, token);
-    onChanged();
+    setError(null);
+    try {
+      const n = Math.max(0, parseInt(xpAmount, 10) || 0);
+      await api.adjustXp(characterId, sign * n, token);
+      onChanged();
+    } catch (err: any) {
+      setError(err.message || 'Error al ajustar XP');
+    }
   }
 
   return (
-    <div className="grid grid-cols-2 gap-3">
-      <div>
-        <p className="text-sm text-parchment-500 mb-2">Oro</p>
-        <div className="flex items-center gap-1">
-          <input type="number" min={0} value={goldAmount} onChange={(e) => setGoldAmount(e.target.value)} className="w-16 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm text-center" />
-          <button onClick={() => adjustGold(-1)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-xs">−</button>
-          <button onClick={() => adjustGold(1)} className="px-2 py-1 rounded-sm border border-gold-500 text-gold-500 hover:bg-gold-500/20 text-xs">+</button>
+    <div className="space-y-2">
+      {error && <p className="text-ember-400 text-xs">{error}</p>}
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <p className="text-sm text-parchment-500 mb-2">Oro</p>
+          <div className="flex items-center gap-1">
+            <input type="number" min={0} value={goldAmount} onChange={(e) => setGoldAmount(e.target.value)} className="w-16 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm text-center" />
+            <button onClick={() => adjustGold(-1)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-xs">−</button>
+            <button onClick={() => adjustGold(1)} className="px-2 py-1 rounded-sm border border-gold-500 text-gold-500 hover:bg-gold-500/20 text-xs">+</button>
+          </div>
         </div>
-      </div>
-      <div>
-        <p className="text-sm text-parchment-500 mb-2">Experiencia</p>
-        <div className="flex items-center gap-1">
-          <input type="number" min={0} value={xpAmount} onChange={(e) => setXpAmount(e.target.value)} className="w-16 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm text-center" />
-          <button onClick={() => adjustXp(-1)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-xs">−</button>
-          <button onClick={() => adjustXp(1)} className="px-2 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-xs">+</button>
+        <div>
+          <p className="text-sm text-parchment-500 mb-2">Experiencia</p>
+          <div className="flex items-center gap-1">
+            <input type="number" min={0} value={xpAmount} onChange={(e) => setXpAmount(e.target.value)} className="w-16 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm text-center" />
+            <button onClick={() => adjustXp(-1)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-xs">−</button>
+            <button onClick={() => adjustXp(1)} className="px-2 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-xs">+</button>
+          </div>
         </div>
       </div>
     </div>
@@ -485,6 +526,7 @@ function GoldXpAdjuster({ characterId, token, onChanged }: any) {
 function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemplates, classTemplates, onClose, onAdjustHp, onItemGranted }: any) {
   const [amount, setAmount] = useState('10');
   const [itemId, setItemId] = useState('');
+  const [error, setError] = useState<string | null>(null);
 
   if (!member?.character) return null;
   const c = member.character;
@@ -494,9 +536,14 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
 
   async function grant() {
     if (!itemId) return;
-    await api.grantItem(c.id, { itemId }, token);
-    setItemId('');
-    onItemGranted();
+    setError(null);
+    try {
+      await api.grantItem(c.id, { itemId }, token);
+      setItemId('');
+      onItemGranted();
+    } catch (err: any) {
+      setError(err.message || 'Error al dar objeto');
+    }
   }
 
   return (
@@ -547,6 +594,7 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
             <option value="">Elige un objeto…</option>
             {itemTemplates.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
+          {error && <p className="text-ember-400 text-xs mb-2">{error}</p>}
           <button onClick={grant} className="btn-secondary text-sm">Dar objeto</button>
         </div>
       </div>
@@ -557,13 +605,25 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
 function QuestsPanel({ campaign, token, onChanged }: any) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [xpReward, setXpReward] = useState('');
+  const [selectedPlayers, setSelectedPlayers] = useState<string[]>([]);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const quests = campaign.quests ?? [];
+  const playerCharacters = campaign.members?.filter((m: any) => m.character).map((m: any) => m.character) ?? [];
 
   async function create() {
     if (!title.trim()) return;
-    await api.createQuest(campaign.id, { title, description }, token);
+    const data: any = { title, description };
+    if (xpReward && parseInt(xpReward, 10) > 0) {
+      data.xpReward = parseInt(xpReward, 10);
+      data.selectedPlayers = selectedPlayers;
+    }
+    await api.createQuest(campaign.id, data, token);
     setTitle('');
     setDescription('');
+    setXpReward('');
+    setSelectedPlayers([]);
+    setShowAdvanced(false);
     onChanged();
   }
   async function toggle(quest: any) {
@@ -575,19 +635,56 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
     onChanged();
   }
 
+  function togglePlayer(characterId: string) {
+    setSelectedPlayers(prev =>
+      prev.includes(characterId) ? prev.filter(id => id !== characterId) : [...prev, characterId]
+    );
+  }
+
   return (
     <div className="space-y-4">
-      <div className="flex gap-2 flex-wrap">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título de la misión" className="flex-1 min-w-[160px] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
-        <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción (opcional)" className="flex-1 min-w-[200px] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
+      <div className="space-y-2">
+        <div className="flex gap-2 flex-wrap">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título de la misión" className="flex-1 min-w-[160px] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
+          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción (opcional)" className="flex-1 min-w-[200px] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
+        </div>
+
+        <button type="button" onClick={() => setShowAdvanced(!showAdvanced)} className="text-xs text-parchment-700 hover:text-parchment-500">
+          {showAdvanced ? '▼' : '▶'} Recompensa de XP (opcional)
+        </button>
+
+        {showAdvanced && (
+          <div className="border border-stone-700 rounded-sm p-3 space-y-2">
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-parchment-500">Experiencia al completar:</label>
+              <input type="number" min={0} value={xpReward} onChange={(e) => setXpReward(e.target.value)} placeholder="0" className="w-24 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm" />
+            </div>
+            {xpReward && parseInt(xpReward, 10) > 0 && (
+              <div>
+                <p className="text-xs text-parchment-500 mb-1">Jugadores que recibirán la recompensa (vacío = todos):</p>
+                <div className="flex flex-wrap gap-2">
+                  {playerCharacters.map((c: any) => (
+                    <label key={c.id} className={`text-xs px-2 py-1 rounded-sm border cursor-pointer ${selectedPlayers.includes(c.id) ? 'border-arcane-500 bg-stone-800 text-arcane-400' : 'border-stone-700 text-parchment-700'}`}>
+                      <input type="checkbox" checked={selectedPlayers.includes(c.id)} onChange={() => togglePlayer(c.id)} className="mr-1" />
+                      {c.name}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         <button onClick={create} className="btn-primary text-sm">Añadir misión</button>
       </div>
+
       <ul className="space-y-2 text-sm">
         {quests.map((q: any) => (
           <li key={q.id} className="flex items-center justify-between border border-stone-700 rounded-sm p-2">
-            <div>
+            <div className="flex-1">
               <p className={q.completed ? 'line-through text-stone-600' : 'text-parchment-100'}>{q.title}</p>
               {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
+              {q.xpReward && <p className="text-xs text-arcane-400 mt-1">🎯 {q.xpReward} XP al completar{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} jugadores)` : ' (todos)'}</p>}
             </div>
             <div className="flex gap-2 text-xs shrink-0">
               <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>

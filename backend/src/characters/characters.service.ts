@@ -288,7 +288,9 @@ export class CharactersService {
     }
     const klass = this.content.findById('classes', character.classId);
     const maxHitPoints = maxHp(klass.baseHp, klass.hpPerLevel, character.level, abilityModifier(effective.con));
-    return { base, bonus, effective, maxHp: maxHitPoints };
+    const resourceStatMod = abilityModifier(effective[klass.resourceStat as keyof CoreStats] ?? 10);
+    const maxResourcePoints = maxResource(klass.resourceBaseAtLevel1, klass.resourcePerLevel, character.level, resourceStatMod);
+    return { base, bonus, effective, maxHp: maxHitPoints, maxMp: maxResourcePoints };
   }
 
   /** Bonificadores de defensa/arma actualmente equipados (para el motor de combate) */
