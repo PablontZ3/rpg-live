@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { localizeName } from '@/lib/stats';
+import { getItemStats } from '@/lib/itemStats';
 import { TacticalGrid } from './tactical-grid';
 import { CombatGrid } from '@/components/shared/CombatGrid';
 
@@ -1140,20 +1141,20 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
                     </button>
                   </div>
                   {item.description && <p className="text-parchment-600 text-xs mt-1 line-clamp-2">{item.description}</p>}
-                  {item.equipable && (
-                    <p className="text-arcane-400 font-mono text-xs mt-1">
-                      {item.equipable.weaponDamage && `Daño: ${item.equipable.weaponDamage}`}
-                      {item.equipable.armorBonus && `Armadura: +${item.equipable.armorBonus}`}
-                      {item.equipable.equipmentBonus && `Equip: +${item.equipable.equipmentBonus}`}
-                    </p>
-                  )}
-                  {item.usable && (
-                    <p className="text-arcane-400 font-mono text-xs mt-1">
-                      {item.usable.effect === "heal" && `Cura: ${item.usable.value} HP`}
-                      {item.usable.effect === "restore_mana" && `Restaura: ${item.usable.value} MP`}
-                      {item.usable.effect === "cure_status" && `Cura: ${item.usable.statusId}`}
-                    </p>
-                  )}
+                  {(() => {
+                    const stats = getItemStats(item);
+                    if (stats.length === 0) return null;
+                    return (
+                      <p className="text-arcane-400 font-mono text-xs mt-1">
+                        {stats.map((s, i) => (
+                          <span key={i}>
+                            {i > 0 && ' · '}
+                            {s.label}: {s.value}
+                          </span>
+                        ))}
+                      </p>
+                    );
+                  })()}
                 </button>
               ))}
             </div>
@@ -1171,41 +1172,31 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
             <p className="text-sm text-parchment-500 font-mono">{showDetailModal.category}</p>
             <p className="text-sm text-parchment-300">{showDetailModal.description}</p>
 
-            {showDetailModal.equipable && (
-              <div className="border-t border-stone-700 pt-3 space-y-2">
-                <p className="text-xs text-parchment-500 font-bold">Equipo</p>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <span className="text-parchment-500">Slot:</span>
-                  <span className="text-gold-400 font-mono">{showDetailModal.equipable.slot}</span>
-                  {showDetailModal.equipable.weaponDamage && (
-                    <>
-                      <span className="text-parchment-500">Daño:</span>
-                      <span className="text-gold-400 font-mono">{showDetailModal.equipable.weaponDamage}</span>
-                    </>
-                  )}
-                  {showDetailModal.equipable.armorBonus && (
-                    <>
-                      <span className="text-parchment-500">Armadura:</span>
-                      <span className="text-gold-400 font-mono">+{showDetailModal.equipable.armorBonus}</span>
-                    </>
-                  )}
+            {(() => {
+              const stats = getItemStats(showDetailModal);
+              if (stats.length === 0) return null;
+              return (
+                <div className="border-t border-stone-700 pt-3 space-y-2">
+                  <p className="text-xs text-parchment-500 font-bold">
+                    {showDetailModal.equipable ? 'Estadísticas' : 'Efecto'}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    {showDetailModal.equipable && (
+                      <>
+                        <span className="text-parchment-500">Slot:</span>
+                        <span className="text-gold-400 font-mono">{showDetailModal.equipable.slot}</span>
+                      </>
+                    )}
+                    {stats.map((stat, idx) => (
+                      <div key={idx} className="col-span-2 grid grid-cols-2 gap-2">
+                        <span className="text-parchment-500">{stat.label}:</span>
+                        <span className="text-arcane-400 font-mono">{stat.value}</span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-
-            {showDetailModal.usable && (
-              <div className="border-t border-stone-700 pt-3 space-y-2">
-                <p className="text-xs text-parchment-500 font-bold">Consumible</p>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <span className="text-parchment-500">Efecto:</span>
-                  <span className="text-gold-400 font-mono">
-                    {showDetailModal.usable.effect === "heal" && `Cura ${showDetailModal.usable.value} HP`}
-                    {showDetailModal.usable.effect === "restore_mana" && `Restaura ${showDetailModal.usable.value} MP`}
-                    {showDetailModal.usable.effect === "cure_status" && `Cura ${showDetailModal.usable.statusId}`}
-                  </span>
-                </div>
-              </div>
-            )}
+              );
+            })()}
 
             {showDetailModal.statModifiers && Object.keys(showDetailModal.statModifiers).length > 0 && (
               <div className="border-t border-stone-700 pt-3 space-y-2">

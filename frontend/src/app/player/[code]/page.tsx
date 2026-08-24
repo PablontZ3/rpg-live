@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
+import { formatItemStatsMultiline, getItemStats } from '@/lib/itemStats';
 import { StatBar } from '@/components/shared/StatBar';
 import { ActionTracker } from '@/components/shared/ActionTracker';
 import { SkillTooltip } from '@/components/shared/SkillTooltip';
@@ -381,21 +382,13 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 function itemTooltip(def: any): string {
   if (!def) return '';
   const lines = [def.name, def.description].filter(Boolean);
-  if (def.statModifiers) {
-    const mods = Object.entries(def.statModifiers).map(([k, v]) => `${k.toUpperCase()} ${v as number >= 0 ? '+' : ''}${v}`);
-    if (mods.length) lines.push(`Mejora: ${mods.join(', ')}`);
+
+  // Usar la función helper para obtener todas las stats
+  const statsText = formatItemStatsMultiline(def);
+  if (statsText) {
+    lines.push(statsText);
   }
-  if (def.usable) {
-    if (def.usable.effect === 'heal') lines.push(`Usable: cura ${def.usable.value} de vida`);
-    else if (def.usable.effect === 'restore_mana') lines.push(`Usable: restaura ${def.usable.value} de maná`);
-    else if (def.usable.effect === 'cure_status') lines.push(`Usable: elimina el estado "${def.usable.statusId}"`);
-    else if (def.usable.effect === 'buff') lines.push('Usable: buff temporal');
-  }
-  if (def.equipable) {
-    if (def.equipable.slot === 'weapon') lines.push(`Arma: ${def.equipable.weaponDamage ?? '1d4+FUE'}`);
-    if (def.equipable.slot === 'armor') lines.push(`Armadura: +${def.equipable.armorBonus ?? 0} defensa física`);
-    if (def.equipable.slot === 'accessory') lines.push(`Accesorio: +${def.equipable.equipmentBonus ?? 0} defensa mágica`);
-  }
+
   return lines.join('\n');
 }
 
@@ -425,12 +418,24 @@ function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: 
     const equipable = !!(def?.equipable);
     const usable = !!(def?.usable);
     const isEquipped = item.equippedSlot !== null;
+    const stats = def ? getItemStats(def) : [];
+
     return (
       <li key={item.id} className="border border-stone-700 rounded-sm p-3" title={itemTooltip(def)}>
         <div className="flex items-center justify-between">
-          <div>
+          <div className="flex-1">
             <p className="text-parchment-100">{name} {item.quantity > 1 ? `×${item.quantity}` : ''}</p>
-            {def?.description && <p className="text-xs text-parchment-700">{def.description}</p>}
+            {def?.description && <p className="text-xs text-parchment-700 mb-1">{def.description}</p>}
+            {stats.length > 0 && (
+              <p className="text-xs text-arcane-400 font-mono">
+                {stats.map((s, i) => (
+                  <span key={i}>
+                    {i > 0 && ' · '}
+                    {s.label}: {s.value}
+                  </span>
+                ))}
+              </p>
+            )}
             {isEquipped && <p className="text-xs text-gold-500 mt-1">Equipado en: {item.equippedSlot}</p>}
           </div>
           <div className="flex gap-2 text-xs shrink-0">
