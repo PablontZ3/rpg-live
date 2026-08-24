@@ -145,6 +145,21 @@
     "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d10 de daño extra. Coste: ninguno (gratis). Efectos: -5 a la tirada de ataque. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
   },
   {
+    "id": "shield_bash",
+    "name": "Golpe de Escudo",
+    "owner": "class:warrior",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.0,
+    "cost": 0,
+    "bonusDamageDie": "1d6",
+    "statusEffect": {
+      "statusId": "stunned",
+      "duration": 2
+    },
+    "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d6 de daño extra. Coste: ninguno (gratis). Efectos: aplica el estado \"stunned\" (2 turnos). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná."
+  },
+  {
     "id": "whirlwind",
     "name": "Torbellino",
     "owner": "class:warrior",

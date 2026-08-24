@@ -133,6 +133,24 @@ export class CombatGateway implements OnGatewayConnection {
     // El turn_advanced ya incluye el estado, pero aseguramos que se emita también como combat_state_updated
     this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', state);
 
+    // Emitir actualizaciones de HP para personajes dañados por enemigos durante sus turnos
+    // (esto permite que los jugadores vean su HP actualizado en tiempo real)
+    if (state.turnLog && state.turnLog.length > 0) {
+      for (const action of state.turnLog) {
+        // Buscar el participant del objetivo para obtener su characterId
+        const targetParticipant = state.participants.find((p: any) =>
+          p.character?.name === action.targetName || p.enemy?.displayName === action.targetName
+        );
+        if (targetParticipant?.character && action.hit) {
+          this.server.to(this.rooms.campaignRoom(code)).emit('character_hp_updated', {
+            characterId: targetParticipant.character.id,
+            currentHp: targetParticipant.character.currentHp,
+            isAlive: targetParticipant.character.isAlive,
+          });
+        }
+      }
+    }
+
     return state;
   }
 

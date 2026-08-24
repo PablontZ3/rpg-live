@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { Character } from '@/lib/types';
 import { localizeName } from '@/lib/stats';
+import { createNamespaceSocket } from '@/lib/socket';
 
 type Tab = 'personajes' | 'mis-campañas' | 'unirse';
 
@@ -48,6 +49,23 @@ export default function UnifiedHub() {
 
   useEffect(() => {
     if (token) refresh(token);
+  }, [token]);
+
+  // Conectar al namespace /lobby para escuchar actualizaciones de la lista de campañas
+  useEffect(() => {
+    if (!token) return;
+
+    const lobbySocket = createNamespaceSocket('/lobby', token, '');
+
+    lobbySocket.on('campaign_list_updated', () => {
+      // Refrescar las listas de campañas cuando hay cambios
+      api.getMasteredCampaigns(token).then(setMasteredCampaigns as any).catch(() => setMasteredCampaigns([]));
+      api.getPublicCampaigns().then(setPublicCampaigns as any);
+    });
+
+    return () => {
+      lobbySocket.disconnect();
+    };
   }, [token]);
 
   if (!token) return <AuthGate onAuth={setToken} />;

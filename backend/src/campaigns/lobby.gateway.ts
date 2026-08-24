@@ -2,6 +2,7 @@ import {
   ConnectedSocket,
   MessageBody,
   OnGatewayConnection,
+  OnGatewayInit,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
@@ -24,7 +25,7 @@ import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
  * que tanto jugadores como máster refresquen la misma vista.
  */
 @WebSocketGateway({ namespace: '/lobby', cors: { origin: '*' } })
-export class LobbyGateway implements OnGatewayConnection {
+export class LobbyGateway implements OnGatewayConnection, OnGatewayInit {
   @WebSocketServer()
   server: Server;
 
@@ -33,6 +34,11 @@ export class LobbyGateway implements OnGatewayConnection {
     private readonly rooms: RoomService,
     private readonly jwt: JwtService,
   ) {}
+
+  afterInit() {
+    // Configurar referencia bidireccional para evitar dependencias circulares
+    this.campaigns.setLobbyGateway(this);
+  }
 
   handleConnection(client: Socket) {
     authenticateAndJoinRoom(this.jwt, this.rooms, client);
@@ -96,5 +102,15 @@ export class LobbyGateway implements OnGatewayConnection {
   @SubscribeMessage('notify_campaign_changed')
   notifyCampaignChanged(@MessageBody() body: { campaignCode: string }) {
     this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('campaign_changed');
+  }
+
+  /**
+   * Emite un evento global a todos los clientes conectados al namespace /lobby
+   * para indicar que la lista de campañas ha cambiado (nueva creada, editada,
+   * o eliminada). Los clientes deben refrescar su lista de campañas públicas
+   * y/o mastereadas.
+   */
+  broadcastCampaignListUpdated() {
+    this.server.emit('campaign_list_updated');
   }
 }

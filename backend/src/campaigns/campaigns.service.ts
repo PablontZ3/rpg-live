@@ -20,11 +20,18 @@ function randomCode(): string {
 
 @Injectable()
 export class CampaignsService {
+  private lobbyGateway: any; // Lazy injection to avoid circular dependency
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
     private readonly characters: CharactersService,
   ) {}
+
+  // Setter para inyección lazy del LobbyGateway (evita dependencias circulares)
+  setLobbyGateway(gateway: any) {
+    this.lobbyGateway = gateway;
+  }
 
   // ---------------------------------------------------------------------
   // CRUD del Máster
@@ -46,7 +53,7 @@ export class CampaignsService {
       });
     }
 
-    return this.prisma.campaign.create({
+    const campaign = await this.prisma.campaign.create({
       data: {
         name: dto.name,
         description: dto.description,
@@ -58,6 +65,13 @@ export class CampaignsService {
         masterId,
       },
     });
+
+    // Notificar a todos los clientes del lobby que la lista de campañas cambió
+    if (this.lobbyGateway) {
+      this.lobbyGateway.broadcastCampaignListUpdated();
+    }
+
+    return campaign;
   }
 
   async assertMaster(campaignId: string, userId: string) {
@@ -76,12 +90,26 @@ export class CampaignsService {
     } else {
       delete data.password;
     }
-    return this.prisma.campaign.update({ where: { id: campaignId }, data });
+    const campaign = await this.prisma.campaign.update({ where: { id: campaignId }, data });
+
+    // Notificar a todos los clientes del lobby que la lista de campañas cambió
+    if (this.lobbyGateway) {
+      this.lobbyGateway.broadcastCampaignListUpdated();
+    }
+
+    return campaign;
   }
 
   async remove(campaignId: string, masterId: string) {
     await this.assertMaster(campaignId, masterId);
-    return this.prisma.campaign.delete({ where: { id: campaignId } });
+    const campaign = await this.prisma.campaign.delete({ where: { id: campaignId } });
+
+    // Notificar a todos los clientes del lobby que la lista de campañas cambió
+    if (this.lobbyGateway) {
+      this.lobbyGateway.broadcastCampaignListUpdated();
+    }
+
+    return campaign;
   }
 
   async setOpen(campaignId: string, masterId: string, isOpen: boolean) {

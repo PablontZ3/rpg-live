@@ -804,6 +804,25 @@ function MapTab({ combatState, characterId, moveParticipant }: { combatState: an
         </div>
       )}
 
+      {combatState.turnLog && combatState.turnLog.length > 0 && (
+        <div className="panel p-3 border-purple-600 bg-purple-900/20 text-sm space-y-2">
+          <p className="text-purple-400 font-bold">⚔ Turnos de Enemigos</p>
+          {combatState.turnLog.map((action: any, idx: number) => (
+            <p key={idx} className="text-parchment-300 text-xs">
+              <strong>{action.actorName}</strong> ataca a <strong>{action.targetName}</strong>
+              {action.hit ? (
+                <>
+                  {' — '}Impacta por <span className="text-ember-500">{action.damage}</span> de daño
+                  {action.isCritical && ' (¡Crítico!)'}
+                </>
+              ) : (
+                ' — ¡Falla!'
+              )}
+            </p>
+          ))}
+        </div>
+      )}
+
       <InteractiveGrid
         combatState={combatState}
         currentTurnParticipantId={currentParticipant?.id}

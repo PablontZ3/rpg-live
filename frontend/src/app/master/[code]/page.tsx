@@ -724,6 +724,25 @@ function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
         </div>
       )}
 
+      {combatState.turnLog && combatState.turnLog.length > 0 && (
+        <div className="bg-purple-900/20 border border-purple-600 rounded-sm p-2 text-xs space-y-1">
+          <p className="text-purple-400 font-bold">⚔ Turnos de Enemigos:</p>
+          {combatState.turnLog.map((action: any, idx: number) => (
+            <p key={idx} className="font-mono text-parchment-400">
+              <strong>{action.actorName}</strong> → <strong>{action.targetName}</strong>
+              {action.hit ? (
+                <>
+                  {' '}✓ {action.damage} daño
+                  {action.isCritical && ' (¡Crítico!)'}
+                </>
+              ) : (
+                ' ✗ Falla'
+              )}
+            </p>
+          ))}
+        </div>
+      )}
+
       <ul className="space-y-2 max-h-64 overflow-y-auto">
         {combatState.participants.map((p: any) => (
           <ParticipantHpRow key={p.id} participant={p} onAdjustHp={onAdjustHp} />
