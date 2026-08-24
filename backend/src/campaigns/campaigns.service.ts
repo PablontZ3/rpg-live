@@ -42,11 +42,13 @@ export class CampaignsService {
 
     // Auto-upgrade user to MASTER role if they're creating their first campaign
     const user = await this.prisma.user.findUnique({ where: { id: masterId } });
+    let wasUpgraded = false;
     if (user && user.role === 'PLAYER') {
       await this.prisma.user.update({
         where: { id: masterId },
         data: { role: 'MASTER' },
       });
+      wasUpgraded = true;
     }
 
     const campaign = await this.prisma.campaign.create({
@@ -65,7 +67,7 @@ export class CampaignsService {
     // Notificar a todos los clientes del lobby que la lista de campañas cambió
     this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
 
-    return campaign;
+    return { campaign, wasUpgraded, userDisplayName: user?.displayName };
   }
 
   async assertMaster(campaignId: string, userId: string) {

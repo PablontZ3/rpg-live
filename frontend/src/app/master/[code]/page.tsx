@@ -61,6 +61,13 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           if (combat) hydrateCombat(combat);
         });
       }
+    }).catch((error: any) => {
+      // Si el token es inválido, limpiar y volver al login
+      if (error.message?.includes('401') || error.message?.includes('Unauthorized')) {
+        console.warn('Token inválido detectado, limpiando localStorage...');
+        localStorage.removeItem('rpg_token');
+        setToken(null);
+      }
     });
   }, [code, hydrateCombat]);
 

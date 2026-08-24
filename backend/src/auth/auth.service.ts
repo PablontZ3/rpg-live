@@ -47,6 +47,12 @@ export class AuthService {
     );
   }
 
+  /** Genera un nuevo token JWT con el payload especificado (para auto-upgrade de role) */
+  generateToken(userId: string, role: 'PLAYER' | 'MASTER', displayName: string): string {
+    const payload: JwtPayload = { sub: userId, role, displayName };
+    return this.jwt.sign(payload);
+  }
+
   private buildToken(userId: string, role: 'PLAYER' | 'MASTER', displayName: string) {
     const payload: JwtPayload = { sub: userId, role, displayName };
     return { accessToken: this.jwt.sign(payload), user: payload };

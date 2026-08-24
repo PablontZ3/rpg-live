@@ -348,6 +348,11 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
   const startGameLive = useCallback(
     (campaignId: string) => {
+      console.log('[FRONTEND] Emitiendo start_game:', {
+        campaignId,
+        campaignCode,
+        socketConnected: lobbySocket.current?.connected
+      });
       lobbySocket.current?.emit('start_game', { campaignId, campaignCode });
     },
     [campaignCode],

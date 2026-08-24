@@ -39,13 +39,22 @@ export default function UnifiedHub() {
     setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
   }, []);
 
-  const refresh = useCallback((t: string) => {
-    api.getMyCharacters(t).then(setCharacters as any);
-    api.getGlobalStats(t).then(setStats);
-    api.getMasteredCampaigns(t).then(setMasteredCampaigns as any).catch(() => setMasteredCampaigns([]));
-    api.getPublicCampaigns().then(setPublicCampaigns as any);
-    api.getContent('races').then(setRaces as any);
-    api.getContent('classes').then(setClasses as any);
+  const refresh = useCallback(async (t: string) => {
+    try {
+      await api.getMyCharacters(t).then(setCharacters as any);
+      api.getGlobalStats(t).then(setStats);
+      api.getMasteredCampaigns(t).then(setMasteredCampaigns as any).catch(() => setMasteredCampaigns([]));
+      api.getPublicCampaigns().then(setPublicCampaigns as any);
+      api.getContent('races').then(setRaces as any);
+      api.getContent('classes').then(setClasses as any);
+    } catch (error: any) {
+      // Si el token es inválido (401), limpiar localStorage automáticamente
+      if (error.message?.includes('401') || error.message?.includes('Unauthorized') || error.message?.includes('token')) {
+        console.warn('Token inválido detectado, limpiando localStorage...');
+        localStorage.removeItem('rpg_token');
+        setToken(null);
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -415,7 +424,15 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
       if (initial) {
         await api.updateCampaign(initial.id, data, token);
       } else {
-        await api.createCampaign(data, token);
+        const result: any = await api.createCampaign(data, token);
+        // Si el usuario fue promocionado a MASTER, actualizar token automáticamente
+        if (result.roleUpgraded && result.newToken) {
+          console.log('[AUTO-UPGRADE] Usuario promocionado a MASTER, actualizando token...');
+          localStorage.setItem('rpg_token', result.newToken);
+          // Recargar para aplicar el nuevo token
+          window.location.reload();
+          return;
+        }
       }
       onSaved();
     } catch (err: any) {

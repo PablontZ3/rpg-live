@@ -15,11 +15,17 @@ Este archivo documenta cómo configurar RPG Live para acceso externo (usuarios q
 
 ### Backend (`backend/.env`)
 ```env
-FRONTEND_URL="*"
 PORT=3001
 DATABASE_URL="postgresql://..." # Ya está en la nube (Neon)
 JWT_SECRET="..." # Mantén esto secreto
 ```
+
+**Nota**: CORS está configurado en `backend/src/main.ts` para aceptar:
+- `http://localhost:3000` (desarrollo local)
+- `http://89.130.195.161:3000` (acceso externo)
+- `http://192.168.1.22:3000` (LAN local)
+
+Esto es necesario porque las cookies HTTP-only requieren orígenes específicos.
 
 ### Frontend (`frontend/.env.local`)
 ```env
@@ -95,8 +101,10 @@ netsh advfirewall firewall add rule name="RPG Live Backend" dir=in action=allow 
 - El firewall debe permitir conexiones TCP persistentes (no solo HTTP request/response)
 
 **Problemas de CORS:**
-- Si ves errores de CORS en la consola del navegador, verifica que `FRONTEND_URL="*"` en `backend/.env`
-- Reinicia el backend después de cambiar `.env`
+- Con cookies HTTP-only, CORS no puede usar `origin: '*'`
+- Los orígenes permitidos están en `backend/src/main.ts` (array `allowedOrigins`)
+- Si cambias tu IP pública/local, actualiza el array y reinicia el backend
+- Las cookies solo funcionan con orígenes explícitamente permitidos
 
 ## Conexión desde LAN (opcional)
 

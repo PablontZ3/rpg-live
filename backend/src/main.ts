@@ -15,7 +15,26 @@ async function bootstrap() {
   // Filtro global de excepciones que registra todos los errores en logs/errors.log
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  app.enableCors({ origin: process.env.FRONTEND_URL ?? '*', credentials: true });
+  // CORS: permitir múltiples orígenes (localhost + IP pública + IP local)
+  const allowedOrigins = [
+    'http://localhost:3000',
+    'http://89.130.195.161:3000',
+    'http://192.168.1.22:3000',
+  ];
+
+  app.enableCors({
+    origin: (origin, callback) => {
+      // Permitir requests sin origin (ej: Postman, curl)
+      if (!origin) return callback(null, true);
+
+      if (allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+    credentials: true,
+  });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.setGlobalPrefix('api');
 

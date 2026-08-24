@@ -18,8 +18,20 @@ export class CampaignsController {
   // Note: Create campaign doesn't need DmGuard - users auto-upgrade to MASTER on first creation
   @UseGuards(AuthGuard('jwt'))
   @Post()
-  create(@Req() req, @Body() dto: CreateCampaignDto) {
-    return this.campaigns.create(req.user.sub, dto);
+  async create(@Req() req, @Body() dto: CreateCampaignDto) {
+    const result = await this.campaigns.create(req.user.sub, dto);
+
+    // Si el usuario fue promocionado de PLAYER a MASTER, generar nuevo token
+    if (result.wasUpgraded && result.userDisplayName) {
+      const newToken = this.auth.generateToken(req.user.sub, 'MASTER', result.userDisplayName);
+      return {
+        ...result.campaign,
+        newToken, // El frontend debe actualizar localStorage con este token
+        roleUpgraded: true
+      };
+    }
+
+    return result.campaign;
   }
 
   // Note: Allow PLAYER users to fetch their campaigns (will be empty until they create one)

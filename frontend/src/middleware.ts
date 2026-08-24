@@ -2,43 +2,23 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 /**
- * Middleware que protege todas las rutas excepto /lobby
- * Redirige al lobby si no hay sesión iniciada
+ * Middleware deshabilitado
+ *
+ * La autenticación se maneja directamente en cada página:
+ * - /lobby: Muestra login si no hay token en localStorage
+ * - /master/[code]: Muestra MasterLogin si no hay token
+ * - /player/[code]: Muestra AuthGate si no hay token
+ *
+ * Todas las páginas tienen auto-validación que limpia tokens inválidos automáticamente.
+ * No necesitamos middleware porque no podemos acceder a localStorage desde el servidor.
  */
 export function middleware(request: NextRequest) {
-  const token = request.cookies.get('rpg_token')?.value;
-  const { pathname } = request.nextUrl;
-
-  // Rutas públicas que no requieren autenticación
-  const publicPaths = ['/lobby', '/api'];
-
-  // Si la ruta es pública o empieza con /api, permitir acceso
-  if (publicPaths.some(path => pathname.startsWith(path))) {
-    return NextResponse.next();
-  }
-
-  // Si no hay token, redirigir al lobby
-  if (!token) {
-    const url = request.nextUrl.clone();
-    url.pathname = '/lobby';
-    url.searchParams.set('redirect', pathname); // Guardar URL original para redirigir después del login
-    return NextResponse.redirect(url);
-  }
-
-  // Si hay token, permitir acceso
+  // Permitir acceso a todas las rutas
+  // La autenticación se maneja en el cliente
   return NextResponse.next();
 }
 
-// Configurar qué rutas deben pasar por el middleware
+// Configurar qué rutas deben pasar por el middleware (ninguna en este caso)
 export const config = {
-  matcher: [
-    /*
-     * Match all request paths except:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - public files (images, etc)
-     */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
-  ],
+  matcher: [],
 };

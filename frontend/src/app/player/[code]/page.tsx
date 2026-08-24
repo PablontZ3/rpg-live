@@ -54,7 +54,16 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   }, []);
 
   const refreshCampaign = useCallback((t: string) => {
-    api.getCampaign(code, t).then(setCampaign).catch(() => setCampaign(null));
+    api.getCampaign(code, t).then(setCampaign).catch((error: any) => {
+      // Si el token es inválido, limpiar y volver al login
+      if (error.message?.includes('401') || error.message?.includes('Unauthorized')) {
+        console.warn('Token inválido detectado, limpiando localStorage...');
+        localStorage.removeItem('rpg_token');
+        setToken(null);
+      } else {
+        setCampaign(null);
+      }
+    });
   }, [code]);
 
   useEffect(() => {

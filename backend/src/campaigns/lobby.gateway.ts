@@ -117,12 +117,27 @@ export class LobbyGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() body: { campaignId: string; campaignCode: string },
   ) {
+    console.log('[START_GAME] Evento recibido:', {
+      campaignId: body.campaignId,
+      campaignCode: body.campaignCode,
+      userRole: client.data.user?.role,
+      userId: client.data.user?.sub
+    });
+
     if (client.data.user?.role !== 'MASTER') {
+      console.log('[START_GAME] Error: usuario no es MASTER');
       client.emit('error', { message: 'Solo el Máster puede iniciar la partida.' });
       return;
     }
-    const campaign = await this.campaigns.startGame(body.campaignId, client.data.user.sub);
-    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('game_started', campaign);
+
+    try {
+      const campaign = await this.campaigns.startGame(body.campaignId, client.data.user.sub);
+      console.log('[START_GAME] Partida iniciada exitosamente:', campaign.status);
+      this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('game_started', campaign);
+    } catch (error) {
+      console.error('[START_GAME] Error al iniciar partida:', error);
+      client.emit('error', { message: 'Error al iniciar la partida: ' + error.message });
+    }
   }
 
   /**
