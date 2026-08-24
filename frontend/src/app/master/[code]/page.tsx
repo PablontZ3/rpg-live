@@ -2,12 +2,22 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { localizeName } from '@/lib/stats';
 import { getItemStats } from '@/lib/itemStats';
-import { TacticalGrid } from './tactical-grid';
-import { CombatGrid } from '@/components/shared/CombatGrid';
+
+// Lazy load componentes de combate (solo se usan durante combate)
+const TacticalGrid = dynamic(() => import('./tactical-grid').then(mod => ({ default: mod.TacticalGrid })), {
+  loading: () => <div className="text-center text-parchment-500">Cargando grid táctico...</div>,
+  ssr: false,
+});
+
+const CombatGrid = dynamic(() => import('@/components/shared/CombatGrid').then(mod => ({ default: mod.CombatGrid })), {
+  loading: () => <div className="text-center text-parchment-500">Cargando mapa...</div>,
+  ssr: false,
+});
 
 /**
  * Interfaz del Máster en directo (/master/[code])

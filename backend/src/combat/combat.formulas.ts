@@ -80,15 +80,33 @@ export function magicalDefense(stats: CoreStats, equipment: number): number {
   return 10 + abilityModifier(stats.wis) + equipment;
 }
 
-/** Probabilidad de crítico = 5% + (DEX × 0.5%) */
+/**
+ * Calcula la probabilidad de golpe crítico del personaje.
+ * Fórmula: 5% base + (DEX × 0.5%)
+ * Ejemplo: Con 20 DEX → 5% + 10% = 15% de crítico
+ *
+ * @param stats - Estadísticas del personaje
+ * @returns Probabilidad de crítico como porcentaje (0-100)
+ */
 export function critChance(stats: CoreStats): number {
   return 5 + stats.dex * 0.5;
 }
 
-/** Daño crítico = 150% (constante de diseño, aislada por si se quiere modular por clase/objeto) */
+/**
+ * Multiplicador de daño para golpes críticos.
+ * Constante de diseño: 1.5x = 150% del daño normal.
+ * Aislada por si se quiere modular por clase/objeto en el futuro.
+ */
 export const CRIT_DAMAGE_MULTIPLIER = 1.5;
 
-/** Esquiva = DEX × 0.3% (reservado para mecánicas futuras de esquiva activa) */
+/**
+ * Calcula la probabilidad de esquiva del personaje.
+ * Fórmula: DEX × 0.3%
+ * Reservado para mecánicas futuras de esquiva activa.
+ *
+ * @param stats - Estadísticas del personaje
+ * @returns Probabilidad de esquiva como porcentaje (0-100)
+ */
 export function dodgeChance(stats: CoreStats): number {
   return stats.dex * 0.3;
 }

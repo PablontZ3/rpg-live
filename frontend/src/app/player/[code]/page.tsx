@@ -2,16 +2,26 @@
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { formatItemStatsMultiline, getItemStats } from '@/lib/itemStats';
 import { StatBar } from '@/components/shared/StatBar';
 import { ActionTracker } from '@/components/shared/ActionTracker';
 import { SkillTooltip } from '@/components/shared/SkillTooltip';
-import { CombatGrid } from '@/components/shared/CombatGrid';
-import { SkillTree } from '@/components/shared/SkillTree';
 import { Character } from '@/lib/types';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
+
+// Lazy load componentes pesados que solo se usan condicionalmente
+const CombatGrid = dynamic(() => import('@/components/shared/CombatGrid').then(mod => ({ default: mod.CombatGrid })), {
+  loading: () => <div className="text-center text-parchment-500">Cargando mapa...</div>,
+  ssr: false,
+});
+
+const SkillTree = dynamic(() => import('@/components/shared/SkillTree').then(mod => ({ default: mod.SkillTree })), {
+  loading: () => <div className="text-center text-parchment-500">Cargando habilidades...</div>,
+  ssr: false,
+});
 
 type Tab = 'personaje' | 'inventario' | 'habilidades' | 'nivel' | 'misiones' | 'chat' | 'mapa';
 
