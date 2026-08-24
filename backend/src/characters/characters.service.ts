@@ -215,31 +215,52 @@ export class CharactersService {
 
   /**
    * Tramos del árbol de habilidades (5/10/15/20) que el personaje ya puede
-   * elegir según su nivel, con sus dos opciones — y si ya resolvió ese
-   * tramo (aprendió una de las dos). Se deriva de content/classes.json +
-   * las habilidades ya aprendidas, sin necesitar una tabla nueva.
+   * elegir según su nivel, con sus tres opciones — y el rank actual de cada
+   * habilidad aprendida. Un tramo se considera "disponible" siempre que el
+   * personaje tenga el nivel requerido, permitiendo elegir nuevas habilidades
+   * o mejorar las existentes.
    */
   async getAvailableSkillChoices(characterId: string) {
     const character = await this.findById(characterId);
     const klass = this.content.findById('classes', character.classId);
-    const learnedIds = new Set(character.learnedSkills.map((s) => s.skillId));
-    const tiers: { tier: number; options: any[]; resolved: boolean; chosen?: string }[] = [];
+    const learnedSkillsMap = new Map(character.learnedSkills.map((s) => [s.skillId, s.rank]));
+    const tiers: { tier: number; options: any[]; canChoose: boolean }[] = [];
 
     for (const tier of SKILL_CHOICE_TIERS) {
       const optionIds: string[] = klass.skillTiers?.[String(tier)] ?? [];
       if (optionIds.length === 0) continue;
-      const chosen = optionIds.find((id) => learnedIds.has(id));
+
       tiers.push({
         tier,
-        options: optionIds.map((id) => this.content.findById('skills', id)),
-        resolved: !!chosen,
-        chosen,
+        options: optionIds.map((id) => {
+          const skill = this.content.findById('skills', id);
+          const currentRank = learnedSkillsMap.get(id) || 0;
+          return {
+            ...skill,
+            currentRank,
+            displayName: currentRank > 0 ? `${skill.name} ${this.romanNumeral(currentRank + 1)}` : skill.name,
+          };
+        }),
+        canChoose: character.level >= tier,
       });
     }
     return { level: character.level, tiers };
   }
 
-  /** El jugador elige una de las dos habilidades ofrecidas en un tramo — solo si ya tiene el nivel y no ha elegido ya para ese tramo */
+  private romanNumeral(num: number): string {
+    if (num === 1) return '';
+    const map: [number, string][] = [[4, 'IV'], [3, 'III'], [2, 'II']];
+    for (const [val, numeral] of map) {
+      if (num === val) return numeral;
+    }
+    return `${num}`; // fallback para números > 4
+  }
+
+  /**
+   * El jugador elige una de las tres habilidades ofrecidas en un tramo.
+   * Si ya ha elegido una habilidad para este tramo, puede elegir otra diferente o mejorar una existente.
+   * Cuando elige una habilidad ya aprendida, su rank aumenta (II, III, IV...).
+   */
   async chooseSkill(characterId: string, tier: number, skillId: string) {
     const character = await this.findById(characterId);
     if (character.level < tier) {
@@ -250,11 +271,20 @@ export class CharactersService {
     if (!optionIds.includes(skillId)) {
       throw new BadRequestException('Esa habilidad no pertenece a este tramo de tu clase.');
     }
-    const learnedIds = new Set(character.learnedSkills.map((s) => s.skillId));
-    if (optionIds.some((id) => learnedIds.has(id))) {
-      throw new BadRequestException('Ya has elegido una habilidad para este tramo.');
+
+    // Buscar si ya tiene esta habilidad aprendida
+    const existingSkill = character.learnedSkills.find((s) => s.skillId === skillId);
+
+    if (existingSkill) {
+      // Mejorar la habilidad existente (incrementar rank)
+      return this.prisma.characterSkill.update({
+        where: { id: existingSkill.id },
+        data: { rank: existingSkill.rank + 1 },
+      });
+    } else {
+      // Aprender la habilidad por primera vez (rank 1)
+      return this.prisma.characterSkill.create({ data: { characterId, skillId, rank: 1 } });
     }
-    return this.prisma.characterSkill.create({ data: { characterId, skillId } });
   }
 
   /** Estadísticas base + bonificadores de todo lo que el personaje lleve equipado */

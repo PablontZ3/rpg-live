@@ -414,6 +414,7 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
 }
 
 function CreateCharacterModal({ token, onClose, onCreated }: any) {
+  const [step, setStep] = useState<'name' | 'race' | 'class' | 'appearance'>('name');
   const [name, setName] = useState('');
   const [raceId, setRaceId] = useState('');
   const [classId, setClassId] = useState('');
@@ -421,6 +422,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
   const [races, setRaces] = useState<any[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [showDetailModal, setShowDetailModal] = useState<any>(null);
 
   useEffect(() => {
     api.getContent('races').then(setRaces as any);
@@ -441,25 +443,187 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
     }
   }
 
+  const selectedRace = races.find((r) => r.id === raceId);
+  const selectedClass = classes.find((c) => c.id === classId);
+
+  function formatStatMods(mods: Record<string, number>) {
+    return Object.entries(mods)
+      .filter(([_, val]) => val !== 0)
+      .map(([key, val]) => `${key.toUpperCase()} ${val > 0 ? '+' : ''}${val}`)
+      .join(', ');
+  }
+
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-      <div className="panel w-full max-w-lg p-8 space-y-4">
-        <h2 className="text-xl text-gold-500">Nuevo personaje</h2>
-        <input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-        <select value={raceId} onChange={(e) => setRaceId(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
-          <option value="">Elige una raza…</option>
-          {races.map((r: any) => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
-        <select value={classId} onChange={(e) => setClassId(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
-          <option value="">Elige una clase…</option>
-          {classes.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-        <textarea placeholder="Apariencia (opcional)" value={appearance} onChange={(e) => setAppearance(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-20" />
-        {error && <p className="text-ember-400 text-sm">{error}</p>}
-        <div className="flex gap-2 justify-end pt-2">
-          <button onClick={onClose} className="btn-secondary">Cancelar</button>
-          <button onClick={create} className="btn-primary">Crear</button>
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 overflow-y-auto">
+      <div className="panel w-full max-w-4xl p-6 my-8 space-y-4">
+        <div className="flex justify-between items-center">
+          <h2 className="text-2xl text-gold-500">Crear Personaje</h2>
+          <button onClick={onClose} className="text-parchment-500 hover:text-parchment-300 text-3xl leading-none">×</button>
         </div>
+
+        {/* Progress indicator */}
+        <div className="flex gap-2 text-xs font-mono text-parchment-700 pb-4 border-b border-stone-700">
+          <span className={step === 'name' ? 'text-gold-500' : name ? 'text-arcane-500' : ''}>1. Nombre</span>
+          <span>→</span>
+          <span className={step === 'race' ? 'text-gold-500' : raceId ? 'text-arcane-500' : ''}>2. Raza</span>
+          <span>→</span>
+          <span className={step === 'class' ? 'text-gold-500' : classId ? 'text-arcane-500' : ''}>3. Clase</span>
+          <span>→</span>
+          <span className={step === 'appearance' ? 'text-gold-500' : ''}>4. Apariencia</span>
+        </div>
+
+        {step === 'name' && (
+          <div className="space-y-4">
+            <p className="text-sm text-parchment-500">¿Cómo se llama tu héroe?</p>
+            <input
+              placeholder="Nombre del personaje"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full bg-stone-800 border border-stone-600 rounded-sm px-4 py-3 text-lg"
+              autoFocus
+              onKeyPress={(e) => e.key === 'Enter' && name && setStep('race')}
+            />
+            <button onClick={() => name && setStep('race')} disabled={!name} className="btn-primary w-full disabled:opacity-40">
+              Siguiente: Elige Raza
+            </button>
+          </div>
+        )}
+
+        {step === 'race' && (
+          <div className="space-y-4">
+            <p className="text-sm text-parchment-500">Selecciona la raza de tu personaje (haz clic en una tarjeta para ver detalles):</p>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 max-h-96 overflow-y-auto">
+              {races.map((race) => (
+                <div
+                  key={race.id}
+                  onClick={() => setRaceId(race.id)}
+                  className={`panel p-4 cursor-pointer transition-all hover:border-gold-500 ${raceId === race.id ? 'border-gold-500 bg-gold-900/10' : 'border-stone-700'}`}
+                >
+                  <h4 className="text-lg text-gold-500 mb-1">{race.name}</h4>
+                  <p className="text-xs text-parchment-500 mb-2 line-clamp-2">{race.description}</p>
+                  {race.flavor && <p className="text-xs italic text-parchment-700 mb-2 line-clamp-1">&quot;{race.flavor}&quot;</p>}
+                  <p className="text-xs font-mono text-arcane-400">{formatStatMods(race.statModifiers)}</p>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowDetailModal({ type: 'race', data: race });
+                    }}
+                    className="text-xs text-gold-600 hover:text-gold-400 mt-2 underline"
+                  >
+                    Ver detalles
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setStep('name')} className="btn-secondary flex-1">← Volver</button>
+              <button onClick={() => raceId && setStep('class')} disabled={!raceId} className="btn-primary flex-1 disabled:opacity-40">
+                Siguiente: Elige Clase
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 'class' && (
+          <div className="space-y-4">
+            <p className="text-sm text-parchment-500">Selecciona la clase de tu personaje:</p>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 max-h-96 overflow-y-auto">
+              {classes.map((klass) => (
+                <div
+                  key={klass.id}
+                  onClick={() => setClassId(klass.id)}
+                  className={`panel p-4 cursor-pointer transition-all hover:border-gold-500 ${classId === klass.id ? 'border-gold-500 bg-gold-900/10' : 'border-stone-700'}`}
+                >
+                  <h4 className="text-lg text-gold-500 mb-1">{klass.name}</h4>
+                  <p className="text-xs text-parchment-500 mb-2 line-clamp-2">{klass.description}</p>
+                  {klass.flavor && <p className="text-xs italic text-parchment-700 mb-2 line-clamp-1">&quot;{klass.flavor}&quot;</p>}
+                  <p className="text-xs font-mono text-arcane-400">HP: {klass.baseHp}+{klass.hpPerLevel}/nv</p>
+                  <p className="text-xs font-mono text-arcane-400">{klass.resourceName}: {klass.resourceBaseAtLevel1}+{klass.resourcePerLevel}/nv</p>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowDetailModal({ type: 'class', data: klass });
+                    }}
+                    className="text-xs text-gold-600 hover:text-gold-400 mt-2 underline"
+                  >
+                    Ver detalles
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setStep('race')} className="btn-secondary flex-1">← Volver</button>
+              <button onClick={() => classId && setStep('appearance')} disabled={!classId} className="btn-primary flex-1 disabled:opacity-40">
+                Siguiente: Apariencia
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 'appearance' && (
+          <div className="space-y-4">
+            <div className="panel p-4 bg-stone-900 border-gold-600">
+              <h3 className="text-lg text-gold-500 mb-2">Resumen</h3>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <span className="text-parchment-500">Nombre:</span>
+                <span className="text-parchment-300">{name}</span>
+                <span className="text-parchment-500">Raza:</span>
+                <span className="text-parchment-300">{selectedRace?.name}</span>
+                <span className="text-parchment-500">Clase:</span>
+                <span className="text-parchment-300">{selectedClass?.name}</span>
+              </div>
+            </div>
+            <p className="text-sm text-parchment-500">Describe la apariencia de tu personaje (opcional):</p>
+            <textarea
+              placeholder="Ej: Elfo alto de pelo plateado, con una cicatriz sobre el ojo izquierdo..."
+              value={appearance}
+              onChange={(e) => setAppearance(e.target.value)}
+              className="w-full bg-stone-800 border border-stone-600 rounded-sm px-4 py-3 h-24"
+            />
+            {error && <p className="text-ember-400 text-sm">{error}</p>}
+            <div className="flex gap-2">
+              <button onClick={() => setStep('class')} className="btn-secondary flex-1">← Volver</button>
+              <button onClick={create} className="btn-primary flex-1">✓ Crear Personaje</button>
+            </div>
+          </div>
+        )}
+
+        {/* Detail Modal */}
+        {showDetailModal && (
+          <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setShowDetailModal(null)}>
+            <div className="panel w-full max-w-lg p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+              <div className="flex justify-between items-start">
+                <h3 className="text-xl text-gold-500 font-bold">{showDetailModal.data.name}</h3>
+                <button onClick={() => setShowDetailModal(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">×</button>
+              </div>
+              {showDetailModal.data.flavor && <p className="text-sm italic text-parchment-600">&quot;{showDetailModal.data.flavor}&quot;</p>}
+              <p className="text-sm text-parchment-300">{showDetailModal.data.description}</p>
+              {showDetailModal.type === 'race' && (
+                <div className="border-t border-stone-700 pt-3 space-y-2">
+                  <p className="text-xs text-parchment-500">Modificadores raciales:</p>
+                  <p className="text-sm font-mono text-arcane-400">{formatStatMods(showDetailModal.data.statModifiers)}</p>
+                </div>
+              )}
+              {showDetailModal.type === 'class' && (
+                <div className="border-t border-stone-700 pt-3 space-y-2">
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <span className="text-parchment-500">Vida base:</span>
+                    <span className="text-gold-400 font-mono">{showDetailModal.data.baseHp} + {showDetailModal.data.hpPerLevel}/nivel</span>
+                    <span className="text-parchment-500">Recurso:</span>
+                    <span className="text-gold-400 font-mono">{showDetailModal.data.resourceName} ({showDetailModal.data.resourceBaseAtLevel1} + {showDetailModal.data.resourcePerLevel}/nivel)</span>
+                    <span className="text-parchment-500">Stat principal:</span>
+                    <span className="text-gold-400 font-mono">{showDetailModal.data.mainStat.toUpperCase()}</span>
+                    <span className="text-parchment-500">Bonus precisión:</span>
+                    <span className="text-gold-400 font-mono">+{showDetailModal.data.accuracyBonus}</span>
+                  </div>
+                  <p className="text-xs text-parchment-500 mt-2">Modificadores de clase:</p>
+                  <p className="text-sm font-mono text-arcane-400">{formatStatMods(showDetailModal.data.statModifiers)}</p>
+                </div>
+              )}
+              <button onClick={() => setShowDetailModal(null)} className="btn-secondary w-full">Cerrar</button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

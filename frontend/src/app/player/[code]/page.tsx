@@ -8,6 +8,7 @@ import { StatBar } from '@/components/shared/StatBar';
 import { ActionTracker } from '@/components/shared/ActionTracker';
 import { SkillTooltip } from '@/components/shared/SkillTooltip';
 import { CombatGrid } from '@/components/shared/CombatGrid';
+import { SkillTree } from '@/components/shared/SkillTree';
 import { Character } from '@/lib/types';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
 
@@ -259,7 +260,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('personaje');
   const [chatDraft, setChatDraft] = useState('');
-  const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number } | null>(null);
+  const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number; maxMp: number } | null>(null);
   const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError, characterHp } = socket;
   const liveHp = characterHp[character.id]?.currentHp ?? character.currentHp;
 
@@ -347,6 +348,8 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               basicAttack({ combatId: combatState.id, actorParticipantId: actor.id, targetParticipantId: targetId });
             }}
             onEndTurn={() => combatState && endTurn(combatState.id)}
+            token={token}
+            onCharacterChanged={onCharacterChanged}
           />
         )}
         {tab === 'nivel' && <LevelPanel character={character} token={token} onChanged={onCharacterChanged} />}
@@ -366,7 +369,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           />
         )}
         {tab === 'mapa' && combatState && (
-          <MapTab combatState={combatState} characterId={character.id} />
+          <MapTab combatState={combatState} characterId={character.id} moveParticipant={socket.move} />
         )}
       </div>
 
@@ -475,7 +478,7 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
   const [choices, setChoices] = useState<{ level: number; tiers: any[] } | null>(null);
 
   function refresh() {
-    api.getSkillChoices(character.id, token).then(setChoices as any);
+    api.getSkillTree(character.id, token).then(setChoices as any);
   }
   useEffect(() => { refresh(); }, [character]);
 
@@ -489,7 +492,7 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
   }
 
   async function pick(tier: number, skillId: string) {
-    await api.chooseSkill(character.id, tier, skillId, token);
+    await api.chooseSkill(character.id, { tier, skillId }, token);
     onChanged();
     refresh();
   }
@@ -587,8 +590,15 @@ function StatsTab({ character, fullStats }: { character: Character; fullStats: {
   );
 }
 
-function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError, clearCombatError, onUseSkill, onBasicAttack, onEndTurn }: any) {
-  if (!combatState) return <p className="text-parchment-500 text-sm">No hay combate activo. Cuando el Máster inicie un encuentro, tus opciones de ataque aparecerán aquí.</p>;
+function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError, clearCombatError, onUseSkill, onBasicAttack, onEndTurn, token, onCharacterChanged }: any) {
+  if (!combatState) {
+    return (
+      <div className="space-y-4">
+        <p className="text-parchment-500 text-sm text-center">Fuera de combate. Puedes revisar y mejorar tus habilidades.</p>
+        <SkillTree characterId={character.id} token={token} onSkillChosen={onCharacterChanged} />
+      </div>
+    );
+  }
 
   const enemies = combatState.participants.filter((p: any) => p.enemy);
   const myParticipant = combatState.participants.find((p: any) => p.character?.id === character.id);
@@ -702,9 +712,63 @@ function DecisionBanner({ event }: { event: any }) {
   );
 }
 
-function MapTab({ combatState, characterId }: { combatState: any; characterId: string }) {
+function MapTab({ combatState, characterId, moveParticipant }: { combatState: any; characterId: string; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
+  const [movingTo, setMovingTo] = useState<{ x: number; y: number } | null>(null);
+  const [showOpportunityWarning, setShowOpportunityWarning] = useState(false);
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const myParticipant = combatState.participants.find((p: any) => p.character?.id === characterId);
+  const isMyTurn = currentParticipant?.character?.id === characterId;
+
+  function checkOpportunityAttack(toX: number, toY: number) {
+    if (!myParticipant) return false;
+    const fromX = myParticipant.posX;
+    const fromY = myParticipant.posY;
+
+    // Buscar enemigos adyacentes a la posición actual
+    const enemies = combatState.participants.filter((p: any) => p.enemy && (p.enemy.currentHp > 0));
+    const adjacentEnemies = enemies.filter((e: any) => {
+      const dist = Math.abs(e.posX - fromX) + Math.abs(e.posY - fromY);
+      return dist <= 1;
+    });
+
+    // Si hay enemigos adyacentes y nos movemos fuera de su alcance
+    return adjacentEnemies.some((e: any) => {
+      const newDist = Math.abs(e.posX - toX) + Math.abs(e.posY - toY);
+      return newDist > 1; // Nos alejamos
+    });
+  }
+
+  function handleCellClick(x: number, y: number) {
+    if (!isMyTurn || !myParticipant) return;
+
+    const occupied = combatState.participants.find((p: any) => p.posX === x && p.posY === y);
+    if (occupied) return; // Celda ocupada
+
+    const distance = Math.abs(x - myParticipant.posX) + Math.abs(y - myParticipant.posY);
+    if (distance > myParticipant.movementLeft) {
+      alert(`No tienes suficiente movimiento. Distancia: ${distance}, disponible: ${myParticipant.movementLeft}`);
+      return;
+    }
+
+    if (checkOpportunityAttack(x, y)) {
+      setMovingTo({ x, y });
+      setShowOpportunityWarning(true);
+    } else {
+      moveToPosition(x, y);
+    }
+  }
+
+  function moveToPosition(x: number, y: number) {
+    if (!myParticipant) return;
+    moveParticipant({
+      combatId: combatState.id,
+      participantId: myParticipant.id,
+      toX: x,
+      toY: y,
+    });
+    setMovingTo(null);
+    setShowOpportunityWarning(false);
+  }
 
   return (
     <div className="space-y-4">
@@ -715,20 +779,138 @@ function MapTab({ combatState, characterId }: { combatState: any; characterId: s
         </p>
         {myParticipant && (
           <p className="text-xs text-parchment-700">
-            Tu posición: ({myParticipant.posX}, {myParticipant.posY}) · Movimiento restante: {myParticipant.movementLeft}
+            Tu posición: ({myParticipant.posX}, {myParticipant.posY}) · Movimiento: {myParticipant.movementLeft}
           </p>
+        )}
+        {isMyTurn && myParticipant && myParticipant.movementLeft > 0 && (
+          <p className="text-xs text-arcane-400">Haz clic en una celda para moverte</p>
         )}
       </div>
 
-      <CombatGrid
-        participants={combatState.participants}
+      {combatState.lastAction?.isOpportunityAttack && (
+        <div className="panel p-3 border-ember-600 bg-ember-900/20 text-sm">
+          <p className="text-ember-400 font-bold">⚔ Ataque de Oportunidad</p>
+          <p className="text-parchment-300 text-xs mt-1">
+            <strong>{combatState.lastAction.enemyName || combatState.lastAction.actor?.enemy?.displayName || 'Enemigo'}</strong> ataca a <strong>{combatState.lastAction.target?.character?.name || 'objetivo'}</strong>
+            {combatState.lastAction.hit ? (
+              <>
+                {' — '}Impacta por <span className="text-ember-500">{combatState.lastAction.damage}</span> de daño
+                {combatState.lastAction.isCritical && ' (¡Crítico!)'}
+              </>
+            ) : (
+              ' — ¡Falla!'
+            )}
+          </p>
+        </div>
+      )}
+
+      <InteractiveGrid
+        combatState={combatState}
         currentTurnParticipantId={currentParticipant?.id}
+        onCellClick={isMyTurn && myParticipant && myParticipant.movementLeft > 0 ? handleCellClick : undefined}
       />
+
+      {showOpportunityWarning && movingTo && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+          <div className="panel w-full max-w-sm p-6 space-y-4">
+            <h3 className="text-lg text-ember-500">⚠ Ataque de oportunidad</h3>
+            <p className="text-sm text-parchment-300">
+              Al moverte, te alejarás de un enemigo adyacente. Esto provocará un <strong>ataque de oportunidad</strong> contra ti.
+            </p>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  setShowOpportunityWarning(false);
+                  setMovingTo(null);
+                }}
+                className="flex-1 btn-secondary"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={() => moveToPosition(movingTo.x, movingTo.y)}
+                className="flex-1 px-3 py-2 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20"
+              >
+                Moverme igualmente
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
         <p>● Personajes · ▲ Enemigos</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
+    </div>
+  );
+}
+
+function InteractiveGrid({ combatState, currentTurnParticipantId, onCellClick }: { combatState: any; currentTurnParticipantId?: string; onCellClick?: (x: number, y: number) => void }) {
+  const MAP_WIDTH = 10;
+  const MAP_HEIGHT = 10;
+  const cells = Array.from({ length: MAP_WIDTH * MAP_HEIGHT });
+
+  function getParticipantAt(x: number, y: number) {
+    return combatState.participants.find((p: any) => p.posX === x && p.posY === y);
+  }
+
+  return (
+    <div
+      className="grid gap-1 bg-stone-950 p-2 rounded-sm border border-stone-700 mx-auto"
+      style={{
+        gridTemplateColumns: `repeat(${MAP_WIDTH}, minmax(0, 1fr))`,
+        maxWidth: '500px',
+        aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}`
+      }}
+    >
+      {cells.map((_, idx) => {
+        const x = idx % MAP_WIDTH;
+        const y = Math.floor(idx / MAP_WIDTH);
+        const participant = getParticipantAt(x, y);
+        const isCurrentTurn = participant?.id === currentTurnParticipantId;
+        const isCharacter = !!participant?.character;
+        const isEnemy = !!participant?.enemy;
+        const isDead = participant && (participant.character?.currentHp || participant.enemy?.currentHp || 0) <= 0;
+        const isClickable = onCellClick && !participant;
+
+        return (
+          <div
+            key={idx}
+            onClick={() => isClickable && onCellClick(x, y)}
+            className={`relative aspect-square rounded-sm flex items-center justify-center text-xs font-mono border ${
+              isCurrentTurn
+                ? 'border-gold-500 bg-gold-900/30'
+                : participant
+                ? isCharacter
+                  ? 'border-arcane-500 bg-arcane-900/20'
+                  : 'border-ember-500 bg-ember-900/20'
+                : isClickable
+                ? 'border-stone-700 bg-stone-900 hover:bg-stone-800 cursor-pointer hover:border-gold-500'
+                : 'border-stone-800 bg-stone-900'
+            }`}
+            title={
+              participant
+                ? `${participant.character?.name || participant.enemy?.displayName} (${participant.character?.currentHp || participant.enemy?.currentHp}HP) en (${x}, ${y})`
+                : `(${x}, ${y})`
+            }
+          >
+            {participant && (
+              <span
+                className={`${
+                  isDead
+                    ? 'text-stone-600'
+                    : isCharacter
+                    ? 'text-arcane-400'
+                    : 'text-ember-400'
+                } font-bold`}
+              >
+                {isCharacter ? '●' : '▲'}
+              </span>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }

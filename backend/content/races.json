@@ -1,7 +1,79 @@
 [
-  { "id": "human", "name": "Humano", "description": "Versátil y adaptable.", "statModifiers": { "str": 1, "dex": 1, "con": 1, "int": 1, "wis": 1, "cha": 1, "spd": 1 } },
-  { "id": "elf", "name": "Elfo", "description": "Ágil y perceptivo.", "statModifiers": { "dex": 3, "wis": 2, "con": -1 } },
-  { "id": "dwarf", "name": "Enano", "description": "Resistente y fuerte.", "statModifiers": { "con": 3, "str": 2, "dex": -1 } },
-  { "id": "orc", "name": "Orco", "description": "Bruto y temible.", "statModifiers": { "str": 4, "con": 1, "int": -2 } },
-  { "id": "halfling", "name": "Mediano", "description": "Rápido y sigiloso.", "statModifiers": { "dex": 3, "spd": 2, "str": -2 } }
+  {
+    "id": "human",
+    "name": "Humano",
+    "description": "Versátiles y ambiciosos, dominan cualquier oficio que se propongan. Su adaptabilidad los hace temibles.",
+    "flavor": "Corta es su vida, pero intensa su llama.",
+    "statModifiers": { "str": 1, "dex": 1, "con": 1, "int": 1, "wis": 1, "cha": 1, "spd": 1 }
+  },
+  {
+    "id": "elf",
+    "name": "Elfo",
+    "description": "Gráciles y longevos, poseen sentidos agudos y una conexión innata con la magia. Viven siglos, ven imperios caer.",
+    "flavor": "El tiempo fluye diferente cuando has visto nacer bosques enteros.",
+    "statModifiers": { "dex": 3, "wis": 2, "con": -1 }
+  },
+  {
+    "id": "drow",
+    "name": "Elfo Oscuro",
+    "description": "Elfos exiliados a las profundidades. Maestros de la intriga y la magia oscura, despiadados y letales.",
+    "flavor": "La oscuridad no es tu enemiga. Es tu hogar.",
+    "statModifiers": { "dex": 2, "int": 2, "cha": 1, "wis": -1 }
+  },
+  {
+    "id": "dwarf",
+    "name": "Enano",
+    "description": "Forjadores y guerreros inquebrantables. Su resistencia es legendaria, igual que su terquedad.",
+    "flavor": "La montaña no se dobla. Tampoco tú.",
+    "statModifiers": { "con": 3, "str": 2, "dex": -1 }
+  },
+  {
+    "id": "orc",
+    "name": "Orco",
+    "description": "Guerreros brutales nacidos para la batalla. Su fuerza física no tiene rival, su honor es férreo.",
+    "flavor": "Tu grito de guerra hace temblar la tierra.",
+    "statModifiers": { "str": 4, "con": 1, "int": -2 }
+  },
+  {
+    "id": "halfling",
+    "name": "Mediano",
+    "description": "Pequeños pero ágiles, maestros del sigilo y la suerte. Lo que les falta en estatura sobra en astucia.",
+    "flavor": "Nunca subestimes al pequeño. Ese es tu primer error.",
+    "statModifiers": { "dex": 3, "spd": 2, "str": -2 }
+  },
+  {
+    "id": "gnome",
+    "name": "Gnomo",
+    "description": "Inventores brillantes y bromistas incansables. Su curiosidad y genio arcano los hacen impredecibles.",
+    "flavor": "La vida es demasiado corta para no explotar nada hoy.",
+    "statModifiers": { "int": 3, "dex": 1, "str": -1 }
+  },
+  {
+    "id": "dragonborn",
+    "name": "Draconiano",
+    "description": "Descendientes de dragones, portan escamas y aliento destructivo. Su presencia impone respeto inmediato.",
+    "flavor": "Sangre de wyrm. Corazón de fuego.",
+    "statModifiers": { "str": 2, "cha": 2, "con": 1, "dex": -1 }
+  },
+  {
+    "id": "tiefling",
+    "name": "Tiefling",
+    "description": "Marcados por pactos infernales ancestrales. Su herencia demoníaca les otorga carisma oscuro y magia innata.",
+    "flavor": "Los cuernos no hacen al demonio. Pero ayudan.",
+    "statModifiers": { "cha": 3, "int": 2, "wis": -1 }
+  },
+  {
+    "id": "half_elf",
+    "name": "Semielfo",
+    "description": "Híbridos entre dos mundos. Heredan lo mejor de ambas razas: versatilidad humana y gracia élfica.",
+    "flavor": "Ni de aquí ni de allá. Eso te hace libre.",
+    "statModifiers": { "cha": 2, "dex": 1, "int": 1, "spd": 1 }
+  },
+  {
+    "id": "goliath",
+    "name": "Goliat",
+    "description": "Gigantes de las montañas, competitivos y fuertes. Cada día es una prueba para superarse.",
+    "flavor": "Más alto, más fuerte, más lejos. Siempre.",
+    "statModifiers": { "str": 3, "con": 2, "cha": -1 }
+  }
 ]

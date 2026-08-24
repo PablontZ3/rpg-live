@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { localizeName } from '@/lib/stats';
 import { TacticalGrid } from './tactical-grid';
+import { CombatGrid } from '@/components/shared/CombatGrid';
 
 /**
  * Interfaz del Máster en directo (/master/[code])
@@ -99,7 +100,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       <header className="col-span-3 panel p-4 flex items-center justify-between">
         <div>
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
-          <p className="font-mono text-xs text-parchment-700">Sala {code} · comparte /screen/{code} en la TV</p>
+          <p className="font-mono text-xs text-parchment-700">Sala {code}</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 text-xs font-mono text-parchment-500">
@@ -422,18 +423,7 @@ function EncounterModal({ campaign, members, enemyTemplates, token, onClose, onC
           )}
 
           <p className="text-parchment-300 mb-2 text-sm">Catálogo de enemigos</p>
-          <div className="grid grid-cols-2 gap-2 mb-2">
-            {enemyTemplates.map((t: any) => (
-              <button
-                key={t.id}
-                onClick={() => setAddingEnemyId(t.id)}
-                className={`text-left p-2 rounded-sm border text-xs ${addingEnemyId === t.id ? 'border-gold-500 bg-stone-800' : 'border-stone-700'}`}
-              >
-                <p className="text-parchment-100">{t.name}</p>
-                <p className="text-parchment-700 font-mono">HP {t.hp} · Daño {t.damage} · Def {t.defense} · Vel {t.speed}</p>
-              </button>
-            ))}
-          </div>
+          <EnemyCatalog enemyTemplates={enemyTemplates} selectedId={addingEnemyId} onSelect={setAddingEnemyId} />
           <button onClick={addEnemyFromCatalog} disabled={!addingEnemyId} className="btn-secondary text-sm disabled:opacity-40">Añadir a la campaña</button>
         </div>
 
@@ -589,13 +579,10 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
             }) : <li className="text-stone-600">Sin objetos todavía.</li>}
           </ul>
 
-          <p className="text-xs text-stone-600 mb-2">Los objetos salen del catálogo (content/items.json). Para añadir uno nuevo, edita ese archivo.</p>
-          <select value={itemId} onChange={(e) => setItemId(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm mb-2">
-            <option value="">Elige un objeto…</option>
-            {itemTemplates.map((t: any) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
+          <p className="text-xs text-stone-600 mb-2">Catálogo de objetos:</p>
+          <ItemCatalog itemTemplates={itemTemplates} selectedId={itemId} onSelect={setItemId} />
           {error && <p className="text-ember-400 text-xs mb-2">{error}</p>}
-          <button onClick={grant} className="btn-secondary text-sm">Dar objeto</button>
+          <button onClick={grant} disabled={!itemId} className="btn-secondary text-sm disabled:opacity-40">Dar objeto</button>
         </div>
       </div>
     </div>
@@ -699,10 +686,27 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
 }
 
 function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
+  const [showMap, setShowMap] = useState(false);
   const last = combatState.lastAction;
+  const currentParticipant = combatState.participants[combatState.turnIndex];
+
   return (
     <div className="space-y-3 text-sm">
-      <p className="text-parchment-500">Ronda {combatState.round} · Turno de {combatState.participants[combatState.turnIndex]?.character?.name ?? combatState.participants[combatState.turnIndex]?.enemy?.displayName}</p>
+      <div className="flex items-center justify-between">
+        <p className="text-parchment-500">Ronda {combatState.round} · Turno de {currentParticipant?.character?.name ?? currentParticipant?.enemy?.displayName}</p>
+        <button
+          onClick={() => setShowMap(!showMap)}
+          className="text-xs px-2 py-1 rounded-sm border border-stone-600 hover:border-gold-500 text-parchment-500 hover:text-gold-500"
+        >
+          {showMap ? '▼ Ocultar' : '▶ Ver'} Mapa
+        </button>
+      </div>
+
+      {showMap && (
+        <div className="border border-stone-700 rounded-sm p-3 bg-stone-900">
+          <MapTab combatState={combatState} characterId={null} />
+        </div>
+      )}
 
       {last && (
         <div className="bg-stone-800 border border-stone-700 rounded-sm p-2 font-mono text-xs text-parchment-500">
@@ -936,3 +940,270 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
     </li>
   );
 }
+
+function MapTab({ combatState, characterId }: { combatState: any; characterId: string | null }) {
+  const currentParticipant = combatState.participants[combatState.turnIndex];
+  const myParticipant = characterId ? combatState.participants.find((p: any) => p.character?.id === characterId) : null;
+
+  return (
+    <div className="space-y-4">
+      <div className="text-center space-y-1">
+        <p className="text-sm text-parchment-500">
+          Ronda {combatState.round} · Turno de{' '}
+          <span className="text-gold-500">{currentParticipant?.character?.name || currentParticipant?.enemy?.displayName}</span>
+        </p>
+        {myParticipant && (
+          <p className="text-xs text-parchment-700">
+            Posición: ({myParticipant.posX}, {myParticipant.posY}) · Movimiento: {myParticipant.movementLeft}
+          </p>
+        )}
+      </div>
+
+      <CombatGrid
+        participants={combatState.participants}
+        currentTurnParticipantId={currentParticipant?.id}
+      />
+
+      <div className="text-xs text-parchment-700 space-y-1 text-center">
+        <p>● Personajes · ▲ Enemigos</p>
+        <p className="text-gold-500">Borde dorado = turno actual</p>
+      </div>
+    </div>
+  );
+}
+
+function EnemyCatalog({ enemyTemplates, selectedId, onSelect }: { enemyTemplates: any[]; selectedId: string; onSelect: (id: string) => void }) {
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const [showDetailModal, setShowDetailModal] = useState<any>(null);
+
+  // Agrupar enemigos por categoría
+  const categorizedEnemies = enemyTemplates.reduce((acc, enemy) => {
+    const category = enemy.category || 'Sin Categoría';
+    if (!acc[category]) acc[category] = [];
+    acc[category].push(enemy);
+    return acc;
+  }, {} as Record<string, any[]>);
+
+  const categories = Object.keys(categorizedEnemies).sort();
+
+  return (
+    <div className="space-y-2 max-h-96 overflow-y-auto mb-2">
+      {categories.map((category) => (
+        <div key={category} className="border border-stone-700 rounded-sm">
+          <button
+            onClick={() => setExpandedCategory(expandedCategory === category ? null : category)}
+            className="w-full flex items-center justify-between p-2 hover:bg-stone-800 transition-colors"
+          >
+            <span className="text-sm text-parchment-300">{category} ({categorizedEnemies[category].length})</span>
+            <span className="text-parchment-700">{expandedCategory === category ? '▼' : '▶'}</span>
+          </button>
+          {expandedCategory === category && (
+            <div className="grid grid-cols-2 gap-2 p-2 border-t border-stone-700">
+              {categorizedEnemies[category].map((enemy: any) => (
+                <button
+                  key={enemy.id}
+                  onClick={() => onSelect(enemy.id)}
+                  className={`text-left p-2 rounded-sm border text-xs transition-all ${selectedId === enemy.id ? 'border-gold-500 bg-stone-800' : 'border-stone-700 hover:border-gold-600'}`}
+                >
+                  <div className="flex justify-between items-start mb-1">
+                    <p className="text-parchment-100">{enemy.name}</p>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowDetailModal(enemy);
+                      }}
+                      className="text-gold-600 hover:text-gold-400 text-xs"
+                      title="Ver detalles"
+                    >
+                      ℹ
+                    </button>
+                  </div>
+                  {enemy.description && <p className="text-parchment-600 text-xs mb-1 line-clamp-1">{enemy.description}</p>}
+                  <p className="text-parchment-700 font-mono text-xs">HP {enemy.hp} · Atk {enemy.damage} · Def {enemy.defense} · Vel {enemy.speed}</p>
+                  <p className="text-arcane-400 font-mono text-xs">XP: {enemy.xpReward}</p>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+
+      {/* Detail Modal */}
+      {showDetailModal && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setShowDetailModal(null)}>
+          <div className="panel w-full max-w-lg p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-start">
+              <h3 className="text-xl text-gold-500 font-bold">{showDetailModal.name}</h3>
+              <button onClick={() => setShowDetailModal(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">×</button>
+            </div>
+            <p className="text-sm text-parchment-500 font-mono">{showDetailModal.category}</p>
+            <p className="text-sm text-parchment-300">{showDetailModal.description}</p>
+            <div className="border-t border-stone-700 pt-3 space-y-2">
+              <div className="grid grid-cols-2 gap-2 text-xs">
+                <span className="text-parchment-500">Puntos de vida:</span>
+                <span className="text-gold-400 font-mono">{showDetailModal.hp}</span>
+                <span className="text-parchment-500">Ataque:</span>
+                <span className="text-gold-400 font-mono">{showDetailModal.damage}</span>
+                <span className="text-parchment-500">Defensa (Armadura):</span>
+                <span className="text-gold-400 font-mono">{showDetailModal.defense}</span>
+                <span className="text-parchment-500">Velocidad:</span>
+                <span className="text-gold-400 font-mono">{showDetailModal.speed}</span>
+                <span className="text-parchment-500">Recompensa XP:</span>
+                <span className="text-gold-400 font-mono">{showDetailModal.xpReward}</span>
+                <span className="text-parchment-500">Comportamiento:</span>
+                <span className="text-gold-400 font-mono">{showDetailModal.behavior}</span>
+              </div>
+              {showDetailModal.skills && showDetailModal.skills.length > 0 && (
+                <>
+                  <p className="text-xs text-parchment-500 mt-2">Habilidades:</p>
+                  <div className="flex flex-wrap gap-1">
+                    {showDetailModal.skills.map((skill: string, idx: number) => (
+                      <span key={idx} className="px-2 py-1 bg-stone-800 border border-stone-700 rounded-sm text-xs text-parchment-300">
+                        {skill}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+            <button onClick={() => setShowDetailModal(null)} className="btn-secondary w-full">Cerrar</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+
+function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: any[]; selectedId: string; onSelect: (id: string) => void }) {
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
+  const [showDetailModal, setShowDetailModal] = useState<any>(null);
+
+  const categorizedItems = itemTemplates.reduce((acc, item) => {
+    const category = item.category || "Sin Categoría";
+    if (!acc[category]) acc[category] = [];
+    acc[category].push(item);
+    return acc;
+  }, {} as Record<string, any[]>);
+
+  const categories = Object.keys(categorizedItems).sort();
+
+  return (
+    <div className="space-y-2 max-h-80 overflow-y-auto mb-2">
+      {categories.map((category) => (
+        <div key={category} className="border border-stone-700 rounded-sm">
+          <button
+            onClick={() => setExpandedCategory(expandedCategory === category ? null : category)}
+            className="w-full flex items-center justify-between p-2 hover:bg-stone-800 transition-colors"
+          >
+            <span className="text-sm text-parchment-300">{category} ({categorizedItems[category].length})</span>
+            <span className="text-parchment-700">{expandedCategory === category ? "▼" : "▶"}</span>
+          </button>
+          {expandedCategory === category && (
+            <div className="grid grid-cols-1 gap-2 p-2 border-t border-stone-700 max-h-64 overflow-y-auto">
+              {categorizedItems[category].map((item: any) => (
+                <button
+                  key={item.id}
+                  onClick={() => onSelect(item.id)}
+                  className={`text-left p-2 rounded-sm border text-xs transition-all ${selectedId === item.id ? "border-gold-500 bg-stone-800" : "border-stone-700 hover:border-gold-600"}`}
+                >
+                  <div className="flex justify-between items-start">
+                    <span className="text-parchment-100 font-bold">{item.name}</span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowDetailModal(item);
+                      }}
+                      className="text-gold-600 hover:text-gold-400 text-xs ml-2"
+                      title="Ver detalles"
+                    >
+                      ℹ
+                    </button>
+                  </div>
+                  {item.description && <p className="text-parchment-600 text-xs mt-1 line-clamp-2">{item.description}</p>}
+                  {item.equipable && (
+                    <p className="text-arcane-400 font-mono text-xs mt-1">
+                      {item.equipable.weaponDamage && `Daño: ${item.equipable.weaponDamage}`}
+                      {item.equipable.armorBonus && `Armadura: +${item.equipable.armorBonus}`}
+                      {item.equipable.equipmentBonus && `Equip: +${item.equipable.equipmentBonus}`}
+                    </p>
+                  )}
+                  {item.usable && (
+                    <p className="text-arcane-400 font-mono text-xs mt-1">
+                      {item.usable.effect === "heal" && `Cura: ${item.usable.value} HP`}
+                      {item.usable.effect === "restore_mana" && `Restaura: ${item.usable.value} MP`}
+                      {item.usable.effect === "cure_status" && `Cura: ${item.usable.statusId}`}
+                    </p>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+
+      {showDetailModal && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setShowDetailModal(null)}>
+          <div className="panel w-full max-w-lg p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-start">
+              <h3 className="text-xl text-gold-500 font-bold">{showDetailModal.name}</h3>
+              <button onClick={() => setShowDetailModal(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">×</button>
+            </div>
+            <p className="text-sm text-parchment-500 font-mono">{showDetailModal.category}</p>
+            <p className="text-sm text-parchment-300">{showDetailModal.description}</p>
+
+            {showDetailModal.equipable && (
+              <div className="border-t border-stone-700 pt-3 space-y-2">
+                <p className="text-xs text-parchment-500 font-bold">Equipo</p>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <span className="text-parchment-500">Slot:</span>
+                  <span className="text-gold-400 font-mono">{showDetailModal.equipable.slot}</span>
+                  {showDetailModal.equipable.weaponDamage && (
+                    <>
+                      <span className="text-parchment-500">Daño:</span>
+                      <span className="text-gold-400 font-mono">{showDetailModal.equipable.weaponDamage}</span>
+                    </>
+                  )}
+                  {showDetailModal.equipable.armorBonus && (
+                    <>
+                      <span className="text-parchment-500">Armadura:</span>
+                      <span className="text-gold-400 font-mono">+{showDetailModal.equipable.armorBonus}</span>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {showDetailModal.usable && (
+              <div className="border-t border-stone-700 pt-3 space-y-2">
+                <p className="text-xs text-parchment-500 font-bold">Consumible</p>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <span className="text-parchment-500">Efecto:</span>
+                  <span className="text-gold-400 font-mono">
+                    {showDetailModal.usable.effect === "heal" && `Cura ${showDetailModal.usable.value} HP`}
+                    {showDetailModal.usable.effect === "restore_mana" && `Restaura ${showDetailModal.usable.value} MP`}
+                    {showDetailModal.usable.effect === "cure_status" && `Cura ${showDetailModal.usable.statusId}`}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {showDetailModal.statModifiers && Object.keys(showDetailModal.statModifiers).length > 0 && (
+              <div className="border-t border-stone-700 pt-3 space-y-2">
+                <p className="text-xs text-parchment-500 font-bold">Modificadores</p>
+                <p className="text-sm text-arcane-400 font-mono">
+                  {Object.entries(showDetailModal.statModifiers)
+                    .map(([key, val]: [string, any]) => `${key.toUpperCase()} ${val > 0 ? "+" : ""}${val}`)
+                    .join(", ")}
+                </p>
+              </div>
+            )}
+
+            <button onClick={() => setShowDetailModal(null)} className="btn-secondary w-full">Cerrar</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+

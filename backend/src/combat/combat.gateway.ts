@@ -72,6 +72,11 @@ export class CombatGateway implements OnGatewayConnection {
     const result = await this.combat.useSkill(dto);
     const code = client.data.campaignCode as string;
     this.server.to(this.rooms.campaignRoom(code)).emit('skill_resolved', result);
+
+    // Emitir estado actualizado del combate para sincronizar posiciones y HP
+    const updatedState = await this.combat.getCombatState(dto.combatId);
+    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', updatedState);
+
     if (result.combatEnded) {
       this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
     }
@@ -86,6 +91,11 @@ export class CombatGateway implements OnGatewayConnection {
     const result = await this.combat.basicAttack(dto);
     const code = client.data.campaignCode as string;
     this.server.to(this.rooms.campaignRoom(code)).emit('skill_resolved', result);
+
+    // Emitir estado actualizado del combate para sincronizar posiciones y HP
+    const updatedState = await this.combat.getCombatState(dto.combatId);
+    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', updatedState);
+
     if (result.combatEnded) {
       this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
     }
@@ -98,6 +108,18 @@ export class CombatGateway implements OnGatewayConnection {
     const result = await this.combat.move(dto);
     const code = client.data.campaignCode as string;
     this.server.to(this.rooms.campaignRoom(code)).emit('participant_moved', result);
+
+    // Si hubo ataques de oportunidad, emitirlos
+    if (result.opportunityAttacks && result.opportunityAttacks.length > 0) {
+      for (const attack of result.opportunityAttacks) {
+        this.server.to(this.rooms.campaignRoom(code)).emit('opportunity_attack', attack);
+      }
+    }
+
+    // Emitir estado actualizado del combate
+    const updatedState = await this.combat.getCombatState(dto.combatId);
+    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', updatedState);
+
     return result;
   }
 
@@ -107,6 +129,10 @@ export class CombatGateway implements OnGatewayConnection {
     const state = await this.combat.endTurn(dto.combatId);
     const code = client.data.campaignCode as string;
     this.server.to(this.rooms.campaignRoom(code)).emit('turn_advanced', state);
+
+    // El turn_advanced ya incluye el estado, pero aseguramos que se emita también como combat_state_updated
+    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', state);
+
     return state;
   }
 

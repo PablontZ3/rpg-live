@@ -248,6 +248,66 @@ export class CombatAttackService {
     };
   }
 
+  /**
+   * Ataque de oportunidad: ejecutado cuando un personaje se aleja de un
+   * enemigo adyacente. No requiere turno del atacante ni consume acción.
+   */
+  async opportunityAttack(dto: BasicAttackDto) {
+    const actor = await this.snapshot(dto.actorParticipantId);
+    const target = await this.snapshot(dto.targetParticipantId);
+
+    // No se mueve ni se verifica alcance (el ataque se ejecuta desde la posición actual)
+    const targetArmor = physicalDefense(target.stats, target.armor);
+    const attackStatKey = weaponAttackStat(actor.weaponDamage);
+    const attackerModifier = abilityModifier(actor.stats[attackStatKey]);
+    const attack = rollAttack(attackerModifier, actor.classAccuracyBonus ?? 0, targetArmor);
+
+    if (!attack.hit) {
+      return {
+        hit: false,
+        isOpportunityAttack: true,
+        attackRoll: attack.roll,
+        attackTotal: attack.total,
+        attackerModifier,
+        attackStatAbbr: statAbbr(attackStatKey),
+        targetArmor,
+        actor,
+        target,
+        damage: 0,
+        combatEnded: null as CombatOutcome,
+      };
+    }
+
+    const isCritical = attack.isNatural20 || resolveCritical(critChance(actor.stats));
+    const weaponRoll = rollWeaponDamage(actor.weaponDamage, actor.stats);
+    const rawDamage = isCritical ? weaponRoll.total * CRIT_DAMAGE_MULTIPLIER : weaponRoll.total;
+    const damage = Math.max(1, Math.round(rawDamage));
+
+    const targetHpAfter = await this.applyDamageToParticipant(target, damage);
+    const combatEnded = await this.lifecycle.checkAndFinishCombat(dto.combatId);
+
+    return {
+      hit: true,
+      isOpportunityAttack: true,
+      attackRoll: attack.roll,
+      attackTotal: attack.total,
+      attackerModifier,
+      attackStatAbbr: statAbbr(attackStatKey),
+      targetArmor,
+      isCritical,
+      weaponNotation: weaponRoll.notation,
+      weaponRolls: weaponRoll.rolls,
+      weaponStatModifier: weaponRoll.statModifier
+        ? { abbr: statAbbr(weaponRoll.statModifier.key), value: weaponRoll.statModifier.value }
+        : null,
+      actor,
+      target,
+      targetHpAfter,
+      damage,
+      combatEnded,
+    };
+  }
+
   async basicAttack(dto: BasicAttackDto) {
     await this.assertMainAction(dto.combatId, dto.actorParticipantId);
 

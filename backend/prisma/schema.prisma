@@ -192,6 +192,7 @@ model InventoryItem {
 model CharacterSkill {
   id          String    @id @default(uuid())
   skillId     String // referencia a content/skills.json
+  rank        Int       @default(1) // 1, 2, 3, 4... para habilidades mejoradas (cuando se elige la misma habilidad repetidamente)
   characterId String
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 

@@ -2,64 +2,285 @@
   {
     "id": "health_potion",
     "name": "Poción de Vida",
-    "description": "Un líquido rojo con aroma a hierbas. Cura heridas al beberlo.",
+    "category": "Consumibles",
+    "description": "Líquido carmesí con aroma a hierbas de montaña. Cura heridas moderadas al instante.",
     "usable": { "effect": "heal", "value": 40 }
+  },
+  {
+    "id": "greater_health_potion",
+    "name": "Poción de Vida Mayor",
+    "category": "Consumibles",
+    "description": "Versión mejorada de la poción estándar. Brilla con energía vital.",
+    "usable": { "effect": "heal", "value": 80 }
   },
   {
     "id": "mana_potion",
     "name": "Poción de Maná",
-    "description": "Un líquido azul que hormiguea en la lengua. Restaura energía arcana.",
+    "category": "Consumibles",
+    "description": "Líquido azul etéreo que hormiguea en la lengua. Restaura energía arcana.",
     "usable": { "effect": "restore_mana", "value": 30 }
+  },
+  {
+    "id": "greater_mana_potion",
+    "name": "Poción de Maná Mayor",
+    "category": "Consumibles",
+    "description": "Concentrado puro de esencia arcana. Restaura maná extensamente.",
+    "usable": { "effect": "restore_mana", "value": 60 }
   },
   {
     "id": "antidote",
     "name": "Antídoto",
-    "description": "Neutraliza venenos comunes.",
+    "category": "Consumibles",
+    "description": "Neutraliza venenos comunes. Sabe horrible pero salva vidas.",
     "usable": { "effect": "cure_status", "statusId": "poisoned" }
   },
   {
-    "id": "leather_armor",
-    "name": "Armadura de Cuero",
-    "description": "Ligera y flexible, ideal para quien prioriza la movilidad.",
-    "equipable": { "slot": "armor", "armorBonus": 5 }
-  },
-  {
-    "id": "iron_armor",
-    "name": "Armadura de Hierro",
-    "description": "Pesada pero muy protectora.",
-    "equipable": { "slot": "armor", "armorBonus": 12 },
-    "statModifiers": { "spd": -1 }
-  },
-  {
-    "id": "arcane_amulet",
-    "name": "Amuleto Arcano",
-    "description": "Una gema pulsante que refuerza las defensas mágicas de quien lo porta.",
-    "equipable": { "slot": "necklace", "equipmentBonus": 8 }
-  },
-  {
-    "id": "steel_sword",
-    "name": "Espada de Acero",
-    "description": "Un arma equilibrada y fiable.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "handedness": "one", "weaponCategory": "sword" }
+    "id": "elixir_of_vigor",
+    "name": "Elixir de Vigor",
+    "category": "Consumibles",
+    "description": "Tónico dorado que fortalece temporalmente el cuerpo.",
+    "usable": { "effect": "buff", "buffId": "vigor", "duration": 10 }
   },
   {
     "id": "dagger",
     "name": "Daga",
-    "description": "Rápida y silenciosa, ideal para golpes precisos.",
+    "category": "Armas",
+    "description": "Arma corta y veloz. Perfecta para ataques furtivos y golpes rápidos.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d4+DES", "handedness": "one", "weaponCategory": "dagger" },
     "statModifiers": { "dex": 1 }
   },
   {
+    "id": "steel_sword",
+    "name": "Espada de Acero",
+    "category": "Armas",
+    "description": "Arma equilibrada y fiable. El estándar de cualquier guerrero.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "handedness": "one", "weaponCategory": "sword" }
+  },
+  {
+    "id": "longsword",
+    "name": "Espada Larga",
+    "category": "Armas",
+    "description": "Hoja noble forjada con maestría. Versatil y letal.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d10+FUE", "handedness": "one", "weaponCategory": "sword" },
+    "statModifiers": { "str": 1 }
+  },
+  {
     "id": "war_hammer",
     "name": "Martillo de Guerra",
-    "description": "Lento pero devastador.",
+    "category": "Armas",
+    "description": "Mazo pesado que aplasta armaduras. Lento pero implacable.",
     "equipable": { "slot": "mainHand", "weaponDamage": "2d6+FUE", "handedness": "two", "weaponCategory": "hammer" },
     "statModifiers": { "spd": -1 }
   },
   {
+    "id": "greataxe",
+    "name": "Hacha Grande",
+    "category": "Armas",
+    "description": "Arma bárbara por excelencia. Parte enemigos de un tajo.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d12+FUE", "handedness": "two", "weaponCategory": "axe" },
+    "statModifiers": { "str": 2, "spd": -1 }
+  },
+  {
+    "id": "staff",
+    "name": "Bastón de Mago",
+    "category": "Armas",
+    "description": "Vara tallada con runas. Canaliza poder arcano con facilidad.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+INT", "handedness": "two", "weaponCategory": "staff" },
+    "statModifiers": { "int": 2 }
+  },
+  {
+    "id": "arcane_staff",
+    "name": "Bastón Arcano",
+    "category": "Armas",
+    "description": "Madera antigua imbuida con cristal mágico. Amplifica hechizos devastadoramente.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+INT", "handedness": "two", "weaponCategory": "staff" },
+    "statModifiers": { "int": 3, "wis": 1 }
+  },
+  {
+    "id": "longbow",
+    "name": "Arco Largo",
+    "category": "Armas",
+    "description": "Arco de tejo pulido. Dispara flechas a gran distancia.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+DES", "handedness": "two", "weaponCategory": "bow" },
+    "statModifiers": { "dex": 1 }
+  },
+  {
+    "id": "rapier",
+    "name": "Estoque",
+    "category": "Armas",
+    "description": "Espada fina de esgrima. Precisión sobre fuerza bruta.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+DES", "handedness": "one", "weaponCategory": "sword" },
+    "statModifiers": { "dex": 2 }
+  },
+  {
+    "id": "mace",
+    "name": "Maza",
+    "category": "Armas",
+    "description": "Arma contundente simple pero efectiva. Favorita de clérigos.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+FUE", "handedness": "one", "weaponCategory": "mace" }
+  },
+  {
+    "id": "leather_armor",
+    "name": "Armadura de Cuero",
+    "category": "Armaduras",
+    "description": "Protección ligera y flexible. No entorpece movimiento.",
+    "equipable": { "slot": "armor", "armorBonus": 5 }
+  },
+  {
+    "id": "chainmail",
+    "name": "Cota de Mallas",
+    "category": "Armaduras",
+    "description": "Malla metálica entrelazada. Equilibrio entre peso y protección.",
+    "equipable": { "slot": "armor", "armorBonus": 8 }
+  },
+  {
+    "id": "iron_armor",
+    "name": "Armadura de Hierro",
+    "category": "Armaduras",
+    "description": "Placas de hierro pesado. Excelente protección a costa de movilidad.",
+    "equipable": { "slot": "armor", "armorBonus": 12 },
+    "statModifiers": { "spd": -1 }
+  },
+  {
+    "id": "plate_armor",
+    "name": "Armadura de Placas",
+    "category": "Armaduras",
+    "description": "Armadura completa forjada con maestría. La mejor protección posible.",
+    "equipable": { "slot": "armor", "armorBonus": 16 },
+    "statModifiers": { "spd": -2, "dex": -1, "con": 1 }
+  },
+  {
+    "id": "dragon_scale_armor",
+    "name": "Armadura de Escamas de Dragón",
+    "category": "Armaduras",
+    "description": "Escamas auténticas de wyrm. Ligera como cuero, dura como acero.",
+    "equipable": { "slot": "armor", "armorBonus": 14, "equipmentBonus": 5 },
+    "statModifiers": { "con": 2 }
+  },
+  {
+    "id": "leather_helmet",
+    "name": "Yelmo de Cuero",
+    "category": "Armaduras",
+    "description": "Protección básica para la cabeza.",
+    "equipable": { "slot": "helmet", "armorBonus": 2 }
+  },
+  {
+    "id": "iron_helmet",
+    "name": "Yelmo de Hierro",
+    "category": "Armaduras",
+    "description": "Casco pesado que protege de golpes contundentes.",
+    "equipable": { "slot": "helmet", "armorBonus": 4 }
+  },
+  {
+    "id": "ring_of_protection",
+    "name": "Anillo de Protección",
+    "category": "Accesorios",
+    "description": "Banda dorada con runa defensiva. Refuerza las defensas de su portador.",
+    "equipable": { "slot": "ring1", "equipmentBonus": 3 }
+  },
+  {
+    "id": "ring_of_strength",
+    "name": "Anillo de Fuerza",
+    "category": "Accesorios",
+    "description": "Anillo de hierro que incrementa poder físico.",
+    "equipable": { "slot": "ring1" },
+    "statModifiers": { "str": 2 }
+  },
+  {
+    "id": "ring_of_the_magi",
+    "name": "Anillo del Mago",
+    "category": "Accesorios",
+    "description": "Banda plateada con zafiro. Agudiza la mente arcana.",
+    "equipable": { "slot": "ring1" },
+    "statModifiers": { "int": 2 }
+  },
+  {
+    "id": "arcane_amulet",
+    "name": "Amuleto Arcano",
+    "category": "Accesorios",
+    "description": "Gema pulsante que refuerza defensas mágicas.",
+    "equipable": { "slot": "necklace", "equipmentBonus": 8 }
+  },
+  {
+    "id": "amulet_of_vitality",
+    "name": "Amuleto de Vitalidad",
+    "category": "Accesorios",
+    "description": "Colgante verde que fortalece la constitución.",
+    "equipable": { "slot": "necklace" },
+    "statModifiers": { "con": 3 }
+  },
+  {
+    "id": "cloak_of_shadows",
+    "name": "Capa de Sombras",
+    "category": "Accesorios",
+    "description": "Manto oscuro que facilita el sigilo.",
+    "equipable": { "slot": "accessory1" },
+    "statModifiers": { "dex": 2, "spd": 1 }
+  },
+  {
+    "id": "belt_of_giant_strength",
+    "name": "Cinturón de Fuerza de Gigante",
+    "category": "Accesorios",
+    "description": "Cinturón rúnico que otorga fuerza sobrenatural.",
+    "equipable": { "slot": "accessory1" },
+    "statModifiers": { "str": 4 }
+  },
+  {
+    "id": "boots_of_speed",
+    "name": "Botas de Velocidad",
+    "category": "Accesorios",
+    "description": "Calzado encantado que incrementa agilidad.",
+    "equipable": { "slot": "accessory2" },
+    "statModifiers": { "spd": 3, "dex": 1 }
+  },
+  {
+    "id": "gloves_of_dexterity",
+    "name": "Guantes de Destreza",
+    "category": "Accesorios",
+    "description": "Guanteletes finos que afinan la coordinación.",
+    "equipable": { "slot": "accessory2" },
+    "statModifiers": { "dex": 3 }
+  },
+  {
     "id": "rusty_key",
     "name": "Llave Oxidada",
-    "description": "Una llave vieja. Parece encajar en alguna cerradura concreta.",
+    "category": "Objetos de Misión",
+    "description": "Llave vieja y herrumbrosa. Debe abrir alguna cerradura específica.",
     "eventTag": "rusty_door"
+  },
+  {
+    "id": "ancient_tome",
+    "name": "Tomo Antiguo",
+    "category": "Objetos de Misión",
+    "description": "Libro polvoriento con símbolos extraños. Contiene conocimiento prohibido.",
+    "eventTag": "scholar_quest"
+  },
+  {
+    "id": "dragon_tooth",
+    "name": "Colmillo de Dragón",
+    "category": "Materiales",
+    "description": "Diente afilado de wyrm. Material valioso para artesanos.",
+    "eventTag": "crafting_rare"
+  },
+  {
+    "id": "phoenix_feather",
+    "name": "Pluma de Fénix",
+    "category": "Materiales",
+    "description": "Pluma que arde sin consumirse. Cálida al tacto, invaluable para pociones.",
+    "eventTag": "crafting_rare"
+  },
+  {
+    "id": "moonstone",
+    "name": "Piedra Lunar",
+    "category": "Materiales",
+    "description": "Gema que brilla con luz argéntea. Usada en encantamientos.",
+    "eventTag": "crafting_common"
+  },
+  {
+    "id": "bag_of_gold",
+    "name": "Bolsa de Oro",
+    "category": "Tesoros",
+    "description": "Saquito repleto de monedas. Tintineo agradable.",
+    "eventTag": "treasure"
   }
 ]

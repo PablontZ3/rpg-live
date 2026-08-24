@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, forwardRef, Inject } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 
 interface ParticipantPosition {
@@ -8,7 +8,11 @@ interface ParticipantPosition {
 
 @Injectable()
 export class CombatMovementService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(forwardRef(() => require('./combat-attack.service').CombatAttackService))
+    private readonly attack: any,
+  ) {}
 
   /** Distancia Manhattan entre dos puntos */
   distanceBetween(a: ParticipantPosition, b: ParticipantPosition): number {
@@ -70,26 +74,81 @@ export class CombatMovementService {
     return { inRange: distance <= range, moved, distanceRemaining: distance };
   }
 
-  /** Movimiento manual (legado — ya no se usa en el flujo normal, pero se conserva por si el gateway lo llama) */
+  /**
+   * Movimiento manual del jugador. Detecta enemigos adyacentes y ejecuta
+   * ataques de oportunidad si el movimiento aleja al personaje.
+   */
   async manualMove(participantId: string, toX: number, toY: number) {
     const participant = await this.prisma.combatParticipant.findUnique({
       where: { id: participantId },
-      include: { character: true },
+      include: {
+        character: true,
+        combat: {
+          include: {
+            participants: {
+              include: { character: true, enemy: true }
+            }
+          }
+        }
+      },
     });
     if (!participant) throw new NotFoundException('Participante no encontrado.');
+    if (!participant.character) throw new NotFoundException('Solo personajes pueden usar movimiento manual.');
 
-    const from = { x: participant.character?.posX ?? 0, y: participant.character?.posY ?? 0 };
+    const from = { x: participant.character.posX ?? 0, y: participant.character.posY ?? 0 };
     const distance = Math.abs(toX - from.x) + Math.abs(toY - from.y);
 
+    // Buscar enemigos vivos adyacentes a la posición actual
+    const enemyParticipants = participant.combat.participants.filter(p =>
+      p.enemy && p.enemy.currentHp > 0
+    );
+
+    const opportunityAttacks: any[] = [];
+
+    for (const enemyP of enemyParticipants) {
+      const enemyPos = { x: enemyP.enemy!.posX ?? 0, y: enemyP.enemy!.posY ?? 0 };
+      const currentDist = Math.abs(enemyPos.x - from.x) + Math.abs(enemyPos.y - from.y);
+      const newDist = Math.abs(enemyPos.x - toX) + Math.abs(enemyPos.y - toY);
+
+      // Si estaba adyacente (distancia <= 1) y ahora se aleja (distancia > 1)
+      if (currentDist <= 1 && newDist > 1) {
+        // Ejecutar ataque de oportunidad
+        try {
+          const attackResult = await this.attack.opportunityAttack({
+            combatId: participant.combatId,
+            actorParticipantId: enemyP.id,
+            targetParticipantId: participantId,
+          });
+          opportunityAttacks.push({
+            enemyName: enemyP.enemy!.displayName,
+            ...attackResult,
+          });
+        } catch (error) {
+          // Si falla el ataque (ej. ya usó su acción), ignorar silenciosamente
+          console.error(`Error en ataque de oportunidad de ${enemyP.enemy!.displayName}:`, error.message);
+        }
+      }
+    }
+
+    // Aplicar el movimiento
     await this.prisma.character.update({
       where: { id: participant.characterId! },
       data: { posX: toX, posY: toY },
     });
     await this.prisma.combatParticipant.update({
       where: { id: participantId },
-      data: { movementLeft: { decrement: distance } },
+      data: {
+        movementLeft: { decrement: distance },
+        posX: toX,
+        posY: toY
+      },
     });
 
-    return { participantId, posX: toX, posY: toY };
+    return {
+      participantId,
+      posX: toX,
+      posY: toY,
+      opportunityAttacks: opportunityAttacks.length > 0 ? opportunityAttacks : undefined
+    };
   }
 }

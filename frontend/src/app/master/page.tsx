@@ -168,7 +168,7 @@ function CampaignFormModal({ token, onClose, onSaved }: any) {
         <textarea placeholder="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-20" />
         <input placeholder="URL de imagen (opcional)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         <div className="grid grid-cols-2 gap-3">
-          <input type="number" min={1} max={20} placeholder="Máx. jugadores" value={maxPlayers} onChange={(e) => setMaxPlayers(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+          <input type="number" min={1} max={20} placeholder="Máx. jugadores" value={maxPlayers} onChange={(e) => setMaxPlayers(parseInt(e.target.value) || 1)} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
           <select value={visibility} onChange={(e) => setVisibility(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
             <option value="PUBLIC">Pública (listada)</option>
             <option value="PRIVATE">Privada (solo por código)</option>

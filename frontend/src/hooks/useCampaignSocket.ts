@@ -59,6 +59,22 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
     combatSocket.current.on('combat_started', setCombatState);
     combatSocket.current.on('turn_advanced', setCombatState);
+    combatSocket.current.on('combat_state_updated', setCombatState);
+
+    combatSocket.current.on('opportunity_attack', (attack: any) => {
+      // Agregar el ataque de oportunidad al estado como última acción
+      setCombatState((prev: any) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          lastAction: {
+            type: 'opportunity_attack',
+            ...attack,
+          },
+        };
+      });
+    });
+
     combatSocket.current.on('skill_resolved', (result) => {
       setCombatState((prev: any) => {
         if (!prev) return prev;
@@ -220,6 +236,13 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     [],
   );
 
+  const move = useCallback(
+    (payload: { combatId: string; participantId: string; toX: number; toY: number }) => {
+      combatSocket.current?.emit('move', payload);
+    },
+    [],
+  );
+
   const endTurn = useCallback((combatId: string) => {
     combatSocket.current?.emit('end_turn', { combatId });
   }, []);
@@ -310,6 +333,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     rollDice,
     useSkill,
     basicAttack,
+    move,
     endTurn,
     startCombat,
     dmAdjustHp,
