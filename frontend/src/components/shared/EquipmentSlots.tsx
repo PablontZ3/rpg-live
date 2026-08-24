@@ -1,6 +1,11 @@
 'use client';
 
-import { InventoryItem } from '@/lib/api';
+interface InventoryItem {
+  id: string;
+  itemId: string;
+  quantity: number;
+  equippedSlot: string | null;
+}
 
 interface EquipmentSlotsProps {
   inventory: InventoryItem[];

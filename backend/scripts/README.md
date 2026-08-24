@@ -1,8 +1,36 @@
-# Scripts de Base de Datos
+# Scripts de Mantenimiento
 
-Este directorio contiene scripts de mantenimiento para la base de datos del proyecto RPG Live.
+Este directorio contiene scripts de mantenimiento para base de datos y logs del proyecto RPG Live.
 
 ## Scripts Disponibles
+
+---
+
+### 🧹 `clear-logs.ts` - Limpiar Archivos de Log
+
+**Vacía los archivos de logs** para empezar con un log limpio después de revisar errores.
+
+Limpia:
+- ✅ `logs/errors.log` (errores de backend y frontend)
+- ✅ `backend.log` (logs generales)
+
+**Uso:**
+```bash
+# Desde backend/
+npm run clear-logs
+
+# O directamente con ts-node
+npx ts-node scripts/clear-logs.ts
+```
+
+**✅ Ideal cuando:**
+- Ya revisaste los errores del log
+- Quieres empezar con un log limpio para debugging
+- El archivo de logs está muy grande
+
+**💡 Tip:** Ejecuta esto después de revisar errores para no volver a leer los mismos errores antiguos.
+
+---
 
 ### 🗑️ `reset-database.ts` - Limpieza Completa
 

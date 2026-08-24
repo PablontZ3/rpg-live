@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { Character } from '@/lib/types';
 import { localizeName } from '@/lib/stats';
@@ -18,6 +18,7 @@ type Tab = 'personajes' | 'mis-campañas' | 'unirse';
  */
 export default function UnifiedHub() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [token, setToken] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>('personajes');
   const [characters, setCharacters] = useState<Character[]>([]);
@@ -68,7 +69,7 @@ export default function UnifiedHub() {
     };
   }, [token]);
 
-  if (!token) return <AuthGate onAuth={setToken} />;
+  if (!token) return <AuthGate onAuth={setToken} router={router} searchParams={searchParams} />;
 
   async function handleJoin(code: string) {
     if (!token) return;
@@ -223,7 +224,15 @@ export default function UnifiedHub() {
   );
 }
 
-function AuthGate({ onAuth }: { onAuth: (t: string) => void }) {
+function AuthGate({
+  onAuth,
+  router,
+  searchParams
+}: {
+  onAuth: (t: string) => void;
+  router: any;
+  searchParams: any;
+}) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -238,6 +247,14 @@ function AuthGate({ onAuth }: { onAuth: (t: string) => void }) {
         mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName });
       localStorage.setItem('rpg_token', result.accessToken);
       onAuth(result.accessToken);
+
+      // Si hay una URL de redirección guardada, redirigir a ella
+      const redirectUrl = searchParams?.get('redirect');
+      if (redirectUrl && redirectUrl !== '/lobby') {
+        setTimeout(() => {
+          router.push(redirectUrl);
+        }, 100); // Pequeño delay para que se setee el token
+      }
     } catch (err: any) {
       setError(err.message);
     }
