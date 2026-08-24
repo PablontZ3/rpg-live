@@ -1,11 +1,16 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { useContainer } from 'class-validator';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // Configurar class-validator para usar el contenedor de inyección de NestJS
+  // Esto permite que los validadores custom puedan inyectar servicios
+  useContainer(app.select(AppModule), { fallbackOnErrors: true });
 
   // Filtro global de excepciones que registra todos los errores en logs/errors.log
   app.useGlobalFilters(new AllExceptionsFilter());

@@ -6,10 +6,11 @@ import { PrismaService } from '../prisma.service';
 import { AuthModule } from '../auth/auth.module';
 import { ContentModule } from '../content/content.module';
 import { CharactersModule } from '../characters/characters.module';
+import { IsValidContentIdConstraint } from '../common/validators/is-valid-content-id.validator';
 
 @Module({
   imports: [AuthModule, ContentModule, CharactersModule],
-  providers: [CampaignsService, LobbyGateway, PrismaService],
+  providers: [CampaignsService, LobbyGateway, PrismaService, IsValidContentIdConstraint],
   controllers: [CampaignsController],
   exports: [CampaignsService],
 })

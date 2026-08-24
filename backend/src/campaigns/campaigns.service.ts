@@ -94,12 +94,45 @@ export class CampaignsService {
 
   async remove(campaignId: string, masterId: string) {
     await this.assertMaster(campaignId, masterId);
-    const campaign = await this.prisma.campaign.delete({ where: { id: campaignId } });
+
+    // Eliminar todas las dependencias en cascada dentro de una transacción
+    await this.prisma.$transaction(async (tx) => {
+      // 1. Eliminar participantes de combates de la campaña
+      const combats = await tx.combat.findMany({ where: { campaignId }, select: { id: true } });
+      const combatIds = combats.map(c => c.id);
+      if (combatIds.length > 0) {
+        await tx.combatParticipant.deleteMany({ where: { combatId: { in: combatIds } } });
+      }
+
+      // 2. Eliminar combates de la campaña
+      await tx.combat.deleteMany({ where: { campaignId } });
+
+      // 3. Eliminar instancias de enemigos de la campaña
+      await tx.enemyInstance.deleteMany({ where: { campaignId } });
+
+      // 4. Eliminar instancias de NPCs de la campaña
+      await tx.npcInstance.deleteMany({ where: { campaignId } });
+
+      // 5. Eliminar misiones de la campaña
+      await tx.quest.deleteMany({ where: { campaignId } });
+
+      // 6. Eliminar eventos de la campaña
+      await tx.gameEvent.deleteMany({ where: { campaignId } });
+
+      // 7. Eliminar mensajes de chat de la campaña
+      await tx.chatMessage.deleteMany({ where: { campaignId } });
+
+      // 8. Eliminar miembros de la campaña
+      await tx.campaignMember.deleteMany({ where: { campaignId } });
+
+      // 9. Finalmente, eliminar la campaña
+      await tx.campaign.delete({ where: { id: campaignId } });
+    });
 
     // Notificar a todos los clientes del lobby que la lista de campañas cambió
     this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
 
-    return campaign;
+    return { success: true, message: 'Campaña eliminada correctamente' };
   }
 
   async setOpen(campaignId: string, masterId: string, isOpen: boolean) {
