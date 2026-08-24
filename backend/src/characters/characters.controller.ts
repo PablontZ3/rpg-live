@@ -4,6 +4,8 @@ import { CharactersService } from './characters.service';
 import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto, AdjustHpDto, EquipItemDto, AdjustResourceDto } from './dto/grant-item.dto';
+import { AllocateStatDto } from './dto/allocate-stat.dto';
+import { ChooseSkillDto } from './dto/choose-skill.dto';
 import { DmGuard } from '../auth/dm.guard';
 
 @UseGuards(AuthGuard('jwt'))
@@ -112,9 +114,9 @@ export class CharactersController {
 
   // El propio jugador reparte un punto de atributo pendiente de subir de nivel
   @Post(':id/allocate-stat')
-  async allocateStat(@Req() req, @Param('id') id: string, @Body() body: { stat: string; amount?: number }) {
+  async allocateStat(@Req() req, @Param('id') id: string, @Body() dto: AllocateStatDto) {
     await this.characters.assertOwnership(id, req.user.sub, req.user.role);
-    return this.characters.allocateStatPoint(id, body.stat as any, body.amount ?? 1);
+    return this.characters.allocateStatPoint(id, dto.stat, dto.amount);
   }
 
   // Tramos del árbol de habilidades disponibles según el nivel actual
@@ -125,8 +127,8 @@ export class CharactersController {
 
   // El propio jugador elige una de las dos habilidades ofrecidas en un tramo
   @Post(':id/choose-skill')
-  async chooseSkill(@Req() req, @Param('id') id: string, @Body() body: { tier: number; skillId: string }) {
+  async chooseSkill(@Req() req, @Param('id') id: string, @Body() dto: ChooseSkillDto) {
     await this.characters.assertOwnership(id, req.user.sub, req.user.role);
-    return this.characters.chooseSkill(id, body.tier, body.skillId);
+    return this.characters.chooseSkill(id, dto.tier, dto.skillId);
   }
 }

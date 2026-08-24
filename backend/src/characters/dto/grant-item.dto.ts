@@ -1,4 +1,5 @@
 import { IsBoolean, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { IsValidContentId } from '../../common/validators/is-valid-content-id.validator';
 
 /**
  * El máster da un objeto a un personaje. Siempre por `itemId`, referencia al
@@ -7,6 +8,7 @@ import { IsBoolean, IsInt, IsOptional, IsString, Min } from 'class-validator';
  */
 export class GrantItemDto {
   @IsString()
+  @IsValidContentId('items')
   itemId: string;
 
   @IsOptional() @IsInt() @Min(1)

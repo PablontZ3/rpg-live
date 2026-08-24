@@ -1,4 +1,5 @@
 import { IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
+import { IsValidContentId } from '../../common/validators/is-valid-content-id.validator';
 
 // Ya NO pide campaignId: un personaje se crea desde el lobby, independiente
 // de cualquier campaña, y se vincula a una campaña concreta al unirse a ella
@@ -9,9 +10,11 @@ export class CreateCharacterDto {
   name: string;
 
   @IsString()
+  @IsValidContentId('races')
   raceId: string; // content/races.json
 
   @IsString()
+  @IsValidContentId('classes')
   classId: string; // content/classes.json
 
   @IsOptional()

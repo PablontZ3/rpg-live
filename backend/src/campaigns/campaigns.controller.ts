@@ -2,6 +2,7 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } fro
 import { AuthGuard } from '@nestjs/passport';
 import { CampaignsService } from './campaigns.service';
 import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto, AddEnemyDto } from './dto/create-campaign.dto';
+import { CreateQuestDto, CompleteQuestDto } from './dto/quest.dto';
 import { DmGuard } from '../auth/dm.guard';
 import { AuthService } from '../auth/auth.service';
 
@@ -81,14 +82,15 @@ export class CampaignsController {
   // Misiones: crear, marcar completada/pendiente, eliminar
   @UseGuards(AuthGuard('jwt'), DmGuard)
   @Post(':id/quests')
-  createQuest(@Req() req, @Param('id') id: string, @Body() dto: { title: string; description: string; xpReward?: number; selectedPlayers?: string[] }) {
+  createQuest(@Req() req, @Param('id') id: string, @Body() dto: CreateQuestDto) {
     return this.campaigns.createQuest(id, req.user.sub, dto);
   }
 
   @UseGuards(AuthGuard('jwt'), DmGuard)
   @Patch(':id/quests/:questId')
-  setQuestCompleted(@Req() req, @Param('id') id: string, @Param('questId') questId: string, @Body('completed') completed: boolean) {
-    return this.campaigns.setQuestCompleted(id, req.user.sub, questId, completed);
+  setQuestCompleted(@Req() req, @Param('id') id: string, @Param('questId') questId: string, @Body() dto: CompleteQuestDto) {
+    // El questId viene en la URL pero también lo validamos en el body
+    return this.campaigns.setQuestCompleted(id, req.user.sub, questId, true);
   }
 
   @UseGuards(AuthGuard('jwt'), DmGuard)

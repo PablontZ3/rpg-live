@@ -1,0 +1,28 @@
+import { IsString, IsOptional, IsInt, Min, Max, MinLength, MaxLength, IsArray } from 'class-validator';
+
+export class CreateQuestDto {
+  @IsString()
+  @MinLength(3, { message: 'El título debe tener al menos 3 caracteres' })
+  @MaxLength(100, { message: 'El título no puede exceder 100 caracteres' })
+  title: string;
+
+  @IsString()
+  @MaxLength(500, { message: 'La descripción no puede exceder 500 caracteres' })
+  description: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(10000)
+  xpReward?: number;
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  selectedPlayers?: string[];
+}
+
+export class CompleteQuestDto {
+  @IsString()
+  questId: string;
+}

@@ -1,5 +1,6 @@
 import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
 import { CampaignVisibility } from '@prisma/client';
+import { IsValidContentId } from '../../common/validators/is-valid-content-id.validator';
 
 export class CreateCampaignDto {
   @IsString()
@@ -43,6 +44,7 @@ export class JoinCampaignDto {
 
 export class AddEnemyDto {
   @IsString()
+  @IsValidContentId('enemies')
   enemyId: string; // referencia a content/enemies.json
 
   @IsOptional() @IsString()
