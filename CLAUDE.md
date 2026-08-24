@@ -6,14 +6,15 @@ Este archivo es para que Claude Code (u otra IA que trabaje sobre este repo) ent
 
 Monorepo de una app de rol multijugador en tiempo real:
 - `backend/` — NestJS + Prisma/PostgreSQL + Socket.IO + JWT.
-- `frontend/` — Next.js (App Router) + TypeScript + Tailwind. Tres interfaces: `/screen/[code]` (pantalla pasiva de TV), `/player/[code]` (ficha de jugador), `/master/[code]` (panel de control del DM), más `/lobby` (hub unificado único).
+- `frontend/` — Next.js (App Router) + TypeScript + Tailwind. Tres interfaces principales: `/player/[code]` (ficha de jugador con mapa), `/master/[code]` (panel de control del DM con mapa), `/lobby` (hub unificado único).
+- ~~`/screen/[code]`~~ — **DEPRECATED**: pantalla grande sin actualizaciones, mantenida solo por compatibilidad (ver `frontend/src/app/screen/[code]/DEPRECATED.md`)
 
 Lee primero `README.md` en la raíz — tiene el flujo completo de una partida y por qué está montado así.
 
 ## Punto de entrada unificado
 
 **Todos los usuarios comienzan en `/lobby`** — una única interfaz que muestra:
-- **Personajes**: crear/editar/eliminar personajes propios
+- **Personajes**: crear/editar/eliminar personajes propios con wizard paso a paso
 - **Mis Campañas**: campañas que el usuario ha creado como máster (si tiene alguna)
 - **Unirse**: unirse a campañas públicas o por código con un personaje
 
@@ -23,13 +24,34 @@ Lee primero `README.md` en la raíz — tiene el flujo completo de una partida y
 
 Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alterados) vive como JSON en `backend/content/*.json`, cargado por `ContentService` (`backend/src/content/content.service.ts`). **Nunca hardcodees datos de juego en el código** — si hace falta un enemigo/habilidad/objeto nuevo, se añade al JSON correspondiente. El motor de combate consulta siempre por `id`, nunca por nombre ni por ifs de tipo.
 
+### Contenido actual
+
+- **13 clases** con árboles de habilidades completos (`content/classes.json`)
+- **11 razas** con flavor text y modificadores (`content/races.json`)
+- **31 enemigos** en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) (`content/enemies.json`)
+- **38 items** en 7 categorías (Consumibles, Armas, Armaduras, Accesorios, Objetos de Misión, Materiales, Tesoros) (`content/items.json`)
+
+### Sistema de categorías dinámico
+
+Enemigos e items usan el campo `category` para agruparse automáticamente en el frontend. Las categorías se cargan dinámicamente — añadir una nueva categoría en el JSON funciona sin cambios en el código.
+
+```json
+{
+  "id": "ancient_dragon",
+  "name": "Dragón Ancestral",
+  "category": "Dragones",
+  "description": "...",
+  ...
+}
+```
+
 ## El motor de combate (refactorizado y completo)
 
 `backend/src/combat/` está dividido en servicios especializados sin ciclos de dependencia:
 - **`combat.service.ts`** — Fachada que expone métodos públicos al gateway/controller
-- **`combat-lifecycle.service.ts`** — Inicio/fin de combate, reparto de XP, detección victoria/derrota
-- **`combat-attack.service.ts`** — Habilidades, ataques básicos, aplicar daño, snapshots de stats
-- **`combat-movement.service.ts`** — Movimiento automático hacia objetivos, distancias Manhattan
+- **`combat-lifecycle.service.ts`** — Inicio/fin de combate, reparto de XP, detección victoria/derrota, posicionamiento táctico inicial
+- **`combat-attack.service.ts`** — Habilidades, ataques básicos, ataques de oportunidad, aplicar daño, snapshots de stats
+- **`combat-movement.service.ts`** — Movimiento automático hacia objetivos, movimiento manual, detección de ataques de oportunidad, distancias Manhattan
 - **`combat-turn.service.ts`** — Avance de turno, encadenamiento de turnos de IA
 - **`status-effects.service.ts`** — Procesamiento de estados alterados (veneno, aturdimiento, daño por turno)
 - **`enemy-ai.service.ts`** — Resolución de turnos de IA (elige objetivo, ejecuta ataque)
@@ -42,9 +64,44 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Todo se resuelve con d20 + modificador de atributo vs Armadura** (estilo D&D clásico), no con un sistema de porcentajes. `Armadura = 10 + modificador de defensa + armadura equipada`.
 - **La Armadura SOLO decide si el ataque impacta.** Una vez que impacta, el daño es el total completo de la tirada — no se resta nada más.
 - **Dos tipos de habilidad**: `damageSource: "weapon"` (usa el arma equipada + dado extra propio) y `damageSource: "stat"` (solo característica + dado propio, ej. hechizos). Ver cualquier entrada de `content/skills.json` para el patrón exacto.
-- **El movimiento en combate es automático**, no manual: al atacar, el sistema acerca al atacante si puede llegar; si no llega, informa "fuera de alcance" y NO gasta el turno.
+- **El movimiento en combate tiene dos modalidades**:
+  - **Automático**: Al atacar, el sistema acerca al atacante si puede llegar; si no llega, informa "fuera de alcance" y NO gasta el turno.
+  - **Manual**: Durante tu turno, puedes hacer clic en una celda del mapa para moverte manualmente (solo en celdas vacías, dentro de tu rango de movimiento).
+- **Ataques de oportunidad**: Cuando un personaje se mueve alejándose de un enemigo adyacente (distancia Manhattan ≤1 antes, >1 después), el enemigo ejecuta un ataque gratuito (sin gastar su turno). El jugador recibe un diálogo de confirmación antes de provocarlo.
 - **La vida máxima es por clase y nivel**, no una fórmula genérica: cada clase define `baseHp`/`hpPerLevel` en `content/classes.json`, más el modificador de Constitución.
 - **La XP es acumulativa de verdad** (nunca se resetea a 0 al subir de nivel): `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`.
+
+## Sistema de combate táctico (mapa 10×10)
+
+El combate ahora se desarrolla en un mapa de cuadrícula:
+- **Tamaño fijo**: 10×10 celdas (Manhattan distance)
+- **Posicionamiento inicial**: El master puede colocar personajes y enemigos antes de iniciar combate (opcional, si no se usa hay auto-posicionamiento: personajes a la izquierda x=0-2, enemigos a la derecha x=7-9)
+- **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?)
+- **Movimiento manual**: Click en celda vacía durante tu turno (valida distancia vs `movementLeft`)
+- **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
+- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (● personajes, ▲ enemigos)
+
+## Sistema de habilidades con mejoras (ranks)
+
+Cada personaje tiene un árbol de habilidades que desbloquea por niveles:
+
+- **4 tiers**: niveles 5, 10, 15, 20
+- **3 opciones por tier** (no 2 como antes)
+- **Habilidades repetibles**: Si una habilidad aparece en múltiples tiers, elegirla de nuevo la mejora (rank I → II → III → IV)
+- **Schema**: `CharacterSkill.rank: Int @default(1)`
+- **Backend**: `characters.service.ts:chooseSkill` incrementa `rank` si la habilidad ya está aprendida, o crea nueva con `rank: 1`
+- **Frontend**: Componente `SkillTree` (`frontend/src/components/shared/SkillTree.tsx`) muestra el árbol completo con indicadores de rank, botones de mejora, y modales de confirmación
+- **Display**: Las habilidades mejoradas se muestran como "Bola de Fuego II", "Bola de Fuego III", etc.
+
+Ejemplo de árbol en `classes.json`:
+```json
+"skillTiers": {
+  "5": ["cleave", "heavy_blow", "shield_bash"],
+  "10": ["whirlwind", "precise_strike", "cleave"],     // cleave se repite
+  "15": ["berserk", "execute", "shield_bash"],         // shield_bash se repite
+  "20": ["rampage", "final_stand", "berserk"]          // berserk se repite
+}
+```
 
 ## Sistema de roles unificado
 
@@ -59,12 +116,31 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 
 ## Patrones de frontend
 
-- Cada página de interfaz (`player`, `master`, `screen`) usa el hook compartido `useCampaignSocket` (`frontend/src/hooks/useCampaignSocket.ts`) para todos los namespaces de Socket.IO (`/`, `/combat`, `/chat`, `/dice`, `/narrative`, `/lobby`). No crear sockets sueltos fuera de ese hook.
+- Cada página de interfaz (`player`, `master`) usa el hook compartido `useCampaignSocket` (`frontend/src/hooks/useCampaignSocket.ts`) para todos los namespaces de Socket.IO (`/`, `/combat`, `/chat`, `/dice`, `/narrative`, `/lobby`). No crear sockets sueltos fuera de ese hook.
 - Los catálogos (razas, clases, objetos, habilidades) se cargan vía `api.getContent(tipo)` y se resuelven por id→nombre en el cliente con `localizeName()` de `frontend/src/lib/stats.ts` — nunca mostrar el id interno (`"warrior"`) al usuario, siempre el nombre localizado (`"Guerrero"`).
-- Componentes compartidos reutilizables están en `frontend/src/components/shared/` (`StatBar`, `ActionTracker`, `SkillTooltip`) — mirar ahí antes de crear un componente nuevo que probablemente ya exista en otra forma.
+- **Componentes compartidos reutilizables** en `frontend/src/components/shared/`:
+  - `StatBar` — Barras de vida/maná con colores
+  - `ActionTracker` — Indicadores de acciones usadas en turno
+  - `SkillTooltip` — Tooltips para habilidades
+  - `CombatGrid` — Mapa táctico de combate
+  - `SkillTree` — Árbol de habilidades interactivo
+  - `DetailTooltip` — Tooltips universales para mostrar detalles (razas, clases, items, enemigos)
+  - `DetailModal` — Versión modal de DetailTooltip para móvil
 - **No guardar `rpg_role` en localStorage** — solo `rpg_token`. El rol viene en el JWT y se resuelve en el backend.
 - **Auto-guardado**: Los formularios de edición (nombres de personajes, configuración de campañas) guardan automáticamente al perder foco (onBlur) o al presionar Enter. El hook `useAutoSave` está disponible para componentes que necesiten auto-guardado con debounce.
 - **Logout**: Todas las pantallas autenticadas tienen botón de "Salir" en el header que limpia localStorage y redirige a `/lobby`. El logout muestra confirmación si hay cambios pendientes.
+
+## Sincronización en tiempo real
+
+El sistema emite eventos de Socket.IO para mantener todas las pantallas sincronizadas:
+
+- **`combat_state_updated`**: Emitido después de cada acción de combate (ataque, habilidad, movimiento, fin de turno) — todas las pantallas se actualizan
+- **`campaignChanged`** / **`campaignChangedAt`**: Timestamp actualizado cuando hay cambios fuera de combate (oro, XP, items, misiones)
+- **`opportunity_attack`**: Emitido cuando se ejecuta un ataque de oportunidad (con detalles completos del ataque)
+- **`lobby_updated`**: Cambios en campañas o miembros
+- **`skill_resolved`**: Resultado de un ataque o habilidad (incluye dados, daño, crítico)
+
+El hook `useCampaignSocket` escucha todos estos eventos y actualiza el estado local automáticamente.
 
 ## Sistema de equipamiento completo
 
@@ -87,15 +163,64 @@ El modelo de items ha evolucionado desde un booleano `equipped` a **9 slots espe
 
 **Frontend**: El inventario muestra el slot equipado ("Equipado en: mainHand") y permite equipar/desequipar con click.
 
+## Creación de personaje mejorada
+
+La creación de personaje en `/lobby` ahora usa un wizard de 4 pasos:
+
+1. **Nombre**: Input con validación y autoenfoque
+2. **Raza**: Tarjetas visuales de 11 razas con preview de stats, flavor text y modal de detalles
+3. **Clase**: Tarjetas visuales de 13 clases con HP, recurso, stats y modal de detalles
+4. **Apariencia**: Textarea opcional con resumen visual
+
+El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raza y clase tiene un botón "Ver detalles" que abre un modal completo con toda la información.
+
+## Interfaz de master mejorada
+
+El panel de master ahora incluye:
+
+- **Vista de mapa**: Botón "Ver Mapa" en combate que expande el mapa táctico
+- **Catálogo de enemigos categorizado**: Secciones colapsables por categoría (Bestias, No-muertos, etc.) con tooltips de detalles completos
+- **Catálogo de items categorizado**: Secciones colapsables por tipo (Armas, Armaduras, Consumibles, etc.) con tooltips de detalles
+- **Ajustes narrativos**: HP/oro/XP fuera de combate con feedback visual
+- **Misiones con XP**: Auto-asignación de XP al completar misiones
+
 ## Migraciones
 
-Cuando cambies `schema.prisma`, usa **`npx prisma migrate dev --name <algo-descriptivo>`**, nunca `migrate reset` salvo que el usuario quiera borrar todos los datos a propósito. `migrate reset` solo reaplica migraciones ya existentes — no genera una nueva a partir de cambios en el schema.
+Cuando cambies `schema.prisma`:
 
-Después de una migración, siempre ejecuta `npx prisma generate` para regenerar los tipos TypeScript del cliente Prisma.
+1. **Durante desarrollo**: `npx prisma db push` para sincronizar sin crear migración
+2. **Para producción**: `npx prisma migrate dev --name <algo-descriptivo>`
+3. **Nunca** uses `migrate reset` salvo que el usuario quiera borrar todos los datos a propósito
+4. **Siempre** ejecuta `npx prisma generate` después de cambios al schema
+
+Migraciones recientes importantes:
+- Sistema de 9 slots de equipamiento
+- Campo `rank` en CharacterSkill para habilidades mejoradas
+- Campos `posX`/`posY` en CombatParticipant para mapa táctico
 
 ## Verificación antes de dar algo por terminado
 
 Este proyecto no tiene tests automatizados todavía. Antes de considerar un cambio hecho:
-1. `npx esbuild <archivo> --bundle=false --outfile=/tmp/check.js` por cada archivo tocado (chequeo de sintaxis rápido, no necesita `node_modules`).
-2. Si es viable, `npm install` + intento de `npx tsc --noEmit` para chequeo de tipos real (nota: `npx prisma generate` puede fallar en sandboxes con red restringida por bloqueo a `binaries.prisma.sh` — no es un fallo del código).
-3. Revisar módulos de NestJS por dependencias circulares al añadir servicios nuevos (ver el árbol de dependencias documentado en `TODO_PARA_CLAUDE_CODE.md`).
+
+1. `npx tsc --noEmit` en frontend y backend para chequeo de tipos
+2. Verificar que el backend arranca sin errores (`npm run start:dev`)
+3. Probar manualmente la funcionalidad añadida/modificada
+4. Revisar módulos de NestJS por dependencias circulares al añadir servicios nuevos
+
+## Conexión externa
+
+Para permitir acceso externo sin instalación local:
+
+1. Abre puertos **3000** y **3001** en el router (TCP)
+2. Configura `frontend/.env.local`:
+```env
+NEXT_PUBLIC_API_URL=http://TU_IP_PUBLICA:3001/api
+NEXT_PUBLIC_SOCKET_URL=http://TU_IP_PUBLICA:3001
+```
+3. Comparte `http://TU_IP_PUBLICA:3000/lobby`
+
+Ver `CONEXION_EXTERNA.md` para detalles completos.
+
+## Deprecations
+
+- **`/screen/[code]`**: Sin actualizaciones desde agosto 2026. Toda la funcionalidad de visualización está ahora en `/player` y `/master` con sus respectivas vistas de mapa. Mantenido solo por compatibilidad con sesiones antiguas que puedan tenerlo abierto.
