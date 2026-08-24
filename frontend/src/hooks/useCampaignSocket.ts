@@ -199,6 +199,28 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     });
 
     return () => {
+      // Remover todos los listeners antes de desconectar (previene memory leaks)
+      rootSocket.current?.off('connect');
+      rootSocket.current?.off('disconnect');
+      rootSocket.current?.off('presence_update');
+
+      combatSocket.current?.off('combat_started');
+      combatSocket.current?.off('turn_advanced');
+      combatSocket.current?.off('combat_state_updated');
+      combatSocket.current?.off('opportunity_attack');
+      combatSocket.current?.off('skill_resolved');
+      combatSocket.current?.off('combat_finished');
+      combatSocket.current?.off('combat_error');
+
+      chatSocket.current?.off('new_message');
+      diceSocket.current?.off('dice_rolled');
+      narrativeSocket.current?.off('event_created');
+      lobbySocket.current?.off('lobby_updated');
+      lobbySocket.current?.off('game_started');
+      lobbySocket.current?.off('campaign_changed');
+      lobbySocket.current?.off('character_hp_updated');
+
+      // Desconectar sockets
       rootSocket.current?.disconnect();
       combatSocket.current?.disconnect();
       chatSocket.current?.disconnect();

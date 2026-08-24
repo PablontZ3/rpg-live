@@ -1,20 +1,108 @@
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
 
-async function request<T>(path: string, options: RequestInit = {}, token?: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.message ?? `Error ${res.status} llamando a ${path}`);
+// Helper para retry con backoff exponencial
+async function retryWithBackoff<T>(
+  fn: () => Promise<T>,
+  maxRetries = 3,
+  delayMs = 1000,
+  shouldRetry: (error: Error) => boolean = () => true
+): Promise<T> {
+  let lastError: Error;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      lastError = error as Error;
+
+      // No reintentar si no debemos (ej: errores 4xx)
+      if (!shouldRetry(lastError)) {
+        throw lastError;
+      }
+
+      // Si es el último intento, lanzar el error
+      if (attempt === maxRetries) {
+        throw lastError;
+      }
+
+      // Esperar con backoff exponencial antes del siguiente intento
+      const delay = delayMs * Math.pow(2, attempt);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+    }
   }
-  return res.json();
+
+  throw lastError!;
+}
+
+async function request<T>(path: string, options: RequestInit = {}, token?: string, useRetry = false): Promise<T> {
+  const executeRequest = async () => {
+    try {
+      const res = await fetch(`${API_URL}${path}`, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...options.headers,
+        },
+      });
+
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+
+        // Mensajes de error user-friendly según el código de estado
+        let errorMessage = body.message;
+
+        if (!errorMessage) {
+          switch (res.status) {
+            case 400:
+              errorMessage = 'Los datos enviados no son válidos. Verifica e intenta de nuevo.';
+              break;
+            case 401:
+              errorMessage = 'Tu sesión ha expirado. Por favor, inicia sesión nuevamente.';
+              break;
+            case 403:
+              errorMessage = 'No tienes permiso para realizar esta acción.';
+              break;
+            case 404:
+              errorMessage = 'No se encontró el recurso solicitado.';
+              break;
+            case 409:
+              errorMessage = 'Ya existe un recurso con esos datos.';
+              break;
+            case 500:
+              errorMessage = 'Error del servidor. Por favor, intenta más tarde.';
+              break;
+            default:
+              errorMessage = `Error ${res.status}: No se pudo completar la operación.`;
+          }
+        }
+
+        const error = new Error(errorMessage) as Error & { status: number };
+        error.status = res.status;
+        throw error;
+      }
+
+      return res.json();
+    } catch (error) {
+      // Errores de red (sin conexión, timeout, etc.)
+      if (error instanceof TypeError && error.message === 'Failed to fetch') {
+        throw new Error('No se pudo conectar al servidor. Verifica tu conexión a internet.');
+      }
+      throw error;
+    }
+  };
+
+  // Solo reintentar operaciones GET y solo en errores 5xx o de red
+  const isGetRequest = !options.method || options.method === 'GET';
+  if (useRetry && isGetRequest) {
+    return retryWithBackoff(executeRequest, 3, 1000, (error: any) => {
+      // Reintentar solo en errores de red o 5xx
+      return !error.status || error.status >= 500;
+    });
+  }
+
+  return executeRequest();
 }
 
 export const api = {
@@ -26,7 +114,7 @@ export const api = {
     request('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
 
   // --- Contenido ------------------------------------------------------------
-  getContent: (type: string) => request(`/content/${type}`),
+  getContent: (type: string) => request(`/content/${type}`, {}, undefined, true),
 
   // --- Personajes (independientes de campaña) -------------------------------
   getMyCharacters: (token: string) => request('/characters/mine', {}, token),
@@ -59,7 +147,7 @@ export const api = {
     request(`/characters/${characterId}/xp`, { method: 'PATCH', body: JSON.stringify({ delta }) }, token),
 
   // --- Campañas: descubrimiento y unión (lobby de jugador) -------------------
-  getPublicCampaigns: () => request('/campaigns'),
+  getPublicCampaigns: () => request('/campaigns', {}, undefined, true),
   joinCampaign: (code: string, data: { password?: string; characterId: string }, token: string) =>
     request(`/campaigns/${code}/join`, { method: 'POST', body: JSON.stringify(data) }, token),
   leaveCampaign: (campaignId: string, token: string) =>
@@ -69,9 +157,9 @@ export const api = {
   reassignCharacter: (campaignId: string, userId: string, characterId: string, token: string) =>
     request(`/campaigns/${campaignId}/reassign-character`, { method: 'POST', body: JSON.stringify({ userId, characterId }) }, token),
 
-  getScreenView: (code: string) => request(`/campaigns/${code}/screen`),
-  getSpectatorToken: (code: string) => request<{ token: string }>(`/campaigns/${code}/spectator-token`),
-  getCampaign: (code: string, token: string) => request(`/campaigns/${code}`, {}, token),
+  getScreenView: (code: string) => request(`/campaigns/${code}/screen`, {}, undefined, true),
+  getSpectatorToken: (code: string) => request<{ token: string }>(`/campaigns/${code}/spectator-token`, {}, undefined, true),
+  getCampaign: (code: string, token: string) => request(`/campaigns/${code}`, {}, token, true),
 
   // --- Campañas: panel del Máster --------------------------------------------
   getMasteredCampaigns: (token: string) => request('/campaigns/mastered', {}, token),

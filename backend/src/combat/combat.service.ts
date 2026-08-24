@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { CombatLifecycleService } from './combat-lifecycle.service';
 import { CombatAttackService } from './combat-attack.service';
 import { CombatMovementService } from './combat-movement.service';
@@ -14,6 +14,8 @@ import { StartCombatDto, UseSkillDto, MoveDto, BasicAttackDto } from './dto/comb
  */
 @Injectable()
 export class CombatService {
+  private readonly logger = new Logger(CombatService.name);
+
   constructor(
     private readonly lifecycle: CombatLifecycleService,
     private readonly attack: CombatAttackService,
@@ -22,38 +24,96 @@ export class CombatService {
   ) {}
 
   async startCombat(dto: StartCombatDto) {
-    return this.lifecycle.startCombat(dto);
+    try {
+      this.logger.log(`Iniciando combate para campaña ${dto.campaignId} con ${dto.characterIds.length} personajes y ${dto.enemyInstanceIds.length} enemigos`);
+      const result = await this.lifecycle.startCombat(dto);
+      this.logger.log(`Combate ${result.id} iniciado exitosamente`);
+      return result;
+    } catch (error) {
+      this.logger.error(`Error al iniciar combate para campaña ${dto.campaignId}: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   async getCombatState(combatId: string) {
-    return this.lifecycle.getCombatState(combatId);
+    try {
+      return await this.lifecycle.getCombatState(combatId);
+    } catch (error) {
+      this.logger.error(`Error al obtener estado de combate ${combatId}: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   async findActiveByCampaign(campaignId: string) {
-    return this.lifecycle.findActiveByCampaign(campaignId);
+    try {
+      return await this.lifecycle.findActiveByCampaign(campaignId);
+    } catch (error) {
+      this.logger.error(`Error al buscar combate activo para campaña ${campaignId}: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   async finishCombat(combatId: string) {
-    return this.lifecycle.finishCombat(combatId);
+    try {
+      this.logger.log(`Finalizando combate ${combatId}`);
+      const result = await this.lifecycle.finishCombat(combatId);
+      this.logger.log(`Combate ${combatId} finalizado`);
+      return result;
+    } catch (error) {
+      this.logger.error(`Error al finalizar combate ${combatId}: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   async useSkill(dto: UseSkillDto) {
-    return this.attack.useSkill(dto);
+    try {
+      this.logger.debug(`Usando habilidad ${dto.skillId} en combate ${dto.combatId}`);
+      return await this.attack.useSkill(dto);
+    } catch (error) {
+      this.logger.error(`Error al usar habilidad ${dto.skillId}: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   async basicAttack(dto: BasicAttackDto) {
-    return this.attack.basicAttack(dto);
+    try {
+      this.logger.debug(`Ataque básico en combate ${dto.combatId}`);
+      return await this.attack.basicAttack(dto);
+    } catch (error) {
+      this.logger.error(`Error en ataque básico: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   async dmAdjustHp(participantId: string, delta: number) {
-    return this.attack.dmAdjustHp(participantId, delta);
+    try {
+      this.logger.debug(`DM ajustando HP del participante ${participantId} en ${delta}`);
+      return await this.attack.dmAdjustHp(participantId, delta);
+    } catch (error) {
+      this.logger.error(`Error al ajustar HP: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   async move(dto: MoveDto) {
-    return this.movement.manualMove(dto.participantId, dto.toX, dto.toY);
+    try {
+      this.logger.debug(`Movimiento manual en combate ${dto.combatId} a (${dto.toX}, ${dto.toY})`);
+      return await this.movement.manualMove(dto.participantId, dto.toX, dto.toY);
+    } catch (error) {
+      this.logger.error(`Error en movimiento: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   async endTurn(combatId: string) {
-    return this.turn.endTurn(combatId);
+    try {
+      this.logger.debug(`Finalizando turno en combate ${combatId}`);
+      const result = await this.turn.endTurn(combatId);
+      this.logger.debug(`Turno finalizado en combate ${combatId}. Nuevo turno: ${result.turnIndex}, round: ${result.round}`);
+      return result;
+    } catch (error) {
+      this.logger.error(`Error al finalizar turno en combate ${combatId}: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 }

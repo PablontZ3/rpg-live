@@ -1,4 +1,4 @@
-import { IsIn, IsInt, IsOptional, IsString, IsUUID } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Min, Max } from 'class-validator';
 
 export class StartCombatDto {
   @IsUUID()
@@ -39,9 +39,13 @@ export class MoveDto {
   participantId: string;
 
   @IsInt()
+  @Min(0)
+  @Max(9)
   toX: number;
 
   @IsInt()
+  @Min(0)
+  @Max(9)
   toY: number;
 }
 

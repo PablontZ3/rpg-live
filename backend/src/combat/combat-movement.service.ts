@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
 import { OpportunityAttackEvent } from './events/opportunity-attack.event';
@@ -80,6 +80,11 @@ export class CombatMovementService {
    * ataques de oportunidad si el movimiento aleja al personaje.
    */
   async manualMove(participantId: string, toX: number, toY: number) {
+    // Validar rango del mapa (ya validado por DTO, pero por seguridad)
+    if (toX < 0 || toX > 9 || toY < 0 || toY > 9) {
+      throw new BadRequestException('Posición fuera del mapa (0-9, 0-9).');
+    }
+
     const participant = await this.prisma.combatParticipant.findUnique({
       where: { id: participantId },
       include: {
@@ -98,6 +103,17 @@ export class CombatMovementService {
 
     const from = { x: participant.character.posX ?? 0, y: participant.character.posY ?? 0 };
     const distance = Math.abs(toX - from.x) + Math.abs(toY - from.y);
+
+    // Verificar que la celda de destino no esté ocupada
+    const occupied = participant.combat.participants.some(p => {
+      const pos = p.character ? { x: p.character.posX, y: p.character.posY } :
+                  p.enemy ? { x: p.enemy.posX, y: p.enemy.posY } : null;
+      return pos && pos.x === toX && pos.y === toY && p.id !== participantId;
+    });
+
+    if (occupied) {
+      throw new BadRequestException('La celda de destino está ocupada.');
+    }
 
     // Buscar enemigos vivos adyacentes a la posición actual
     const enemyParticipants = participant.combat.participants.filter(p =>

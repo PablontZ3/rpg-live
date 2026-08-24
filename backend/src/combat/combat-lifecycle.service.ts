@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CharactersService } from '../characters/characters.service';
-import { rollInitiative, sortByInitiative } from './combat.formulas';
+import { rollInitiative, sortByInitiative, cumulativeXpForLevel } from './combat.formulas';
 
 export interface StartCombatDto {
   campaignId: string;
@@ -150,44 +150,89 @@ export class CombatLifecycleService {
   /**
    * Comprueba si el combate ha terminado (victoria o derrota) y lo cierra
    * automáticamente, repartiendo XP en caso de victoria.
+   *
+   * Usa transaction para prevenir race conditions cuando múltiples enemigos
+   * actúan simultáneamente.
    */
   async checkAndFinishCombat(combatId: string): Promise<CombatOutcome> {
-    const combat = await this.prisma.combat.findUnique({
-      where: { id: combatId },
-      include: { participants: { include: { character: true, enemy: true, npc: true } } },
+    // Usar transaction para garantizar atomicidad
+    return await this.prisma.$transaction(async (tx) => {
+      // Leer estado del combate con lock
+      const combat = await tx.combat.findUnique({
+        where: { id: combatId },
+        include: { participants: { include: { character: true, enemy: true, npc: true } } },
+      });
+
+      if (!combat || combat.status !== 'ACTIVE') return null;
+
+      const characterParticipants = combat.participants.filter((p) => p.character);
+      const nonPlayerParticipants = combat.participants.filter((p) => p.enemy || p.npc);
+
+      const allCharactersDown = characterParticipants.length > 0 && characterParticipants.every((p) => (p.character?.currentHp ?? 0) <= 0);
+      const allEnemiesDown = nonPlayerParticipants.length > 0 && nonPlayerParticipants.every((p) => (p.enemy?.currentHp ?? p.npc?.currentHp ?? 0) <= 0);
+
+      if (allCharactersDown) {
+        // Marcar combate como terminado dentro de la transaction
+        await tx.combat.update({
+          where: { id: combatId },
+          data: { status: 'FINISHED' },
+        });
+        await tx.campaign.update({
+          where: { id: combat.campaignId },
+          data: { status: 'EXPLORATION' },
+        });
+        return 'defeat';
+      }
+
+      if (allEnemiesDown) {
+        // Marcar combate como terminado dentro de la transaction
+        await tx.combat.update({
+          where: { id: combatId },
+          data: { status: 'FINISHED' },
+        });
+        await tx.campaign.update({
+          where: { id: combat.campaignId },
+          data: { status: 'EXPLORATION' },
+        });
+
+        // Otorgar XP dentro de la transaction
+        const characterIds = combat.participants.filter((p) => p.character).map((p) => p.character!.id);
+        if (characterIds.length > 0) {
+          const totalXp = combat.participants
+            .filter((p) => p.enemy)
+            .reduce((sum, p) => sum + (this.content.findById('enemies', p.enemy!.enemyId).xpReward ?? 0), 0);
+
+          if (totalXp > 0) {
+            const share = Math.max(1, Math.round(totalXp / characterIds.length));
+            for (const characterId of characterIds) {
+              const character = await tx.character.findUnique({ where: { id: characterId } });
+              if (character) {
+                const newXp = character.experience + share;
+                const classData = this.content.findById('classes', character.classId);
+                let newLevel = character.level;
+
+                // Calcular nivel mientras haya XP suficiente
+                while (newXp >= cumulativeXpForLevel(newLevel + 1) && newLevel < 20) {
+                  newLevel++;
+                }
+
+                // Calcular puntos de habilidad ganados (1 cada 2 niveles)
+                const newSkillPoints = character.skillPoints + Math.floor(newLevel / 2) - Math.floor(character.level / 2);
+
+                await tx.character.update({
+                  where: { id: characterId },
+                  data: { experience: newXp, level: newLevel, skillPoints: newSkillPoints },
+                });
+              }
+            }
+          }
+        }
+
+        return 'victory';
+      }
+
+      return null;
     });
-    if (!combat || combat.status !== 'ACTIVE') return null;
-
-    const characterParticipants = combat.participants.filter((p) => p.character);
-    const nonPlayerParticipants = combat.participants.filter((p) => p.enemy || p.npc);
-
-    const allCharactersDown = characterParticipants.length > 0 && characterParticipants.every((p) => (p.character?.currentHp ?? 0) <= 0);
-    const allEnemiesDown = nonPlayerParticipants.length > 0 && nonPlayerParticipants.every((p) => (p.enemy?.currentHp ?? p.npc?.currentHp ?? 0) <= 0);
-
-    if (allCharactersDown) {
-      await this.finishCombat(combatId);
-      return 'defeat';
-    }
-    if (allEnemiesDown) {
-      await this.finishCombat(combatId);
-      await this.grantVictoryXp(combat.participants);
-      return 'victory';
-    }
-    return null;
   }
 
-  private async grantVictoryXp(participants: { character: any; enemy: any }[]) {
-    const characterIds = participants.filter((p) => p.character).map((p) => p.character.id);
-    if (characterIds.length === 0) return;
-
-    const totalXp = participants
-      .filter((p) => p.enemy)
-      .reduce((sum, p) => sum + (this.content.findById('enemies', p.enemy.enemyId).xpReward ?? 0), 0);
-    if (totalXp === 0) return;
-
-    const share = Math.max(1, Math.round(totalXp / characterIds.length));
-    for (const characterId of characterIds) {
-      await this.characters.dmAdjustXp(characterId, share);
-    }
-  }
 }

@@ -148,6 +148,16 @@ export class CombatAttackService {
     const actor = await this.snapshot(dto.actorParticipantId);
     const target = await this.snapshot(dto.targetParticipantId);
 
+    // Validar que el actor esté vivo
+    if (actor.hp <= 0) {
+      throw new BadRequestException('No puedes actuar mientras estás inconsciente (HP ≤ 0).');
+    }
+
+    // Validar que el objetivo esté vivo
+    if (target.hp <= 0) {
+      throw new BadRequestException('El objetivo ya está fuera de combate.');
+    }
+
     const damageSource: 'weapon' | 'stat' = skill.damageSource === 'stat' ? 'stat' : 'weapon';
     const range = skill.range ?? (damageSource === 'weapon' ? 1 : 3);
     const movement = await this.movement.moveIntoRange(dto.actorParticipantId, actor.refId, actor.kind, actor, target, range);
@@ -334,6 +344,16 @@ export class CombatAttackService {
 
     const actor = await this.snapshot(dto.actorParticipantId);
     const target = await this.snapshot(dto.targetParticipantId);
+
+    // Validar que el actor esté vivo
+    if (actor.hp <= 0) {
+      throw new BadRequestException('No puedes actuar mientras estás inconsciente (HP ≤ 0).');
+    }
+
+    // Validar que el objetivo esté vivo
+    if (target.hp <= 0) {
+      throw new BadRequestException('El objetivo ya está fuera de combate.');
+    }
 
     const movement = await this.movement.moveIntoRange(dto.actorParticipantId, actor.refId, actor.kind, actor, target, 1);
     if (!movement.inRange) {
