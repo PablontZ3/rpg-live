@@ -28,8 +28,15 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 
 - **13 clases** con árboles de habilidades completos (`content/classes.json`)
 - **11 razas** con flavor text y modificadores (`content/races.json`)
-- **31 enemigos** en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) (`content/enemies.json`)
-- **38 items** en 7 categorías (Consumibles, Armas, Armaduras, Accesorios, Objetos de Misión, Materiales, Tesoros) (`content/items.json`)
+- **30 enemigos** en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) (`content/enemies.json`)
+- **151 items** en 7 categorías (`content/items.json`):
+  - **49 Armas**: Diversidad completa — espadas elementales (flamígera, helada, maldita), dagas especializadas, hachas variadas, mazas sagradas, lanzas y alabardas, arcos/ballestas, bastones mágicos elementales, armas exóticas (látigo, sai, chakram), 5 tipos de escudos
+  - **24 Armaduras**: Desde cuero y túnicas hasta mithril y armaduras especiales (paladín, élfica, demoníaca, dragón), más variedad de yelmos desde gorros hasta coronas
+  - **41 Accesorios**: 15 anillos (protección, stats, elementales, dragón, fénix), 8 amuletos poderosos, 5 capas mágicas, 5 cinturones especializados, 5 botas encantadas, 4 guantes mejorados
+  - **16 Consumibles**: Pociones de vida/maná (3 niveles cada una), elixirs de buff temporal, pergaminos especiales (resurrección, teletransporte), veneno para armas, bomba de humo, agua bendita
+  - **8 Materiales** de crafteo (común, raro, legendario): adamantina, cuerno de unicornio, esencia del vacío, sangre demoníaca, polvo de luz estelar
+  - **7 Objetos de Misión** + **6 Tesoros** (desde bolsas de oro hasta joya de la corona)
+- **56 habilidades** para jugadores y enemigos (`content/skills.json`) — incluye todas las habilidades de clase más habilidades de enemigos especiales
 
 ### Sistema de categorías dinámico
 
@@ -137,10 +144,34 @@ El sistema emite eventos de Socket.IO para mantener todas las pantallas sincroni
 - **`combat_state_updated`**: Emitido después de cada acción de combate (ataque, habilidad, movimiento, fin de turno) — todas las pantallas se actualizan
 - **`campaignChanged`** / **`campaignChangedAt`**: Timestamp actualizado cuando hay cambios fuera de combate (oro, XP, items, misiones)
 - **`opportunity_attack`**: Emitido cuando se ejecuta un ataque de oportunidad (con detalles completos del ataque)
-- **`lobby_updated`**: Cambios en campañas o miembros
+- **`lobby_updated`**: Cambios en miembros de una campaña específica
+- **`campaign_list_updated`**: Emitido globalmente a todos los clientes del lobby cuando se crea, edita o elimina una campaña — permite sincronización instantánea de las listas sin recargar
 - **`skill_resolved`**: Resultado de un ataque o habilidad (incluye dados, daño, crítico)
+- **`character_hp_updated`**: Actualización de HP de un personaje (incluye `characterId`, `currentHp`, `isAlive`) — permite que los jugadores vean su HP actualizado en tiempo real cuando reciben daño de enemigos
 
 El hook `useCampaignSocket` escucha todos estos eventos y actualiza el estado local automáticamente.
+
+### Visualización de turnos de enemigos
+
+Durante el combate, cuando se avanza el turno (`end_turn`), el sistema procesa automáticamente los turnos de todos los enemigos en cadena y devuelve un `turnLog` con el resumen de acciones:
+
+```typescript
+{
+  turnLog: [
+    { actorName: "Goblin", targetName: "Héroe", hit: true, damage: 15, isCritical: false },
+    { actorName: "Orco", targetName: "Mago", hit: false }
+  ]
+}
+```
+
+Este log se muestra en ambas pantallas (jugador y master) con un panel visual que indica:
+- Qué enemigo atacó
+- A quién atacó
+- Si impactó o falló
+- Cuánto daño infligió
+- Si fue crítico
+
+Esto permite a todos los jugadores ver exactamente qué hicieron los enemigos durante sus turnos.
 
 ## Sistema de equipamiento completo
 
@@ -224,3 +255,41 @@ Ver `CONEXION_EXTERNA.md` para detalles completos.
 ## Deprecations
 
 - **`/screen/[code]`**: Sin actualizaciones desde agosto 2026. Toda la funcionalidad de visualización está ahora en `/player` y `/master` con sus respectivas vistas de mapa. Mantenido solo por compatibilidad con sesiones antiguas que puedan tenerlo abierto.
+
+## Correcciones recientes (Agosto 2026)
+
+### Bug fixes implementados
+
+1. **Habilidad "shield_bash" faltante**
+   - Añadida la habilidad "Golpe de Escudo" (`shield_bash`) que estaba referenciada en el árbol de habilidades del Guerrero pero no existía en `skills.json`
+   - Stats: +1d6 daño bonus, aplica estado "stunned" por 2 turnos
+   - Ubicación: `backend/content/skills.json`
+
+2. **Sincronización del lobby al crear/editar campañas**
+   - Implementado evento global `campaign_list_updated` que se emite cuando se crea, edita o elimina una campaña
+   - Todos los usuarios con el lobby abierto ven los cambios instantáneamente sin recargar
+   - Solución: Inyección lazy de `LobbyGateway` en `CampaignsService` para evitar dependencias circulares
+   - Frontend: Hook de socket en `lobby/page.tsx` que escucha el evento y refresca automáticamente las listas
+
+3. **Visualización de turnos de enemigos en combate**
+   - Añadido panel visual en pantallas de jugador y master que muestra el log de acciones de enemigos
+   - Muestra: nombre del enemigo, objetivo, si impactó/falló, daño infligido, si fue crítico
+   - El `turnLog` ya se generaba correctamente en el backend, solo faltaba mostrarlo en el frontend
+   - Componentes actualizados: `player/[code]/page.tsx` y `master/[code]/page.tsx`
+
+4. **Actualización de HP del jugador en su pantalla durante combate**
+   - Los jugadores ahora ven su HP actualizado en tiempo real cuando reciben daño de enemigos
+   - Implementado en `combat.gateway.ts`: emite `character_hp_updated` después de procesar el `turnLog`
+   - El frontend ya tenía el sistema `characterHp` preparado, solo faltaba emitir los eventos correctamente
+
+### Expansión de contenido
+
+- **Items expandidos de 38 a 151** objetos:
+  - 49 armas (de todas las categorías con variantes elementales y especiales)
+  - 24 armaduras (desde cuero hasta mithril y armaduras únicas)
+  - 41 accesorios (anillos, amuletos, capas, cinturones, botas, guantes)
+  - 16 consumibles (3 niveles de pociones + utilidades)
+  - 8 materiales de crafteo (común a legendario)
+  - 7 objetos de misión + 6 tesoros
+- Todos los items equipables correctamente configurados con slots, stats y bonuses
+- Categorías dinámicas funcionando sin cambios en el código

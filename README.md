@@ -19,8 +19,15 @@ de combate.
 **Contenido actual**:
 - **13 clases**: Guerrero, Paladín, Bárbaro, Mago, Brujo, Hechicero, Clérigo, Druida, Pícaro, Monje, Explorador, Bardo, Nigromante
 - **11 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat
-- **31 enemigos** en 7 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones
-- **38 items** en 7 categorías: Consumibles, Armas, Armaduras, Accesorios, Objetos de Misión, Materiales, Tesoros
+- **30 enemigos** en 7 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones
+- **151 items** en 7 categorías:
+  - **49 Armas**: Espadas (flamígera, helada, maldita, katana, mandoble), dagas, hachas, mazas, lanzas, arcos/ballestas, bastones mágicos, armas exóticas, escudos
+  - **24 Armaduras**: Desde túnicas hasta armadura de mithril y paladín, más 11 tipos de yelmos
+  - **41 Accesorios**: 15 anillos, 8 amuletos, 5 capas, 5 cinturones, 5 botas, 4 guantes
+  - **16 Consumibles**: Pociones de vida/maná (3 niveles), elixirs, pergaminos, venenos
+  - **8 Materiales**: Comunes, raros y legendarios (adamantina, cuerno de unicornio, esencia del vacío)
+  - **7 Objetos de Misión**: Llaves, tomos, sellos, cristales
+  - **6 Tesoros**: Desde bolsas de oro hasta joyas legendarias
 
 **Núcleo de combate refactorizado** (`combat/`): El motor está dividido en servicios especializados:
 - `combat.formulas.ts` — Funciones puras (d20, daño, XP, maxHp, maxResource)
@@ -146,7 +153,10 @@ npm run dev                # http://localhost:3000
 **Sincronización en tiempo real**:
 - Evento `combat_state_updated` después de cada acción de combate
 - Evento `campaignChanged` para cambios fuera de combate
-- Todas las pantallas se actualizan instantáneamente
+- Evento `campaign_list_updated` cuando se crean/editan/eliminan campañas (sincroniza lobby en todos los clientes)
+- Evento `character_hp_updated` para actualizar HP de jugadores en tiempo real
+- Visualización de turnos de enemigos con log detallado (quién ataca a quién, daño infligido)
+- Todas las pantallas se actualizan instantáneamente sin recargar
 
 ## Conexión externa
 
@@ -241,7 +251,7 @@ rpg-live/
 │   │   ├── classes.json      # 13 clases con árboles de habilidades
 │   │   ├── races.json        # 11 razas con flavor text
 │   │   ├── enemies.json      # 31 enemigos categorizados
-│   │   ├── items.json        # 38 items categorizados
+│   │   ├── items.json        # 151 items categorizados (49 armas, 24 armaduras, 41 accesorios)
 │   │   └── skills.json       # Habilidades de jugadores y enemigos
 │   └── prisma/
 │       └── schema.prisma     # Modelo de datos completo
