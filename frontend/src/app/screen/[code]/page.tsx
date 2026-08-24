@@ -9,6 +9,10 @@ import { ScreenView } from '@/lib/types';
 /**
  * Pantalla General (/screen/[code])
  * ---------------------------------------------------------------------------
+ * @deprecated Esta ruta está DEPRECATED desde agosto 2026.
+ * Usa /player/[code] o /master/[code] con sus vistas de mapa integradas.
+ * Mantenida solo por compatibilidad con sesiones antiguas.
+ *
  * Sin controles, sin login de usuario: se une con un token de "espectador"
  * de solo lectura (ver AuthService.issueSpectatorToken en el backend).
  *

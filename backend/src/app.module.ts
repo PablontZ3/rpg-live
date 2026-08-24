@@ -10,6 +10,7 @@ import { DiceModule } from './dice/dice.module';
 import { ChatModule } from './chat/chat.module';
 import { NarrativeModule } from './narrative/narrative.module';
 import { RealtimeModule } from './realtime/realtime.module';
+import { HealthModule } from './health/health.module';
 import { LoggingController } from './logging/logging.controller';
 
 @Module({
@@ -25,6 +26,7 @@ import { LoggingController } from './logging/logging.controller';
     DiceModule,
     ChatModule,
     NarrativeModule,
+    HealthModule,
   ],
   controllers: [LoggingController],
 })

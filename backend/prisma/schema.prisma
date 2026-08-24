@@ -99,6 +99,9 @@ model Campaign {
   chatMessages ChatMessage[]
   quests       Quest[]
 
+  @@index([masterId])
+  @@index([status])
+  @@index([visibility, isOpen, status])
   @@map("campaigns")
 }
 
@@ -175,6 +178,8 @@ model Character {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@index([ownerId])
+  @@index([isAlive])
   @@map("characters")
 }
 
@@ -187,6 +192,8 @@ model InventoryItem {
   characterId  String
   character    Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
+  @@index([characterId])
+  @@index([characterId, equippedSlot])
   @@map("inventory_items")
 }
 
@@ -267,6 +274,7 @@ model Combat {
   createdAt  DateTime  @default(now())
   finishedAt DateTime?
 
+  @@index([campaignId, status])
   @@map("combats")
 }
 

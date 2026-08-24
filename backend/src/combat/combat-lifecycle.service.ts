@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
-import { CharactersService } from '../characters/characters.service';
 import { rollInitiative, sortByInitiative, cumulativeXpForLevel } from './combat.formulas';
 
 export interface StartCombatDto {
@@ -19,7 +18,6 @@ export class CombatLifecycleService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
-    private readonly characters: CharactersService,
   ) {}
 
   async startCombat(dto: StartCombatDto) {
