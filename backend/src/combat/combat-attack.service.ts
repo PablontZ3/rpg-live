@@ -1,9 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CharactersService } from '../characters/characters.service';
 import { CombatMovementService } from './combat-movement.service';
 import { CombatLifecycleService, CombatOutcome } from './combat-lifecycle.service';
+import { OpportunityAttackEvent } from './events/opportunity-attack.event';
 import {
   CoreStats,
   CRIT_DAMAGE_MULTIPLIER,
@@ -56,6 +58,25 @@ export class CombatAttackService {
     private readonly movement: CombatMovementService,
     private readonly lifecycle: CombatLifecycleService,
   ) {}
+
+  /**
+   * Event listener para ataques de oportunidad.
+   * Escucha eventos emitidos por CombatMovementService cuando un personaje
+   * se aleja de un enemigo adyacente.
+   */
+  @OnEvent('combat.opportunityAttack')
+  async handleOpportunityAttack(event: OpportunityAttackEvent) {
+    try {
+      await this.opportunityAttack({
+        combatId: event.combatId,
+        actorParticipantId: event.actorParticipantId,
+        targetParticipantId: event.targetParticipantId,
+      });
+    } catch (error) {
+      // Si falla el ataque, log pero no propagar el error
+      console.error(`Error en ataque de oportunidad:`, error.message);
+    }
+  }
 
   /** Construye la instantánea de estadísticas de un participante para resolver ataques */
   async snapshot(participantId: string): Promise<ParticipantSnapshot> {

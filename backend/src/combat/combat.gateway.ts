@@ -2,6 +2,7 @@ import {
   ConnectedSocket,
   MessageBody,
   OnGatewayConnection,
+  OnGatewayDisconnect,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
@@ -31,7 +32,7 @@ import { CharactersService } from '../characters/characters.service';
  * porque WsJwtGuard solo valida identidad, no autorización por rol.
  */
 @WebSocketGateway({ namespace: '/combat', cors: { origin: '*' } })
-export class CombatGateway implements OnGatewayConnection {
+export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
 
@@ -45,6 +46,14 @@ export class CombatGateway implements OnGatewayConnection {
 
   handleConnection(client: Socket) {
     authenticateAndJoinRoom(this.jwt, this.rooms, client);
+  }
+
+  handleDisconnect(client: Socket) {
+    const campaignCode = client.data.campaignCode;
+    if (campaignCode) {
+      client.leave(this.rooms.campaignRoom(campaignCode));
+      console.log(`[Combat] Socket ${client.id} left campaign ${campaignCode}`);
+    }
   }
 
   private assertMaster(client: Socket) {
@@ -71,11 +80,18 @@ export class CombatGateway implements OnGatewayConnection {
   async useSkill(@ConnectedSocket() client: Socket, @MessageBody() dto: UseSkillDto) {
     const result = await this.combat.useSkill(dto);
     const code = client.data.campaignCode as string;
-    this.server.to(this.rooms.campaignRoom(code)).emit('skill_resolved', result);
 
-    // Emitir estado actualizado del combate para sincronizar posiciones y HP
+    // Obtener estado actualizado del combate
     const updatedState = await this.combat.getCombatState(dto.combatId);
-    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', updatedState);
+
+    // Emitir UN SOLO evento con toda la información necesaria
+    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
+      ...updatedState,
+      lastAction: {
+        type: 'skill',
+        result,
+      },
+    });
 
     if (result.combatEnded) {
       this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
@@ -90,11 +106,18 @@ export class CombatGateway implements OnGatewayConnection {
   async basicAttack(@ConnectedSocket() client: Socket, @MessageBody() dto: BasicAttackDto) {
     const result = await this.combat.basicAttack(dto);
     const code = client.data.campaignCode as string;
-    this.server.to(this.rooms.campaignRoom(code)).emit('skill_resolved', result);
 
-    // Emitir estado actualizado del combate para sincronizar posiciones y HP
+    // Obtener estado actualizado del combate
     const updatedState = await this.combat.getCombatState(dto.combatId);
-    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', updatedState);
+
+    // Emitir UN SOLO evento con toda la información necesaria
+    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
+      ...updatedState,
+      lastAction: {
+        type: 'basic_attack',
+        result,
+      },
+    });
 
     if (result.combatEnded) {
       this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
@@ -107,18 +130,18 @@ export class CombatGateway implements OnGatewayConnection {
   async move(@ConnectedSocket() client: Socket, @MessageBody() dto: MoveDto) {
     const result = await this.combat.move(dto);
     const code = client.data.campaignCode as string;
-    this.server.to(this.rooms.campaignRoom(code)).emit('participant_moved', result);
 
-    // Si hubo ataques de oportunidad, emitirlos
-    if (result.opportunityAttacks && result.opportunityAttacks.length > 0) {
-      for (const attack of result.opportunityAttacks) {
-        this.server.to(this.rooms.campaignRoom(code)).emit('opportunity_attack', attack);
-      }
-    }
-
-    // Emitir estado actualizado del combate
+    // Obtener estado actualizado del combate
     const updatedState = await this.combat.getCombatState(dto.combatId);
-    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', updatedState);
+
+    // Emitir UN SOLO evento con toda la información necesaria
+    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
+      ...updatedState,
+      lastAction: {
+        type: 'move',
+        result,
+      },
+    });
 
     return result;
   }
@@ -128,10 +151,15 @@ export class CombatGateway implements OnGatewayConnection {
   async endTurn(@ConnectedSocket() client: Socket, @MessageBody() dto: EndTurnDto) {
     const state = await this.combat.endTurn(dto.combatId);
     const code = client.data.campaignCode as string;
-    this.server.to(this.rooms.campaignRoom(code)).emit('turn_advanced', state);
 
-    // El turn_advanced ya incluye el estado, pero aseguramos que se emita también como combat_state_updated
-    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', state);
+    // Emitir UN SOLO evento con el estado actualizado y el log de turnos
+    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
+      ...state,
+      lastAction: {
+        type: 'end_turn',
+        turnLog: state.turnLog,
+      },
+    });
 
     // Emitir actualizaciones de HP para personajes dañados por enemigos durante sus turnos
     // (esto permite que los jugadores vean su HP actualizado en tiempo real)

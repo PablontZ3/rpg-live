@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma.service';
 import { CombatLifecycleService } from './combat-lifecycle.service';
 import { StatusEffectsService, StatusEffectTick } from './status-effects.service';
 import { EnemyAiService, EnemyTurnSummary } from './enemy-ai.service';
+import { ContentService } from '../content/content.service';
 
 @Injectable()
 export class CombatTurnService {
@@ -11,6 +12,7 @@ export class CombatTurnService {
     private readonly lifecycle: CombatLifecycleService,
     private readonly statusEffects: StatusEffectsService,
     private readonly enemyAi: EnemyAiService,
+    private readonly content: ContentService,
   ) {}
 
   /**
@@ -83,16 +85,18 @@ export class CombatTurnService {
             data: { movementLeft: p.character.spd },
           });
         } else if (p.enemy) {
-          const template = await this.prisma.enemyInstance.findUnique({ where: { id: p.enemyId! } });
-          if (template) {
-            const enemyData = await this.prisma.enemyInstance.findUnique({ where: { id: template.id } });
-            const speed = enemyData?.enemyId ? (await this.prisma.enemyInstance.findUnique({ where: { id: enemyData.id } }))?.enemyId : undefined;
-            if (speed) {
-              await this.prisma.combatParticipant.update({
-                where: { id: p.id },
-                data: { movementLeft: 5 },
-              });
-            }
+          // Obtener la instancia del enemigo para acceder a su enemyId
+          const enemyInstance = await this.prisma.enemyInstance.findUnique({
+            where: { id: p.enemyId! }
+          });
+          if (enemyInstance) {
+            // Obtener la plantilla del enemigo desde ContentService
+            const template = this.content.findById('enemies', enemyInstance.enemyId);
+            const speed = template?.stats?.spd ?? 5; // Usar speed del contenido con fallback a 5
+            await this.prisma.combatParticipant.update({
+              where: { id: p.id },
+              data: { movementLeft: speed },
+            });
           }
         }
       }

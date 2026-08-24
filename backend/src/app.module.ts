@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { EventEmitterModule } from '@nestjs/event-emitter';
 import { AuthModule } from './auth/auth.module';
 import { CampaignsModule } from './campaigns/campaigns.module';
 import { CharactersModule } from './characters/characters.module';
@@ -14,6 +15,7 @@ import { LoggingController } from './logging/logging.controller';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    EventEmitterModule.forRoot(), // Event emitter para desacoplar servicios
     RealtimeModule, // global: expone WsJwtGuard/RoomService/PresenceGateway a todos los demás módulos
     AuthModule,
     ContentModule,

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Socket } from 'socket.io-client';
 import { createNamespaceSocket } from '@/lib/socket';
-import { ChatMessage, DiceRollResult, GameEvent } from '@/lib/types';
+import { ChatMessage, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus } from '@/lib/types';
 
 interface UseCampaignSocketOptions {
   token: string | null; // JWT de jugador/máster, o token de espectador para la Pantalla General
@@ -28,13 +28,13 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const lobbySocket = useRef<Socket | null>(null);
 
   const [connected, setConnected] = useState(false);
-  const [combatState, setCombatState] = useState<any>(null);
+  const [combatState, setCombatState] = useState<CombatState | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [diceRolls, setDiceRolls] = useState<DiceRollResult[]>([]);
   const [events, setEvents] = useState<GameEvent[]>([]);
   const [presence, setPresence] = useState<{ displayName: string; role: string; event: string }[]>([]);
-  const [lobby, setLobby] = useState<{ status: string; members: any[] } | null>(null);
-  const [gameStarted, setGameStarted] = useState<any>(null);
+  const [lobby, setLobby] = useState<{ status: CampaignStatus; members: CampaignMember[] } | null>(null);
+  const [gameStarted, setGameStarted] = useState<{ status: CampaignStatus } | null>(null);
   const [combatOutcome, setCombatOutcome] = useState<'victory' | 'defeat' | 'ended' | null>(null);
   const [characterHp, setCharacterHp] = useState<Record<string, { currentHp: number; isAlive: boolean }>>({});
   const [combatError, setCombatError] = useState<string | null>(null);

@@ -1,5 +1,7 @@
-import { Injectable, NotFoundException, forwardRef, Inject } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
+import { OpportunityAttackEvent } from './events/opportunity-attack.event';
 
 interface ParticipantPosition {
   posX: number | null;
@@ -10,8 +12,7 @@ interface ParticipantPosition {
 export class CombatMovementService {
   constructor(
     private readonly prisma: PrismaService,
-    @Inject(forwardRef(() => require('./combat-attack.service').CombatAttackService))
-    private readonly attack: any,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /** Distancia Manhattan entre dos puntos */
@@ -112,21 +113,22 @@ export class CombatMovementService {
 
       // Si estaba adyacente (distancia <= 1) y ahora se aleja (distancia > 1)
       if (currentDist <= 1 && newDist > 1) {
-        // Ejecutar ataque de oportunidad
-        try {
-          const attackResult = await this.attack.opportunityAttack({
-            combatId: participant.combatId,
-            actorParticipantId: enemyP.id,
-            targetParticipantId: participantId,
-          });
-          opportunityAttacks.push({
-            enemyName: enemyP.enemy!.displayName,
-            ...attackResult,
-          });
-        } catch (error) {
-          // Si falla el ataque (ej. ya usó su acción), ignorar silenciosamente
-          console.error(`Error en ataque de oportunidad de ${enemyP.enemy!.displayName}:`, error.message);
-        }
+        // Emitir evento de ataque de oportunidad
+        // El CombatAttackService escuchará este evento y ejecutará el ataque
+        this.eventEmitter.emit(
+          'combat.opportunityAttack',
+          new OpportunityAttackEvent(
+            participant.combatId,
+            enemyP.id,
+            participantId
+          )
+        );
+
+        // Registrar el ataque pendiente en el log
+        opportunityAttacks.push({
+          enemyName: enemyP.enemy!.displayName,
+          pending: true, // Se ejecutará de forma asíncrona por el event listener
+        });
       }
     }
 

@@ -124,3 +124,116 @@ export interface ChatMessage {
   characterId: string | null;
   createdAt: string;
 }
+
+// Tipos para combate
+export type CombatStatus = 'PENDING' | 'ACTIVE' | 'FINISHED';
+
+export interface CombatParticipant {
+  id: string;
+  initiative: number;
+  movementLeft: number;
+  usedMainAction: boolean;
+  usedSecondaryAction: boolean;
+  posX: number | null;
+  posY: number | null;
+  currentHp?: number;
+  maxHp?: number;
+  character?: Character;
+  enemy?: EnemyInstance;
+  npc?: any; // NPCs no están completamente implementados todavía
+}
+
+export interface TurnLogEntry {
+  actorName: string;
+  targetName: string;
+  hit: boolean;
+  damage?: number;
+  isCritical?: boolean;
+}
+
+export interface CombatState {
+  id: string;
+  status: CombatStatus;
+  round: number;
+  turnIndex: number;
+  participants: CombatParticipant[];
+  turnLog?: TurnLogEntry[];
+  lastAction?: {
+    type: 'skill' | 'basic_attack' | 'move' | 'end_turn';
+    result?: any;
+    turnLog?: TurnLogEntry[];
+  };
+}
+
+// Tipos para templates de contenido
+export interface EnemyTemplate {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  stats: CoreStats;
+  baseHp: number;
+  aiType: string;
+  skills: string[];
+}
+
+export interface ItemTemplate {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  equipable?: {
+    slot: string;
+    weaponDamage?: string;
+    armorBonus?: number;
+    equipmentBonus?: number;
+    handedness?: 'one' | 'two';
+    weaponCategory?: string;
+  };
+  usable?: {
+    effect: string;
+    value?: number;
+    statusId?: string;
+  };
+  statModifiers?: Partial<CoreStats>;
+}
+
+export interface RaceTemplate {
+  id: string;
+  name: string;
+  description: string;
+  statModifiers: Partial<CoreStats>;
+}
+
+export interface ClassTemplate {
+  id: string;
+  name: string;
+  description: string;
+  baseHp: number;
+  hpPerLevel: number;
+  resourceName: string;
+  baseResource: number;
+  resourcePerLevel: number;
+  mainStat: keyof CoreStats;
+  statModifiers: Partial<CoreStats>;
+  skillTiers: Record<string, string[]>;
+}
+
+export interface SkillTemplate {
+  id: string;
+  name: string;
+  owner: string;
+  type: string;
+  description: string;
+  cost: number;
+  damageSource?: 'weapon' | 'stat';
+  damageDie?: number;
+  bonusDamageDie?: string;
+  damageMultiplier?: number;
+  range?: number;
+  school?: string;
+  mainStat?: string;
+  upgradeable?: boolean;
+  maxRank?: number;
+  rankBonuses?: Record<string, any>;
+}

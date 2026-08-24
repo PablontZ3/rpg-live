@@ -2,18 +2,20 @@ import {
   ConnectedSocket,
   MessageBody,
   OnGatewayConnection,
-  OnGatewayInit,
+  OnGatewayDisconnect,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
 import { UseGuards } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { CampaignsService } from './campaigns.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
+import { CampaignListUpdatedEvent } from './events/campaign-list-updated.event';
 
 /**
  * LobbyGateway
@@ -25,7 +27,7 @@ import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
  * que tanto jugadores como máster refresquen la misma vista.
  */
 @WebSocketGateway({ namespace: '/lobby', cors: { origin: '*' } })
-export class LobbyGateway implements OnGatewayConnection, OnGatewayInit {
+export class LobbyGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
 
@@ -35,13 +37,25 @@ export class LobbyGateway implements OnGatewayConnection, OnGatewayInit {
     private readonly jwt: JwtService,
   ) {}
 
-  afterInit() {
-    // Configurar referencia bidireccional para evitar dependencias circulares
-    this.campaigns.setLobbyGateway(this);
-  }
-
   handleConnection(client: Socket) {
     authenticateAndJoinRoom(this.jwt, this.rooms, client);
+  }
+
+  handleDisconnect(client: Socket) {
+    const campaignCode = client.data.campaignCode;
+    if (campaignCode) {
+      client.leave(this.rooms.campaignRoom(campaignCode));
+      console.log(`[Lobby] Socket ${client.id} left campaign ${campaignCode}`);
+    }
+  }
+
+  /**
+   * Event listener para actualizaciones de la lista de campañas.
+   * Escucha eventos emitidos por CampaignsService cuando se crea, edita o elimina una campaña.
+   */
+  @OnEvent('lobby.campaignListUpdated')
+  handleCampaignListUpdated(event: CampaignListUpdatedEvent) {
+    this.broadcastCampaignListUpdated();
   }
 
   private async broadcastLobby(campaignId: string, campaignCode: string) {

@@ -5,11 +5,13 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CharactersService } from '../characters/characters.service';
 import { AddEnemyDto, CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
+import { CampaignListUpdatedEvent } from './events/campaign-list-updated.event';
 
 function randomCode(): string {
   const words = ['DRAGON', 'FOREST', 'CRYPT', 'RIVER', 'PEAK', 'RUINS', 'TOWER', 'CAVE', 'MARSH'];
@@ -20,18 +22,12 @@ function randomCode(): string {
 
 @Injectable()
 export class CampaignsService {
-  private lobbyGateway: any; // Lazy injection to avoid circular dependency
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
     private readonly characters: CharactersService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
-
-  // Setter para inyección lazy del LobbyGateway (evita dependencias circulares)
-  setLobbyGateway(gateway: any) {
-    this.lobbyGateway = gateway;
-  }
 
   // ---------------------------------------------------------------------
   // CRUD del Máster
@@ -67,9 +63,7 @@ export class CampaignsService {
     });
 
     // Notificar a todos los clientes del lobby que la lista de campañas cambió
-    if (this.lobbyGateway) {
-      this.lobbyGateway.broadcastCampaignListUpdated();
-    }
+    this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
 
     return campaign;
   }
@@ -93,9 +87,7 @@ export class CampaignsService {
     const campaign = await this.prisma.campaign.update({ where: { id: campaignId }, data });
 
     // Notificar a todos los clientes del lobby que la lista de campañas cambió
-    if (this.lobbyGateway) {
-      this.lobbyGateway.broadcastCampaignListUpdated();
-    }
+    this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
 
     return campaign;
   }
@@ -105,9 +97,7 @@ export class CampaignsService {
     const campaign = await this.prisma.campaign.delete({ where: { id: campaignId } });
 
     // Notificar a todos los clientes del lobby que la lista de campañas cambió
-    if (this.lobbyGateway) {
-      this.lobbyGateway.broadcastCampaignListUpdated();
-    }
+    this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
 
     return campaign;
   }

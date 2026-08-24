@@ -34,7 +34,9 @@ export function CombatGrid({ participants, currentTurnParticipantId, width = 10,
         const isCurrentTurn = participant?.id === currentTurnParticipantId;
         const isCharacter = !!participant?.character;
         const isEnemy = !!participant?.enemy;
-        const isDead = participant && participant.currentHp <= 0;
+        // Obtener la entidad correspondiente (character, enemy, o npc)
+        const entity = participant?.character || participant?.enemy || participant?.npc;
+        const isDead = entity && entity.currentHp <= 0;
 
         return (
           <div
