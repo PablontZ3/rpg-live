@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
@@ -14,6 +15,7 @@ export class CharactersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /**
@@ -212,7 +214,17 @@ export class CharactersService {
   async dmAdjustGold(characterId: string, delta: number) {
     const character = await this.findById(characterId);
     const newGold = Math.max(0, character.gold + delta);
-    return this.prisma.character.update({ where: { id: characterId }, data: { gold: newGold } });
+    const updated = await this.prisma.character.update({ where: { id: characterId }, data: { gold: newGold } });
+
+    // Emitir evento para sincronizar con el jugador
+    this.eventEmitter.emit('character.resourceUpdated', {
+      characterId,
+      type: 'gold',
+      value: newGold,
+      delta,
+    });
+
+    return updated;
   }
 
   /**
@@ -233,7 +245,7 @@ export class CharactersService {
     const newSkillPoints = Math.floor(newLevel / 2);
     const skillPointsGained = newSkillPoints - oldSkillPoints;
 
-    return this.prisma.character.update({
+    const updated = await this.prisma.character.update({
       where: { id: characterId },
       data: {
         experience: newXp,
@@ -242,6 +254,18 @@ export class CharactersService {
         skillPoints: { increment: skillPointsGained },
       },
     });
+
+    // Emitir evento para sincronizar con el jugador
+    this.eventEmitter.emit('character.resourceUpdated', {
+      characterId,
+      type: 'xp',
+      value: newXp,
+      delta,
+      levelUp: levelsGained > 0,
+      newLevel,
+    });
+
+    return updated;
   }
 
   /** El propio jugador reparte un punto de atributo pendiente (o el máster, para corregir) */
@@ -436,15 +460,26 @@ export class CharactersService {
    * único que sale de un cofre narrativo y no tiene por qué existir como
    * contenido predefinido.
    */
-  grantItem(characterId: string, dto: GrantItemDto) {
-    this.content.findById('items', dto.itemId); // valida que exista en el catálogo, lanza 404 si no
-    return this.prisma.inventoryItem.create({
+  async grantItem(characterId: string, dto: GrantItemDto) {
+    const item = this.content.findById('items', dto.itemId); // valida que exista en el catálogo, lanza 404 si no
+    const inventoryItem = await this.prisma.inventoryItem.create({
       data: {
         characterId,
         itemId: dto.itemId,
         quantity: dto.quantity ?? 1,
       },
     });
+
+    // Emitir evento para sincronizar con el jugador
+    this.eventEmitter.emit('character.itemGranted', {
+      characterId,
+      itemId: dto.itemId,
+      itemName: item.name,
+      quantity: dto.quantity ?? 1,
+      inventoryItemId: inventoryItem.id,
+    });
+
+    return inventoryItem;
   }
 
   /**

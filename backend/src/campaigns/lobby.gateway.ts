@@ -58,6 +58,26 @@ export class LobbyGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.broadcastCampaignListUpdated();
   }
 
+  /**
+   * Event listener para actualizaciones de recursos de personajes (oro, XP).
+   * Notifica a todos los usuarios conectados a la campaña.
+   */
+  @OnEvent('character.resourceUpdated')
+  handleCharacterResourceUpdated(payload: any) {
+    // Emitir a todas las rooms activas (el evento incluye characterId para que el cliente filtre)
+    this.server.emit('character_resource_updated', payload);
+  }
+
+  /**
+   * Event listener para items otorgados a personajes.
+   * Notifica a todos los usuarios conectados a la campaña.
+   */
+  @OnEvent('character.itemGranted')
+  handleCharacterItemGranted(payload: any) {
+    // Emitir a todas las rooms activas (el evento incluye characterId para que el cliente filtre)
+    this.server.emit('character_item_granted', payload);
+  }
+
   private async broadcastLobby(campaignId: string, campaignCode: string) {
     const campaign = await this.campaigns.findByCode(campaignCode);
     this.server.to(this.rooms.campaignRoom(campaignCode)).emit('lobby_updated', {

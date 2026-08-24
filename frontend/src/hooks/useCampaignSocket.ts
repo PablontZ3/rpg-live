@@ -39,6 +39,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [characterHp, setCharacterHp] = useState<Record<string, { currentHp: number; isAlive: boolean }>>({});
   const [combatError, setCombatError] = useState<string | null>(null);
   const [campaignChangedAt, setCampaignChangedAt] = useState<number>(0);
+  const [resourceUpdate, setResourceUpdate] = useState<any>(null);
+  const [itemGranted, setItemGranted] = useState<any>(null);
 
   useEffect(() => {
     if (!token || !campaignCode) return;
@@ -198,6 +200,18 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       setLobby((prev) => (prev ? { ...prev, status: campaign.status } : prev));
     });
 
+    // Escuchar actualizaciones de recursos (oro, XP) desde el master
+    lobbySocket.current.on('character_resource_updated', (payload: any) => {
+      setResourceUpdate(payload);
+      setCampaignChangedAt(Date.now());
+    });
+
+    // Escuchar items otorgados desde el master
+    lobbySocket.current.on('character_item_granted', (payload: any) => {
+      setItemGranted(payload);
+      setCampaignChangedAt(Date.now());
+    });
+
     return () => {
       // Remover todos los listeners antes de desconectar (previene memory leaks)
       rootSocket.current?.off('connect');
@@ -219,6 +233,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       lobbySocket.current?.off('game_started');
       lobbySocket.current?.off('campaign_changed');
       lobbySocket.current?.off('character_hp_updated');
+      lobbySocket.current?.off('character_resource_updated');
+      lobbySocket.current?.off('character_item_granted');
 
       // Desconectar sockets
       rootSocket.current?.disconnect();
@@ -372,5 +388,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     setReadyLive,
     kickPlayerLive,
     startGameLive,
+    resourceUpdate,
+    itemGranted,
   };
 }
