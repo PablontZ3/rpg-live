@@ -48,12 +48,14 @@ de combate.
 
 **Sistema de equipamiento**: 9 slots específicos (`helmet`, `armor`, `accessory1/2`, `ring1/2`, `necklace`, `mainHand`, `offHand`). Las armas tienen `handedness: "one"|"two"` y categoría (`sword`, `dagger`, `bow`, etc.).
 
-**Sistema de habilidades con mejoras**:
-- Árbol de habilidades por niveles (5/10/15/20)
-- **3 opciones por tier** (no 2 como antes)
-- **Habilidades repetibles**: Elegir la misma habilidad múltiples veces la mejora (Rango I → II → III → IV)
-- Las habilidades repetidas en diferentes tiers permiten especializarse
-- Visualización interactiva del árbol completo con indicadores de rango actual
+**Sistema de habilidades con puntos y mejoras progresivas**:
+- Árbol de habilidades por niveles (5/10/15/20), cada tier con **3 opciones únicas**
+- **Puntos de habilidad**: 1 punto cada 2 niveles (máximo 10 puntos a nivel 20)
+- **Mejora progresiva**: Todas las habilidades mejorables pueden subirse hasta **Rango X** (10)
+- **Escalado dinámico**: Cada rango aumenta daño, precisión, reduce coste o mejora efectos
+- **95 habilidades totales** (85 mejorables + 10 únicas de enemigos)
+- **Habilidades únicas no mejorables**: Algunas habilidades especiales se bloquean tras aprenderse (sin escalado)
+- Visualización interactiva del árbol completo con progreso de rangos, comparación antes/después y sistema de puntos
 
 **Tiempo real por salas**: cada campaña tiene un `code` (código de sala). Los sockets se unen
 a rooms de Socket.IO (`campaign:<code>`). Los namespaces están separados por dominio (`/`, `/combat`, `/chat`, `/dice`, `/narrative`, `/lobby`).

@@ -88,25 +88,72 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
 - **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (● personajes, ▲ enemigos)
 
-## Sistema de habilidades con mejoras (ranks)
+## Sistema de habilidades con puntos y mejoras progresivas
 
-Cada personaje tiene un árbol de habilidades que desbloquea por niveles:
+Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con sistema de puntos para gestionar el progreso:
 
+### Mecánica de puntos
 - **4 tiers**: niveles 5, 10, 15, 20
-- **3 opciones por tier** (no 2 como antes)
-- **Habilidades repetibles**: Si una habilidad aparece en múltiples tiers, elegirla de nuevo la mejora (rank I → II → III → IV)
-- **Schema**: `CharacterSkill.rank: Int @default(1)`
-- **Backend**: `characters.service.ts:chooseSkill` incrementa `rank` si la habilidad ya está aprendida, o crea nueva con `rank: 1`
-- **Frontend**: Componente `SkillTree` (`frontend/src/components/shared/SkillTree.tsx`) muestra el árbol completo con indicadores de rank, botones de mejora, y modales de confirmación
-- **Display**: Las habilidades mejoradas se muestran como "Bola de Fuego II", "Bola de Fuego III", etc.
+- **3 opciones únicas por tier** (sin repeticiones de habilidades entre tiers)
+- **Puntos de habilidad**: Ganas 1 punto cada 2 niveles (máximo 10 puntos a nivel 20)
+- **Schema**: `Character.skillPoints: Int @default(0)` + `CharacterSkill.rank: Int @default(1)`
 
-Ejemplo de árbol en `classes.json`:
+### Mejora progresiva (Rangos I-X)
+- **95 habilidades totales**: 85 mejorables + 10 únicas de enemigos
+- **Escalado hasta Rango X (10)**: Las habilidades mejorables pueden subirse hasta 10 veces
+- **`skills.json` estructura**:
+  - `upgradeable: true` → puede mejorarse hasta `maxRank: 10`
+  - `upgradeable: false` → habilidad única que se bloquea tras aprenderla
+  - `rankBonuses: { "1": {...}, "3": {...}, "5": {...}, "7": {...}, "10": {...} }` → escalado específico por rango
+- **Tipos de escalado**: bonusDamageDie (1d6 → 2d6 → 3d6...), damageDie (d6 → d8 → d10...), damageMultiplier (1.0 → 1.2 → 1.5...), accuracyBonus, critBonus, reducción de coste
+
+### Backend
+- **`characters.service.ts:chooseSkill`**:
+  - Valida `skillPoints > 0` antes de permitir la acción
+  - Verifica `skill.upgradeable !== false` y `currentRank < maxRank`
+  - Incrementa `rank` si ya está aprendida, o crea nueva con `rank: 1`
+  - Decrementa `skillPoints`
+- **`characters.service.ts:dmAdjustXp`**: Al subir de nivel, calcula `Math.floor(newLevel / 2)` y otorga puntos automáticamente
+- **`characters.service.ts:getAvailableSkillChoices`**: Devuelve árbol con `skillPoints`, `maxSkillPoints`, y para cada skill: `currentRank`, `nextRank`, `isMaxed`, `canUpgrade`, `nextRankBonuses`
+- **Funciones auxiliares**: `romanNumeral(1-10)` para mostrar I-X, `getSkillRankBonuses(skill, rank)` para interpolar escalado
+
+### Frontend
+- **Componente `SkillTree`** (`frontend/src/components/shared/SkillTree.tsx`):
+  - Header con contador de puntos disponibles (`skillPoints / maxSkillPoints`)
+  - Tarjetas de habilidad con indicadores de progreso (1/10, 5/10, etc.)
+  - Color coding: gold (puntos disponibles), arcane (puede mejorar), stone (bloqueada/sin puntos)
+  - Modal detallado con comparación lado a lado:
+    - Stats actuales (rango actual)
+    - Stats del siguiente rango (preview de mejoras)
+    - Barra de progreso visual (currentRank/maxRank)
+- **Display**: Las habilidades mejoradas se muestran como "Bola de Fuego II", "Tajo III", "Furia Berserker X", etc.
+
+### Ejemplo de árbol en `classes.json`
 ```json
 "skillTiers": {
   "5": ["cleave", "heavy_blow", "shield_bash"],
-  "10": ["whirlwind", "precise_strike", "cleave"],     // cleave se repite
-  "15": ["berserk", "execute", "shield_bash"],         // shield_bash se repite
-  "20": ["rampage", "final_stand", "berserk"]          // berserk se repite
+  "10": ["whirlwind", "precise_strike", "battle_cry"],
+  "15": ["berserk", "execute", "shield_wall"],
+  "20": ["rampage", "final_stand", "titans_grip"]
+}
+```
+
+### Ejemplo de escalado en `skills.json`
+```json
+{
+  "id": "power_strike",
+  "name": "Golpe Poderoso",
+  "upgradeable": true,
+  "maxRank": 10,
+  "bonusDamageDie": "1d6",
+  "damageMultiplier": 1.0,
+  "rankBonuses": {
+    "1": {"bonusDamageDie": "1d6", "damageMultiplier": 1.0},
+    "3": {"bonusDamageDie": "2d6", "damageMultiplier": 1.2},
+    "5": {"bonusDamageDie": "3d6", "damageMultiplier": 1.4},
+    "7": {"bonusDamageDie": "3d8", "damageMultiplier": 1.6},
+    "10": {"bonusDamageDie": "4d8", "damageMultiplier": 1.9}
+  }
 }
 ```
 
@@ -293,3 +340,43 @@ Ver `CONEXION_EXTERNA.md` para detalles completos.
   - 7 objetos de misión + 6 tesoros
 - Todos los items equipables correctamente configurados con slots, stats y bonuses
 - Categorías dinámicas funcionando sin cambios en el código
+
+### Rediseño completo del sistema de habilidades
+
+**Problema**: El sistema anterior permitía repetir habilidades entre tiers infinitamente sin control, sin sistema de puntos, y sin escalado definido para las mejoras.
+
+**Solución implementada**:
+
+1. **Sistema de puntos de habilidad**:
+   - Añadido campo `Character.skillPoints: Int @default(0)` al schema
+   - Mecánica: 1 punto cada 2 niveles (máximo 10 puntos a nivel 20)
+   - Validación en `chooseSkill`: verifica puntos disponibles antes de permitir aprender/mejorar
+   - Auto-otorgamiento al subir de nivel en `dmAdjustXp`
+
+2. **Árboles sin duplicados + 39 habilidades nuevas**:
+   - Eliminadas TODAS las repeticiones de habilidades entre tiers en `classes.json`
+   - Creadas 39 habilidades nuevas (3 por clase, una para cada tier 10/15/20)
+   - Ahora cada tier tiene exactamente 3 opciones únicas
+   - Total: **95 habilidades** (85 mejorables + 10 únicas de enemigos)
+
+3. **Escalado progresivo hasta Rango X**:
+   - Todas las habilidades mejorables tienen `upgradeable: true`, `maxRank: 10`
+   - Campo `rankBonuses` en cada habilidad con escalado específico por rango (1, 3, 5, 7, 10)
+   - Tipos de escalado: daño (1d6→2d6→3d6→3d8→4d8), multiplicadores (1.0→1.2→1.5...), precisión, crítico, reducción de coste
+   - Habilidades únicas tienen `upgradeable: false` y se bloquean tras aprenderse
+
+4. **Frontend interactivo mejorado**:
+   - Componente `SkillTree` completamente rediseñado
+   - Contador de puntos disponibles visible en header
+   - Tarjetas con progreso visual de rangos (3/10, 7/10, etc.)
+   - Modal detallado con comparación antes/después al mejorar
+   - Indicadores visuales: gold (puede aprender/mejorar), arcane (aprendida y mejorable), stone (bloqueada)
+   - Funciones romanas I-X para mostrar rangos
+
+5. **Backend con validaciones robustas**:
+   - `getAvailableSkillChoices`: devuelve árbol completo con estado de cada habilidad (currentRank, nextRank, isMaxed, canUpgrade, nextRankBonuses)
+   - `chooseSkill`: valida puntos, upgradeable, maxRank antes de ejecutar
+   - Función `getSkillRankBonuses(skill, rank)` interpola valores entre rangos definidos
+   - Soporte para mostrar stats específicos del rango en tooltips y modales
+
+**Habilidades nuevas creadas**: battle_cry, shield_wall, titans_grip (Guerrero), holy_strike, blessing_of_protection, divine_shield (Paladín), reckless_assault, intimidating_roar, savage_blow (Bárbaro), ice_shard, flame_burst, arcane_barrage (Mago), curse_of_agony, life_drain, shadow_bolt (Brujo), empowered_spell, quickened_bolt, wild_magic_surge (Hechicero), hammer_of_justice, consecration, avenging_wrath (Clérigo), entangling_roots, moonfire, natures_wrath (Druida), cheap_shot, kidney_shot, eviscerate (Pícaro), roundhouse_kick, pressure_point, chi_burst (Monje), serpent_sting, volley, kill_shot (Explorador), song_of_valor, cutting_words, vicious_mockery (Bardo), drain_life, bone_spear, death_coil (Nigromante)

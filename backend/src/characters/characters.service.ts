@@ -187,12 +187,18 @@ export class CharactersService {
     const newLevel = levelForXp(newXp);
     const levelsGained = Math.max(0, newLevel - character.level);
 
+    // Calcular skillPoints ganados: 1 cada 2 niveles
+    const oldSkillPoints = Math.floor(character.level / 2);
+    const newSkillPoints = Math.floor(newLevel / 2);
+    const skillPointsGained = newSkillPoints - oldSkillPoints;
+
     return this.prisma.character.update({
       where: { id: characterId },
       data: {
         experience: newXp,
         level: newLevel,
         unspentStatPoints: { increment: levelsGained * ATTRIBUTE_POINTS_PER_LEVEL },
+        skillPoints: { increment: skillPointsGained },
       },
     });
   }
@@ -214,17 +220,15 @@ export class CharactersService {
   }
 
   /**
-   * Tramos del árbol de habilidades (5/10/15/20) que el personaje ya puede
-   * elegir según su nivel, con sus tres opciones — y el rank actual de cada
-   * habilidad aprendida. Un tramo se considera "disponible" siempre que el
-   * personaje tenga el nivel requerido, permitiendo elegir nuevas habilidades
-   * o mejorar las existentes.
+   * Árbol completo de habilidades disponibles para la clase del personaje.
+   * Muestra todas las habilidades del árbol (5/10/15/20), el rank actual de cada una,
+   * y los puntos de habilidad disponibles. El jugador gana 1 punto cada 2 niveles.
    */
   async getAvailableSkillChoices(characterId: string) {
     const character = await this.findById(characterId);
     const klass = this.content.findById('classes', character.classId);
     const learnedSkillsMap = new Map(character.learnedSkills.map((s) => [s.skillId, s.rank]));
-    const tiers: { tier: number; options: any[]; canChoose: boolean }[] = [];
+    const tiers: { tier: number; options: any[]; unlocked: boolean }[] = [];
 
     for (const tier of SKILL_CHOICE_TIERS) {
       const optionIds: string[] = klass.skillTiers?.[String(tier)] ?? [];
@@ -235,54 +239,105 @@ export class CharactersService {
         options: optionIds.map((id) => {
           const skill = this.content.findById('skills', id);
           const currentRank = learnedSkillsMap.get(id) || 0;
+          const nextRank = currentRank + 1;
+          const isMaxed = skill.maxRank && currentRank >= skill.maxRank;
+          const canUpgrade = skill.upgradeable !== false && !isMaxed;
+
           return {
             ...skill,
             currentRank,
-            displayName: currentRank > 0 ? `${skill.name} ${this.romanNumeral(currentRank + 1)}` : skill.name,
+            nextRank,
+            isMaxed,
+            canUpgrade,
+            displayName: currentRank > 0 ? `${skill.name} ${this.romanNumeral(currentRank)}` : skill.name,
+            nextRankName: `${skill.name} ${this.romanNumeral(nextRank)}`,
+            // Incluir bonuses del siguiente rank si existe
+            nextRankBonuses: skill.rankBonuses?.[nextRank] || null,
           };
         }),
-        canChoose: character.level >= tier,
+        unlocked: character.level >= tier,
       });
     }
-    return { level: character.level, tiers };
+
+    return {
+      level: character.level,
+      skillPoints: character.skillPoints || 0,
+      maxSkillPoints: Math.floor(character.level / 2), // 1 punto cada 2 niveles
+      tiers
+    };
   }
 
   private romanNumeral(num: number): string {
     if (num === 1) return '';
-    const map: [number, string][] = [[4, 'IV'], [3, 'III'], [2, 'II']];
+    const map: [number, string][] = [
+      [10, 'X'], [9, 'IX'], [8, 'VIII'], [7, 'VII'], [6, 'VI'],
+      [5, 'V'], [4, 'IV'], [3, 'III'], [2, 'II']
+    ];
     for (const [val, numeral] of map) {
       if (num === val) return numeral;
     }
-    return `${num}`; // fallback para números > 4
+    return `${num}`; // fallback para números > 10
   }
 
   /**
-   * El jugador elige una de las tres habilidades ofrecidas en un tramo.
-   * Si ya ha elegido una habilidad para este tramo, puede elegir otra diferente o mejorar una existente.
-   * Cuando elige una habilidad ya aprendida, su rank aumenta (II, III, IV...).
+   * El jugador aprende o mejora una habilidad gastando 1 punto de habilidad.
+   * El jugador gana 1 punto cada 2 niveles (nivel 20 = 10 puntos totales).
+   * Las habilidades pueden mejorarse hasta su maxRank (típicamente 10).
    */
   async chooseSkill(characterId: string, tier: number, skillId: string) {
     const character = await this.findById(characterId);
-    if (character.level < tier) {
-      throw new BadRequestException(`Necesitas nivel ${tier} para elegir en este tramo.`);
+
+    // Verificar puntos de habilidad disponibles
+    if (character.skillPoints <= 0) {
+      throw new BadRequestException('No tienes puntos de habilidad disponibles. Ganas 1 punto cada 2 niveles.');
     }
+
+    // Verificar que el tier esté desbloqueado
+    if (character.level < tier) {
+      throw new BadRequestException(`Necesitas nivel ${tier} para desbloquear este tramo de habilidades.`);
+    }
+
+    // Verificar que la habilidad pertenece al tier de la clase
     const klass = this.content.findById('classes', character.classId);
     const optionIds: string[] = klass.skillTiers?.[String(tier)] ?? [];
     if (!optionIds.includes(skillId)) {
       throw new BadRequestException('Esa habilidad no pertenece a este tramo de tu clase.');
     }
 
+    // Obtener info de la habilidad
+    const skill = this.content.findById('skills', skillId);
+
     // Buscar si ya tiene esta habilidad aprendida
     const existingSkill = character.learnedSkills.find((s) => s.skillId === skillId);
 
     if (existingSkill) {
-      // Mejorar la habilidad existente (incrementar rank)
+      // Verificar que la habilidad sea mejorable
+      if (skill.upgradeable === false) {
+        throw new BadRequestException('Esta habilidad no se puede mejorar. Ya está en su máximo nivel.');
+      }
+
+      // Verificar maxRank
+      if (skill.maxRank && existingSkill.rank >= skill.maxRank) {
+        throw new BadRequestException(`Esta habilidad ya está al máximo (Rango ${this.romanNumeral(skill.maxRank)})`);
+      }
+
+      // Mejorar la habilidad existente (incrementar rank) y decrementar puntos
+      await this.prisma.character.update({
+        where: { id: characterId },
+        data: { skillPoints: { decrement: 1 } },
+      });
+
       return this.prisma.characterSkill.update({
         where: { id: existingSkill.id },
         data: { rank: existingSkill.rank + 1 },
       });
     } else {
-      // Aprender la habilidad por primera vez (rank 1)
+      // Aprender la habilidad por primera vez (rank 1) y decrementar puntos
+      await this.prisma.character.update({
+        where: { id: characterId },
+        data: { skillPoints: { decrement: 1 } },
+      });
+
       return this.prisma.characterSkill.create({ data: { characterId, skillId, rank: 1 } });
     }
   }

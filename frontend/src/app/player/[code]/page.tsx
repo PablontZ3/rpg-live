@@ -475,13 +475,6 @@ function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: 
 }
 
 function LevelPanel({ character, token, onChanged }: { character: any; token: string; onChanged: () => void }) {
-  const [choices, setChoices] = useState<{ level: number; tiers: any[] } | null>(null);
-
-  function refresh() {
-    api.getSkillTree(character.id, token).then(setChoices as any);
-  }
-  useEffect(() => { refresh(); }, [character]);
-
   const stats: [string, string][] = [
     ['str', 'FUE'], ['dex', 'DES'], ['con', 'CON'], ['int', 'INT'], ['wis', 'SAB'], ['cha', 'CAR'], ['spd', 'VEL'],
   ];
@@ -489,12 +482,6 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
   async function allocate(stat: string) {
     await api.allocateStat(character.id, stat, 1, token);
     onChanged();
-  }
-
-  async function pick(tier: number, skillId: string) {
-    await api.chooseSkill(character.id, { tier, skillId }, token);
-    onChanged();
-    refresh();
   }
 
   return (
@@ -521,43 +508,15 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
         </div>
       </div>
 
-      <div>
-        <p className="text-parchment-300 mb-3">Árbol de habilidades</p>
-        <div className="space-y-4">
-          {(choices?.tiers ?? []).map((tier) => (
-            <div key={tier.tier}>
-              <p className="text-[10px] text-parchment-700 mb-1">
-                Nivel {tier.tier} {tier.resolved ? '· elegido' : character.level >= tier.tier ? '· disponible' : '· bloqueado'}
-              </p>
-              <div className="flex gap-3 flex-wrap">
-                {tier.options.map((skill: any) => {
-                  const isChosen = tier.chosen === skill.id;
-                  const canPick = !tier.resolved && character.level >= tier.tier;
-                  return (
-                    <SkillTooltip key={skill.id} description={skill.description ?? 'Sin descripción.'}>
-                    <button
-                      disabled={!canPick}
-                      onClick={() => canPick && pick(tier.tier, skill.id)}
-                      className={`px-3 py-2 rounded-sm border text-xs text-left ${
-                        isChosen
-                          ? 'border-arcane-500 bg-arcane-600/10 text-arcane-400'
-                          : canPick
-                          ? 'border-gold-500 text-gold-500 hover:bg-gold-500/10'
-                          : 'border-stone-700 text-stone-600'
-                      }`}
-                    >
-                      {skill.name}
-                    </button>
-                    </SkillTooltip>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-          {(!choices || choices.tiers.length === 0) && (
-            <p className="text-xs text-stone-600">Esta clase todavía no tiene tramos de habilidades definidos.</p>
-          )}
-        </div>
+      <div className="bg-stone-800 border border-stone-700 rounded-sm p-4">
+        <p className="text-parchment-300 mb-2">Árbol de Habilidades</p>
+        <p className="text-xs text-parchment-600 mb-3">
+          Las habilidades se gestionan desde la pestaña <strong className="text-gold-500">"Habilidades"</strong>.
+          Allí encontrarás el árbol completo con todas las opciones disponibles para tu clase.
+        </p>
+        <p className="text-xs text-parchment-700">
+          💡 Ganas 1 punto de habilidad cada 2 niveles. Nivel 20 máximo = 10 puntos totales.
+        </p>
       </div>
     </div>
   );

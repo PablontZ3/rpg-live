@@ -137,6 +137,7 @@ model Character {
   level      Int @default(1)
   experience Int @default(0)
   unspentStatPoints Int @default(0) // puntos de atributo ganados al subir de nivel, pendientes de repartir
+  skillPoints Int @default(0) // puntos de habilidad disponibles (1 cada 2 niveles)
   gold       Int @default(0)
 
   // Estadísticas principales
