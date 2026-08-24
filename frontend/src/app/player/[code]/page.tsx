@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
@@ -43,9 +43,9 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
   }, []);
 
-  function refreshCampaign(t: string) {
+  const refreshCampaign = useCallback((t: string) => {
     api.getCampaign(code, t).then(setCampaign).catch(() => setCampaign(null));
-  }
+  }, [code]);
 
   useEffect(() => {
     if (!token) return;
@@ -55,7 +55,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     api.getContent('skills').then(setSkillTemplates as any);
     api.getContent('races').then(setRaceTemplates as any);
     api.getContent('classes').then(setClassTemplates as any);
-  }, [code, token]);
+  }, [code, token, refreshCampaign]);
 
   const socket = useCampaignSocket({ token, campaignCode: code });
   const { lobby, gameStarted, campaignChangedAt } = socket;
@@ -63,14 +63,14 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   // Refresca la vista completa de campaña cuando el máster inicia la partida
   useEffect(() => {
     if (gameStarted && token) refreshCampaign(token);
-  }, [gameStarted, token]);
+  }, [gameStarted, token, refreshCampaign]);
 
   // Igual, pero para cambios sueltos que no tienen su propio evento en tiempo
   // real: el máster te da un objeto, ajusta tu oro/XP, o te cura/daña fuera
   // de combate desde su panel de "Jugadores".
   useEffect(() => {
     if (campaignChangedAt && token) refreshCampaign(token);
-  }, [campaignChangedAt, token]);
+  }, [campaignChangedAt, token, refreshCampaign]);
 
   if (!token) return <AuthGate code={code} onAuth={setToken} />;
   if (!campaign) return <Loading text={`Cargando sala ${code}…`} />;

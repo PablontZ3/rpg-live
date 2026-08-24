@@ -142,6 +142,47 @@ export class CharactersService {
     return maxHp(klass.baseHp, klass.hpPerLevel, character.level, abilityModifier(effective.con));
   }
 
+  /**
+   * Versión optimizada de getMaxHp para múltiples personajes.
+   * Carga todos los personajes con inventario en una sola query y calcula en memoria.
+   * Evita N+1 queries cuando se necesita maxHp de múltiples personajes.
+   */
+  async getMaxHpBatch(characterIds: string[]): Promise<Map<string, number>> {
+    if (characterIds.length === 0) {
+      return new Map();
+    }
+
+    // Cargar todos los personajes con inventario en una sola query
+    const characters = await this.prisma.character.findMany({
+      where: { id: { in: characterIds } },
+      include: { inventory: true },
+    });
+
+    const result = new Map<string, number>();
+
+    for (const character of characters) {
+      const klass = this.content.findById('classes', character.classId);
+
+      // Calcular stats efectivos en memoria (sin queries adicionales)
+      const base: CoreStats = {
+        str: character.str,
+        dex: character.dex,
+        con: character.con,
+        int: character.int,
+        wis: character.wis,
+        cha: character.cha,
+        spd: character.spd,
+      };
+      const { stats } = resolveEquippedEffects(base, character.inventory, this.content);
+
+      // Calcular maxHp
+      const hp = maxHp(klass.baseHp, klass.hpPerLevel, character.level, abilityModifier(stats.con));
+      result.set(character.id, hp);
+    }
+
+    return result;
+  }
+
   /** Recurso máximo (Maná/Furia/etc.) de un personaje: depende de su clase y nivel */
   async getMaxResource(characterId: string): Promise<number> {
     const character = await this.findById(characterId);

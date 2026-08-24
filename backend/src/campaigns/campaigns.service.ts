@@ -311,21 +311,26 @@ export class CampaignsService {
       include: { participants: { include: { character: true, enemy: true, npc: true } } },
     });
 
-    const players = await Promise.all(
-      campaign.members
-        .filter((m) => m.character)
-        .map(async (m) => ({
-          name: m.character!.name,
-          level: m.character!.level,
-          isAlive: m.character!.isAlive,
-          posX: m.character!.posX,
-          posY: m.character!.posY,
-          currentHp: m.character!.currentHp,
-          maxHp: await this.characters.getMaxHp(m.character!.id),
-          isReady: m.isReady,
-          displayName: m.user?.displayName ?? m.character!.name,
-        })),
-    );
+    // Obtener IDs de personajes y calcular maxHp en batch (evita N+1 queries)
+    const characterIds = campaign.members
+      .filter((m) => m.character)
+      .map((m) => m.character!.id);
+
+    const maxHpMap = await this.characters.getMaxHpBatch(characterIds);
+
+    const players = campaign.members
+      .filter((m) => m.character)
+      .map((m) => ({
+        name: m.character!.name,
+        level: m.character!.level,
+        isAlive: m.character!.isAlive,
+        posX: m.character!.posX,
+        posY: m.character!.posY,
+        currentHp: m.character!.currentHp,
+        maxHp: maxHpMap.get(m.character!.id) ?? 0,
+        isReady: m.isReady,
+        displayName: m.user?.displayName ?? m.character!.name,
+      }));
 
     return {
       name: campaign.name,

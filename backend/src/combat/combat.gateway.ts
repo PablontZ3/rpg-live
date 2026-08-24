@@ -161,21 +161,11 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       },
     });
 
-    // Emitir actualizaciones de HP para personajes dañados por enemigos durante sus turnos
-    // (esto permite que los jugadores vean su HP actualizado en tiempo real)
-    if (state.turnLog && state.turnLog.length > 0) {
-      for (const action of state.turnLog) {
-        // Buscar el participant del objetivo para obtener su characterId
-        const targetParticipant = state.participants.find((p: any) =>
-          p.character?.name === action.targetName || p.enemy?.displayName === action.targetName
-        );
-        if (targetParticipant?.character && action.hit) {
-          this.server.to(this.rooms.campaignRoom(code)).emit('character_hp_updated', {
-            characterId: targetParticipant.character.id,
-            currentHp: targetParticipant.character.currentHp,
-            isAlive: targetParticipant.character.isAlive,
-          });
-        }
+    // Emitir actualizaciones de HP procesadas por el servicio
+    // El servicio ya procesó el turnLog y generó los hpUpdates
+    if (state.hpUpdates && state.hpUpdates.length > 0) {
+      for (const update of state.hpUpdates) {
+        this.server.to(this.rooms.campaignRoom(code)).emit('character_hp_updated', update);
       }
     }
 

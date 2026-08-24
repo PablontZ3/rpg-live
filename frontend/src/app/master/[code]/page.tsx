@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
@@ -35,26 +35,6 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
   }, []);
 
-  function refresh(t: string) {
-    api.getCampaign(code, t).then((c: any) => {
-      setCampaign(c);
-      if (c.status === 'COMBAT') {
-        api.getActiveCombat(c.id, t).then((combat: any) => {
-          if (combat) hydrateCombat(combat);
-        });
-      }
-    });
-  }
-
-  useEffect(() => {
-    if (!token) return;
-    refresh(token);
-    api.getContent('enemies').then(setEnemyTemplates as any);
-    api.getContent('items').then(setItemTemplates as any);
-    api.getContent('races').then(setRaceTemplates as any);
-    api.getContent('classes').then(setClassTemplates as any);
-  }, [code, token]);
-
   const socket = useCampaignSocket({ token, campaignCode: code });
   const {
     combatState, events, presence, diceRolls, lobby, gameStarted, combatOutcome,
@@ -63,13 +43,33 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     dmAdjustCharacterHp, characterHp, campaignChangedAt,
   } = socket;
 
+  const refresh = useCallback((t: string) => {
+    api.getCampaign(code, t).then((c: any) => {
+      setCampaign(c);
+      if (c.status === 'COMBAT') {
+        api.getActiveCombat(c.id, t).then((combat: any) => {
+          if (combat) hydrateCombat(combat);
+        });
+      }
+    });
+  }, [code, hydrateCombat]);
+
+  useEffect(() => {
+    if (!token) return;
+    refresh(token);
+    api.getContent('enemies').then(setEnemyTemplates as any);
+    api.getContent('items').then(setItemTemplates as any);
+    api.getContent('races').then(setRaceTemplates as any);
+    api.getContent('classes').then(setClassTemplates as any);
+  }, [code, token, refresh]);
+
   useEffect(() => {
     if (gameStarted && token) refresh(token);
-  }, [gameStarted, token]);
+  }, [gameStarted, token, refresh]);
 
   useEffect(() => {
     if (campaignChangedAt && token) refresh(token);
-  }, [campaignChangedAt, token]);
+  }, [campaignChangedAt, token, refresh]);
 
   if (!token) return <MasterLogin code={code} onAuth={setToken} />;
   if (!campaign) return <main className="min-h-screen flex items-center justify-center"><p className="text-parchment-500">Cargando…</p></main>;

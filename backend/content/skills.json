@@ -6646,5 +6646,1672 @@
         "rankDescription": "Rango 10"
       }
     }
+  },
+  {
+    "id": "frenzy",
+    "name": "Frenesí",
+    "owner": "class:barbarian",
+    "type": "main",
+    "school": "physical",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.4,
+    "cost": 18,
+    "bonusDamageDie": "2d8",
+    "description": "Ataques salvajes y rápidos. Arma + 2d8, ×1.4.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "bonusDamageDie": "2d8",
+        "damageMultiplier": 1.4,
+        "cost": 18,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "bonusDamageDie": "3d8",
+        "damageMultiplier": 1.5,
+        "cost": 17,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "bonusDamageDie": "3d10",
+        "damageMultiplier": 1.6,
+        "cost": 17,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "bonusDamageDie": "4d10",
+        "damageMultiplier": 1.7,
+        "cost": 16,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "bonusDamageDie": "4d12",
+        "damageMultiplier": 1.9,
+        "cost": 15,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "ground_slam",
+    "name": "Golpe Terrestre",
+    "owner": "class:barbarian",
+    "type": "main",
+    "school": "physical",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.5,
+    "cost": 20,
+    "bonusDamageDie": "2d10",
+    "effect": "stun_1_turn",
+    "description": "Golpe devastador que aturde. Arma + 2d10, ×1.5. Aturde 1 turno.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "bonusDamageDie": "2d10",
+        "damageMultiplier": 1.5,
+        "cost": 20,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "bonusDamageDie": "3d10",
+        "damageMultiplier": 1.6,
+        "cost": 19,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "bonusDamageDie": "3d12",
+        "damageMultiplier": 1.7,
+        "cost": 18,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "bonusDamageDie": "4d12",
+        "damageMultiplier": 1.8,
+        "cost": 17,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "bonusDamageDie": "5d12",
+        "damageMultiplier": 2,
+        "cost": 16,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "bloodlust",
+    "name": "Sed de Sangre",
+    "owner": "class:barbarian",
+    "type": "secondary",
+    "school": "physical",
+    "effect": "buff_self_damage",
+    "cost": 15,
+    "description": "Entra en frenesí sangriento. +50% daño por 3 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "unstoppable_force",
+    "name": "Fuerza Imparable",
+    "owner": "class:barbarian",
+    "type": "main",
+    "school": "physical",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.8,
+    "cost": 25,
+    "bonusDamageDie": "3d12",
+    "description": "Embestida imparable. Arma + 3d12, ×1.8.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "bonusDamageDie": "3d12",
+        "damageMultiplier": 1.8,
+        "cost": 25,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "bonusDamageDie": "4d12",
+        "damageMultiplier": 1.9,
+        "cost": 24,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "bonusDamageDie": "5d12",
+        "damageMultiplier": 2,
+        "cost": 23,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "bonusDamageDie": "6d12",
+        "damageMultiplier": 2.1,
+        "cost": 22,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "bonusDamageDie": "7d12",
+        "damageMultiplier": 2.3,
+        "cost": 21,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "apocalypse",
+    "name": "Apocalipsis",
+    "owner": "class:barbarian",
+    "type": "main",
+    "school": "physical",
+    "damageSource": "weapon",
+    "damageMultiplier": 2.5,
+    "cost": 40,
+    "bonusDamageDie": "6d12",
+    "critBonus": 0.25,
+    "description": "Golpe apocalíptico. Arma + 6d12, ×2.5, +25% crítico.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "bonusDamageDie": "6d12",
+        "damageMultiplier": 2.5,
+        "cost": 40,
+        "critBonus": 0.25,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "bonusDamageDie": "8d12",
+        "damageMultiplier": 2.7,
+        "cost": 38,
+        "critBonus": 0.3,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "bonusDamageDie": "10d12",
+        "damageMultiplier": 2.9,
+        "cost": 36,
+        "critBonus": 0.35,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "bonusDamageDie": "12d12",
+        "damageMultiplier": 3.1,
+        "cost": 34,
+        "critBonus": 0.4,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "bonusDamageDie": "15d12",
+        "damageMultiplier": 3.5,
+        "cost": 32,
+        "critBonus": 0.5,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "primal_fury",
+    "name": "Furia Primordial",
+    "owner": "class:barbarian",
+    "type": "secondary",
+    "school": "physical",
+    "effect": "rage_mode",
+    "cost": 30,
+    "description": "Furia ancestral. +100% daño, -50% daño recibido por 4 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "storm_caller",
+    "name": "Invocador de Tormentas",
+    "owner": "class:mage",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 20,
+    "damageMultiplier": 2.2,
+    "cost": 38,
+    "description": "Invoca una tormenta devastadora. 1d20 + INT, ×2.2.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 20,
+        "damageMultiplier": 2.2,
+        "cost": 38,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 2.4,
+        "cost": 36,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 2.6,
+        "cost": 34,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 2.8,
+        "cost": 32,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 3.2,
+        "cost": 30,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "fel_flame",
+    "name": "Llama Vil",
+    "owner": "class:warlock",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 10,
+    "damageMultiplier": 1.3,
+    "cost": 18,
+    "description": "Fuego corrompido. 1d10 + INT, ×1.3.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 10,
+        "damageMultiplier": 1.3,
+        "cost": 18,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 12,
+        "damageMultiplier": 1.4,
+        "cost": 17,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 14,
+        "damageMultiplier": 1.5,
+        "cost": 16,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 16,
+        "damageMultiplier": 1.6,
+        "cost": 15,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 18,
+        "damageMultiplier": 1.8,
+        "cost": 14,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "soul_siphon",
+    "name": "Sifón de Almas",
+    "owner": "class:warlock",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 12,
+    "damageMultiplier": 1.2,
+    "cost": 20,
+    "effect": "life_steal_50",
+    "description": "Absorbe alma enemiga. 1d12 + INT, ×1.2. Cura 50% del daño.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 12,
+        "damageMultiplier": 1.2,
+        "cost": 20,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 14,
+        "damageMultiplier": 1.3,
+        "cost": 19,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 16,
+        "damageMultiplier": 1.4,
+        "cost": 18,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 18,
+        "damageMultiplier": 1.5,
+        "cost": 17,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 1.7,
+        "cost": 16,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "corruption_burst",
+    "name": "Estallido de Corrupción",
+    "owner": "class:warlock",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 16,
+    "damageMultiplier": 1.7,
+    "cost": 28,
+    "effect": "poison_3_turns",
+    "description": "Explosión corrupta. 1d16 + INT, ×1.7. Envenena 3 turnos.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 16,
+        "damageMultiplier": 1.7,
+        "cost": 28,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 18,
+        "damageMultiplier": 1.8,
+        "cost": 27,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 1.9,
+        "cost": 26,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 2,
+        "cost": 25,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 2.2,
+        "cost": 24,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "dark_pact",
+    "name": "Pacto Oscuro",
+    "owner": "class:warlock",
+    "type": "secondary",
+    "school": "magic",
+    "effect": "sacrifice_hp_for_power",
+    "cost": 0,
+    "description": "Sacrifica 30% HP para ganar +80% daño por 3 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "chaos_bolt",
+    "name": "Rayo Caótico",
+    "owner": "class:warlock",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 20,
+    "damageMultiplier": 2.5,
+    "cost": 42,
+    "critBonus": 0.3,
+    "description": "Caos puro. 1d20 + INT, ×2.5, +30% crítico.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 20,
+        "damageMultiplier": 2.5,
+        "cost": 42,
+        "critBonus": 0.3,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 2.7,
+        "cost": 40,
+        "critBonus": 0.35,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 2.9,
+        "cost": 38,
+        "critBonus": 0.4,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 3.1,
+        "cost": 36,
+        "critBonus": 0.45,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 3.5,
+        "cost": 34,
+        "critBonus": 0.5,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "soul_harvest",
+    "name": "Cosecha de Almas",
+    "owner": "class:warlock",
+    "type": "secondary",
+    "school": "magic",
+    "effect": "damage_all_enemies",
+    "cost": 35,
+    "description": "Drena a todos los enemigos. Daño moderado AoE + cura proporcional.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "metamagic_surge",
+    "name": "Sobrecarga Metamágica",
+    "owner": "class:sorcerer",
+    "type": "secondary",
+    "school": "magic",
+    "effect": "double_cast_next",
+    "cost": 25,
+    "description": "Próximo hechizo se lanza dos veces.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "chaos_wave",
+    "name": "Onda Caótica",
+    "owner": "class:sorcerer",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "cha",
+    "damageDie": 18,
+    "damageMultiplier": 1.9,
+    "cost": 32,
+    "description": "Onda de caos salvaje. 1d18 + CHA, ×1.9.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 18,
+        "damageMultiplier": 1.9,
+        "cost": 32,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 2,
+        "cost": 31,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 2.1,
+        "cost": 30,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 2.2,
+        "cost": 29,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 2.5,
+        "cost": 28,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "reality_break",
+    "name": "Ruptura de Realidad",
+    "owner": "class:sorcerer",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "cha",
+    "damageDie": 20,
+    "damageMultiplier": 2.8,
+    "cost": 45,
+    "description": "Rompe la realidad. 1d20 + CHA, ×2.8.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 20,
+        "damageMultiplier": 2.8,
+        "cost": 45,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 3,
+        "cost": 43,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 3.2,
+        "cost": 41,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 3.4,
+        "cost": 39,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 3.8,
+        "cost": 37,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "omega_spell",
+    "name": "Hechizo Omega",
+    "owner": "class:sorcerer",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "cha",
+    "damageDie": 20,
+    "damageMultiplier": 3.5,
+    "cost": 50,
+    "critBonus": 0.4,
+    "description": "Máximo poder mágico. 1d20 + CHA, ×3.5, +40% crítico.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 20,
+        "damageMultiplier": 3.5,
+        "cost": 50,
+        "critBonus": 0.4,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 3.8,
+        "cost": 48,
+        "critBonus": 0.45,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 4.1,
+        "cost": 46,
+        "critBonus": 0.5,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 4.4,
+        "cost": 44,
+        "critBonus": 0.55,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 5,
+        "cost": 42,
+        "critBonus": 0.6,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "divine_intervention",
+    "name": "Intervención Divina",
+    "owner": "class:cleric",
+    "type": "secondary",
+    "school": "divine",
+    "effect": "revive_ally",
+    "cost": 40,
+    "description": "Resucita a un aliado caído con 50% HP.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "judgment_day",
+    "name": "Día del Juicio",
+    "owner": "class:cleric",
+    "type": "main",
+    "school": "divine",
+    "damageSource": "stat",
+    "mainStat": "wis",
+    "damageDie": 20,
+    "damageMultiplier": 2.5,
+    "cost": 42,
+    "description": "Juicio divino. 1d20 + WIS, ×2.5. Daño sagrado masivo.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 20,
+        "damageMultiplier": 2.5,
+        "cost": 42,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 2.7,
+        "cost": 40,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 2.9,
+        "cost": 38,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 3.1,
+        "cost": 36,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 3.5,
+        "cost": 34,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "lay_on_hands",
+    "name": "Imposición de Manos",
+    "owner": "class:cleric",
+    "type": "secondary",
+    "school": "divine",
+    "effect": "heal_massive",
+    "cost": 30,
+    "description": "Curación divina masiva. Restaura 80% HP máximo a un aliado.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "force_of_nature",
+    "name": "Fuerza de la Naturaleza",
+    "owner": "class:druid",
+    "type": "main",
+    "school": "nature",
+    "damageSource": "stat",
+    "mainStat": "wis",
+    "damageDie": 18,
+    "damageMultiplier": 2,
+    "cost": 35,
+    "description": "Poder natural desatado. 1d18 + WIS, ×2.0.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 18,
+        "damageMultiplier": 2,
+        "cost": 35,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 2.2,
+        "cost": 33,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 2.4,
+        "cost": 31,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 2.6,
+        "cost": 29,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 3,
+        "cost": 27,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "regrowth",
+    "name": "Recrecimiento",
+    "owner": "class:druid",
+    "type": "secondary",
+    "school": "nature",
+    "effect": "heal_over_time",
+    "cost": 22,
+    "description": "Curación gradual. Restaura HP durante 4 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "starfall",
+    "name": "Lluvia de Estrellas",
+    "owner": "class:druid",
+    "type": "main",
+    "school": "nature",
+    "damageSource": "stat",
+    "mainStat": "wis",
+    "damageDie": 16,
+    "damageMultiplier": 1.8,
+    "cost": 30,
+    "description": "Estrellas caen del cielo. 1d16 + WIS, ×1.8. AoE.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 16,
+        "damageMultiplier": 1.8,
+        "cost": 30,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 18,
+        "damageMultiplier": 1.9,
+        "cost": 29,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 2,
+        "cost": 28,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 2.1,
+        "cost": 27,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 2.4,
+        "cost": 26,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "wild_shape_bear",
+    "name": "Forma Salvaje: Oso",
+    "owner": "class:druid",
+    "type": "secondary",
+    "school": "nature",
+    "effect": "transform_bear",
+    "cost": 25,
+    "description": "Te transformas en oso. +100 HP, +5 STR por 5 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "eclipse",
+    "name": "Eclipse",
+    "owner": "class:druid",
+    "type": "main",
+    "school": "nature",
+    "damageSource": "stat",
+    "mainStat": "wis",
+    "damageDie": 20,
+    "damageMultiplier": 2.7,
+    "cost": 44,
+    "description": "Oscuridad cósmica. 1d20 + WIS, ×2.7.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 20,
+        "damageMultiplier": 2.7,
+        "cost": 44,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 2.9,
+        "cost": 42,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 3.1,
+        "cost": 40,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 3.3,
+        "cost": 38,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 3.7,
+        "cost": 36,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "thorns",
+    "name": "Espinas",
+    "owner": "class:druid",
+    "type": "secondary",
+    "school": "nature",
+    "effect": "reflect_damage",
+    "cost": 20,
+    "description": "Piel de espinas. Refleja 40% del daño recibido durante 4 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "twinned_strike",
+    "name": "Golpe Gemelo",
+    "owner": "class:rogue",
+    "type": "main",
+    "school": "physical",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.6,
+    "cost": 24,
+    "bonusDamageDie": "3d8",
+    "description": "Dos ataques rápidos. Arma + 3d8, ×1.6.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "bonusDamageDie": "3d8",
+        "damageMultiplier": 1.6,
+        "cost": 24,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "bonusDamageDie": "4d8",
+        "damageMultiplier": 1.7,
+        "cost": 23,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "bonusDamageDie": "5d8",
+        "damageMultiplier": 1.8,
+        "cost": 22,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "bonusDamageDie": "6d8",
+        "damageMultiplier": 1.9,
+        "cost": 21,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "bonusDamageDie": "8d8",
+        "damageMultiplier": 2.2,
+        "cost": 20,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "tiger_palm",
+    "name": "Palma del Tigre",
+    "owner": "class:monk",
+    "type": "main",
+    "school": "physical",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.3,
+    "cost": 15,
+    "bonusDamageDie": "2d8",
+    "description": "Golpe de palma. Arma + 2d8, ×1.3.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "bonusDamageDie": "2d8",
+        "damageMultiplier": 1.3,
+        "cost": 15,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "bonusDamageDie": "3d8",
+        "damageMultiplier": 1.4,
+        "cost": 14,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "bonusDamageDie": "4d8",
+        "damageMultiplier": 1.5,
+        "cost": 13,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "bonusDamageDie": "5d8",
+        "damageMultiplier": 1.6,
+        "cost": 12,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "bonusDamageDie": "6d8",
+        "damageMultiplier": 1.8,
+        "cost": 11,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "spinning_crane_kick",
+    "name": "Patada Grulla Giratoria",
+    "owner": "class:monk",
+    "type": "main",
+    "school": "physical",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.7,
+    "cost": 28,
+    "bonusDamageDie": "3d10",
+    "description": "Patada giratoria. Arma + 3d10, ×1.7. AoE.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "bonusDamageDie": "3d10",
+        "damageMultiplier": 1.7,
+        "cost": 28,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "bonusDamageDie": "4d10",
+        "damageMultiplier": 1.8,
+        "cost": 27,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "bonusDamageDie": "5d10",
+        "damageMultiplier": 1.9,
+        "cost": 26,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "bonusDamageDie": "6d10",
+        "damageMultiplier": 2,
+        "cost": 25,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "bonusDamageDie": "8d10",
+        "damageMultiplier": 2.3,
+        "cost": 24,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "fists_of_fury",
+    "name": "Puños de Furia",
+    "owner": "class:monk",
+    "type": "main",
+    "school": "physical",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.9,
+    "cost": 32,
+    "bonusDamageDie": "4d10",
+    "description": "Ráfaga de puños. Arma + 4d10, ×1.9.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "bonusDamageDie": "4d10",
+        "damageMultiplier": 1.9,
+        "cost": 32,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "bonusDamageDie": "5d10",
+        "damageMultiplier": 2,
+        "cost": 31,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "bonusDamageDie": "6d10",
+        "damageMultiplier": 2.1,
+        "cost": 30,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "bonusDamageDie": "7d10",
+        "damageMultiplier": 2.2,
+        "cost": 29,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "bonusDamageDie": "9d10",
+        "damageMultiplier": 2.5,
+        "cost": 28,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "palm_strike",
+    "name": "Golpe de Palma",
+    "owner": "class:monk",
+    "type": "main",
+    "school": "physical",
+    "damageSource": "weapon",
+    "damageMultiplier": 1.4,
+    "cost": 18,
+    "bonusDamageDie": "2d10",
+    "effect": "stun_1_turn",
+    "description": "Palma aturdidora. Arma + 2d10, ×1.4. Aturde 1 turno.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "bonusDamageDie": "2d10",
+        "damageMultiplier": 1.4,
+        "cost": 18,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "bonusDamageDie": "3d10",
+        "damageMultiplier": 1.5,
+        "cost": 17,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "bonusDamageDie": "4d10",
+        "damageMultiplier": 1.6,
+        "cost": 16,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "bonusDamageDie": "5d10",
+        "damageMultiplier": 1.7,
+        "cost": 15,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "bonusDamageDie": "6d10",
+        "damageMultiplier": 1.9,
+        "cost": 14,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "invoke_xuen",
+    "name": "Invocar a Xuen",
+    "owner": "class:monk",
+    "type": "secondary",
+    "school": "physical",
+    "effect": "summon_xuen",
+    "cost": 35,
+    "description": "Invoca al Tigre Celestial. +50% daño durante 4 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "storm_earth_fire",
+    "name": "Tormenta, Tierra y Fuego",
+    "owner": "class:monk",
+    "type": "main",
+    "school": "physical",
+    "damageSource": "weapon",
+    "damageMultiplier": 2.4,
+    "cost": 40,
+    "bonusDamageDie": "6d10",
+    "description": "Técnica elemental. Arma + 6d10, ×2.4.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "bonusDamageDie": "6d10",
+        "damageMultiplier": 2.4,
+        "cost": 40,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "bonusDamageDie": "8d10",
+        "damageMultiplier": 2.6,
+        "cost": 38,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "bonusDamageDie": "10d10",
+        "damageMultiplier": 2.8,
+        "cost": 36,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "bonusDamageDie": "12d10",
+        "damageMultiplier": 3,
+        "cost": 34,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "bonusDamageDie": "15d10",
+        "damageMultiplier": 3.4,
+        "cost": 32,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "touch_of_death",
+    "name": "Toque de Muerte",
+    "owner": "class:monk",
+    "type": "main",
+    "school": "physical",
+    "damageSource": "weapon",
+    "damageMultiplier": 3,
+    "cost": 45,
+    "bonusDamageDie": "6d12",
+    "critBonus": 0.5,
+    "description": "Golpe letal. Arma + 6d12, ×3.0, +50% crítico.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "bonusDamageDie": "6d12",
+        "damageMultiplier": 3,
+        "cost": 45,
+        "critBonus": 0.5,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "bonusDamageDie": "8d12",
+        "damageMultiplier": 3.2,
+        "cost": 43,
+        "critBonus": 0.55,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "bonusDamageDie": "10d12",
+        "damageMultiplier": 3.4,
+        "cost": 41,
+        "critBonus": 0.6,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "bonusDamageDie": "12d12",
+        "damageMultiplier": 3.6,
+        "cost": 39,
+        "critBonus": 0.65,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "bonusDamageDie": "15d12",
+        "damageMultiplier": 4,
+        "cost": 37,
+        "critBonus": 0.7,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "zen_meditation",
+    "name": "Meditación Zen",
+    "owner": "class:monk",
+    "type": "secondary",
+    "school": "physical",
+    "effect": "immune_damage",
+    "cost": 30,
+    "description": "Meditación profunda. Inmune a daño por 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "transcendence",
+    "name": "Trascendencia",
+    "owner": "class:monk",
+    "type": "secondary",
+    "school": "physical",
+    "effect": "teleport_dodge",
+    "cost": 25,
+    "description": "Trasciende el espacio. Esquiva el próximo ataque.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "hypnotic_pattern",
+    "name": "Patrón Hipnótico",
+    "owner": "class:bard",
+    "type": "secondary",
+    "school": "magic",
+    "effect": "stun_all_3_turns",
+    "cost": 32,
+    "description": "Hipnotiza a todos. Aturde enemigos por 2 turnos (50% chance).",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "thunderous_chord",
+    "name": "Acorde Atronador",
+    "owner": "class:bard",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "cha",
+    "damageDie": 16,
+    "damageMultiplier": 1.8,
+    "cost": 28,
+    "description": "Música devastadora. 1d16 + CHA, ×1.8. AoE.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 16,
+        "damageMultiplier": 1.8,
+        "cost": 28,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 18,
+        "damageMultiplier": 1.9,
+        "cost": 27,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 2,
+        "cost": 26,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 2.1,
+        "cost": 25,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 2.4,
+        "cost": 24,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "counter_spell_song",
+    "name": "Canción Contrahechizo",
+    "owner": "class:bard",
+    "type": "secondary",
+    "school": "magic",
+    "effect": "silence_enemies",
+    "cost": 30,
+    "description": "Silencia habilidades mágicas enemigas por 3 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "maestros_finale",
+    "name": "Final del Maestro",
+    "owner": "class:bard",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "cha",
+    "damageDie": 20,
+    "damageMultiplier": 2.6,
+    "cost": 42,
+    "description": "Sinfonía final. 1d20 + CHA, ×2.6.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 20,
+        "damageMultiplier": 2.6,
+        "cost": 42,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 2.8,
+        "cost": 40,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 3,
+        "cost": 38,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 3.2,
+        "cost": 36,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 3.6,
+        "cost": 34,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "symphony_of_destruction",
+    "name": "Sinfonía de Destrucción",
+    "owner": "class:bard",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "cha",
+    "damageDie": 20,
+    "damageMultiplier": 3.2,
+    "cost": 48,
+    "description": "Música apocalíptica. 1d20 + CHA, ×3.2. AoE masivo.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 20,
+        "damageMultiplier": 3.2,
+        "cost": 48,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 3.5,
+        "cost": 46,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 3.8,
+        "cost": 44,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 4.1,
+        "cost": 42,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 4.6,
+        "cost": 40,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "charm_person",
+    "name": "Encantar Persona",
+    "owner": "class:bard",
+    "type": "secondary",
+    "school": "magic",
+    "effect": "charm_enemy",
+    "cost": 26,
+    "description": "Encanta a un enemigo. Ataca a sus aliados por 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "corpse_explosion",
+    "name": "Explosión de Cadáver",
+    "owner": "class:necromancer",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 14,
+    "damageMultiplier": 1.6,
+    "cost": 22,
+    "description": "Explota un cadáver. 1d14 + INT, ×1.6. AoE.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 14,
+        "damageMultiplier": 1.6,
+        "cost": 22,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 16,
+        "damageMultiplier": 1.7,
+        "cost": 21,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 18,
+        "damageMultiplier": 1.8,
+        "cost": 20,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 1.9,
+        "cost": 19,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 2.2,
+        "cost": 18,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "spectral_bolt",
+    "name": "Rayo Espectral",
+    "owner": "class:necromancer",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 12,
+    "damageMultiplier": 1.4,
+    "cost": 20,
+    "description": "Energía espectral. 1d12 + INT, ×1.4.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 12,
+        "damageMultiplier": 1.4,
+        "cost": 20,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 14,
+        "damageMultiplier": 1.5,
+        "cost": 19,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 16,
+        "damageMultiplier": 1.6,
+        "cost": 18,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 18,
+        "damageMultiplier": 1.7,
+        "cost": 17,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 1.9,
+        "cost": 16,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "plague_cloud",
+    "name": "Nube de Peste",
+    "owner": "class:necromancer",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 18,
+    "damageMultiplier": 1.7,
+    "cost": 30,
+    "effect": "poison_4_turns",
+    "description": "Peste devastadora. 1d18 + INT, ×1.7. Envenena 4 turnos. AoE.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 18,
+        "damageMultiplier": 1.7,
+        "cost": 30,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 1.8,
+        "cost": 29,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 1.9,
+        "cost": 28,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 2,
+        "cost": 27,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 2.3,
+        "cost": 26,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "army_of_the_dead",
+    "name": "Ejército de Muertos",
+    "owner": "class:necromancer",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 20,
+    "damageMultiplier": 2.8,
+    "cost": 46,
+    "description": "Invoca un ejército. 1d20 + INT, ×2.8. Múltiples ataques.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 20,
+        "damageMultiplier": 2.8,
+        "cost": 46,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 3,
+        "cost": 44,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 3.2,
+        "cost": 42,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 3.4,
+        "cost": 40,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 3.8,
+        "cost": 38,
+        "rankDescription": "Rango 10"
+      }
+    }
+  },
+  {
+    "id": "death_and_decay",
+    "name": "Muerte y Descomposición",
+    "owner": "class:necromancer",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 20,
+    "damageMultiplier": 3.3,
+    "cost": 50,
+    "description": "Zona de muerte. 1d20 + INT, ×3.3. AoE persistente.",
+    "upgradeable": true,
+    "maxRank": 10,
+    "rankBonuses": {
+      "1": {
+        "damageDie": 20,
+        "damageMultiplier": 3.3,
+        "cost": 50,
+        "rankDescription": "Rango 1"
+      },
+      "3": {
+        "damageDie": 20,
+        "damageMultiplier": 3.6,
+        "cost": 48,
+        "rankDescription": "Rango 3"
+      },
+      "5": {
+        "damageDie": 20,
+        "damageMultiplier": 3.9,
+        "cost": 46,
+        "rankDescription": "Rango 5"
+      },
+      "7": {
+        "damageDie": 20,
+        "damageMultiplier": 4.2,
+        "cost": 44,
+        "rankDescription": "Rango 7"
+      },
+      "10": {
+        "damageDie": 20,
+        "damageMultiplier": 4.8,
+        "cost": 42,
+        "rankDescription": "Rango 10"
+      }
+    }
   }
 ]

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { Character } from '@/lib/types';
@@ -38,18 +38,18 @@ export default function UnifiedHub() {
     setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
   }, []);
 
-  function refresh(t: string) {
+  const refresh = useCallback((t: string) => {
     api.getMyCharacters(t).then(setCharacters as any);
     api.getGlobalStats(t).then(setStats);
     api.getMasteredCampaigns(t).then(setMasteredCampaigns as any).catch(() => setMasteredCampaigns([]));
     api.getPublicCampaigns().then(setPublicCampaigns as any);
     api.getContent('races').then(setRaces as any);
     api.getContent('classes').then(setClasses as any);
-  }
+  }, []);
 
   useEffect(() => {
     if (token) refresh(token);
-  }, [token]);
+  }, [token, refresh]);
 
   // Conectar al namespace /lobby para escuchar actualizaciones de la lista de campañas
   useEffect(() => {

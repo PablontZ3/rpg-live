@@ -55,7 +55,26 @@ export class CombatTurnService {
       }
     }
 
-    return { ...combat, turnLog, statusLog };
+    // Procesar turnLog para generar eventos de HP actualizados
+    // Esto evita que el gateway tenga que hacer esta lógica
+    const hpUpdates: Array<{ characterId: string; currentHp: number; isAlive: boolean }> = [];
+    if (turnLog.length > 0) {
+      for (const action of turnLog) {
+        // Buscar el participant del objetivo para obtener su characterId
+        const targetParticipant = combat.participants.find(
+          (p) => p.character?.name === action.targetName || p.enemy?.displayName === action.targetName
+        );
+        if (targetParticipant?.character && action.hit) {
+          hpUpdates.push({
+            characterId: targetParticipant.character.id,
+            currentHp: targetParticipant.character.currentHp,
+            isAlive: targetParticipant.character.isAlive,
+          });
+        }
+      }
+    }
+
+    return { ...combat, turnLog, statusLog, hpUpdates };
   }
 
   private async advanceTurnPointer(combatId: string) {

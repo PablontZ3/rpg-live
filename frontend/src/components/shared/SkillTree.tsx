@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 
 interface SkillTreeProps {
@@ -15,20 +15,20 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
   const [error, setError] = useState<string | null>(null);
   const [selectedSkill, setSelectedSkill] = useState<any>(null);
 
-  useEffect(() => {
-    loadTree();
-  }, [characterId]);
-
-  async function loadTree() {
+  const loadTree = useCallback(async () => {
     try {
       const data = await api.getSkillTree(characterId, token);
       setTree(data);
     } catch (err: any) {
       setError(err.message || 'Error al cargar árbol de habilidades');
     }
-  }
+  }, [characterId, token]);
 
-  async function chooseSkill(tier: number, skillId: string) {
+  useEffect(() => {
+    loadTree();
+  }, [loadTree]);
+
+  const chooseSkill = useCallback(async (tier: number, skillId: string) => {
     setLoading(true);
     setError(null);
     try {
@@ -41,7 +41,7 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
     } finally {
       setLoading(false);
     }
-  }
+  }, [characterId, token, loadTree, onSkillChosen]);
 
   if (!tree) return <div className="text-center text-parchment-500">Cargando árbol de habilidades...</div>;
 
