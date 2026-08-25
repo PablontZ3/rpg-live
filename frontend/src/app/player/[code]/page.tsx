@@ -77,12 +77,28 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   }, [code, token, refreshCampaign]);
 
   const socket = useCampaignSocket({ token, campaignCode: code });
-  const { lobby, gameStarted, campaignChangedAt } = socket;
+  const { lobby, gameStarted, campaignChangedAt, resourceUpdate, itemGranted } = socket;
 
   // Refresca la vista completa de campaña cuando el máster inicia la partida
   useEffect(() => {
     if (gameStarted && token) refreshCampaign(token);
   }, [gameStarted, token, refreshCampaign]);
+
+  // Actualizar cuando el master da oro/XP (evento específico en tiempo real)
+  useEffect(() => {
+    if (resourceUpdate && token) {
+      console.log('[PLAYER] Recurso actualizado:', resourceUpdate);
+      refreshCampaign(token);
+    }
+  }, [resourceUpdate, token, refreshCampaign]);
+
+  // Actualizar cuando el master da items (evento específico en tiempo real)
+  useEffect(() => {
+    if (itemGranted && token) {
+      console.log('[PLAYER] Item otorgado:', itemGranted);
+      refreshCampaign(token);
+    }
+  }, [itemGranted, token, refreshCampaign]);
 
   // Igual, pero para cambios sueltos que no tienen su propio evento en tiempo
   // real: el máster te da un objeto, ajusta tu oro/XP, o te cura/daña fuera
@@ -472,19 +488,48 @@ function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: 
     );
   }
 
-  if (items.length === 0) {
-    return <p className="text-parchment-500 text-sm">Todavía no tienes ningún objeto. El Máster puede dártelos durante la partida.</p>;
+  // Definir los 9 slots de equipamiento con sus nombres en español
+  const EQUIPMENT_SLOTS = [
+    { key: 'helmet', name: 'Casco', icon: '⛑️' },
+    { key: 'armor', name: 'Armadura', icon: '🛡️' },
+    { key: 'mainHand', name: 'Mano Principal', icon: '⚔️' },
+    { key: 'offHand', name: 'Mano Secundaria', icon: '🗡️' },
+    { key: 'ring1', name: 'Anillo 1', icon: '💍' },
+    { key: 'ring2', name: 'Anillo 2', icon: '💍' },
+    { key: 'necklace', name: 'Collar', icon: '📿' },
+    { key: 'accessory1', name: 'Accesorio 1', icon: '✨' },
+    { key: 'accessory2', name: 'Accesorio 2', icon: '✨' },
+  ];
+
+  // Función para renderizar un slot (equipado o vacío)
+  function EquipmentSlot(slot: typeof EQUIPMENT_SLOTS[0]) {
+    const equippedItem = items.find((i: any) => i.equippedSlot === slot.key);
+
+    if (equippedItem) {
+      return Row(equippedItem);
+    }
+
+    // Slot vacío
+    return (
+      <li key={slot.key} className="border border-stone-800 border-dashed rounded-sm p-3 bg-stone-900/30">
+        <div className="flex items-center gap-3 opacity-50">
+          <span className="text-2xl">{slot.icon}</span>
+          <div>
+            <p className="text-xs text-parchment-600 font-mono">{slot.name}</p>
+            <p className="text-xs text-stone-700">Vacío</p>
+          </div>
+        </div>
+      </li>
+    );
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-sm text-parchment-500 mb-2">Equipado</p>
-        {equippedItems.length > 0 ? (
-          <ul className="space-y-2">{equippedItems.map((item: any) => Row(item))}</ul>
-        ) : (
-          <p className="text-xs text-stone-600">No llevas nada equipado.</p>
-        )}
+        <p className="text-sm text-parchment-500 mb-2">Equipamiento ({equippedItems.length}/9 slots)</p>
+        <ul className="space-y-2">
+          {EQUIPMENT_SLOTS.map(slot => EquipmentSlot(slot))}
+        </ul>
       </div>
       <div>
         <p className="text-sm text-parchment-500 mb-2">Resto del inventario</p>
@@ -586,8 +631,41 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
   const enemies = combatState.participants.filter((p: any) => p.enemy);
   const myParticipant = combatState.participants.find((p: any) => p.character?.id === character.id);
   const actionAvailable = myTurn && myParticipant && !myParticipant.usedMainAction;
+
+  // Aplicar rankBonuses a las habilidades aprendidas
+  function applyRankBonuses(skill: any, rank: number) {
+    if (!skill.rankBonuses || rank <= 1) return skill;
+
+    // Encontrar el rango más alto disponible que no exceda el rank actual
+    const availableRanks = Object.keys(skill.rankBonuses)
+      .map(Number)
+      .filter(r => r <= rank)
+      .sort((a, b) => b - a); // Ordenar descendente
+
+    const applicableRank = availableRanks[0] || 1;
+    const bonuses = skill.rankBonuses[applicableRank];
+
+    if (!bonuses) return skill;
+
+    // Aplicar los bonuses al skill
+    return {
+      ...skill,
+      cost: bonuses.cost !== undefined ? bonuses.cost : skill.cost,
+      damageDie: bonuses.damageDie || skill.damageDie,
+      bonusDamageDie: bonuses.bonusDamageDie || skill.bonusDamageDie,
+      damageMultiplier: bonuses.damageMultiplier || skill.damageMultiplier,
+      accuracyBonus: bonuses.accuracyBonus || skill.accuracyBonus,
+      critBonus: bonuses.critBonus || skill.critBonus,
+      currentRank: rank,
+      maxRank: skill.maxRank || 10,
+    };
+  }
+
   const learnedSkills = (character.learnedSkills ?? [])
-    .map((ls: any) => skillTemplates.find((s: any) => s.id === ls.skillId))
+    .map((ls: any) => {
+      const template = skillTemplates.find((s: any) => s.id === ls.skillId);
+      return template ? applyRankBonuses(template, ls.rank || 1) : null;
+    })
     .filter(Boolean);
 
   const last = combatState.lastAction;
@@ -636,14 +714,30 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
               </button>
               {learnedSkills.map((skill: any) => {
                 const affordable = character.currentMp >= (skill.cost ?? 0);
+                const rankDisplay = skill.currentRank > 1 ? ` Rango ${skill.currentRank}` : '';
+
+                // Construir descripción detallada con stats
+                let detailedDesc = (skill.description ?? 'Sin descripción.') + '\n\n';
+                if (skill.cost) detailedDesc += `Coste: ${skill.cost} MP\n`;
+                if (skill.damageDie) detailedDesc += `Daño base: ${skill.damageDie}\n`;
+                if (skill.bonusDamageDie) detailedDesc += `Daño extra: ${skill.bonusDamageDie}\n`;
+                if (skill.damageMultiplier && skill.damageMultiplier !== 1.0) {
+                  detailedDesc += `Multiplicador: ${skill.damageMultiplier}x\n`;
+                }
+                if (skill.accuracyBonus) detailedDesc += `Precisión: +${skill.accuracyBonus}\n`;
+                if (skill.critBonus) detailedDesc += `Crítico: +${skill.critBonus}%\n`;
+                if (skill.currentRank && skill.maxRank) {
+                  detailedDesc += `\n[${skill.currentRank}/${skill.maxRank}]`;
+                }
+
                 return (
-                  <SkillTooltip key={skill.id} description={skill.description ?? 'Sin descripción.'}>
+                  <SkillTooltip key={skill.id} description={detailedDesc}>
                     <button
                       disabled={!actionAvailable || !affordable}
                       onClick={() => onUseSkill(skill.id, p.id)}
                       className="btn-secondary text-xs disabled:opacity-40"
                     >
-                      {skill.name} {skill.cost ? `(${skill.cost} MP)` : ''}
+                      {skill.name}{rankDisplay} {skill.cost !== undefined ? `(${skill.cost === 0 ? 'Gratis' : skill.cost + ' MP'})` : ''}
                     </button>
                   </SkillTooltip>
                 );

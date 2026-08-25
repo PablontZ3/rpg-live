@@ -245,14 +245,41 @@ export class CharactersService {
     const newSkillPoints = Math.floor(newLevel / 2);
     const skillPointsGained = newSkillPoints - oldSkillPoints;
 
+    const updateData: any = {
+      experience: newXp,
+      level: newLevel,
+      unspentStatPoints: { increment: levelsGained * ATTRIBUTE_POINTS_PER_LEVEL },
+      skillPoints: { increment: skillPointsGained },
+    };
+
+    // Si subió de nivel, restaurar HP y MP al máximo
+    if (levelsGained > 0) {
+      const klass = this.content.findById('classes', character.classId);
+      const race = this.content.findById('races', character.raceId);
+
+      // Calcular maxHp usando la fórmula de la clase
+      const conModifier = abilityModifier(character.con + (race.statModifiers?.con ?? 0));
+      const calculatedMaxHp = maxHp(klass.baseHp, klass.hpPerLevel, newLevel, conModifier);
+
+      // Calcular maxMp usando la fórmula del recurso de la clase
+      const resourceStat = klass.resourceStat ?? 'int'; // Por defecto INT si no está especificado
+      const statValue = (character[resourceStat as keyof typeof character] as number) + (race.statModifiers?.[resourceStat] ?? 0);
+      const resourceModifier = abilityModifier(statValue);
+      const calculatedMaxMp = maxResource(
+        klass.resourceBaseAtLevel1 ?? 50,
+        klass.resourcePerLevel ?? 5,
+        newLevel,
+        resourceModifier
+      );
+
+      // Restaurar HP y MP al máximo
+      updateData.currentHp = calculatedMaxHp;
+      updateData.currentMp = calculatedMaxMp;
+    }
+
     const updated = await this.prisma.character.update({
       where: { id: characterId },
-      data: {
-        experience: newXp,
-        level: newLevel,
-        unspentStatPoints: { increment: levelsGained * ATTRIBUTE_POINTS_PER_LEVEL },
-        skillPoints: { increment: skillPointsGained },
-      },
+      data: updateData,
     });
 
     // Emitir evento para sincronizar con el jugador

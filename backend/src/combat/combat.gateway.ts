@@ -78,25 +78,34 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('use_skill')
   async useSkill(@ConnectedSocket() client: Socket, @MessageBody() dto: UseSkillDto) {
-    const result = await this.combat.useSkill(dto);
     const code = client.data.campaignCode as string;
 
-    // Obtener estado actualizado del combate
-    const updatedState = await this.combat.getCombatState(dto.combatId);
+    try {
+      const result = await this.combat.useSkill(dto);
 
-    // Emitir UN SOLO evento con toda la información necesaria
-    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
-      ...updatedState,
-      lastAction: {
-        type: 'skill',
-        result,
-      },
-    });
+      // Obtener estado actualizado del combate
+      const updatedState = await this.combat.getCombatState(dto.combatId);
 
-    if (result.combatEnded) {
-      this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
+      // Emitir UN SOLO evento con toda la información necesaria
+      this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
+        ...updatedState,
+        lastAction: {
+          type: 'skill',
+          result,
+        },
+      });
+
+      if (result.combatEnded) {
+        this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
+      }
+      return result;
+    } catch (error: any) {
+      // Enviar el error solo al cliente que intentó la acción, sin bloquear el combate
+      const message = error?.message || 'Error al usar la habilidad.';
+      client.emit('exception', { message });
+      console.error('[use_skill] Error:', message, error?.stack);
+      throw error; // Re-lanzar para que NestJS lo maneje si es necesario
     }
-    return result;
   }
 
   // Reutiliza el mismo canal "skill_resolved" que use_skill (result.isBasicAttack
@@ -104,23 +113,32 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('basic_attack')
   async basicAttack(@ConnectedSocket() client: Socket, @MessageBody() dto: BasicAttackDto) {
-    const result = await this.combat.basicAttack(dto);
     const code = client.data.campaignCode as string;
 
-    // Obtener estado actualizado del combate
-    const updatedState = await this.combat.getCombatState(dto.combatId);
+    try {
+      const result = await this.combat.basicAttack(dto);
 
-    // Emitir UN SOLO evento con toda la información necesaria
-    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
-      ...updatedState,
-      lastAction: {
-        type: 'basic_attack',
-        result,
-      },
-    });
+      // Obtener estado actualizado del combate
+      const updatedState = await this.combat.getCombatState(dto.combatId);
 
-    if (result.combatEnded) {
-      this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
+      // Emitir UN SOLO evento con toda la información necesaria
+      this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
+        ...updatedState,
+        lastAction: {
+          type: 'basic_attack',
+          result,
+        },
+      });
+
+      if (result.combatEnded) {
+        this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
+      }
+    } catch (error: any) {
+      // Enviar el error solo al cliente que intentó la acción, sin bloquear el combate
+      const message = error?.message || 'Error al atacar.';
+      client.emit('exception', { message });
+      console.error('[basic_attack] Error:', message, error?.stack);
+      throw error;
     }
     return result;
   }
