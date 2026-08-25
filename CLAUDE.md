@@ -380,3 +380,47 @@ Ver `CONEXION_EXTERNA.md` para detalles completos.
    - Soporte para mostrar stats específicos del rango en tooltips y modales
 
 **Habilidades nuevas creadas**: battle_cry, shield_wall, titans_grip (Guerrero), holy_strike, blessing_of_protection, divine_shield (Paladín), reckless_assault, intimidating_roar, savage_blow (Bárbaro), ice_shard, flame_burst, arcane_barrage (Mago), curse_of_agony, life_drain, shadow_bolt (Brujo), empowered_spell, quickened_bolt, wild_magic_surge (Hechicero), hammer_of_justice, consecration, avenging_wrath (Clérigo), entangling_roots, moonfire, natures_wrath (Druida), cheap_shot, kidney_shot, eviscerate (Pícaro), roundhouse_kick, pressure_point, chi_burst (Monje), serpent_sting, volley, kill_shot (Explorador), song_of_valor, cutting_words, vicious_mockery (Bardo), drain_life, bone_spear, death_coil (Nigromante)
+esta
+### Correcciones adicionales (25 Agosto 2026)
+
+1. **Manejo de errores en combate con contención**
+   - **Problema**: Los errores al usar habilidades (ej. sin maná suficiente) mostraban "Internal server error" y bloqueaban todas las acciones posteriores
+   - **Solución**: Añadido try-catch en `combat.gateway.ts` para `use_skill` y `basic_attack`
+   - Los errores se envían solo al cliente que intentó la acción (`client.emit('exception')`)
+   - El combate continúa funcionando normalmente después del error
+   - Mensajes de error claros: "No tienes maná suficiente para esta habilidad"
+   - Archivos modificados: `backend/src/combat/combat.gateway.ts`
+
+2. **Restauración automática de HP/MP al subir de nivel**
+   - **Problema**: Al ganar XP y subir de nivel, el HP y MP del personaje no se restauraban, dejando al jugador sin recursos hasta descansar
+   - **Solución**: Modificado `dmAdjustXp` en `characters.service.ts` para restaurar automáticamente HP y MP al máximo cuando se gana un nivel
+   - Calcula correctamente maxHp usando `maxHp(baseHp, hpPerLevel, level, conModifier)`
+   - Calcula correctamente maxMp usando `maxResource(resourceBase, resourcePerLevel, level, statModifier)` según el recurso de la clase
+   - Archivos modificados: `backend/src/characters/characters.service.ts`
+
+3. **Visualización mejorada de habilidades con rangos**
+   - **Problema**: Las habilidades no mostraban sus valores actualizados al mejorar de rango (ej. daño 1d4→2d4), mostraban "gratis" sin contexto
+   - **Solución**: Implementada función `applyRankBonuses()` en el frontend que aplica los bonuses según el rango actual
+   - Las habilidades ahora muestran:
+     - Coste actualizado (0 MP = "Gratis", otros valores en MP)
+     - Rango actual si está mejorada (ej. "Bola de Fuego Rango 5")
+     - Tooltip detallado con stats completos: daño base, daño extra, multiplicador, precisión, crítico
+     - Progreso visual del rango (ej. [5/10])
+   - Los stats se interpolan correctamente entre rangos definidos en `rankBonuses`
+   - Archivos modificados: `frontend/src/app/player/[code]/page.tsx`
+
+4. **UI de slots de equipamiento vacíos**
+   - **Problema**: Solo se mostraban items equipados, no se veían slots vacíos disponibles
+   - **Solución**: Rediseñada la sección de equipamiento para mostrar SIEMPRE los 9 slots
+   - Cada slot muestra:
+     - Icono representativo (⛑️ Casco, 🛡️ Armadura, ⚔️ Mano Principal, etc.)
+     - Nombre en español del slot
+     - Estado "Vacío" si no hay nada equipado, o el item equipado con su info completa
+   - Contador visual: "Equipamiento (3/9 slots)"
+   - Archivos modificados: `frontend/src/app/player/[code]/page.tsx`
+
+5. **Confirmación de sincronización en tiempo real**
+   - Items, oro y XP se actualizan en tiempo real en la pantalla del jugador cuando el master los otorga
+   - Implementado mediante listeners de eventos `resourceUpdate` y `itemGranted` en `useCampaignSocket`
+   - No requiere F5 para ver cambios
+   - Archivos involucrados: `frontend/src/app/player/[code]/page.tsx`, `frontend/src/hooks/useCampaignSocket.ts`

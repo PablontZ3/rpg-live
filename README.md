@@ -287,3 +287,14 @@ rpg-live/
 - **Ataques de oportunidad**: Ejecutados cuando te alejas de enemigos adyacentes
 - **Vida máxima por clase**: `baseHp` + (`hpPerLevel` × nivel) + modificador CON
 - **XP acumulativa**: Nunca se resetea, `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`
+- **Restauración automática**: HP y MP se restauran al máximo al subir de nivel
+- **Manejo de errores**: Los errores en combate (ej. sin maná) no bloquean acciones posteriores
+
+## Mejoras recientes
+
+- **Sistema de habilidades completo**: 95 habilidades con rangos I-X, escalado progresivo, y puntos de habilidad (1 cada 2 niveles)
+- **Equipamiento visual**: Los 9 slots se muestran siempre (vacíos o equipados) con iconos y nombres en español
+- **Sincronización en tiempo real**: Items, oro, XP y HP se actualizan instantáneamente sin recargar
+- **UI mejorada**: Tooltips detallados, visualización de rangos de habilidades, feedback visual de stats
+
+Para detalles completos de implementación y correcciones, ver `CLAUDE.md`.
