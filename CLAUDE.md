@@ -178,8 +178,10 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `SkillTooltip` — Tooltips para habilidades
   - `CombatGrid` — Mapa táctico de combate
   - `SkillTree` — Árbol de habilidades interactivo
+  - `EquipmentSlots` — Visualización de los 9 slots de equipamiento (vacíos o equipados)
   - `DetailTooltip` — Tooltips universales para mostrar detalles (razas, clases, items, enemigos)
   - `DetailModal` — Versión modal de DetailTooltip para móvil
+- **Middleware deshabilitado** — `frontend/src/middleware.ts` existe pero está deshabilitado (retorna `NextResponse.next()` para todas las rutas). La autenticación se maneja a nivel de página, no en middleware. No usar middleware para auth.
 - **No guardar `rpg_role` en localStorage** — solo `rpg_token`. El rol viene en el JWT y se resuelve en el backend.
 - **Auto-guardado**: Los formularios de edición (nombres de personajes, configuración de campañas) guardan automáticamente al perder foco (onBlur) o al presionar Enter. El hook `useAutoSave` está disponible para componentes que necesiten auto-guardado con debounce.
 - **Logout**: Todas las pantallas autenticadas tienen botón de "Salir" en el header que limpia localStorage y redirige a `/lobby`. El logout muestra confirmación si hay cambios pendientes.
@@ -276,14 +278,40 @@ Migraciones recientes importantes:
 - Campo `rank` en CharacterSkill para habilidades mejoradas
 - Campos `posX`/`posY` en CombatParticipant para mapa táctico
 
+## Scripts de mantenimiento
+
+El proyecto incluye scripts útiles en `backend/scripts/` (ejecutar desde `backend/`):
+
+- **`npm run clear-logs`** — Vacía `logs/errors.log` y `backend.log` después de revisar errores
+- **`npm run reset-db --confirm`** — Borra TODOS los datos (usuarios, personajes, campañas, combates)
+- **`npm run reset-db:keep-users --confirm`** — Borra datos excepto usuarios (mantiene cuentas)
+- **`npm run check-users`** — Lista todos los usuarios con su rol y fecha de creación
+
+Ver `backend/scripts/README.md` para detalles completos de cada script.
+
+## Health checks y monitoreo
+
+- **Endpoint `/health`** — Health check para monitoreo (no requiere autenticación)
+- **Endpoint `/health/live`** — Liveness probe (verifica que el servidor responde)
+- **Endpoint `/health/ready`** — Readiness probe (verifica conexión a DB)
+
+Implementado en `backend/src/health/health.module.ts` para integración con Docker/Kubernetes.
+
+## Testing
+
+- **Tests unitarios de fórmulas de combate**: `backend/src/combat/combat.formulas.spec.ts`
+- Ejecutar tests: `npm test` (desde `backend/`)
+- Los tests cubren las fórmulas críticas: `abilityModifier`, `maxHp`, `maxResource`, `levelForXp`
+
 ## Verificación antes de dar algo por terminado
 
-Este proyecto no tiene tests automatizados todavía. Antes de considerar un cambio hecho:
+Antes de considerar un cambio hecho:
 
 1. `npx tsc --noEmit` en frontend y backend para chequeo de tipos
 2. Verificar que el backend arranca sin errores (`npm run start:dev`)
 3. Probar manualmente la funcionalidad añadida/modificada
-4. Revisar módulos de NestJS por dependencias circulares al añadir servicios nuevos
+4. Si modificaste fórmulas de combate, ejecuta `npm test` en backend
+5. Revisar módulos de NestJS por dependencias circulares al añadir servicios nuevos
 
 ## Conexión externa
 
@@ -298,6 +326,15 @@ NEXT_PUBLIC_SOCKET_URL=http://TU_IP_PUBLICA:3001
 3. Comparte `http://TU_IP_PUBLICA:3000/lobby`
 
 Ver `CONEXION_EXTERNA.md` para detalles completos.
+
+## Troubleshooting
+
+Para problemas comunes (errores de conexión, Socket.IO, CORS, tokens, etc.), consultar `TROUBLESHOOTING.md` en la raíz del proyecto. Incluye:
+- Problemas de autenticación y tokens
+- Errores de Socket.IO y conexiones WebSocket
+- Problemas de CORS en desarrollo/producción
+- Errores de base de datos y Prisma
+- Guía de depuración con logs
 
 ## Deprecations
 
