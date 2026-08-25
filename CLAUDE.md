@@ -178,7 +178,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `SkillTooltip` — Tooltips para habilidades
   - `CombatGrid` — Mapa táctico de combate
   - `SkillTree` — Árbol de habilidades interactivo
-  - `EquipmentSlots` — Visualización de los 9 slots de equipamiento (vacíos o equipados)
+  - `EquipmentSlots` — Componente de equipamiento (disponible pero no usado actualmente, la UI de slots está inline en `player/[code]/page.tsx`)
   - `DetailTooltip` — Tooltips universales para mostrar detalles (razas, clases, items, enemigos)
   - `DetailModal` — Versión modal de DetailTooltip para móvil
 - **Middleware deshabilitado** — `frontend/src/middleware.ts` existe pero está deshabilitado (retorna `NextResponse.next()` para todas las rutas). La autenticación se maneja a nivel de página, no en middleware. No usar middleware para auth.
@@ -284,7 +284,7 @@ El proyecto incluye scripts útiles en `backend/scripts/` (ejecutar desde `backe
 
 - **`npm run clear-logs`** — Vacía `logs/errors.log` y `backend.log` después de revisar errores
 - **`npm run reset-db --confirm`** — Borra TODOS los datos (usuarios, personajes, campañas, combates)
-- **`npm run reset-db:keep-users --confirm`** — Borra datos excepto usuarios (mantiene cuentas)
+- **`npm run reset-game --confirm`** — Borra datos de juego pero mantiene usuarios (personajes, campañas, combates se eliminan)
 - **`npm run check-users`** — Lista todos los usuarios con su rol y fecha de creación
 
 Ver `backend/scripts/README.md` para detalles completos de cada script.
