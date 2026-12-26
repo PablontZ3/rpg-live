@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
+import { skillAtRank } from '@/lib/skills';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
 import { formatItemStatsMultiline, getItemStats } from '@/lib/itemStats';
@@ -201,7 +202,7 @@ function AuthGate({ code, onAuth }: { code: string; onAuth: (t: string) => void 
     <main className="min-h-screen flex items-center justify-center px-4">
       <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
         <h1 className="text-2xl text-gold-500">Sala {code}</h1>
-        <p className="text-sm text-parchment-600">Inicia sesión o crea una cuenta para unirte.</p>
+        <p className="text-sm text-parchment-700">Inicia sesión o crea una cuenta para unirte.</p>
 
         {/* Selector de modo más visible */}
         <div className="flex gap-2 border-b border-stone-700 pb-3">
@@ -267,7 +268,7 @@ function JoinPrompt({ code, token, myCharacters, onJoined }: any) {
         ) : (
           <p className="text-xs text-ember-400">No tienes personajes todavía. Créalos primero en <span className="font-mono">/lobby</span> y vuelve aquí con el código.</p>
         )}
-        <input placeholder="Contraseña de la campaña (si tiene)" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+        <input placeholder="Contraseña (si tiene)" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         {error && <p className="text-ember-400 text-sm">{error}</p>}
         <button onClick={join} disabled={!characterId} className="btn-primary w-full disabled:opacity-40">Entrar a la sala de espera</button>
       </div>
@@ -402,10 +403,10 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
       <StoryPanel events={events} />
 
-      <nav className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono overflow-x-auto">
+      <nav className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap">
         {/* En combate, el mapa va primero: en el móvil la última pestaña queda fuera de la pantalla */}
         {([...(combatState ? ['mapa', 'habilidades', 'personaje', 'inventario'] : ['personaje', 'inventario', 'habilidades']), 'nivel', 'misiones', 'chat'] as Tab[]).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
+          <button key={t} onClick={() => setTab(t)} className={`px-3 sm:px-4 py-2 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
         ))}
       </nav>
 
@@ -450,11 +451,11 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           <ul className="space-y-2 text-sm text-parchment-500">
             {campaign.quests?.length ? campaign.quests.map((q: any) => (
               <li key={q.id} className="border border-stone-700 rounded-sm p-3">
-                <p className={q.completed ? 'line-through text-stone-600' : 'text-parchment-100'}>{q.title}</p>
+                <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
                 {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
                 {q.xpReward && <p className="text-xs text-arcane-400 mt-1">{q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar'}</p>}
               </li>
-            )) : <li className="text-stone-600">Sin misiones activas todavía.</li>}
+            )) : <li className="text-parchment-700">Sin misiones activas todavía.</li>}
           </ul>
         )}
         {tab === 'chat' && (
@@ -590,12 +591,12 @@ function InventoryTab({ character, token, itemTemplates, combatState, members, o
 
     // Slot vacío
     return (
-      <li key={slot.key} className="border border-stone-800 border-dashed rounded-sm p-3 bg-stone-900/30">
-        <div className="flex items-center gap-3 opacity-50">
-          <span className="text-2xl">{slot.icon}</span>
+      <li key={slot.key} className="border border-stone-600 border-dashed rounded-sm p-3 bg-stone-900/30">
+        <div className="flex items-center gap-3">
+          <span className="text-2xl opacity-60">{slot.icon}</span>
           <div>
-            <p className="text-xs text-parchment-600 font-mono">{slot.name}</p>
-            <p className="text-xs text-stone-700">Vacío</p>
+            <p className="text-xs text-parchment-700 font-mono">{slot.name}</p>
+            <p className="text-xs text-parchment-700">Vacío</p>
           </div>
         </div>
       </li>
@@ -620,7 +621,7 @@ function InventoryTab({ character, token, itemTemplates, combatState, members, o
         {restItems.length > 0 ? (
           <ul className="space-y-2">{restItems.map((item: any) => Row(item))}</ul>
         ) : (
-          <p className="text-xs text-stone-600">Nada más en la mochila.</p>
+          <p className="text-xs text-parchment-700">Nada más en la mochila.</p>
         )}
       </div>
     </div>
@@ -671,7 +672,7 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
 
       <div className="bg-stone-800 border border-stone-700 rounded-sm p-4">
         <p className="text-parchment-300 mb-2">Árbol de Habilidades</p>
-        <p className="text-xs text-parchment-600 mb-3">
+        <p className="text-xs text-parchment-700 mb-3">
           Las habilidades se gestionan desde la pestaña <strong className="text-gold-500">"Habilidades"</strong>.
           Allí encontrarás el árbol completo con todas las opciones disponibles para tu clase.
         </p>
@@ -690,7 +691,7 @@ function StatsTab({ character, fullStats }: { character: Character; fullStats: {
   ];
 
   return (
-    <div className="grid grid-cols-4 gap-4 font-mono">
+    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 font-mono">
       {rows.map(([label, key]) => {
         const base = fullStats?.base?.[key] ?? (character as any)[key];
         const bonus = fullStats?.bonus?.[key] ?? 0;
@@ -702,7 +703,7 @@ function StatsTab({ character, fullStats }: { character: Character; fullStats: {
             <p className="text-2xl text-parchment-100">
               {base}{bonus !== 0 && <span className="text-arcane-400 text-base"> {formatModifier(bonus)}</span>}
             </p>
-            <p className="text-[10px] text-parchment-700">modificador {formatModifier(mod)}</p>
+            <p className="text-[10px] text-parchment-700">mod. {formatModifier(mod)}</p>
           </div>
         );
       })}
@@ -730,32 +731,7 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, onUseSkill,
 
   // Aplicar rankBonuses a las habilidades aprendidas
   function applyRankBonuses(skill: any, rank: number) {
-    if (!skill.rankBonuses || rank <= 1) return skill;
-
-    // Encontrar el rango más alto disponible que no exceda el rank actual
-    const availableRanks = Object.keys(skill.rankBonuses)
-      .map(Number)
-      .filter(r => r <= rank)
-      .sort((a, b) => b - a); // Ordenar descendente
-
-    const applicableRank = availableRanks[0] || 1;
-    const bonuses = skill.rankBonuses[applicableRank];
-
-    if (!bonuses) return skill;
-
-    // Aplicar los bonuses al skill
-    return {
-      ...skill,
-      cost: bonuses.cost !== undefined ? bonuses.cost : skill.cost,
-      damageDie: bonuses.damageDie || skill.damageDie,
-      bonusDamageDie: bonuses.bonusDamageDie || skill.bonusDamageDie,
-      damageMultiplier: bonuses.damageMultiplier || skill.damageMultiplier,
-      accuracyBonus: bonuses.accuracyBonus || skill.accuracyBonus,
-      critBonus: bonuses.critBonus || skill.critBonus,
-      effects: bonuses.effects || skill.effects,
-      currentRank: rank,
-      maxRank: skill.maxRank || 10,
-    };
+    return { ...skillAtRank(skill, rank), currentRank: rank, maxRank: skill.maxRank || 10 };
   }
 
   const learnedSkills = (character.learnedSkills ?? [])
@@ -835,7 +811,7 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, onUseSkill,
             </div>
           </div>
         ))}
-        {enemies.length === 0 && <p className="text-stone-600 text-sm">No hay enemigos en este combate.</p>}
+        {enemies.length === 0 && <p className="text-parchment-700 text-sm">No hay enemigos en este combate.</p>}
         {allies.map((p: any) => {
           const isMe = p.character?.id === character.id;
           const skills = isMe ? [...selfSkills, ...allySkills] : allySkills;

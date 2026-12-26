@@ -123,7 +123,7 @@ function LobbyScreen({ code, view }: { code: string; view: ScreenView }) {
               </span>
             </li>
           ))}
-          {view.players.length === 0 && <li className="text-stone-600 text-center text-sm">Todavía no se ha unido nadie</li>}
+          {view.players.length === 0 && <li className="text-parchment-700 text-center text-sm">Todavía no se ha unido nadie</li>}
         </ul>
       </div>
     </main>
@@ -174,8 +174,8 @@ function CombatScreen({ code, view, combatState, characterHp, events }: any) {
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-6 flex-1 min-h-0">
-        <section className="col-span-2 panel p-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 flex-1 min-h-0">
+        <section className="md:col-span-2 panel p-6">
           <h2 className="text-xl text-parchment-300 mb-4">Mapa de Combate</h2>
           <CombatMap view={view} currentActorName={currentActorName} />
         </section>
@@ -190,7 +190,7 @@ function CombatScreen({ code, view, combatState, characterHp, events }: any) {
                 return (
                   <li key={p.name} className={isCurrent ? 'ring-1 ring-ember-500 rounded-sm p-1 -m-1' : ''}>
                     <div className="flex justify-between text-sm font-mono mb-1">
-                      <span className={p.isAlive ? 'text-parchment-100' : 'text-stone-600 line-through'}>{p.name}</span>
+                      <span className={p.isAlive ? 'text-parchment-100' : 'text-parchment-700 line-through'}>{p.name}</span>
                       <span className="text-parchment-700">Nv.{p.level}</span>
                     </div>
                     <StatBar label="" current={hp ?? p.currentHp} max={p.maxHp} color="ember" />
@@ -211,7 +211,7 @@ function CombatScreen({ code, view, combatState, characterHp, events }: any) {
                   </div>
                 </li>
               ))}
-              {view.enemiesAlive.length === 0 && <li className="text-stone-600 text-sm">Ninguno</li>}
+              {view.enemiesAlive.length === 0 && <li className="text-parchment-700 text-sm">Ninguno</li>}
             </ul>
           </div>
         </aside>
@@ -236,7 +236,7 @@ function CombatMap({ view, currentActorName }: { view: ScreenView; currentActorN
             key={i}
             className={`aspect-square rounded-sm bg-stone-800 border flex items-center justify-center text-[10px] font-mono ${isCurrent ? 'border-ember-500' : 'border-stone-700'}`}
           >
-            {player && <span className={player.isAlive ? 'text-gold-500' : 'text-stone-600'} title={player.name}>●</span>}
+            {player && <span className={player.isAlive ? 'text-gold-500' : 'text-parchment-700'} title={player.name}>●</span>}
             {enemy && <span className="text-ember-400" title={enemy.displayName ?? ''}>▲</span>}
           </div>
         );
@@ -254,24 +254,24 @@ function ExplorationScreen({ code, view, characterHp, events }: any) {
     <main className="min-h-screen p-8 flex flex-col gap-6">
       <Header view={view} code={code} />
 
-      <div className="grid grid-cols-3 gap-6 flex-1 min-h-0">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 flex-1 min-h-0">
         <section className="panel p-6">
           <h2 className="text-xl text-parchment-300 mb-4">Aventureros</h2>
           <ul className="space-y-4">
             {view.players.map((p: any) => (
               <li key={p.name}>
                 <div className="flex justify-between text-sm mb-1">
-                  <span className={p.isAlive ? 'text-parchment-100' : 'text-stone-600 line-through'}>{p.name}</span>
+                  <span className={p.isAlive ? 'text-parchment-100' : 'text-parchment-700 line-through'}>{p.name}</span>
                   <span className="text-gold-500 font-mono text-xs">Nv.{p.level}</span>
                 </div>
                 <StatBar label="Vida" current={p.currentHp} max={p.maxHp} color="ember" />
               </li>
             ))}
-            {view.players.length === 0 && <li className="text-stone-600 text-sm">Sin jugadores todavía</li>}
+            {view.players.length === 0 && <li className="text-parchment-700 text-sm">Sin jugadores todavía</li>}
           </ul>
         </section>
 
-        <section className="col-span-2 panel p-6 flex flex-col min-h-0">
+        <section className="md:col-span-2 panel p-6 flex flex-col min-h-0">
           <h2 className="text-xl text-parchment-300 mb-4">La historia hasta ahora</h2>
           <ul className="space-y-3 overflow-y-auto flex-1">
             {feed.slice(0, 12).map((ev: any, i: number) => (
@@ -280,7 +280,7 @@ function ExplorationScreen({ code, view, characterHp, events }: any) {
                 {ev.resolution && <span className="block text-xs text-arcane-400 mt-1">→ {ev.resolution}</span>}
               </li>
             ))}
-            {feed.length === 0 && <li className="text-stone-600 text-sm">La aventura todavía no ha empezado.</li>}
+            {feed.length === 0 && <li className="text-parchment-700 text-sm">La aventura todavía no ha empezado.</li>}
           </ul>
         </section>
       </div>

@@ -51,7 +51,7 @@ export function ChatPanel({ messages, rolls = [], channels, error, onSend, onRol
               🎲 {r.expression}: {r.result} {r.rolledBy ? (String(r.rolledBy).startsWith('→') ? r.rolledBy : `(${r.rolledBy})`) : ''}
             </p>
           ))}
-          {messages.length === 0 && rolls.length === 0 && <p className="text-sm text-stone-600">Todavía no hay mensajes.</p>}
+          {messages.length === 0 && rolls.length === 0 && <p className="text-sm text-parchment-700">Todavía no hay mensajes.</p>}
         </div>
       </div>
       {error && <p className="text-ember-400 text-xs mb-2">{error}</p>}
@@ -68,7 +68,7 @@ export function ChatPanel({ messages, rolls = [], channels, error, onSend, onRol
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Mensaje o /d20…"
-          className="flex-1 min-w-[8rem] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm"
+          className="flex-1 min-w-[11rem] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm"
         />
         <button type="submit" className="btn-secondary text-sm">Enviar</button>
       </form>

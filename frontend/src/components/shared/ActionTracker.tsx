@@ -36,17 +36,17 @@ export function ActionTracker({ usedMainAction, usedSecondaryAction, movementLef
           <div key={slot.key} className="flex flex-col items-center gap-1" title={slot.label}>
             <span
               className={`w-7 h-7 rounded-sm border flex items-center justify-center text-sm ${
-                slot.used ? 'border-stone-700 text-stone-700 bg-stone-800' : 'border-gold-500 text-gold-500 bg-gold-500/10'
+                slot.used ? 'border-stone-700 text-parchment-700 bg-stone-800' : 'border-gold-500 text-gold-500 bg-gold-500/10'
               }`}
             >
               {slot.icon}
             </span>
-            <span className={slot.used ? 'text-stone-700' : 'text-parchment-500'}>{slot.used ? 'usada' : 'libre'}</span>
+            <span className={slot.used ? 'text-parchment-700' : 'text-parchment-500'}>{slot.used ? 'usada' : 'libre'}</span>
           </div>
         ))}
       </div>
       <div className="flex flex-col items-center gap-1" title="Movimiento restante">
-        <span className={`px-2 h-7 rounded-sm border flex items-center justify-center ${movementLeft > 0 ? 'border-arcane-500 text-arcane-400 bg-arcane-500/10' : 'border-stone-700 text-stone-700 bg-stone-800'}`}>
+        <span className={`px-2 h-7 rounded-sm border flex items-center justify-center ${movementLeft > 0 ? 'border-arcane-500 text-arcane-400 bg-arcane-500/10' : 'border-stone-700 text-parchment-700 bg-stone-800'}`}>
           {movementLeft} 👣
         </span>
         <span className="text-parchment-500">movimiento</span>

@@ -203,7 +203,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             }}
           />
         ) : (
-          <p className="text-stone-600 text-sm">Ningún combate en curso.</p>
+          <p className="text-parchment-700 text-sm">Ningún combate en curso.</p>
         )}
       </section>
 
@@ -228,13 +228,13 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             return (
               <li key={m.id}>
                 <button onClick={() => setSelectedMemberId(m.id)} className="w-full flex justify-between hover:text-gold-500 text-left">
-                  <span className={alive ? '' : 'text-stone-600 line-through'}>{m.character.name}</span>
+                  <span className={alive ? '' : 'text-parchment-700 line-through'}>{m.character.name}</span>
                   <span className={hp <= 0 ? 'text-ember-500' : 'text-parchment-500'}>{hp} HP</span>
                 </button>
               </li>
             );
           })}
-          {members.filter((m: any) => m.character).length === 0 && <li className="text-stone-600">Nadie con personaje asignado todavía.</li>}
+          {members.filter((m: any) => m.character).length === 0 && <li className="text-parchment-700">Nadie con personaje asignado todavía.</li>}
         </ul>
       </section>
 
@@ -334,7 +334,7 @@ function MasterLogin({ code, onAuth }: { code: string; onAuth: (t: string) => vo
     <main className="min-h-screen flex items-center justify-center px-4">
       <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
         <h1 className="text-2xl text-gold-500">Panel de Máster · {code}</h1>
-        <p className="text-sm text-parchment-600">Inicia sesión para dirigir esta campaña.</p>
+        <p className="text-sm text-parchment-700">Inicia sesión para dirigir esta campaña.</p>
 
         {/* Selector de modo más visible */}
         <div className="flex gap-2 border-b border-stone-700 pb-3">
@@ -396,7 +396,7 @@ function WaitingRoomMaster({ campaign, members, onKick, onStart, onLogout }: any
               </span>
             </li>
           ))}
-          {members.length === 0 && <li className="text-stone-600">Todavía no se ha unido nadie. Comparte el código {campaign.code}.</li>}
+          {members.length === 0 && <li className="text-parchment-700">Todavía no se ha unido nadie. Comparte el código {campaign.code}.</li>}
         </ul>
       </div>
 
@@ -447,7 +447,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-      <div className="panel w-full max-w-3xl max-h-[90vh] overflow-y-auto p-8 space-y-6">
+      <div className="panel w-full max-w-3xl max-h-[90vh] overflow-y-auto p-4 sm:p-8 space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl text-gold-500">Nuevo encuentro</h2>
           <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
@@ -455,7 +455,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
 
         <div>
           <p className="text-parchment-300 mb-2">Jugadores (vida actual)</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {playerCharacters.map((c: any) => (
               <label key={c.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border cursor-pointer ${selectedChars.includes(c.id) ? 'border-gold-500 bg-stone-800' : 'border-stone-700'}`}>
                 <span className="flex items-center gap-2">
@@ -465,7 +465,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
                 <span className="text-xs font-mono text-parchment-500">{c.currentHp} HP</span>
               </label>
             ))}
-            {playerCharacters.length === 0 && <p className="text-stone-600 text-sm col-span-2">Nadie tiene personaje asignado todavía.</p>}
+            {playerCharacters.length === 0 && <p className="text-parchment-700 text-sm col-span-full">Nadie tiene personaje asignado todavía.</p>}
           </div>
           {selectedChars.length > 0 && (
             <div className="flex flex-wrap gap-2 mt-2">
@@ -500,7 +500,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
 
         <div>
           <p className="text-parchment-300 mb-2">Enemigos ya colocados en la campaña</p>
-          <div className="grid grid-cols-2 gap-2 mb-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
             {campaign.enemies?.map((e: any) => (
               <div key={e.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border ${selectedEnemies.includes(e.id) ? 'border-ember-500 bg-stone-800' : 'border-stone-700'}`}>
                 <label className="flex items-center gap-2 cursor-pointer flex-1">
@@ -510,7 +510,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
                 <button onClick={() => removeEnemyInstance(e.id)} className="text-ember-400 hover:underline text-xs ml-2">Quitar</button>
               </div>
             ))}
-            {(!campaign.enemies || campaign.enemies.length === 0) && <p className="text-stone-600 text-sm col-span-2">Ningún enemigo colocado todavía — añade uno del catálogo abajo.</p>}
+            {(!campaign.enemies || campaign.enemies.length === 0) && <p className="text-parchment-700 text-sm col-span-full">Ningún enemigo colocado todavía — añade uno del catálogo abajo.</p>}
           </div>
           {selectedEnemies.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-3">
@@ -642,7 +642,7 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-      <div className="panel w-full max-w-lg max-h-[90vh] overflow-y-auto p-8 space-y-5">
+      <div className="panel w-full max-w-lg max-h-[90vh] overflow-y-auto p-4 sm:p-8 space-y-5">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl text-gold-500">{c.name}</h2>
@@ -680,10 +680,10 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
                   {it.equippedSlot && <span className="text-[10px] text-arcane-400 border border-arcane-500 rounded-sm px-1">{slotName(it.equippedSlot)}</span>}
                 </li>
               );
-            }) : <li className="text-stone-600">Sin objetos todavía.</li>}
+            }) : <li className="text-parchment-700">Sin objetos todavía.</li>}
           </ul>
 
-          <p className="text-xs text-stone-600 mb-2">Catálogo de objetos:</p>
+          <p className="text-xs text-parchment-700 mb-2">Catálogo de objetos:</p>
           <ItemCatalog itemTemplates={itemTemplates} selectedId={itemId} onSelect={setItemId} />
           {error && <p className="text-ember-400 text-xs mb-2">{error}</p>}
           <button onClick={grant} disabled={!itemId} className="btn-secondary text-sm disabled:opacity-40">Dar objeto</button>
@@ -772,14 +772,14 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
         )}
 
         {error && <p className="text-ember-400 text-xs">{error}</p>}
-        <button onClick={create} className="btn-primary text-sm">Añadir misión</button>
+        <button onClick={create} className="btn-primary text-sm block">Añadir misión</button>
       </div>
 
       <ul className="space-y-2 text-sm">
         {quests.map((q: any) => (
-          <li key={q.id} className="flex items-center justify-between border border-stone-700 rounded-sm p-2">
-            <div className="flex-1">
-              <p className={q.completed ? 'line-through text-stone-600' : 'text-parchment-100'}>{q.title}</p>
+          <li key={q.id} className="flex items-center flex-wrap justify-between gap-2 border border-stone-700 rounded-sm p-2">
+            <div className="flex-1 min-w-[10rem]">
+              <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
               {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
               {q.xpReward && <p className="text-xs text-arcane-400 mt-1">🎯 {q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} jugadores)` : ' (todos)'}</p>}
             </div>
@@ -789,7 +789,7 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
             </div>
           </li>
         ))}
-        {quests.length === 0 && <li className="text-stone-600">Todavía no hay misiones.</li>}
+        {quests.length === 0 && <li className="text-parchment-700">Todavía no hay misiones.</li>}
       </ul>
     </div>
   );
@@ -924,7 +924,7 @@ function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-      <div className="panel w-full max-w-2xl max-h-[90vh] overflow-y-auto p-8 space-y-4">
+      <div className="panel w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-8 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl text-gold-500">Nuevo evento narrativo</h2>
           <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
@@ -986,7 +986,7 @@ function EventLog({ events, members, itemTemplates, token, onResolve, onItemGran
       {events.map((ev: any) => (
         <EventLogItem key={ev.id} event={ev} members={members} itemTemplates={itemTemplates} token={token} onResolve={onResolve} onItemGranted={onItemGranted} />
       ))}
-      {events.length === 0 && <li className="text-stone-600 text-sm">Todavía no se ha lanzado ningún evento.</li>}
+      {events.length === 0 && <li className="text-parchment-700 text-sm">Todavía no se ha lanzado ningún evento.</li>}
     </ul>
   );
 }
@@ -1134,7 +1134,7 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
                       ℹ
                     </button>
                   </div>
-                  {enemy.description && <p className="text-parchment-600 text-xs mb-1 line-clamp-1">{enemy.description}</p>}
+                  {enemy.description && <p className="text-parchment-700 text-xs mb-1 line-clamp-1">{enemy.description}</p>}
                   <p className="text-parchment-700 font-mono text-xs">HP {enemy.hp} · Atk {enemy.damage} · Def {enemy.defense} · Vel {enemy.speed}</p>
                   <p className="text-arcane-400 font-mono text-xs">XP: {enemy.xpReward}</p>
                 </button>
@@ -1242,7 +1242,7 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
                       ℹ
                     </button>
                   </div>
-                  {item.description && <p className="text-parchment-600 text-xs mt-1 line-clamp-2">{item.description}</p>}
+                  {item.description && <p className="text-parchment-700 text-xs mt-1 line-clamp-2">{item.description}</p>}
                   {(() => {
                     const stats = getItemStats(item, statusTemplates);
                     if (stats.length === 0) return null;

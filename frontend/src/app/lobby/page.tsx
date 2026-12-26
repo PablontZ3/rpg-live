@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { Character } from '@/lib/types';
 import { localizeName } from '@/lib/stats';
+import { STAT_LABELS } from '@/lib/itemStats';
 import { createNamespaceSocket } from '@/lib/socket';
 
 type Tab = 'personajes' | 'mis-campañas' | 'unirse';
@@ -113,15 +114,15 @@ function UnifiedHub() {
 
   return (
     <main className="min-h-screen p-4 max-w-5xl mx-auto">
-      <header className="panel p-4 mb-4 flex items-center justify-between">
+      <header className="panel p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl text-gold-500">RPG Live</h1>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-1 items-center justify-between sm:justify-end gap-4">
           {stats && (
-            <div className="flex gap-4 text-xs font-mono text-parchment-500">
-              <span>{stats.totalCharacters} personajes</span>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-parchment-500">
+              <span>{stats.totalCharacters} {stats.totalCharacters === 1 ? 'personaje' : 'personajes'}</span>
               <span>Nv. máx {stats.highestLevel}</span>
               <span>{stats.totalGold} oro</span>
-              <span>{stats.campaignsPlayed} campañas jugadas</span>
+              <span>{stats.campaignsPlayed} {stats.campaignsPlayed === 1 ? 'campaña jugada' : 'campañas jugadas'}</span>
             </div>
           )}
           <button
@@ -149,11 +150,11 @@ function UnifiedHub() {
       {tab === 'personajes' && (
         <section className="space-y-4">
           <button onClick={() => setShowCreateCharacter(true)} className="btn-primary text-sm">+ Crear personaje</button>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {characters.map((c) => (
               <CharacterCard key={c.id} character={c} token={token} races={races} classes={classes} onChanged={() => refresh(token)} />
             ))}
-            {characters.length === 0 && <p className="text-stone-600 text-sm">Todavía no tienes personajes. Crea el primero.</p>}
+            {characters.length === 0 && <p className="col-span-full text-parchment-700 text-sm">Todavía no tienes personajes. Crea el primero.</p>}
           </div>
           {showCreateCharacter && (
             <CreateCharacterModal token={token} onClose={() => setShowCreateCharacter(false)} onCreated={() => { setShowCreateCharacter(false); refresh(token); }} />
@@ -164,7 +165,7 @@ function UnifiedHub() {
       {tab === 'mis-campañas' && (
         <section className="space-y-4">
           <button onClick={() => setShowCreateCampaign(true)} className="btn-primary text-sm">+ Crear campaña</button>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {masteredCampaigns.map((c) => (
               <CampaignCard
                 key={c.id}
@@ -176,7 +177,7 @@ function UnifiedHub() {
               />
             ))}
             {masteredCampaigns.length === 0 && (
-              <p className="text-stone-600 text-sm">
+              <p className="col-span-full text-parchment-700 text-sm">
                 Todavía no has creado ninguna campaña. Crea una para convertirte en Máster.
               </p>
             )}
@@ -222,7 +223,7 @@ function UnifiedHub() {
 
           <div>
             <h2 className="text-parchment-300 mb-3">Campañas disponibles</h2>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {publicCampaigns.map((c) => (
                 <div key={c.id} className="panel p-4">
                   <p className="text-parchment-100 font-display">{c.name}</p>
@@ -233,7 +234,7 @@ function UnifiedHub() {
                   <button onClick={() => handleJoin(c.code)} disabled={!joinCharacterId} className="btn-secondary text-sm disabled:opacity-40">Unirse ({c.code})</button>
                 </div>
               ))}
-              {publicCampaigns.length === 0 && <p className="text-stone-600 text-sm">No hay campañas públicas abiertas ahora mismo.</p>}
+              {publicCampaigns.length === 0 && <p className="col-span-full text-parchment-700 text-sm">No hay campañas públicas abiertas ahora mismo.</p>}
             </div>
           </div>
         </section>
@@ -282,7 +283,7 @@ function AuthGate({
     <main className="min-h-screen flex items-center justify-center px-4">
       <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
         <h1 className="text-2xl text-gold-500">RPG Live</h1>
-        <p className="text-sm text-parchment-600">Crea personajes, juega aventuras, o dirige campañas.</p>
+        <p className="text-sm text-parchment-700">Crea personajes, juega aventuras, o dirige campañas.</p>
 
         {/* Selector de modo más visible */}
         <div className="flex gap-2 border-b border-stone-700 pb-3">
@@ -524,7 +525,7 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
         <input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => autoSave({ name: name.trim() })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         <textarea placeholder="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} onBlur={() => autoSave({ description })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-20" />
         <input placeholder="URL de imagen (opcional)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} onBlur={() => autoSave({ imageUrl })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input type="number" min={1} max={20} placeholder="Máx. jugadores" value={maxPlayers} onChange={(e) => setMaxPlayers(e.target.value)} onBlur={() => autoSave({ maxPlayers: Number(maxPlayers) })} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
           <select value={visibility} onChange={(e) => { setVisibility(e.target.value); autoSave({ visibility: e.target.value }); }} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
             <option value="PUBLIC">Pública (listada)</option>
@@ -587,7 +588,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
   function formatStatMods(mods: Record<string, number>) {
     return Object.entries(mods)
       .filter(([_, val]) => val !== 0)
-      .map(([key, val]) => `${key.toUpperCase()} ${val > 0 ? '+' : ''}${val}`)
+      .map(([key, val]) => `${STAT_LABELS[key] ?? key.toUpperCase()} ${val > 0 ? '+' : ''}${val}`)
       .join(', ');
   }
 
@@ -629,7 +630,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
 
         {step === 'race' && (
           <div className="space-y-4">
-            <p className="text-sm text-parchment-500">Selecciona la raza de tu personaje (haz clic en una tarjeta para ver detalles):</p>
+            <p className="text-sm text-parchment-500">Selecciona la raza de tu personaje (toca una tarjeta para elegirla):</p>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 max-h-96 overflow-y-auto">
               {races.map((race) => (
                 <div
@@ -734,7 +735,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
                 <h3 className="text-xl text-gold-500 font-bold">{showDetailModal.data.name}</h3>
                 <button onClick={() => setShowDetailModal(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">×</button>
               </div>
-              {showDetailModal.data.flavor && <p className="text-sm italic text-parchment-600">&quot;{showDetailModal.data.flavor}&quot;</p>}
+              {showDetailModal.data.flavor && <p className="text-sm italic text-parchment-700">&quot;{showDetailModal.data.flavor}&quot;</p>}
               <p className="text-sm text-parchment-300">{showDetailModal.data.description}</p>
               {showDetailModal.type === 'race' && (
                 <div className="border-t border-stone-700 pt-3 space-y-2">
@@ -750,7 +751,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
                     <span className="text-parchment-500">Recurso:</span>
                     <span className="text-gold-400 font-mono">{showDetailModal.data.resourceName} ({showDetailModal.data.resourceBaseAtLevel1} + {showDetailModal.data.resourcePerLevel}/nivel)</span>
                     <span className="text-parchment-500">Stat principal:</span>
-                    <span className="text-gold-400 font-mono">{showDetailModal.data.mainStat.toUpperCase()}</span>
+                    <span className="text-gold-400 font-mono">{STAT_LABELS[showDetailModal.data.mainStat] ?? showDetailModal.data.mainStat}</span>
                     <span className="text-parchment-500">Bonus precisión:</span>
                     <span className="text-gold-400 font-mono">+{showDetailModal.data.accuracyBonus}</span>
                   </div>

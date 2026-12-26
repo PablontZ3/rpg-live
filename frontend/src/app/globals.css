@@ -15,8 +15,9 @@
 }
 
 @layer components {
+  /* Sin backdrop-blur: haría que las ventanas `fixed` de dentro se centraran en el panel y no en la pantalla */
   .panel {
-    @apply bg-stone-900/80 border border-stone-700 rounded-sm shadow-lg backdrop-blur-sm;
+    @apply bg-stone-900/95 border border-stone-700 rounded-sm shadow-lg;
   }
   .stat-bar-track {
     @apply h-3 w-full rounded-full bg-stone-800 overflow-hidden border border-stone-700;

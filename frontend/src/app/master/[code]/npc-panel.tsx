@@ -71,7 +71,7 @@ export function NpcPanel({ campaignId, npcs, combatState, token, onChanged }: Np
             </li>
           );
         })}
-        {npcs.length === 0 && editingId !== 'new' && <li className="text-stone-600">Todavía no hay ningún NPC en esta campaña.</li>}
+        {npcs.length === 0 && editingId !== 'new' && <li className="text-parchment-700">Todavía no hay ningún NPC en esta campaña.</li>}
       </ul>
       {editingId === 'new' ? form() : <button onClick={() => setEditingId('new')} className="btn-primary text-sm">Crear NPC</button>}
     </div>

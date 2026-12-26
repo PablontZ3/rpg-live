@@ -72,7 +72,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
             {participant && (
               <div
                 className={`w-full text-center leading-tight font-bold ${
-                  isDead ? 'text-stone-600' : isFriendly ? 'text-arcane-400' : isNpc ? 'text-parchment-300' : 'text-ember-400'
+                  isDead ? 'text-parchment-700' : isFriendly ? 'text-arcane-400' : isNpc ? 'text-parchment-300' : 'text-ember-400'
                 }`}
               >
                 <span className="block">{isDead ? '✕' : isCharacter ? '●' : isFriendly || isNpc ? '◆' : '▲'}{number}</span>

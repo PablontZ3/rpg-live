@@ -1,6 +1,6 @@
 // Función helper para formatear las estadísticas de un item de forma consistente
 
-const STAT_LABELS: Record<string, string> = {
+export const STAT_LABELS: Record<string, string> = {
   str: 'FUE',
   dex: 'DES',
   con: 'CON',

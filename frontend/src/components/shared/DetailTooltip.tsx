@@ -29,7 +29,7 @@ export function DetailTooltip({ children, title, description, flavor, details, p
           className={`absolute z-50 w-72 panel p-4 border-gold-500 bg-stone-900 shadow-xl pointer-events-none ${positionClasses[position]}`}
         >
           <h3 className="text-lg text-gold-500 mb-2 font-bold">{title}</h3>
-          {flavor && <p className="text-xs italic text-parchment-600 mb-2">&quot;{flavor}&quot;</p>}
+          {flavor && <p className="text-xs italic text-parchment-700 mb-2">&quot;{flavor}&quot;</p>}
           <p className="text-sm text-parchment-300 mb-3">{description}</p>
           {details && details.length > 0 && (
             <div className="space-y-1 border-t border-stone-700 pt-2">
@@ -66,7 +66,7 @@ export function DetailModal({ title, description, flavor, details, onClose }: De
             ×
           </button>
         </div>
-        {flavor && <p className="text-sm italic text-parchment-600">&quot;{flavor}&quot;</p>}
+        {flavor && <p className="text-sm italic text-parchment-700">&quot;{flavor}&quot;</p>}
         <p className="text-sm text-parchment-300">{description}</p>
         {details && details.length > 0 && (
           <div className="space-y-2 border-t border-stone-700 pt-3">

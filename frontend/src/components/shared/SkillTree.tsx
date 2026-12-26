@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
+import { nextImprovedRank, rankStats } from '@/lib/skills';
 
 interface SkillTreeProps {
   characterId: string;
@@ -47,6 +48,8 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
 
   const hasSkillPoints = tree.skillPoints > 0;
 
+  const improvesAt = selectedSkill && selectedSkill.currentRank > 0 ? nextImprovedRank(selectedSkill, selectedSkill.currentRank) : null;
+
   return (
     <div className="space-y-6">
       {/* Header con puntos disponibles */}
@@ -54,7 +57,7 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
         <div className="flex items-center justify-between mb-2">
           <h3 className="text-lg text-gold-500 font-bold">Árbol de Habilidades</h3>
           <div className="text-right">
-            <p className="text-xs text-parchment-600">Nivel {tree.level}</p>
+            <p className="text-xs text-parchment-700">Nivel {tree.level}</p>
             <p className="text-sm font-mono">
               <span className={`font-bold ${hasSkillPoints ? 'text-gold-500' : 'text-parchment-500'}`}>
                 {tree.skillPoints}
@@ -64,7 +67,7 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
           </div>
         </div>
 
-        <div className="space-y-1 text-xs text-parchment-600">
+        <div className="space-y-1 text-xs text-parchment-700">
           <p>💡 Ganas 1 punto de habilidad cada 2 niveles</p>
           <p>📈 Las habilidades pueden mejorarse hasta Rango X</p>
           <p>🔒 Algunas habilidades únicas no se pueden mejorar</p>
@@ -99,7 +102,7 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {tier.options.map((skill: any) => {
                 const isLearned = skill.currentRank > 0;
                 const canChoose = tier.unlocked && hasSkillPoints && !loading;
@@ -137,8 +140,8 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
                     </div>
 
                     {skill.description && (
-                      <p className="text-xs text-parchment-600 line-clamp-2 mb-1">
-                        {skill.description.split('.')[0]}.
+                      <p className="text-xs text-parchment-700 line-clamp-2 mb-1">
+                        {skill.description.split('. ')[0].replace(/\.$/, '')}.
                       </p>
                     )}
 
@@ -167,7 +170,7 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
           <div className="panel w-full max-w-md p-6 space-y-4 max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start">
               <h3 className="text-xl text-gold-500 font-bold">
-                {selectedSkill.currentRank > 0 ? selectedSkill.nextRankName : selectedSkill.name}
+                {selectedSkill.displayName}
               </h3>
               <button onClick={() => setSelectedSkill(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">
                 ×
@@ -183,36 +186,18 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
                   <strong>Rango actual: {selectedSkill.currentRank}</strong>
                 </p>
                 <div className="space-y-1 text-xs">
-                  {selectedSkill.bonusDamageDie && (
-                    <div className="flex justify-between">
-                      <span className="text-parchment-600">Daño extra:</span>
-                      <span className="text-gold-400 font-mono">{selectedSkill.bonusDamageDie}</span>
+                  {rankStats(selectedSkill, selectedSkill.currentRank).map(([label, value]) => (
+                    <div key={label} className="flex justify-between">
+                      <span className="text-parchment-700">{label}:</span>
+                      <span className="text-gold-400 font-mono">{value}</span>
                     </div>
-                  )}
-                  {selectedSkill.damageDie && (
-                    <div className="flex justify-between">
-                      <span className="text-parchment-600">Dado de daño:</span>
-                      <span className="text-gold-400 font-mono">1d{selectedSkill.damageDie}</span>
-                    </div>
-                  )}
-                  {selectedSkill.accuracyBonus && (
-                    <div className="flex justify-between">
-                      <span className="text-parchment-600">Precisión:</span>
-                      <span className="text-gold-400 font-mono">{selectedSkill.accuracyBonus > 0 ? '+' : ''}{selectedSkill.accuracyBonus}</span>
-                    </div>
-                  )}
-                  {selectedSkill.cost !== undefined && (
-                    <div className="flex justify-between">
-                      <span className="text-parchment-600">Coste:</span>
-                      <span className="text-gold-400 font-mono">{selectedSkill.cost || 'Gratis'}</span>
-                    </div>
-                  )}
+                  ))}
                 </div>
               </div>
             )}
 
             {/* Stats del siguiente rango */}
-            {selectedSkill.nextRankBonuses && (
+            {!selectedSkill.isMaxed && (
               <div className="bg-arcane-900/30 border border-arcane-600 rounded-sm p-3">
                 <p className="text-xs text-arcane-300 mb-2">
                   <strong>
@@ -222,43 +207,24 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
                   </strong>
                 </p>
                 <div className="space-y-1 text-xs">
-                  {selectedSkill.nextRankBonuses.bonusDamageDie && (
-                    <div className="flex justify-between">
-                      <span className="text-parchment-400">Daño extra:</span>
-                      <span className="text-arcane-300 font-mono">{selectedSkill.nextRankBonuses.bonusDamageDie}</span>
+                  {rankStats(selectedSkill, selectedSkill.nextRank).map(([label, value]) => (
+                    <div key={label} className="flex justify-between">
+                      <span className="text-parchment-300">{label}:</span>
+                      <span className="text-arcane-300 font-mono">{value}</span>
                     </div>
-                  )}
-                  {selectedSkill.nextRankBonuses.damageDie && (
-                    <div className="flex justify-between">
-                      <span className="text-parchment-400">Dado de daño:</span>
-                      <span className="text-arcane-300 font-mono">1d{selectedSkill.nextRankBonuses.damageDie}</span>
-                    </div>
-                  )}
-                  {selectedSkill.nextRankBonuses.accuracyBonus !== undefined && (
-                    <div className="flex justify-between">
-                      <span className="text-parchment-400">Precisión:</span>
-                      <span className="text-arcane-300 font-mono">{selectedSkill.nextRankBonuses.accuracyBonus > 0 ? '+' : ''}{selectedSkill.nextRankBonuses.accuracyBonus}</span>
-                    </div>
-                  )}
-                  {selectedSkill.nextRankBonuses.cost !== undefined && (
-                    <div className="flex justify-between">
-                      <span className="text-parchment-400">Coste:</span>
-                      <span className="text-arcane-300 font-mono">{selectedSkill.nextRankBonuses.cost || 'Gratis'}</span>
-                    </div>
-                  )}
-                  {selectedSkill.nextRankBonuses.critBonus && (
-                    <div className="flex justify-between">
-                      <span className="text-parchment-400">Prob. crítico:</span>
-                      <span className="text-arcane-300 font-mono">+{Math.round(selectedSkill.nextRankBonuses.critBonus * 100)}%</span>
-                    </div>
-                  )}
+                  ))}
                 </div>
+                {improvesAt && improvesAt > selectedSkill.nextRank && (
+                  <p className="text-xs text-parchment-500 mt-2">
+                    Este rango es un paso intermedio: las cifras mejoran en el rango {improvesAt}.
+                  </p>
+                )}
               </div>
             )}
 
             {/* Info de progresión */}
             {selectedSkill.currentRank > 0 && (
-              <div className="flex items-center gap-2 text-xs text-parchment-600">
+              <div className="flex items-center gap-2 text-xs text-parchment-700">
                 <div className="flex-1 bg-stone-800 rounded-full h-2 overflow-hidden">
                   <div
                     className="bg-arcane-500 h-full transition-all"
