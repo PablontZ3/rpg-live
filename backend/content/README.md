@@ -86,3 +86,35 @@ Un consumible lleva `usable`, con uno de estos efectos:
 | `damage` | `value`, `target` | Daño fijo a un `enemy` o a los `enemies_in_range` |
 
 Los que apuntan a enemigos admiten `range` (casillas) y `targetCategories` (categorías de `enemies.json`). En combate, usar un objeto es la acción secundaria del propio turno; si no fuera a tener efecto, no se gasta.
+
+### Precios
+
+`price` es lo que cuesta en una tienda; sin él, ninguna lo vende. Al venderlo se cobra `sellPrice` o, si falta, la mitad de `price`. Sin ninguno de los dos, nadie lo compra (objetos de misión).
+
+## Tiendas (`shops.json`)
+
+El máster abre una de estas cuando el grupo llega a un sitio con tienda. El surtido es ilimitado y toda tienda compra cualquier objeto con precio.
+
+| Campo | Qué hace |
+| --- | --- |
+| `items` | Ids sueltos de `items.json` |
+| `categories` | Todo lo que tenga precio de esas categorías |
+| `maxPrice` | Tope de precio para lo que entra por `categories` |
+
+## Recetas (`recipes.json`)
+
+```json
+{
+  "id": "frost_blade",
+  "itemId": "frost_blade",
+  "quantity": 1,
+  "gold": 20,
+  "ingredients": [{ "itemId": "longsword" }, { "itemId": "moonstone", "quantity": 2 }]
+}
+```
+
+`itemId` es lo que se fabrica; `quantity` es 1 si falta, y `gold` es opcional. Cualquier objeto sirve de ingrediente. El backend avisa al arrancar si lo fabricado se vende por más de lo que cuesta hacerlo.
+
+## Equipo inicial (`classes.json`)
+
+`startingItems` (`[{ "itemId", "quantity" }]`) y `startingGold`. Lo equipable va puesto en su ranura si está libre; el resto, a la mochila. Solo afecta a los personajes nuevos.

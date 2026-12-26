@@ -628,12 +628,14 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
   const [classes, setClasses] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [skills, setSkills] = useState<any[]>([]);
+  const [items, setItems] = useState<any[]>([]);
   const [showDetailModal, setShowDetailModal] = useState<any>(null);
 
   useEffect(() => {
     api.getContent('races').then(setRaces as any);
     api.getContent('classes').then(setClasses as any);
     api.getContent('skills').then(setSkills as any);
+    api.getContent('items').then(setItems as any);
   }, []);
 
   async function create() {
@@ -825,6 +827,13 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
                   </div>
                   <p className="text-xs text-parchment-500 mt-2">Modificadores de clase:</p>
                   <p className="text-sm font-mono text-arcane-400">{formatStatMods(showDetailModal.data.statModifiers)}</p>
+                  <p className="text-xs text-parchment-500 mt-2">Equipo inicial:</p>
+                  <p className="text-sm text-parchment-300">
+                    {[
+                      ...(showDetailModal.data.startingItems ?? []).map((i: any) => `${localizeName(items, i.itemId)}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`),
+                      `${showDetailModal.data.startingGold ?? 0} de oro`,
+                    ].join(', ')}
+                  </p>
                   <p className="text-xs text-parchment-500 mt-2">Habilidades:</p>
                   <ul className="text-sm text-parchment-300 space-y-1">
                     {[['Al empezar', showDetailModal.data.startingSkills ?? []] as const,

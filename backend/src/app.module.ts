@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module';
 import { CampaignsModule } from './campaigns/campaigns.module';
 import { CharactersModule } from './characters/characters.module';
 import { CombatModule } from './combat/combat.module';
+import { EconomyModule } from './economy/economy.module';
 import { ContentModule } from './content/content.module';
 import { DiceModule } from './dice/dice.module';
 import { ChatModule } from './chat/chat.module';
@@ -23,6 +24,7 @@ import { LoggingController } from './logging/logging.controller';
     CampaignsModule,
     CharactersModule,
     CombatModule,
+    EconomyModule,
     DiceModule,
     ChatModule,
     NarrativeModule,

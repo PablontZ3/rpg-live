@@ -1,4 +1,4 @@
-import { ChatMessage, NpcInstance } from './types';
+import { ChatMessage, NpcInstance, Shop } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -145,6 +145,22 @@ export const api = {
     request(`/characters/${characterId}/inventory/${inventoryItemId}/use`, { method: 'POST', body: JSON.stringify({ targetId }) }, token),
   adjustMp: (characterId: string, delta: number, token: string) =>
     request(`/characters/${characterId}/mp`, { method: 'PATCH', body: JSON.stringify({ delta }) }, token),
+  discardItem: (characterId: string, inventoryItemId: string, quantity: number, token: string) =>
+    request(`/characters/${characterId}/inventory/${inventoryItemId}/discard`, { method: 'POST', body: JSON.stringify({ quantity }) }, token),
+
+  // --- Tienda, intercambio y fabricación (con el personaje que se lleva en la campaña) ---
+  getShops: () => request<Shop[]>('/shops', {}, undefined, true),
+  setShop: (campaignId: string, shopId: string | null, token: string) =>
+    request(`/campaigns/${campaignId}/shop`, { method: 'PUT', body: JSON.stringify({ shopId }) }, token),
+  buyItem: (campaignId: string, data: { itemId: string; quantity: number }, token: string) =>
+    request(`/campaigns/${campaignId}/shop/buy`, { method: 'POST', body: JSON.stringify(data) }, token),
+  sellItem: (campaignId: string, data: { inventoryItemId: string; quantity: number }, token: string) =>
+    request(`/campaigns/${campaignId}/shop/sell`, { method: 'POST', body: JSON.stringify(data) }, token),
+  giveItem: (campaignId: string, data: { inventoryItemId: string; toCharacterId: string; quantity: number }, token: string) =>
+    request(`/campaigns/${campaignId}/give`, { method: 'POST', body: JSON.stringify(data) }, token),
+  craft: (campaignId: string, recipeId: string, token: string) =>
+    request(`/campaigns/${campaignId}/craft`, { method: 'POST', body: JSON.stringify({ recipeId }) }, token),
+
   adjustGold: (characterId: string, delta: number, token: string) =>
     request(`/characters/${characterId}/gold`, { method: 'PATCH', body: JSON.stringify({ delta }) }, token),
   adjustXp: (characterId: string, delta: number, token: string) =>

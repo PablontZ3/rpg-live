@@ -49,6 +49,8 @@ export interface ItemDefinition {
   description?: string;
   eventTag?: string; // identificador libre para que la narrativa reconozca el objeto (ej. una llave)
   statModifiers?: Partial<Record<StatKey, number>>;
+  price?: number; // oro que cuesta en una tienda; sin él, no se vende en ninguna
+  sellPrice?: number; // oro que da al venderlo; sin él, la mitad de `price`
   usable?: UsableEffect;
   equipable?: EquipableDefinition;
 }

@@ -15,6 +15,7 @@ import { slotName } from '@/lib/equipment';
 import { participantEntity, participantName } from '@/lib/combat';
 import { ChatPanel } from '@/components/shared/ChatPanel';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
+import { ShopControl } from './shop-control';
 import { getItemStats } from '@/lib/itemStats';
 
 // Lazy load componentes de combate (solo se usan durante combate)
@@ -291,6 +292,11 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           onSend={(channel, text) => sendMessage({ campaignId: campaign.id, channel, text })}
           onRoll={(command) => rollDice(command, 'all')}
         />
+      </section>
+
+      <section className="panel p-4 lg:col-span-3">
+        <h2 className="text-parchment-300 mb-3">Tienda</h2>
+        <ShopControl campaignId={campaign.id} openShopId={campaign.openShopId} itemTemplates={itemTemplates} token={token} onChanged={() => refresh(token)} />
       </section>
 
       <section className="panel p-4 lg:col-span-3">
@@ -705,6 +711,17 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
     }
   }
 
+  async function takeAway(item: any, name: string) {
+    if (!confirm(`¿Quitarle a ${c.name} ${name}${item.quantity > 1 ? ' (una unidad)' : ''}?`)) return;
+    setError(null);
+    try {
+      await api.discardItem(c.id, item.id, 1, token);
+      onItemGranted();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  }
+
   async function grant() {
     if (!itemId) return;
     setError(null);
@@ -767,6 +784,7 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
                 <li key={it.id} className="text-parchment-300 flex items-center gap-1">
                   <span>{def?.name ?? it.itemId}{it.quantity > 1 ? ` ×${it.quantity}` : ''}</span>
                   {it.equippedSlot && <span className="text-[10px] text-arcane-400 border border-arcane-500 rounded-sm px-1">{slotName(it.equippedSlot)}</span>}
+                  <button onClick={() => takeAway(it, def?.name ?? it.itemId)} aria-label={`Quitar ${def?.name ?? it.itemId}`} className="ml-auto text-xs text-ember-400 hover:underline">Quitar</button>
                 </li>
               );
             }) : <li className="text-parchment-700">Sin objetos todavía.</li>}

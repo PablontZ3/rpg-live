@@ -275,6 +275,15 @@ El modelo de items ha evolucionado desde un booleano `equipped` a **9 slots espe
 - `armorBonus`/`equipmentBonus` suman en cualquier slot, escudos incluidos; `weaponDamage` solo en `mainHand`
 - Al cambiar de equipo, vida y recurso se recortan a su nuevo máximo (`characters.service.ts:clampVitals`)
 
+## Economía: tienda, intercambio y fabricación
+
+- `backend/src/economy/`: reglas puras en `economy.rules.ts`, operaciones en `economy.service.ts`. Precios, tiendas, recetas y equipo inicial salen de `items.json`, `shops.json`, `recipes.json` y `classes.json` (formato en `backend/content/README.md`)
+- `Campaign.openShopId` es la tienda que el máster tiene abierta (`PUT /campaigns/:id/shop`; `null` = ninguna)
+- Comprar, vender, dar y fabricar usan siempre el personaje con el que el usuario juega en esa campaña, y solo en `EXPLORATION`. Tirar vale para el dueño y para su máster
+- **Todo lo que cambie el oro o mueva objetos** va en una transacción con `lockCharacters`, `addItem` y `takeFromStack` (`characters/inventory.util.ts`): así dos peticiones a la vez no gastan el mismo oro ni duplican objetos
+- Los equipables se guardan de uno en uno; el resto se apila por `itemId`
+- Frontend: `player/[code]/shop-panel.tsx`, `crafting-panel.tsx`, `item-actions.tsx` y `master/[code]/shop-control.tsx`. El hook `useAction` muestra el resultado de una acción y evita el doble toque
+
 **Consumibles**: su efecto es el campo `usable` de `content/items.json`; el formato está en `backend/content/README.md`. Reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`.
 
 **Frontend**: El inventario muestra el slot equipado ("Equipado en: mainHand") y permite equipar/desequipar con click.

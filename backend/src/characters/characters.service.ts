@@ -8,6 +8,7 @@ import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
 import { CoreStats, abilityModifier, maxHp, maxResource, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
+import { addItem, lockCharacters, startingInventory } from './inventory.util';
 import { fitsSlot, resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
 
 const BASE_STAT = 10;
@@ -24,7 +25,8 @@ export class CharactersService {
   /**
    * Crea un personaje desde el lobby, SIN campaña asociada. Aplica los
    * modificadores de raza y clase sobre una base de 10 en cada estadística,
-   * y calcula vida/maná iniciales con las fórmulas del núcleo de combate.
+   * y calcula vida/maná iniciales con las fórmulas del núcleo de combate. El
+   * equipo inicial de la clase (`startingItems`, `startingGold`) va ya puesto.
    */
   async create(ownerId: string, dto: CreateCharacterDto) {
     const race = this.content.findById('races', dto.raceId);
@@ -41,8 +43,10 @@ export class CharactersService {
       stats[key] += mod as number;
     }
 
-    const resourceStatMod = abilityModifier(stats[klass.resourceStat as keyof CoreStats] ?? 10);
-    const character = await this.prisma.character.create({
+    const inventory = startingInventory(klass.startingItems ?? [], (id) => this.content.findById('items', id));
+    const { stats: equipped } = resolveEquippedEffects(stats, inventory.map((i) => ({ ...i, id: '', definition: null })), this.content);
+    const resourceStatMod = abilityModifier(equipped[klass.resourceStat as keyof CoreStats] ?? 10);
+    return this.prisma.character.create({
       data: {
         name: dto.name,
         raceId: dto.raceId,
@@ -50,16 +54,13 @@ export class CharactersService {
         appearance: dto.appearance,
         ownerId,
         ...stats,
-        currentHp: maxHp(klass.baseHp, klass.hpPerLevel, 1, abilityModifier(stats.con)),
+        gold: klass.startingGold ?? 0,
+        currentHp: maxHp(klass.baseHp, klass.hpPerLevel, 1, abilityModifier(equipped.con)),
         currentMp: maxResource(klass.resourceBaseAtLevel1, klass.resourcePerLevel, 1, resourceStatMod),
+        inventory: { create: inventory },
+        learnedSkills: { create: (klass.startingSkills ?? []).map((skillId: string) => ({ skillId })) },
       },
     });
-
-    for (const skillId of klass.startingSkills ?? []) {
-      await this.prisma.characterSkill.create({ data: { characterId: character.id, skillId } });
-    }
-
-    return character;
   }
 
   /** Todos los personajes de un jugador (pantalla de stand-by) */
@@ -233,15 +234,18 @@ export class CharactersService {
 
   /** Reservado al DM: sumar o restar oro (ej. recompensa narrativa) */
   async dmAdjustGold(characterId: string, delta: number) {
-    const character = await this.findById(characterId);
-    const newGold = Math.max(0, character.gold + delta);
-    const updated = await this.prisma.character.update({ where: { id: characterId }, data: { gold: newGold } });
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await lockCharacters(tx, characterId); // puede estar comprando a la vez
+      const character = await tx.character.findUnique({ where: { id: characterId }, select: { gold: true } });
+      if (!character) throw new NotFoundException('Personaje no encontrado.');
+      return tx.character.update({ where: { id: characterId }, data: { gold: Math.max(0, character.gold + delta) } });
+    });
 
     // Emitir evento para sincronizar con el jugador
     this.eventEmitter.emit('character.resourceUpdated', {
       characterId,
       type: 'gold',
-      value: newGold,
+      value: updated.gold,
       delta,
     });
 
@@ -486,12 +490,9 @@ export class CharactersService {
    */
   async grantItem(characterId: string, dto: GrantItemDto) {
     const item = this.content.findById('items', dto.itemId); // valida que exista en el catálogo, lanza 404 si no
-    const inventoryItem = await this.prisma.inventoryItem.create({
-      data: {
-        characterId,
-        itemId: dto.itemId,
-        quantity: dto.quantity ?? 1,
-      },
+    await this.prisma.$transaction(async (tx) => {
+      await lockCharacters(tx, characterId);
+      await addItem(tx, characterId, { itemId: dto.itemId, definition: null }, dto.quantity ?? 1, !!item.equipable);
     });
 
     // Emitir evento para sincronizar con el jugador
@@ -500,10 +501,9 @@ export class CharactersService {
       itemId: dto.itemId,
       itemName: item.name,
       quantity: dto.quantity ?? 1,
-      inventoryItemId: inventoryItem.id,
     });
 
-    return inventoryItem;
+    return { success: true };
   }
 
   /**

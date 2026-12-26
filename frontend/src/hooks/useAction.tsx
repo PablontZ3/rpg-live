@@ -1,0 +1,36 @@
+'use client';
+
+import { useState } from 'react';
+
+/**
+ * Acción contra el servidor con su resultado a la vista: el `message` que
+ * devuelve si va bien, o el motivo si falla. Mientras está en marcha, `busy`
+ * evita que un doble toque la repita.
+ */
+export function useAction(onChanged: () => void) {
+  const [result, setResult] = useState<{ text: string; isError: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function run(action: () => Promise<any>) {
+    if (busy) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const response = await action();
+      if (response?.message) setResult({ text: response.message, isError: false });
+      onChanged();
+    } catch (err: any) {
+      setResult({ text: err.message || 'No se pudo hacer. Inténtalo de nuevo.', isError: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Pegado arriba: en una lista larga, el resultado se ve sin tener que subir
+  const notice = result && (
+    <p role="status" onClick={() => setResult(null)} className={`sticky top-2 z-20 text-sm rounded-sm px-3 py-2 border cursor-pointer bg-stone-900 shadow-lg ${result.isError ? 'text-ember-400 border-ember-600' : 'text-arcane-400 border-arcane-500'}`}>
+      {result.text}
+    </p>
+  );
+  return { run, busy, notice };
+}
