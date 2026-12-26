@@ -101,7 +101,7 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 ## Chat y narración
 
 - `ChatPanel` es el chat compartido por jugador y máster. `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
-- El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateHistory` recupera eventos y chat
+- El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateEvents` y `hydrateChat` recuperan lo anterior
 
 ## Sistema de habilidades con puntos y mejoras progresivas
 

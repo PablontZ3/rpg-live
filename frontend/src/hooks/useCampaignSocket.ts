@@ -318,11 +318,16 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     setCombatState(state);
   }, []);
 
-  /** Recupera lo narrado y lo hablado antes de entrar o recargar */
-  const hydrateHistory = useCallback((campaignId: string, pastEvents: GameEvent[]) => {
+  /** Recupera lo narrado antes de entrar o recargar (del más nuevo al más antiguo) */
+  const hydrateEvents = useCallback((pastEvents: GameEvent[]) => {
+    setEvents((prev) =>
+      [...prev.filter((e) => !pastEvents.some((past) => past.id === e.id)), ...pastEvents].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    );
+  }, []);
+
+  /** Recupera lo hablado antes de entrar o recargar */
+  const hydrateChat = useCallback((campaignId: string) => {
     if (!token) return;
-    // Los eventos van del más nuevo al más antiguo; el chat, al revés
-    setEvents((prev) => [...prev.filter((e) => !pastEvents.some((past) => past.id === e.id)), ...pastEvents]);
     api.getChatHistory(campaignId, token)
       .then((history) => setMessages((prev) => mergeById(history, prev)))
       .catch((error) => console.error('No se pudo cargar el chat:', error));
@@ -406,7 +411,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     dmAdjustHp,
     forceEndCombat,
     hydrateCombat,
-    hydrateHistory,
+    hydrateEvents,
+    hydrateChat,
     diceError,
     dmAdjustCharacterHp,
     characterHp,

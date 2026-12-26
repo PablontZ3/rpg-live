@@ -55,7 +55,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     startCombat, dmAdjustHp, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, hydrateCombat, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp, campaignChangedAt, basicAttack, move, combatError, clearCombatError,
-    messages, sendMessage, diceError, hydrateHistory,
+    messages, sendMessage, diceError, hydrateEvents, hydrateChat,
   } = socket;
 
   const refresh = useCallback((t: string) => {
@@ -94,10 +94,13 @@ export default function MasterPage({ params }: { params: { code: string } }) {
 
   const campaignId = campaign?.id;
   useEffect(() => {
-    if (campaignId) hydrateHistory(campaignId, campaign.events ?? []);
-    // solo al cargar la campaña: a partir de ahí todo llega por socket
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [campaignId, hydrateHistory]);
+    if (campaignId) hydrateChat(campaignId);
+  }, [campaignId, hydrateChat]);
+
+  const pastEvents = campaign?.events;
+  useEffect(() => {
+    if (pastEvents) hydrateEvents(pastEvents);
+  }, [pastEvents, hydrateEvents]);
 
   useEffect(() => {
     if (gameStarted && token) refresh(token);

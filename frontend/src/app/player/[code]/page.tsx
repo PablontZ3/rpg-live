@@ -80,7 +80,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   }, [code, token, refreshCampaign]);
 
   const socket = useCampaignSocket({ token, campaignCode: code });
-  const { lobby, gameStarted, campaignChangedAt, resourceUpdate, itemGranted, hydrateHistory } = socket;
+  const { lobby, gameStarted, campaignChangedAt, resourceUpdate, itemGranted, hydrateEvents, hydrateChat } = socket;
 
   // `lobby_updated` trae los miembros al día; se vuelca en `campaign` para que
   // los refrescos posteriores (oro, XP, objetos) no queden tapados por él.
@@ -88,13 +88,17 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     if (lobby) setCampaign((prev: any) => prev && { ...prev, status: lobby.status, members: lobby.members });
   }, [lobby]);
 
-  // Solo quien ya es miembro puede leer lo narrado y lo hablado antes
+  // Solo quien ya es miembro puede leer lo hablado antes
   const campaignId = campaign?.id;
   const isMember = !!token && !!campaign?.members?.some((m: any) => m.userId === decodeUserId(token));
   useEffect(() => {
-    if (campaignId && isMember) hydrateHistory(campaignId, campaign.events ?? []);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [campaignId, isMember, hydrateHistory]);
+    if (campaignId && isMember) hydrateChat(campaignId);
+  }, [campaignId, isMember, hydrateChat]);
+
+  const pastEvents = campaign?.events;
+  useEffect(() => {
+    if (pastEvents) hydrateEvents(pastEvents);
+  }, [pastEvents, hydrateEvents]);
 
   // Refresca la vista completa de campaña cuando el máster inicia la partida
   useEffect(() => {
