@@ -27,6 +27,9 @@ function nameOf(participants: any[], snapshot: any, fallback: string): string {
   return p?.character?.name ?? p?.enemy?.displayName ?? p?.npc?.name ?? fallback;
 }
 
+/** Lo que ha provocado además del golpe (estados, curas, daño en área), ya redactado por el servidor */
+const effectsText = (a: any) => (a.effects?.length > 0 ? ` ${a.effects.join('. ')}.` : '');
+
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 function signed(n: number): string {
@@ -69,20 +72,20 @@ export function describeAction(action: any, participants: any[]): NewEntry | nul
   }
   if (action.isSupport) {
     const self = action.actor.participantId === action.target.participantId;
-    const effect = action.healing > 0 ? `: recupera ${action.healing} de vida` : '';
-    return { tone: 'heal', text: `${actor} usa ${action.skill?.name ?? 'una habilidad'}${self ? '' : ` sobre ${target}`}${effect}.${step}` };
+    const effect = action.healing > 0 && !action.effects?.length ? `: recupera ${action.healing} de vida` : '';
+    return { tone: 'heal', text: `${actor} usa ${action.skill?.name ?? 'una habilidad'}${self ? '' : ` sobre ${target}`}${effect}.${effectsText(action)}${step}` };
   }
   if (action.attackRoll === undefined) return null;
 
   const verb = action.isOpportunityAttack ? 'aprovecha y ataca a' : 'ataca a';
   const detail = `d20: ${attackBreakdown(action)}`;
-  if (!action.hit) return { tone: 'miss', text: `${actor} ${verb} ${target}${withSkill} y falla.${step}`, detail };
+  if (!action.hit) return { tone: 'miss', text: `${actor} ${verb} ${target}${withSkill} y falla.${effectsText(action)}${step}`, detail };
 
   const damage = damageBreakdown(action);
   const down = action.targetHpAfter <= 0 ? ` ${target} cae.` : '';
   return {
     tone: action.isCritical ? 'crit' : 'hit',
-    text: `${actor} ${verb} ${target}${withSkill}: ${action.isCritical ? '¡crítico! ' : ''}${action.damage} de daño.${down}${step}`,
+    text: `${actor} ${verb} ${target}${withSkill}: ${action.isCritical ? '¡crítico! ' : ''}${action.damage} de daño.${effectsText(action)}${down}${step}`,
     detail: `${detail} · ${damage.label}: ${damage.formula}`,
   };
 }
@@ -98,9 +101,10 @@ export function describeTurnLogs(state: any): NewEntry[] {
     return { tone: 'info', text: `${who} no puede actuar este turno (${t.effectName}).` };
   });
   const turns = (state?.turnLog ?? []).map((t: any): NewEntry => {
+    if (t.isSupport) return { tone: 'info', text: `${t.actorName} usa ${t.skillName ?? 'una habilidad'}.${effectsText(t)}` };
     const base = `${t.actorName} ataca a ${t.targetName}${t.skillName ? ` con ${t.skillName}` : ''}`;
-    if (!t.hit) return { tone: 'miss', text: `${base} y falla.` };
-    return { tone: t.isCritical ? 'crit' : 'hit', text: `${base}: ${t.isCritical ? '¡crítico! ' : ''}${t.damage} de daño.` };
+    if (!t.hit) return { tone: 'miss', text: `${base} y falla.${effectsText(t)}` };
+    return { tone: t.isCritical ? 'crit' : 'hit', text: `${base}: ${t.isCritical ? '¡crítico! ' : ''}${t.damage} de daño.${effectsText(t)}` };
   });
   return [...ticks, ...turns];
 }
