@@ -10,6 +10,7 @@ import { formatItemStatsMultiline, getItemStats } from '@/lib/itemStats';
 import { StatBar } from '@/components/shared/StatBar';
 import { ActionTracker } from '@/components/shared/ActionTracker';
 import { SkillTooltip } from '@/components/shared/SkillTooltip';
+import { StatusList } from '@/components/shared/StatusList';
 import { Character } from '@/lib/types';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
 
@@ -666,7 +667,7 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
     );
   }
 
-  const enemies = combatState.participants.filter((p: any) => p.enemy);
+  const enemies = combatState.participants.filter((p: any) => p.enemy && !p.isAlly);
   const myParticipant = combatState.participants.find((p: any) => p.character?.id === character.id);
   const actionAvailable = myTurn && myParticipant && !myParticipant.usedMainAction;
 
@@ -694,6 +695,7 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
       damageMultiplier: bonuses.damageMultiplier || skill.damageMultiplier,
       accuracyBonus: bonuses.accuracyBonus || skill.accuracyBonus,
       critBonus: bonuses.critBonus || skill.critBonus,
+      effects: bonuses.effects || skill.effects,
       currentRank: rank,
       maxRank: skill.maxRank || 10,
     };
@@ -706,10 +708,12 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
     })
     .filter(Boolean);
 
-  // Las habilidades sin `damageSource` son de apoyo: van sobre aliados, no sobre enemigos
-  const attackSkills = learnedSkills.filter((s: any) => s.damageSource);
-  const supportSkills = learnedSkills.filter((s: any) => !s.damageSource);
-  const allies = combatState.participants.filter((p: any) => p.character);
+  // Mismo criterio que skillTarget() en el backend (combat.skills.ts)
+  const targetOf = (s: any) => s.target ?? (s.damageSource ? 'enemy' : 'self');
+  const attackSkills = learnedSkills.filter((s: any) => targetOf(s) === 'enemy');
+  const allySkills = learnedSkills.filter((s: any) => targetOf(s) === 'ally');
+  const selfSkills = learnedSkills.filter((s: any) => targetOf(s) === 'self');
+  const allies = combatState.participants.filter((p: any) => p.character || p.isAlly);
 
   function renderSkillButton(skill: any, targetId: string) {
     const affordable = (myParticipant?.character?.currentMp ?? character.currentMp) >= (skill.cost ?? 0);
@@ -781,7 +785,7 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
       <div className="space-y-3">
         {enemies.map((p: any) => (
           <div key={p.id} className="border border-stone-700 rounded-sm p-3">
-            <p className="text-sm text-parchment-300 mb-2">{p.enemy.displayName ?? 'Enemigo'} ({p.enemy.currentHp} HP)</p>
+            <p className="text-sm text-parchment-300 mb-2">{p.enemy.displayName ?? 'Enemigo'} ({p.enemy.currentHp} HP)<StatusList statuses={p.statuses} /></p>
             <div className="flex flex-wrap gap-2">
               <button disabled={!actionAvailable} onClick={() => onBasicAttack(p.id)} className="btn-secondary text-xs disabled:opacity-40">
                 Ataque básico
@@ -791,12 +795,17 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
           </div>
         ))}
         {enemies.length === 0 && <p className="text-stone-600 text-sm">No hay enemigos en este combate.</p>}
-        {supportSkills.length > 0 && allies.map((p: any) => (
-          <div key={p.id} className="border border-arcane-600 rounded-sm p-3">
-            <p className="text-sm text-parchment-300 mb-2">{p.character.id === character.id ? 'Tú' : p.character.name} ({p.character.currentHp} HP)</p>
-            <div className="flex flex-wrap gap-2">{supportSkills.map((skill: any) => renderSkillButton(skill, p.id))}</div>
-          </div>
-        ))}
+        {allies.map((p: any) => {
+          const isMe = p.character?.id === character.id;
+          const skills = isMe ? [...selfSkills, ...allySkills] : allySkills;
+          if (skills.length === 0) return null;
+          return (
+            <div key={p.id} className="border border-arcane-600 rounded-sm p-3">
+              <p className="text-sm text-parchment-300 mb-2">{isMe ? 'Tú' : p.character?.name ?? p.enemy?.displayName} ({(p.character ?? p.enemy).currentHp} HP)<StatusList statuses={p.statuses} /></p>
+              <div className="flex flex-wrap gap-2">{skills.map((skill: any) => renderSkillButton(skill, p.id))}</div>
+            </div>
+          );
+        })}
       </div>
       {myTurn && <button onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
     </div>
@@ -853,7 +862,7 @@ function MapTab({ combatState, characterId, moveParticipant }: { combatState: an
     const fromY = myParticipant.posY;
 
     // Buscar enemigos adyacentes a la posición actual
-    const enemies = combatState.participants.filter((p: any) => p.enemy && (p.enemy.currentHp > 0));
+    const enemies = combatState.participants.filter((p: any) => p.enemy && !p.isAlly && p.enemy.currentHp > 0);
     const adjacentEnemies = enemies.filter((e: any) => {
       const dist = Math.abs(e.posX - fromX) + Math.abs(e.posY - fromY);
       return dist <= 1;
@@ -937,8 +946,9 @@ function MapTab({ combatState, characterId, moveParticipant }: { combatState: an
           <p className="text-purple-400 font-bold">⚔ Turnos de Enemigos</p>
           {combatState.turnLog.map((action: any, idx: number) => (
             <p key={idx} className="text-parchment-300 text-xs">
-              <strong>{action.actorName}</strong> ataca a <strong>{action.targetName}</strong>{action.skillName ? ` con ${action.skillName}` : ''}
-              {action.hit ? (
+              <strong>{action.actorName}</strong>
+              {action.isSupport ? ` usa ${action.skillName}` : <> ataca a <strong>{action.targetName}</strong>{action.skillName ? ` con ${action.skillName}` : ''}</>}
+              {action.isSupport ? null : action.hit ? (
                 <>
                   {' — '}Impacta por <span className="text-ember-500">{action.damage}</span> de daño
                   {action.isCritical && ' (¡Crítico!)'}
@@ -946,6 +956,7 @@ function MapTab({ combatState, characterId, moveParticipant }: { combatState: an
               ) : (
                 ' — ¡Falla!'
               )}
+              {action.effects?.length > 0 && <span className="text-arcane-400">{' · '}{action.effects.join(' · ')}</span>}
             </p>
           ))}
         </div>
@@ -987,7 +998,7 @@ function MapTab({ combatState, characterId, moveParticipant }: { combatState: an
       )}
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>● Personajes · ▲ Enemigos · ✕ Caídos · Tu nombre va subrayado</p>
+        <p>● Personajes · ◆ Invocaciones aliadas · ▲ Enemigos · ✕ Caídos · Tu nombre va subrayado</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>

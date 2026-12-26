@@ -388,5 +388,6 @@
     "skills": ["blood_drain", "hypnotic_gaze", "bat_swarm"],
     "xpReward": 220,
     "behavior": "boss"
-  }
+  },
+  {"id": "xuen", "name": "Xuen, el Tigre Celestial", "category": "Invocaciones", "description": "Espíritu del Tigre Blanco que acude a la llamada de los monjes.", "hp": 45, "damage": 16, "defense": 6, "speed": 14, "skills": ["claw_swipe"], "xpReward": 0, "behavior": "aggressive_weakest"}
 ]

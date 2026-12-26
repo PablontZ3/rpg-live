@@ -39,6 +39,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
         const participant = getParticipantAt(x, y);
         const isCurrentTurn = participant?.id === currentTurnParticipantId;
         const isCharacter = !!participant?.character;
+        const isFriendly = isCharacter || !!participant?.isAlly;
         const entity = getEntity(participant);
         const name = entity?.name || entity?.displayName;
         const isDead = entity && entity.currentHp <= 0;
@@ -54,7 +55,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                 : isDead
                 ? 'border-stone-700 bg-stone-950'
                 : participant
-                ? isCharacter
+                ? isFriendly
                   ? 'border-arcane-500 bg-arcane-900/20'
                   : 'border-ember-500 bg-ember-900/20'
                 : isClickable
@@ -70,10 +71,10 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
             {participant && (
               <div
                 className={`w-full text-center leading-tight font-bold ${
-                  isDead ? 'text-stone-600' : isCharacter ? 'text-arcane-400' : 'text-ember-400'
+                  isDead ? 'text-stone-600' : isFriendly ? 'text-arcane-400' : 'text-ember-400'
                 }`}
               >
-                <span className="block">{isDead ? '✕' : isCharacter ? '●' : '▲'}</span>
+                <span className="block">{isDead ? '✕' : isCharacter ? '●' : isFriendly ? '◆' : '▲'}</span>
                 <span className={`block truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
                   {name}
                 </span>

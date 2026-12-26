@@ -248,18 +248,7 @@ El modelo de items ha evolucionado desde un booleano `equipped` a **9 slots espe
 - `armorBonus`/`equipmentBonus` suman en cualquier slot, escudos incluidos; `weaponDamage` solo en `mainHand`
 - Al cambiar de equipo, vida y recurso se recortan a su nuevo máximo (`characters.service.ts:clampVitals`)
 
-**Consumibles**: su efecto es el campo `usable` de `content/items.json`. Un consumible nuevo solo necesita JSON si combina estos `effect` (reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`):
-
-| `effect` | Campos | Qué hace |
-|---|---|---|
-| `heal`, `restore_mana` | `value` | Cura vida o recurso |
-| `cure_status` | `statusId` | Quita un estado |
-| `apply_status` | `statusId`, `duration`, `target` | Aplica un estado de `status_effects.json` a uno mismo (sin `target`), a un `enemy` o a los `enemies_in_range` |
-| `revive` | `target: "fallen_ally"`, `hpPercent` | Levanta a un compañero caído |
-| `teleport` | — | Lleva a la casilla libre más lejana de los enemigos |
-| `damage` | `value`, `target` | Daño fijo a un `enemy` o a los `enemies_in_range` |
-
-Los que apuntan a enemigos admiten `range` (casillas) y `targetCategories` (categorías de `enemies.json`). En combate, usar un objeto es la acción secundaria del propio turno; si no fuera a tener efecto, no se gasta.
+**Consumibles**: su efecto es el campo `usable` de `content/items.json`; el formato está en `backend/content/README.md`. Reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`.
 
 **Frontend**: El inventario muestra el slot equipado ("Equipado en: mainHand") y permite equipar/desequipar con click.
 

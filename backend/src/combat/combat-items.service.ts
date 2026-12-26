@@ -131,7 +131,7 @@ export class CombatItemsService {
         return {
           message: `${definition.name}${who} (${status.duration} turnos).`,
           apply: async () => {
-            for (const bearer of bearers) await applyStatusEffect(this.prisma, bearer, status);
+            for (const bearer of bearers) await applyStatusEffect(this.prisma, bearer, { ...status, absorb: definition.absorb });
           },
         };
       }
