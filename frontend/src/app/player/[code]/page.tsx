@@ -6,6 +6,9 @@ import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { formatItemStatsMultiline, getItemStats } from '@/lib/itemStats';
+import { participantName } from '@/lib/combat';
+import { ChatPanel } from '@/components/shared/ChatPanel';
+import { StoryPanel } from './story-panel';
 import { StatBar } from '@/components/shared/StatBar';
 import { ActionTracker } from '@/components/shared/ActionTracker';
 import { SkillTooltip } from '@/components/shared/SkillTooltip';
@@ -77,7 +80,21 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   }, [code, token, refreshCampaign]);
 
   const socket = useCampaignSocket({ token, campaignCode: code });
-  const { lobby, gameStarted, campaignChangedAt, resourceUpdate, itemGranted } = socket;
+  const { lobby, gameStarted, campaignChangedAt, resourceUpdate, itemGranted, hydrateHistory } = socket;
+
+  // `lobby_updated` trae los miembros al día; se vuelca en `campaign` para que
+  // los refrescos posteriores (oro, XP, objetos) no queden tapados por él.
+  useEffect(() => {
+    if (lobby) setCampaign((prev: any) => prev && { ...prev, status: lobby.status, members: lobby.members });
+  }, [lobby]);
+
+  // Solo quien ya es miembro puede leer lo narrado y lo hablado antes
+  const campaignId = campaign?.id;
+  const isMember = !!token && !!campaign?.members?.some((m: any) => m.userId === decodeUserId(token));
+  useEffect(() => {
+    if (campaignId && isMember) hydrateHistory(campaignId, campaign.events ?? []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [campaignId, isMember, hydrateHistory]);
 
   // Refresca la vista completa de campaña cuando el máster inicia la partida
   useEffect(() => {
@@ -111,8 +128,8 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   if (!campaign) return <Loading text={`Cargando sala ${code}…`} />;
 
   const userId = decodeUserId(token);
-  const membership = (lobby?.members ?? campaign.members)?.find((m: any) => m.userId === userId);
-  const status = lobby?.status ?? campaign.status;
+  const membership = campaign.members?.find((m: any) => m.userId === userId);
+  const status = campaign.status;
 
   if (!membership) {
     return <JoinPrompt code={code} token={token} myCharacters={myCharacters} onJoined={() => refreshCampaign(token)} />;
@@ -123,7 +140,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
       <WaitingRoom
         campaign={campaign}
         membership={membership}
-        members={lobby?.members ?? campaign.members}
+        members={campaign.members}
         socket={socket}
       />
     );
@@ -295,9 +312,8 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
 function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, raceTemplates, classTemplates, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; raceTemplates: any[]; classTemplates: any[]; onCharacterChanged: () => void }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('personaje');
-  const [chatDraft, setChatDraft] = useState('');
   const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number; maxMp: number } | null>(null);
-  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError, characterHp } = socket;
+  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError, characterHp, diceError } = socket;
   const liveHp = characterHp[character.id]?.currentHp ?? character.currentHp;
 
   useEffect(() => {
@@ -354,6 +370,8 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         />
       </div>
 
+      <StoryPanel events={events} />
+
       <nav className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono overflow-x-auto">
         {(['personaje', 'inventario', 'habilidades', 'nivel', 'misiones', 'chat', ...(combatState ? ['mapa'] : [])] as Tab[]).map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`px-4 py-2 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
@@ -395,21 +413,19 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           </ul>
         )}
         {tab === 'chat' && (
-          <ChatTab
+          <ChatPanel
             messages={messages}
-            draft={chatDraft}
-            setDraft={setChatDraft}
-            onSend={(channel: string) => { if (!chatDraft.trim()) return; sendMessage({ campaignId: campaign.id, channel, text: chatDraft, characterId: character.id }); setChatDraft(''); }}
-            onRoll={(cmd: string) => rollDice(cmd, 'all')}
             rolls={diceRolls}
+            channels={['GROUP', 'GLOBAL', 'COMBAT', 'MASTER_PRIVATE']}
+            error={diceError}
+            onSend={(channel, text) => sendMessage({ campaignId: campaign.id, channel, text, characterId: character.id })}
+            onRoll={(command) => rollDice(command, 'all')}
           />
         )}
         {tab === 'mapa' && combatState && (
           <MapTab combatState={combatState} characterId={character.id} moveParticipant={socket.move} />
         )}
       </div>
-
-      {events[0] && <DecisionBanner event={events[0]} />}
     </main>
   );
 }
@@ -765,43 +781,6 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
   );
 }
 
-function ChatTab({ messages, draft, setDraft, onSend, onRoll, rolls }: any) {
-  return (
-    <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto space-y-2 mb-3 max-h-72">
-        {messages.map((m: any) => <p key={m.id} className="text-sm text-parchment-300"><span className="text-parchment-700">[{m.channel}]</span> {m.text}</p>)}
-        {rolls.map((r: any, i: number) => (
-          <p key={i} className="text-sm text-gold-500 font-mono">
-            🎲 {r.expression}: {r.result} {r.rolledBy ? (String(r.rolledBy).startsWith('→') ? r.rolledBy : `(${r.rolledBy})`) : ''}
-          </p>
-        ))}
-      </div>
-      <div className="flex gap-2">
-        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Mensaje o /d20…" className="flex-1 bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
-        <button onClick={() => (draft.startsWith('/') ? onRoll(draft) : onSend('GROUP'))} className="btn-secondary text-sm">Enviar</button>
-      </div>
-    </div>
-  );
-}
-
-function DecisionBanner({ event }: { event: any }) {
-  if (event.type !== 'DECISION' || event.resolution) return null;
-  const options: any[] = Array.isArray(event.options) ? event.options : [];
-  return (
-    <div className="panel m-4 p-4 border-gold-500">
-      <p className="text-parchment-100 mb-2">{event.text}</p>
-      <div className="flex gap-2 flex-wrap">
-        {options.map((opt: any, i: number) => (
-          <span key={i} className="px-3 py-1 bg-stone-800 rounded-sm text-sm text-parchment-500">
-            {typeof opt === 'string' ? opt : opt.label}
-          </span>
-        ))}
-      </div>
-      <p className="text-xs text-stone-600 mt-2">El resultado lo decide el Máster.</p>
-    </div>
-  );
-}
-
 function MapTab({ combatState, characterId, moveParticipant }: { combatState: any; characterId: string; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
   const [movingTo, setMovingTo] = useState<{ x: number; y: number } | null>(null);
   const [showOpportunityWarning, setShowOpportunityWarning] = useState(false);
@@ -865,7 +844,7 @@ function MapTab({ combatState, characterId, moveParticipant }: { combatState: an
       <div className="text-center space-y-1">
         <p className="text-sm text-parchment-500">
           Ronda {combatState.round} · Turno de{' '}
-          <span className="text-gold-500">{currentParticipant?.character?.name || currentParticipant?.enemy?.displayName}</span>
+          <span className="text-gold-500">{participantName(currentParticipant)}</span>
         </p>
         {myParticipant && (
           <p className="text-xs text-parchment-700">
@@ -896,7 +875,7 @@ function MapTab({ combatState, characterId, moveParticipant }: { combatState: an
 
       {combatState.turnLog && combatState.turnLog.length > 0 && (
         <div className="panel p-3 border-purple-600 bg-purple-900/20 text-sm space-y-2">
-          <p className="text-purple-400 font-bold">⚔ Turnos de Enemigos</p>
+          <p className="text-purple-400 font-bold">⚔ Turnos de enemigos y NPC</p>
           {combatState.turnLog.map((action: any, idx: number) => (
             <p key={idx} className="text-parchment-300 text-xs">
               <strong>{action.actorName}</strong> ataca a <strong>{action.targetName}</strong>{action.skillName ? ` con ${action.skillName}` : ''}
@@ -949,7 +928,7 @@ function MapTab({ combatState, characterId, moveParticipant }: { combatState: an
       )}
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>● Personajes · ▲ Enemigos · ✕ Caídos · Tu nombre va subrayado</p>
+        <p>● Personajes · ◆ NPC · ▲ Enemigos · ✕ Caídos · Tu nombre va subrayado</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>
