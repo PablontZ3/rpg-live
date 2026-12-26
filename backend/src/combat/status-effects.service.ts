@@ -4,6 +4,7 @@ import { ContentService } from '../content/content.service';
 import { CharactersService } from '../characters/characters.service';
 
 export interface StatusEffectTick {
+  targetName?: string; // lo rellena CombatTurnService, que conoce al combatiente
   effectName: string;
   type: string;
   value?: number;

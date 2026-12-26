@@ -45,8 +45,19 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly characters: CharactersService,
   ) {}
 
-  handleConnection(client: Socket) {
+  async handleConnection(client: Socket) {
     authenticateAndJoinRoom(this.jwt, this.rooms, client);
+    // Quien recarga o recupera la red se pone al día sin esperar al siguiente evento
+    if (client.data.campaignCode) {
+      await this.run(client, 'combat_sync', async () => {
+        client.emit('combat_sync', await this.activeCombat(client.data.campaignCode));
+      });
+    }
+  }
+
+  private async activeCombat(code: string) {
+    const campaign = await this.prisma.campaign.findUnique({ where: { code }, select: { id: true } });
+    return campaign && this.combat.findActiveByCampaign(campaign.id);
   }
 
   handleDisconnect(client: Socket) {

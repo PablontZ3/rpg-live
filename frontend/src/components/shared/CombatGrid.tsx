@@ -26,7 +26,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
 
   return (
     <div
-      className="grid gap-1 bg-stone-950 p-2 rounded-sm border border-stone-700 mx-auto"
+      className="grid gap-0.5 sm:gap-1 bg-stone-950 p-1 sm:p-2 rounded-sm border border-stone-700 mx-auto"
       style={{
         gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))`,
         maxWidth: '500px',
@@ -41,6 +41,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
         const isCharacter = !!participant?.character;
         const entity = getEntity(participant);
         const name = entity?.name || entity?.displayName;
+        const number = name?.match(/ (\d+)$/)?.[1]; // en el móvil el nombre no cabe: el número distingue a "Goblin 2"
         const isDead = entity && entity.currentHp <= 0;
         const isClickable = !!onCellClick && !participant;
 
@@ -73,7 +74,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                   isDead ? 'text-stone-600' : isCharacter ? 'text-arcane-400' : 'text-ember-400'
                 }`}
               >
-                <span className="block">{isDead ? '✕' : isCharacter ? '●' : '▲'}</span>
+                <span className="block">{isDead ? '✕' : isCharacter ? '●' : '▲'}{number}</span>
                 <span className={`block truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
                   {name}
                 </span>

@@ -163,7 +163,7 @@ function CombatScreen({ code, view, combatState, characterHp, events }: any) {
         })}
       </div>
 
-      {last && (
+      {last?.attackRoll !== undefined && (
         <div className="panel px-6 py-3 font-mono text-sm text-parchment-300">
           🎲 {last.actor?.kind === 'character' ? 'Un jugador' : 'Un enemigo'} ataca → {last.hit ? (last.isCritical ? '¡CRÍTICO! ' : 'Impacto — ') : 'Fallo'}
           {last.hit && `${last.damage} de daño`}

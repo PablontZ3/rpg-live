@@ -234,6 +234,7 @@ export class CombatAttackService {
         damageSource,
         weaponNotation: weaponRoll.notation,
         weaponRolls: weaponRoll.rolls,
+        weaponFlatModifier: weaponRoll.flatModifier,
         weaponStatModifier: weaponRoll.statModifier ? { abbr: statAbbr(weaponRoll.statModifier.key), value: weaponRoll.statModifier.value } : null,
         bonusDamageDie: skill.bonusDamageDie ?? null,
         bonusDamageRoll: skill.bonusDamageDie ? bonusRoll : null,
@@ -407,6 +408,7 @@ export class CombatAttackService {
       isCritical,
       weaponNotation: weaponRoll.notation,
       weaponRolls: weaponRoll.rolls,
+      weaponFlatModifier: weaponRoll.flatModifier,
       weaponStatModifier: weaponRoll.statModifier
         ? { abbr: statAbbr(weaponRoll.statModifier.key), value: weaponRoll.statModifier.value }
         : null,

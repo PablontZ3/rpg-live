@@ -90,7 +90,7 @@ export class EnemyAiService {
       const targetName = targetParticipant?.character?.name ?? 'Objetivo';
 
       return {
-        actorName: template.name,
+        actorName: enemyInstance.displayName ?? template.name,
         targetName,
         hit: result.hit,
         damage: result.damage,
