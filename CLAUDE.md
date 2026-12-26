@@ -78,6 +78,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **El `damage` de un enemigo es su golpe máximo**: tira `1d{damage}` (un goblin con 12 tira 1d12). Con una probabilidad del 35 % usa una habilidad de daño de su ficha que exista en `skills.json`; el resto de veces, ataque básico.
 - **Las habilidades sin `damageSource` son de apoyo** y van sobre aliados. `combat.skills.ts` traduce su `effect`; si el motor aún no sabe resolverlo, se rechazan sin gastar turno ni maná.
 - **La vida máxima es por clase y nivel**, no una fórmula genérica: cada clase define `baseHp`/`hpPerLevel` en `content/classes.json`, más el modificador de Constitución.
+- **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que da los puntos y restaura vida y recurso al subir de nivel. No levanta a un caído. La XP de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
 - **La XP es acumulativa de verdad** (nunca se resetea a 0 al subir de nivel): `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`.
 
 ## Sistema de combate táctico (mapa 10×10)
@@ -242,6 +243,23 @@ El modelo de items ha evolucionado desde un booleano `equipped` a **9 slots espe
 - Armas `handedness: "two"` vacían automáticamente `offHand` al equiparse
 - No se puede equipar nada en `offHand` si `mainHand` tiene un arma a dos manos
 - Items con `equipable.slot` definen qué slot ocupan en `content/items.json`
+
+- Un objeto solo cabe en su slot. Los numerados son intercambiables: un anillo `ring1` también va en `ring2`
+- `armorBonus`/`equipmentBonus` suman en cualquier slot, escudos incluidos; `weaponDamage` solo en `mainHand`
+- Al cambiar de equipo, vida y recurso se recortan a su nuevo máximo (`characters.service.ts:clampVitals`)
+
+**Consumibles**: su efecto es el campo `usable` de `content/items.json`. Un consumible nuevo solo necesita JSON si combina estos `effect` (reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`):
+
+| `effect` | Campos | Qué hace |
+|---|---|---|
+| `heal`, `restore_mana` | `value` | Cura vida o recurso |
+| `cure_status` | `statusId` | Quita un estado |
+| `apply_status` | `statusId`, `duration`, `target` | Aplica un estado de `status_effects.json` a uno mismo (sin `target`), a un `enemy` o a los `enemies_in_range` |
+| `revive` | `target: "fallen_ally"`, `hpPercent` | Levanta a un compañero caído |
+| `teleport` | — | Lleva a la casilla libre más lejana de los enemigos |
+| `damage` | `value`, `target` | Daño fijo a un `enemy` o a los `enemies_in_range` |
+
+Los que apuntan a enemigos admiten `range` (casillas) y `targetCategories` (categorías de `enemies.json`). En combate, usar un objeto es la acción secundaria del propio turno; si no fuera a tener efecto, no se gasta.
 
 **Frontend**: El inventario muestra el slot equipado ("Equipado en: mainHand") y permite equipar/desequipar con click.
 
