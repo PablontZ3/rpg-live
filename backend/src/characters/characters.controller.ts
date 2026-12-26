@@ -7,11 +7,15 @@ import { GrantItemDto, AdjustHpDto, EquipItemDto, AdjustResourceDto } from './dt
 import { AllocateStatDto } from './dto/allocate-stat.dto';
 import { ChooseSkillDto } from './dto/choose-skill.dto';
 import { DmGuard } from '../auth/dm.guard';
+import { AccessService } from '../access/access.service';
 
 @UseGuards(AuthGuard('jwt'))
 @Controller('characters')
 export class CharactersController {
-  constructor(private readonly characters: CharactersService) {}
+  constructor(
+    private readonly characters: CharactersService,
+    private readonly access: AccessService,
+  ) {}
 
   @Post()
   create(@Req() req, @Body() dto: CreateCharacterDto) {
@@ -31,18 +35,21 @@ export class CharactersController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
+  async findOne(@Req() req, @Param('id') id: string) {
+    await this.access.assertCanViewCharacter(id, req.user.sub);
     return this.characters.findById(id);
   }
 
   @Get(':id/history')
-  history(@Param('id') id: string) {
+  async history(@Req() req, @Param('id') id: string) {
+    await this.access.assertCharacterOwner(id, req.user.sub);
     return this.characters.campaignHistory(id);
   }
 
   // Base + bonificador de equipo + resultado final, para la ficha de personaje
   @Get(':id/full-stats')
-  fullStats(@Param('id') id: string) {
+  async fullStats(@Req() req, @Param('id') id: string) {
+    await this.access.assertCanViewCharacter(id, req.user.sub);
     return this.characters.getFullStats(id);
   }
 
@@ -58,45 +65,51 @@ export class CharactersController {
     return this.characters.remove(id, req.user.sub);
   }
 
-  // Solo el Máster puede editar estadísticas de cualquier personaje directamente
+  // "El Máster" es siempre el de una campaña en la que juega el personaje.
+  // Solo el Máster puede editar estadísticas directamente
   @UseGuards(DmGuard)
   @Patch(':id/stats')
-  updateStats(@Param('id') id: string, @Body() dto: UpdateStatsDto) {
+  async updateStats(@Req() req, @Param('id') id: string, @Body() dto: UpdateStatsDto) {
+    await this.access.assertCharacterMaster(id, req.user.sub);
     return this.characters.updateStats(id, dto);
   }
 
   // Solo el Máster: dar un objeto (del catálogo o improvisado) a un personaje
   @UseGuards(DmGuard)
   @Post(':id/inventory')
-  grantItem(@Param('id') id: string, @Body() dto: GrantItemDto) {
+  async grantItem(@Req() req, @Param('id') id: string, @Body() dto: GrantItemDto) {
+    await this.access.assertCharacterMaster(id, req.user.sub);
     return this.characters.grantItem(id, dto);
   }
 
   // Solo el Máster: subir/bajar vida sin estar en combate (daño/curación narrativa)
   @UseGuards(DmGuard)
   @Patch(':id/hp')
-  adjustHp(@Param('id') id: string, @Body() dto: AdjustHpDto) {
+  async adjustHp(@Req() req, @Param('id') id: string, @Body() dto: AdjustHpDto) {
+    await this.access.assertCharacterMaster(id, req.user.sub);
     return this.characters.dmAdjustHp(id, dto.delta);
   }
 
   // Solo el Máster: dar/quitar oro (recompensa narrativa)
   @UseGuards(DmGuard)
   @Patch(':id/gold')
-  adjustGold(@Param('id') id: string, @Body() dto: AdjustResourceDto) {
+  async adjustGold(@Req() req, @Param('id') id: string, @Body() dto: AdjustResourceDto) {
+    await this.access.assertCharacterMaster(id, req.user.sub);
     return this.characters.dmAdjustGold(id, dto.delta);
   }
 
   // Solo el Máster: dar/quitar experiencia (recompensa narrativa o de combate)
   @UseGuards(DmGuard)
   @Patch(':id/xp')
-  adjustXp(@Param('id') id: string, @Body() dto: AdjustResourceDto) {
+  async adjustXp(@Req() req, @Param('id') id: string, @Body() dto: AdjustResourceDto) {
+    await this.access.assertCharacterMaster(id, req.user.sub);
     return this.characters.dmAdjustXp(id, dto.delta);
   }
 
   // El propio jugador (o el máster) equipa/desequipa un objeto de su inventario
   @Patch(':id/inventory/:inventoryItemId/equip')
   async equipItem(@Req() req, @Param('id') id: string, @Param('inventoryItemId') inventoryItemId: string, @Body() dto: EquipItemDto) {
-    await this.characters.assertOwnership(id, req.user.sub, req.user.role);
+    await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
     return this.characters.equipItem(id, inventoryItemId, dto.slot ?? null);
   }
 
@@ -108,27 +121,28 @@ export class CharactersController {
     @Param('inventoryItemId') inventoryItemId: string,
     @Body('combatId') combatId?: string,
   ) {
-    await this.characters.assertOwnership(id, req.user.sub, req.user.role);
+    await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
     return this.characters.useItem(id, inventoryItemId, combatId);
   }
 
   // El propio jugador reparte un punto de atributo pendiente de subir de nivel
   @Post(':id/allocate-stat')
   async allocateStat(@Req() req, @Param('id') id: string, @Body() dto: AllocateStatDto) {
-    await this.characters.assertOwnership(id, req.user.sub, req.user.role);
+    await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
     return this.characters.allocateStatPoint(id, dto.stat, dto.amount);
   }
 
   // Tramos del árbol de habilidades disponibles según el nivel actual
   @Get(':id/skill-choices')
-  async skillChoices(@Param('id') id: string) {
+  async skillChoices(@Req() req, @Param('id') id: string) {
+    await this.access.assertCanViewCharacter(id, req.user.sub);
     return this.characters.getAvailableSkillChoices(id);
   }
 
   // El propio jugador elige una de las dos habilidades ofrecidas en un tramo
   @Post(':id/choose-skill')
   async chooseSkill(@Req() req, @Param('id') id: string, @Body() dto: ChooseSkillDto) {
-    await this.characters.assertOwnership(id, req.user.sub, req.user.role);
+    await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
     return this.characters.chooseSkill(id, dto.tier, dto.skillId);
   }
 }

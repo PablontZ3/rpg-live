@@ -5,12 +5,14 @@ import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto, AddEnemyDto } fr
 import { CreateQuestDto, CompleteQuestDto } from './dto/quest.dto';
 import { DmGuard } from '../auth/dm.guard';
 import { AuthService } from '../auth/auth.service';
+import { RoomService } from '../realtime/room.service';
 
 @Controller('campaigns')
 export class CampaignsController {
   constructor(
     private readonly campaigns: CampaignsService,
     private readonly auth: AuthService,
+    private readonly rooms: RoomService,
   ) {}
 
   // --- Panel del Máster: CRUD de campañas ---------------------------------
@@ -73,8 +75,10 @@ export class CampaignsController {
 
   @UseGuards(AuthGuard('jwt'), DmGuard)
   @Post(':id/kick/:userId')
-  kick(@Req() req, @Param('id') id: string, @Param('userId') userId: string) {
-    return this.campaigns.kick(id, req.user.sub, userId);
+  async kick(@Req() req, @Param('id') id: string, @Param('userId') userId: string) {
+    const { campaign, ...member } = await this.campaigns.kick(id, req.user.sub, userId);
+    this.rooms.evictUser(campaign.code, userId);
+    return member;
   }
 
   // El máster añade enemigos del catálogo a la campaña, reutilizable en
@@ -154,8 +158,8 @@ export class CampaignsController {
 
   @UseGuards(AuthGuard('jwt'))
   @Get(':code')
-  findOne(@Param('code') code: string) {
-    return this.campaigns.findByCode(code);
+  findOne(@Req() req, @Param('code') code: string) {
+    return this.campaigns.findForUser(code, req.user.sub);
   }
 
   // Vista pública de solo-lectura para la Pantalla General (sin datos privados)

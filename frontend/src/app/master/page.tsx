@@ -153,7 +153,13 @@ function CampaignFormModal({ token, onClose, onSaved }: any) {
     try {
       const data: any = { name, description, imageUrl, maxPlayers: Number(maxPlayers), visibility };
       if (password) data.password = password;
-      await api.createCampaign(data, token);
+      const result: any = await api.createCampaign(data, token);
+      // La primera campaña convierte la cuenta en máster: hay que usar el token nuevo
+      if (result.newToken) {
+        localStorage.setItem('rpg_token', result.newToken);
+        window.location.reload();
+        return;
+      }
       onSaved();
     } catch (err: any) {
       setError(err.message);

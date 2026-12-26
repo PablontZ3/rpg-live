@@ -1,0 +1,190 @@
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+
+/** Papel real de un usuario en UNA campaña (no confundir con `User.role`, que solo dice si dirige alguna) */
+export type CampaignRole = 'MASTER' | 'PLAYER' | null;
+
+export interface CampaignRef {
+  id: string;
+  code: string;
+  masterId: string;
+}
+
+const CAMPAIGN_REF = { id: true, code: true, masterId: true } as const;
+
+/**
+ * AccessService
+ * ---------------------------------------------------------------------------
+ * Única fuente de verdad sobre quién puede tocar qué. Tener rol MASTER en el
+ * token solo significa "dirige alguna campaña": cada acción debe comprobar
+ * además que esa campaña (o ese personaje, o ese combate) es la suya.
+ *
+ * Los datos que llegan por socket no pasan por el ValidationPipe global, así
+ * que aquí se comprueba que los ids sean texto antes de consultar.
+ */
+@Injectable()
+export class AccessService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private requireId(value: unknown): string {
+    if (typeof value !== 'string' || value === '') throw new BadRequestException('Falta un identificador válido.');
+    return value;
+  }
+
+  private async findCampaign(ref: { id: unknown } | { code: unknown }): Promise<CampaignRef> {
+    const where = 'id' in ref ? { id: this.requireId(ref.id) } : { code: this.requireId(ref.code) };
+    const campaign = await this.prisma.campaign.findUnique({ where, select: CAMPAIGN_REF });
+    if (!campaign) throw new NotFoundException('Campaña no encontrada.');
+    return campaign;
+  }
+
+  private async roleIn(campaign: CampaignRef, userId: string): Promise<CampaignRole> {
+    if (campaign.masterId === this.requireId(userId)) return 'MASTER';
+    const member = await this.prisma.campaignMember.findUnique({
+      where: { campaignId_userId: { campaignId: campaign.id, userId } },
+      select: { kicked: true },
+    });
+    return member && !member.kicked ? 'PLAYER' : null;
+  }
+
+  // --- Campañas --------------------------------------------------------------
+
+  async campaignRole(code: string, userId: string): Promise<CampaignRole> {
+    return this.roleIn(await this.findCampaign({ code }), userId);
+  }
+
+  /** Máster de la campaña o jugador que sigue en ella */
+  async assertMember(ref: { id: unknown } | { code: unknown }, userId: string): Promise<CampaignRef> {
+    const campaign = await this.findCampaign(ref);
+    if (!(await this.roleIn(campaign, userId))) throw new ForbiddenException('No participas en esta campaña.');
+    return campaign;
+  }
+
+  async assertMaster(ref: { id: unknown } | { code: unknown }, userId: string): Promise<CampaignRef> {
+    const campaign = await this.findCampaign(ref);
+    if (campaign.masterId !== userId) throw new ForbiddenException('Solo el máster de esta campaña puede hacer esto.');
+    return campaign;
+  }
+
+  // --- Personajes --------------------------------------------------------------
+
+  /** Campañas en las que el personaje está jugando ahora */
+  async campaignsOfCharacter(characterId: string): Promise<CampaignRef[]> {
+    const memberships = await this.prisma.campaignMember.findMany({
+      where: { characterId: this.requireId(characterId), kicked: false },
+      select: { campaign: { select: CAMPAIGN_REF } },
+    });
+    return memberships.map((m) => m.campaign);
+  }
+
+  private async isOwner(characterId: string, userId: string): Promise<boolean> {
+    const character = await this.prisma.character.findUnique({
+      where: { id: this.requireId(characterId) },
+      select: { ownerId: true },
+    });
+    if (!character) throw new NotFoundException('Personaje no encontrado.');
+    return character.ownerId === this.requireId(userId);
+  }
+
+  async assertCharacterOwner(characterId: string, userId: string) {
+    if (!(await this.isOwner(characterId, userId))) {
+      throw new ForbiddenException('No puedes modificar el personaje de otro jugador.');
+    }
+  }
+
+  /** Recompensas y ajustes: solo el máster de una campaña en la que juega el personaje */
+  async assertCharacterMaster(characterId: string, userId: string) {
+    const campaigns = await this.campaignsOfCharacter(characterId);
+    if (!campaigns.some((c) => c.masterId === userId)) {
+      throw new ForbiddenException('Solo el máster de la campaña de este personaje puede hacer esto.');
+    }
+  }
+
+  async assertCharacterOwnerOrMaster(characterId: string, userId: string) {
+    if (await this.isOwner(characterId, userId)) return;
+    await this.assertCharacterMaster(characterId, userId);
+  }
+
+  /** Ver la ficha: su dueño y quienes comparten campaña con él */
+  async assertCanViewCharacter(characterId: string, userId: string) {
+    if (await this.isOwner(characterId, userId)) return;
+    for (const campaign of await this.campaignsOfCharacter(characterId)) {
+      if (await this.roleIn(campaign, userId)) return;
+    }
+    throw new ForbiddenException('No compartes campaña con este personaje.');
+  }
+
+  // --- Combate -----------------------------------------------------------------
+
+  private async campaignOfCombat(combatId: unknown): Promise<CampaignRef> {
+    const combat = await this.prisma.combat.findUnique({
+      where: { id: this.requireId(combatId) },
+      select: { campaign: { select: CAMPAIGN_REF } },
+    });
+    if (!combat) throw new NotFoundException('Combate no encontrado.');
+    return combat.campaign;
+  }
+
+  async assertCombatMember(combatId: string, userId: string): Promise<CampaignRef> {
+    return this.assertMember({ id: (await this.campaignOfCombat(combatId)).id }, userId);
+  }
+
+  async assertCombatMaster(combatId: string, userId: string): Promise<CampaignRef> {
+    return this.assertMaster({ id: (await this.campaignOfCombat(combatId)).id }, userId);
+  }
+
+  /**
+   * Actuar con un participante: el máster de esa campaña con cualquiera
+   * (enemigos y NPC incluidos); un jugador, solo con su personaje.
+   */
+  async assertCanAct(combatId: string, participantId: string, userId: string): Promise<CampaignRef> {
+    const participant = await this.prisma.combatParticipant.findUnique({
+      where: { id: this.requireId(participantId) },
+      select: {
+        combatId: true,
+        character: { select: { ownerId: true } },
+        combat: { select: { campaign: { select: CAMPAIGN_REF } } },
+      },
+    });
+    if (!participant || participant.combatId !== combatId) {
+      throw new NotFoundException('Participante no encontrado en este combate.');
+    }
+
+    const { campaign } = participant.combat;
+    const role = await this.roleIn(campaign, userId);
+    if (role === 'MASTER') return campaign;
+    if (role === 'PLAYER' && participant.character?.ownerId === userId) return campaign;
+    throw new ForbiddenException('Solo puedes actuar con tu propio personaje.');
+  }
+
+  /** El máster ajusta la vida de un participante: devuelve también a qué combate pertenece de verdad */
+  async assertParticipantMaster(participantId: string, userId: string): Promise<{ combatId: string; campaign: CampaignRef }> {
+    const participant = await this.prisma.combatParticipant.findUnique({
+      where: { id: this.requireId(participantId) },
+      select: { combatId: true },
+    });
+    if (!participant) throw new NotFoundException('Participante no encontrado en este combate.');
+    return { combatId: participant.combatId, campaign: await this.assertCombatMaster(participant.combatId, userId) };
+  }
+
+  /** Solo entran en combate los personajes y enemigos de esa campaña */
+  async assertCombatants(campaignId: string, characterIds: unknown, enemyInstanceIds: unknown) {
+    const characters = this.uniqueIds(characterIds);
+    const enemies = this.uniqueIds(enemyInstanceIds);
+    const [members, instances] = await Promise.all([
+      this.prisma.campaignMember.findMany({
+        where: { campaignId, kicked: false, characterId: { in: characters } },
+        select: { characterId: true },
+      }),
+      this.prisma.enemyInstance.count({ where: { campaignId, id: { in: enemies } } }),
+    ]);
+    if (new Set(members.map((m) => m.characterId)).size !== characters.length || instances !== enemies.length) {
+      throw new ForbiddenException('Alguno de los combatientes no pertenece a esta campaña.');
+    }
+  }
+
+  private uniqueIds(ids: unknown): string[] {
+    if (!Array.isArray(ids)) throw new BadRequestException('Falta la lista de combatientes.');
+    return [...new Set(ids.map((id) => this.requireId(id)))];
+  }
+}

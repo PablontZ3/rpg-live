@@ -67,7 +67,7 @@ en el `handshake.auth.token`).
 - Registro → todos empiezan como `PLAYER`
 - Primera campaña → auto-promoción a `MASTER` (`campaigns.service.ts:create`)
 - Un usuario `MASTER` puede dirigir campañas Y jugar personajes
-- `DmGuard` protege mutaciones globales (HP, enemigos, decisiones)
+- `AccessService` (`backend/src/access/`) comprueba en cada acción que la campaña, el personaje o el combate es tuyo: ser `MASTER` no da acceso a campañas ajenas
 
 ## Cómo arrancar (desarrollo)
 
@@ -174,11 +174,7 @@ Si responde `No difference detected`, no hace falta migrar nada.
 Para permitir que usuarios externos se conecten sin instalar nada:
 
 1. Abre puertos **3000** (frontend) y **3001** (backend) en tu router (TCP)
-2. Configura `frontend/.env.local` con tu IP pública:
-```env
-NEXT_PUBLIC_API_URL=http://TU_IP_PUBLICA:3001/api
-NEXT_PUBLIC_SOCKET_URL=http://TU_IP_PUBLICA:3001
-```
+2. No hace falta configurar tu IP: la web llama a la misma máquina desde la que se abre
 3. Comparte `http://TU_IP_PUBLICA:3000/lobby` con tus jugadores
 
 Ver `CONEXION_EXTERNA.md` para detalles completos.

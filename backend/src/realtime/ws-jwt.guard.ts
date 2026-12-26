@@ -20,12 +20,15 @@ export class WsJwtGuard implements CanActivate {
     const token = client.handshake.auth?.token as string | undefined;
     if (!token) throw new UnauthorizedException('Falta token de autenticación.');
 
+    let payload: any;
     try {
-      const payload = this.jwt.verify(token);
-      client.data.user = payload;
-      return true;
+      payload = this.jwt.verify(token);
     } catch {
       throw new UnauthorizedException('Token inválido o expirado.');
     }
+    // El token de espectador (Pantalla General) es de solo lectura
+    if (!payload.sub) throw new UnauthorizedException('Este token no permite realizar acciones.');
+    client.data.user = payload;
+    return true;
   }
 }
