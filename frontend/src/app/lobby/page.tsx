@@ -6,6 +6,8 @@ import { api } from '@/lib/api';
 import { Character } from '@/lib/types';
 import { localizeName } from '@/lib/stats';
 import { STAT_LABELS } from '@/lib/itemStats';
+import { CampaignImage } from '@/components/shared/CampaignImage';
+import { ErrorNotice } from '@/components/shared/Notices';
 import { createNamespaceSocket } from '@/lib/socket';
 
 type Tab = 'personajes' | 'mis-campañas' | 'unirse';
@@ -34,6 +36,8 @@ function UnifiedHub() {
   const [characters, setCharacters] = useState<Character[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [masteredCampaigns, setMasteredCampaigns] = useState<any[]>([]);
+  const [playedCampaigns, setPlayedCampaigns] = useState<any[]>([]);
+  const [error, setError] = useState<string | null>(null);
   const [publicCampaigns, setPublicCampaigns] = useState<any[]>([]);
   const [races, setRaces] = useState<any[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
@@ -54,15 +58,17 @@ function UnifiedHub() {
       await api.getMyCharacters(t).then(setCharacters as any);
       api.getGlobalStats(t).then(setStats);
       api.getMasteredCampaigns(t).then(setMasteredCampaigns as any).catch(() => setMasteredCampaigns([]));
+      api.getPlayedCampaigns(t).then(setPlayedCampaigns as any).catch((err) => setError(err.message));
       api.getPublicCampaigns().then(setPublicCampaigns as any);
       api.getContent('races').then(setRaces as any);
       api.getContent('classes').then(setClasses as any);
     } catch (error: any) {
       // Si el token es inválido (401), limpiar localStorage automáticamente
-      if (error.message?.includes('401') || error.message?.includes('Unauthorized') || error.message?.includes('token')) {
-        console.warn('Token inválido detectado, limpiando localStorage...');
+      if (error.status === 401) {
         localStorage.removeItem('rpg_token');
         setToken(null);
+      } else {
+        setError(error.message);
       }
     }
   }, []);
@@ -80,6 +86,7 @@ function UnifiedHub() {
     lobbySocket.on('campaign_list_updated', () => {
       // Refrescar las listas de campañas cuando hay cambios
       api.getMasteredCampaigns(token).then(setMasteredCampaigns as any).catch(() => setMasteredCampaigns([]));
+      api.getPlayedCampaigns(token).then(setPlayedCampaigns as any).catch(() => {});
       api.getPublicCampaigns().then(setPublicCampaigns as any);
     });
 
@@ -146,6 +153,19 @@ function UnifiedHub() {
           </button>
         ))}
       </nav>
+
+      <div className="mb-4 empty:hidden"><ErrorNotice message={error} onClose={() => setError(null)} /></div>
+
+      {tab !== 'mis-campañas' && playedCampaigns.length > 0 && (
+        <section aria-label="Tus partidas" className="mb-6">
+          <h2 className="text-parchment-300 mb-3">Tus partidas</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {playedCampaigns.map((c) => (
+              <PlayedCampaignCard key={c.id} campaign={c} token={token} onEnter={() => router.push(`/player/${c.code}`)} onLeft={() => refresh(token)} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {tab === 'personajes' && (
         <section className="space-y-4">
@@ -226,6 +246,7 @@ function UnifiedHub() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {publicCampaigns.map((c) => (
                 <div key={c.id} className="panel p-4">
+                  <CampaignImage url={c.imageUrl} className="w-full h-32 mb-3" />
                   <p className="text-parchment-100 font-display">{c.name}</p>
                   <p className="text-xs text-parchment-700 mb-2">{c.description ?? 'Sin descripción'}</p>
                   <p className="text-xs font-mono text-parchment-500 mb-3">
@@ -344,9 +365,14 @@ function CharacterCard({ character, token, races, classes, onChanged }: { charac
   }
 
   async function remove() {
-    if (!confirm(`¿Eliminar a ${character.name}? Esta acción no se puede deshacer.`)) return;
-    await api.deleteCharacter(character.id, token);
-    onChanged();
+    if (!confirm(`¿Eliminar a ${character.name}? También saldrá de las campañas en las que juega. Esta acción no se puede deshacer.`)) return;
+    setError(null);
+    try {
+      await api.deleteCharacter(character.id, token);
+      onChanged();
+    } catch (err: any) {
+      setError(err.message);
+    }
   }
 
   // Enter guarda (en la apariencia, Mayús+Enter salta de línea) y Escape descarta
@@ -402,6 +428,7 @@ function CharacterCard({ character, token, races, classes, onChanged }: { charac
             <button onClick={startEditing} className="btn-secondary px-2 py-1">Editar</button>
             <button onClick={remove} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
           </div>
+          {error && <p role="alert" className="text-ember-400 text-xs mt-2">{error}</p>}
         </>
       )}
     </div>
@@ -416,21 +443,61 @@ const STATUS_NAMES: Record<string, string> = {
   FINISHED: 'Terminada',
 };
 
-function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
-  async function toggleOpen() {
-    if (campaign.isOpen) await api.closeCampaign(campaign.id, token);
-    else await api.openCampaign(campaign.id, token);
-    onChanged();
+/** Una campaña en la que se juega: volver a entrar sin tener que recordar el código */
+function PlayedCampaignCard({ campaign, token, onEnter, onLeft }: any) {
+  const [error, setError] = useState<string | null>(null);
+
+  async function leave() {
+    if (!confirm(`¿Abandonar "${campaign.name}"? Conservas tu personaje, pero para volver tendrás que unirte otra vez.`)) return;
+    setError(null);
+    try {
+      await api.leaveCampaign(campaign.id, token);
+      onLeft();
+    } catch (err: any) {
+      setError(err.message);
+    }
   }
 
-  async function remove() {
+  return (
+    <div className="panel p-4 border-gold-600">
+      <CampaignImage url={campaign.imageUrl} className="w-full h-32 mb-3" />
+      <p className="text-parchment-100 font-display text-lg break-words">{campaign.name}</p>
+      <p className="font-mono text-xs text-gold-500 mb-1">{campaign.code}</p>
+      <p className="text-xs font-mono text-parchment-500 mb-3">
+        {campaign.character ? `${campaign.character.name} (Nv.${campaign.character.level})` : 'Sin personaje'} · {STATUS_NAMES[campaign.status] ?? campaign.status} · Máster: {campaign.master?.displayName}
+      </p>
+      <div className="flex gap-2 text-xs">
+        <button onClick={onEnter} className="btn-primary px-3 py-1">Entrar</button>
+        <button onClick={leave} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Abandonar</button>
+      </div>
+      {error && <p role="alert" className="text-ember-400 text-xs mt-2">{error}</p>}
+    </div>
+  );
+}
+
+function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
+  const [error, setError] = useState<string | null>(null);
+
+  async function run(action: () => Promise<unknown>) {
+    setError(null);
+    try {
+      await action();
+      onChanged();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  }
+
+  const toggleOpen = () => run(() => (campaign.isOpen ? api.closeCampaign(campaign.id, token) : api.openCampaign(campaign.id, token)));
+
+  function remove() {
     if (!confirm(`¿Eliminar la campaña "${campaign.name}"? Esta acción no se puede deshacer.`)) return;
-    await api.deleteCampaign(campaign.id, token);
-    onChanged();
+    run(() => api.deleteCampaign(campaign.id, token));
   }
 
   return (
     <div className="panel p-4">
+      <CampaignImage url={campaign.imageUrl} className="w-full h-32 mb-3" />
       <div className="flex items-start justify-between">
         <div>
           <p className="text-parchment-100 font-display text-lg">{campaign.name}</p>
@@ -450,6 +517,7 @@ function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
         <button onClick={toggleOpen} className="btn-secondary px-3 py-1">{campaign.isOpen ? 'Cerrar' : 'Abrir'}</button>
         <button onClick={remove} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
       </div>
+      {error && <p role="alert" className="text-ember-400 text-xs mt-2">{error}</p>}
     </div>
   );
 }

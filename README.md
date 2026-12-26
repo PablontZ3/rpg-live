@@ -47,7 +47,8 @@ de combate.
 - Posicionamiento pre-combate opcional (master puede colocar personajes, NPC y enemigos antes de iniciar)
 
 **NPC**: el máster los crea en su panel, con nombre y descripción. Si les pone vida, pueden entrar en un encuentro
-como aliados del grupo, y sus turnos los juega el máster o se juegan solos. Atacan sin arma (1d4). La victoria
+como aliados del grupo, y sus turnos los juega el máster o se juegan solos. El máster elige su daño (`1d8`, `2d6+3`...; sin nada, 1d4)
+y su puntería. La victoria
 depende solo de los enemigos y la derrota solo de los personajes. Para alguien hostil, usa el catálogo de enemigos.
 
 **Sistema de equipamiento**: 9 slots específicos (`helmet`, `armor`, `accessory1/2`, `ring1/2`, `necklace`, `mainHand`, `offHand`). Las armas tienen `handedness: "one"|"two"` y categoría (`sword`, `dagger`, `bow`, etc.).
@@ -107,6 +108,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
   - Tooltips detallados para todas las razas y clases
 - **Mis Campañas**: Gestionar campañas que diriges como máster (si tienes alguna)
 - **Unirse**: Unirse a campañas públicas o por código con uno de tus personajes
+- **Tus partidas**: Volver a las campañas en las que juegas, o abandonarlas
 
 **Sin registro por rol:** Los usuarios nuevos se registran simplemente con email/contraseña/nombre. Empiezan como jugadores y se convierten automáticamente en másters al crear su primera campaña. Una misma cuenta puede dirigir campañas Y jugar personajes.
 
@@ -129,7 +131,9 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Narrar eventos y decisiones (los jugadores los ven en su pantalla y se conservan al recargar)
    - Hablar por el chat de la campaña; los jugadores también pueden escribirle en privado
    - Dar recompensas (oro, XP, items) con catálogos categorizados
-   - Ajustar HP narrativamente fuera de combate
+   - Ajustar vida y maná (o furia, energía...) fuera de combate, por ejemplo tras un descanso
+   - Pausar, terminar o reabrir la campaña
+   - Expulsar a un jugador, que no puede volver hasta que lo readmita
    - Ver el mapa táctico expandido desde su panel
 
 ## Mejoras de UX implementadas
@@ -157,8 +161,8 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
 - Dos pestañas visibles ("Iniciar sesión" | "Crear cuenta")
 - Validación HTML5 (`required`, `minLength`, `type="email"`)
 
-**Botón de Logout**:
-- Visible en header de todas las pantallas autenticadas
+**Salir de una partida**:
+- "← Lobby" vuelve al lobby sin cerrar la sesión; "Cerrar sesión" la cierra
 - Confirmación antes de salir si hay cambios pendientes
 
 **Auto-guardado**:

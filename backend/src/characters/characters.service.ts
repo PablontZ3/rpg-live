@@ -7,6 +7,7 @@ import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.d
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
 import { CoreStats, abilityModifier, maxHp, maxResource, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
+import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
 import { fitsSlot, resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
 
 const BASE_STAT = 10;
@@ -107,7 +108,16 @@ export class CharactersService {
 
   async remove(characterId: string, ownerId: string) {
     await this.access.assertCharacterOwner(characterId, ownerId);
-    return this.prisma.character.delete({ where: { id: characterId } });
+    await this.access.assertNotInCombat(characterId, 'No puedes eliminar un personaje que está en combate.');
+
+    // Sin personaje no se participa: se deja libre el sitio en sus campañas, para poder volver con otro
+    const campaigns = await this.access.campaignsOfCharacter(characterId);
+    const [, character] = await this.prisma.$transaction([
+      this.prisma.campaignMember.deleteMany({ where: { characterId, kicked: false } }),
+      this.prisma.character.delete({ where: { id: characterId } }),
+    ]);
+    for (const { code } of campaigns) this.eventEmitter.emit('lobby.membershipEnded', new MembershipEndedEvent(code, ownerId));
+    return character;
   }
 
   /** Reservado al DM: editar cualquier estadística de cualquier personaje */
@@ -128,16 +138,19 @@ export class CharactersService {
     return this.setVitals(characterId, { currentHp, currentMp });
   }
 
-  /** Guarda vida y/o recurso y avisa a las pantallas si cambia la vida */
+  /** Guarda vida y/o recurso y avisa a las pantallas */
   async setVitals(characterId: string, vitals: { currentHp?: number; currentMp?: number }) {
     const { currentHp, currentMp } = vitals;
     const character = await this.prisma.character.update({
       where: { id: characterId },
       data: { currentMp, ...(currentHp === undefined ? {} : { currentHp, isAlive: currentHp > 0 }) },
     });
-    if (currentHp !== undefined) {
-      this.eventEmitter.emit('character.hpChanged', { characterId, currentHp, isAlive: character.isAlive });
-    }
+    this.eventEmitter.emit('character.vitalsChanged', {
+      characterId,
+      currentHp: character.currentHp,
+      currentMp: character.currentMp,
+      isAlive: character.isAlive,
+    });
     return character;
   }
 
@@ -209,6 +222,13 @@ export class CharactersService {
     const max = await this.getMaxHp(characterId);
     const character = await this.findById(characterId);
     return this.setVitals(characterId, { currentHp: Math.max(0, Math.min(max, character.currentHp + delta)) });
+  }
+
+  /** Reservado al DM: devolver o quitar recurso (maná, furia...), ej. tras un descanso */
+  async dmAdjustMp(characterId: string, delta: number) {
+    const max = await this.getMaxResource(characterId);
+    const character = await this.findById(characterId);
+    return this.setVitals(characterId, { currentMp: Math.max(0, Math.min(max, character.currentMp + delta)) });
   }
 
   /** Reservado al DM: sumar o restar oro (ej. recompensa narrativa) */

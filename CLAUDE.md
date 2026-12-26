@@ -17,6 +17,7 @@ Lee primero `README.md` en la raíz — tiene el flujo completo de una partida y
 - **Personajes**: crear/editar/eliminar personajes propios con wizard paso a paso
 - **Mis Campañas**: campañas que el usuario ha creado como máster (si tiene alguna)
 - **Unirse**: unirse a campañas públicas o por código con un personaje
+- **Tus partidas**: volver a las campañas en las que juega (`GET /campaigns/playing`) o abandonarlas
 
 **No hay registro separado por rol.** Los usuarios nuevos se registran como `PLAYER` por defecto y se auto-promocionan a `MASTER` automáticamente al crear su primera campaña. Un usuario puede ser jugador Y máster con la misma cuenta.
 
@@ -80,6 +81,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Todo lo que hace una habilidad está en `skills.json`**: `target`, `area` y la lista `effects` (estados, curas, invocaciones...). Lo que hace un estado está en `status_effects.json`. El formato completo está en `backend/content/README.md`. El backend avisa al arrancar de las habilidades mal escritas. No añadas ids de contenido en el código: si falta un tipo de efecto, añádelo de forma genérica en `combat.skills.ts` y `combat-attack.service.ts`.
 - **Los estados duran N turnos de quien los lleva**, se renuevan en vez de acumularse y se borran al acabar el combate. Para aplicarlos desde otro módulo, usa `applyStatusEffect` (`status-effects.util.ts`).
 - **Bandos**: `isPartySide` (`combat.sides.ts`). Las criaturas invocadas por un jugador son `EnemyInstance` con `isAlly`; las invocadas no dan XP y desaparecen al acabar el combate.
+- **La Velocidad del equipo cuenta** en la iniciativa y el movimiento: usa `getEffectiveStats`, nunca `character.spd`
 - **La vida máxima es por clase y nivel**, no una fórmula genérica: cada clase define `baseHp`/`hpPerLevel` en `content/classes.json`, más el modificador de Constitución.
 - **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que da los puntos y restaura vida y recurso al subir de nivel. No levanta a un caído. La XP de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
 - **La XP es acumulativa de verdad** (nunca se resetea a 0 al subir de nivel): `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`.
@@ -99,9 +101,16 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 - `NpcInstance.currentHp` `null` = no combate; con vida, puede entrar en un encuentro (`npcIds` en `start_combat`)
 - Son siempre aliados: `combat.sides.ts` decide los bandos y el final del combate. No hay NPC hostiles; para eso están los enemigos
 - `controlledByMaster`: `true` = el máster juega su turno con los mismos eventos que un jugador (`basic_attack`, `move`, `end_turn`); `false` = `enemy-ai.service.ts:resolveNpcTurn`
-- El modelo no guarda atributos ni arma: usan `NPC_STATS` (todo a 10) y el ataque desarmado
+- `weaponDamage` (`NPC_DAMAGE_PATTERN`; `null` = desarmado, 1d4) y `accuracy` son su ataque. No guardan atributos: usan `NPC_STATS` (todo a 10)
 - Los estados les afectan igual que a personajes y enemigos (`StatusEffectInstance.npcInstanceId`)
 - Frontend: `frontend/src/app/master/[code]/npc-panel.tsx`. Para nombrar a un participante, usa `participantName()` de `lib/combat.ts`
+
+## Ciclo de una campaña y sus miembros
+
+- `Campaign.status`: `LOBBY` → `EXPLORATION` ⇄ `COMBAT`; fuera de combate el máster puede ponerla en `PAUSED` o `FINISHED` y volver (`PATCH /campaigns/:id/status`). En esos dos no se puede empezar un combate, y en `FINISHED` nadie se une
+- Un expulsado (`CampaignMember.kicked`) no puede volver a unirse hasta que el máster lo readmite, que borra su fila
+- Expulsar, abandonar o borrar un personaje se rechaza si está en un combate activo (`AccessService.assertNotInCombat`): dejaría un hueco en los turnos
+- Borrar un personaje lo saca de sus campañas; el jugador puede volver con otro
 
 ## Chat y narración
 
@@ -206,7 +215,8 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 - **Middleware deshabilitado** — `frontend/src/middleware.ts` existe pero está deshabilitado (retorna `NextResponse.next()` para todas las rutas). La autenticación se maneja a nivel de página, no en middleware. No usar middleware para auth.
 - **No guardar `rpg_role` en localStorage** — solo `rpg_token`. El rol viene en el JWT y se resuelve en el backend.
 - **Auto-guardado**: Los formularios de edición (nombres de personajes, configuración de campañas) guardan automáticamente al perder foco (onBlur) o al presionar Enter. El hook `useAutoSave` está disponible para componentes que necesiten auto-guardado con debounce.
-- **Logout**: Todas las pantallas autenticadas tienen botón de "Salir" en el header que limpia localStorage y redirige a `/lobby`. El logout muestra confirmación si hay cambios pendientes.
+- **Salir**: `SessionButtons` en el header de cada sala: "← Lobby" no cierra la sesión, "Cerrar sesión" sí.
+- **Avisos**: toda acción que pueda fallar enseña el motivo (`components/shared/Notices.tsx`). Los fallos de los sockets de sala y narración llegan por `actionError`, y la pérdida de conexión por `connectionLost`, del hook `useCampaignSocket`.
 
 ## Sincronización en tiempo real
 
@@ -220,7 +230,8 @@ El sistema emite eventos de Socket.IO para mantener todas las pantallas sincroni
 - **`campaign_list_updated`**: Emitido globalmente a todos los clientes del lobby cuando se crea, edita o elimina una campaña — permite sincronización instantánea de las listas sin recargar
 - **`combat_sync`**: El combate activo (o `null`), enviado a cada cliente al conectar — así se recupera tras recargar o perder la red
 - **`combat_finished`**: Fin del combate con `outcome` (`victory` | `defeat`); sin `outcome` si lo cierra el máster
-- **`character_hp_updated`**: Actualización de HP de un personaje (incluye `characterId`, `currentHp`, `isAlive`) — permite que los jugadores vean su HP actualizado en tiempo real cuando reciben daño de enemigos
+- **`player_kicked`** / **`campaign_deleted`**: cada pantalla vuelve a pedir la campaña y descubre si ya no puede estar en ella
+- **`character_hp_updated`**: Actualización de HP de un personaje (incluye `characterId`, `currentHp`, `isAlive` y, fuera de los golpes, `currentMp`) — permite que los jugadores vean su HP actualizado en tiempo real cuando reciben daño de enemigos
 
 El hook `useCampaignSocket` escucha todos estos eventos y actualiza el estado local automáticamente.
 

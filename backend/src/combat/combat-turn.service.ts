@@ -107,7 +107,11 @@ export class CombatTurnService {
   private async startTurn(p: CombatParticipantState) {
     const statuses = p.character?.statusEffects ?? p.enemy?.statusEffects ?? p.npc?.statusEffects ?? [];
     const traits = combineStatuses(statuses.map((s) => this.content.findById('status_effects', s.statusId)));
-    const speed = p.character?.spd ?? (p.enemy ? this.content.findById('enemies', p.enemy.enemyId).speed : NPC_STATS.spd);
+    const speed = p.character
+      ? (await this.characters.getEffectiveStats(p.character.id)).spd // con el equipo puesto
+      : p.enemy
+        ? this.content.findById('enemies', p.enemy.enemyId).speed
+        : NPC_STATS.spd;
     await this.prisma.combatParticipant.update({
       where: { id: p.id },
       data: { usedMainAction: false, usedSecondaryAction: false, movementLeft: turnMovement(speed, traits) },

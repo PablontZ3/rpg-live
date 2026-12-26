@@ -114,6 +114,14 @@ export class AccessService {
     throw new ForbiddenException('No compartes campaña con este personaje.');
   }
 
+  /** Quitar de en medio a quien está combatiendo dejaría un hueco en el orden de turnos */
+  async assertNotInCombat(characterId: string, message: string, campaignId?: string) {
+    const fighting = await this.prisma.combatParticipant.count({
+      where: { characterId: this.requireId(characterId), combat: { status: 'ACTIVE', campaignId } },
+    });
+    if (fighting > 0) throw new BadRequestException(message);
+  }
+
   // --- Combate -----------------------------------------------------------------
 
   private async campaignOfCombat(combatId: unknown): Promise<CampaignRef> {

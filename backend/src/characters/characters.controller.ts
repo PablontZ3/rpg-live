@@ -90,6 +90,14 @@ export class CharactersController {
     return this.characters.dmAdjustHp(id, dto.delta);
   }
 
+  // Solo el Máster: devolver/quitar recurso (maná, furia...), ej. tras un descanso
+  @UseGuards(DmGuard)
+  @Patch(':id/mp')
+  async adjustMp(@Req() req, @Param('id') id: string, @Body() dto: AdjustResourceDto) {
+    await this.access.assertCharacterMaster(id, req.user.sub);
+    return this.characters.dmAdjustMp(id, dto.delta);
+  }
+
   // Solo el Máster: dar/quitar oro (recompensa narrativa)
   @UseGuards(DmGuard)
   @Patch(':id/gold')

@@ -238,6 +238,8 @@ model NpcInstance {
   name               String
   description        String?
   controlledByMaster Boolean @default(true)
+  weaponDamage       String? // dados de su ataque, ej. "1d8+2"; null = desarmado (1d4)
+  accuracy           Int     @default(0) // se suma a sus tiradas de ataque
 
   currentHp Int?
   posX      Int?

@@ -143,6 +143,8 @@ export const api = {
     request(`/characters/${characterId}/inventory/${inventoryItemId}/equip`, { method: 'PATCH', body: JSON.stringify({ slot }) }, token),
   useItem: (characterId: string, inventoryItemId: string, token: string, targetId?: string) =>
     request(`/characters/${characterId}/inventory/${inventoryItemId}/use`, { method: 'POST', body: JSON.stringify({ targetId }) }, token),
+  adjustMp: (characterId: string, delta: number, token: string) =>
+    request(`/characters/${characterId}/mp`, { method: 'PATCH', body: JSON.stringify({ delta }) }, token),
   adjustGold: (characterId: string, delta: number, token: string) =>
     request(`/characters/${characterId}/gold`, { method: 'PATCH', body: JSON.stringify({ delta }) }, token),
   adjustXp: (characterId: string, delta: number, token: string) =>
@@ -152,6 +154,7 @@ export const api = {
   getPublicCampaigns: () => request('/campaigns', {}, undefined, true),
   joinCampaign: (code: string, data: { password?: string; characterId: string }, token: string) =>
     request(`/campaigns/${code}/join`, { method: 'POST', body: JSON.stringify(data) }, token),
+  getPlayedCampaigns: (token: string) => request('/campaigns/playing', {}, token),
   leaveCampaign: (campaignId: string, token: string) =>
     request(`/campaigns/${campaignId}/leave`, { method: 'DELETE' }, token),
   setReady: (campaignId: string, isReady: boolean, token: string) =>
@@ -178,6 +181,10 @@ export const api = {
   startGame: (id: string, token: string) => request(`/campaigns/${id}/start`, { method: 'POST' }, token),
   kickPlayer: (campaignId: string, userId: string, token: string) =>
     request(`/campaigns/${campaignId}/kick/${userId}`, { method: 'POST' }, token),
+  readmitPlayer: (campaignId: string, userId: string, token: string) =>
+    request(`/campaigns/${campaignId}/readmit/${userId}`, { method: 'POST' }, token),
+  setCampaignStatus: (campaignId: string, status: 'EXPLORATION' | 'PAUSED' | 'FINISHED', token: string) =>
+    request(`/campaigns/${campaignId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, token),
   addEnemy: (campaignId: string, data: { enemyId: string; displayName?: string }, token: string) =>
     request(`/campaigns/${campaignId}/enemies`, { method: 'POST', body: JSON.stringify(data) }, token),
   removeEnemy: (campaignId: string, enemyInstanceId: string, token: string) =>

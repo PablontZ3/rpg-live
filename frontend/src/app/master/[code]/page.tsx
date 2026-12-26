@@ -1,8 +1,10 @@
 'use client';
 
+import { SessionButtons } from '@/components/shared/SessionButtons';
+import { CampaignImage } from '@/components/shared/CampaignImage';
+import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
 import { StatusList } from '@/components/shared/StatusList';
 import { useEffect, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
@@ -36,10 +38,11 @@ const CombatGrid = dynamic(() => import('@/components/shared/CombatGrid').then(m
  * dados, HP).
  */
 export default function MasterPage({ params }: { params: { code: string } }) {
-  const router = useRouter();
   const code = params.code.toUpperCase();
   const [token, setToken] = useState<string | null>(null);
   const [campaign, setCampaign] = useState<any>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [statusError, setStatusError] = useState<string | null>(null);
   const [enemyTemplates, setEnemyTemplates] = useState<any[]>([]);
   const [itemTemplates, setItemTemplates] = useState<any[]>([]);
   const [raceTemplates, setRaceTemplates] = useState<any[]>([]);
@@ -61,18 +64,22 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
     combatLog, clearCombatOutcome, combatError, clearCombatError,
     basicAttack, move, messages, sendMessage, chatError, hydrateEvents, hydrateChat,
+    actionError, clearActionError, connectionLost,
   } = socket;
 
   const refresh = useCallback((t: string) => {
     api.getCampaign(code, t).then((c: any) => {
+      setLoadError(null);
       setCampaign(c);
       syncCharacterHp(c.members);
     }).catch((error: any) => {
-      // Si el token es inválido, limpiar y volver al login
-      if (error.message?.includes('401') || error.message?.includes('Unauthorized')) {
-        console.warn('Token inválido detectado, limpiando localStorage...');
-        localStorage.removeItem('rpg_token');
+      if (error.status === 401) {
+        localStorage.removeItem('rpg_token'); // la sesión ha caducado: volver al login
         setToken(null);
+      } else {
+        // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
+        if (error.status === 404) setCampaign(null);
+        setLoadError(error.message);
       }
     });
   }, [code, syncCharacterHp]);
@@ -117,16 +124,35 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   }, [campaignChangedAt, token, refresh]);
 
   if (!token) return <MasterLogin code={code} onAuth={setToken} />;
-  if (!campaign) return <main className="min-h-screen flex items-center justify-center"><p className="text-parchment-500">Cargando…</p></main>;
+  if (!campaign) {
+    if (loadError) return <RoomUnavailable message={loadError} onRetry={() => { setLoadError(null); refresh(token); }} />;
+    return <main className="min-h-screen flex items-center justify-center"><p className="text-parchment-500">Cargando…</p></main>;
+  }
 
   const { status, members } = campaign;
 
-  function handleLogout() {
-    if (confirm('¿Salir del panel de máster? Cualquier cambio no guardado se perderá.')) {
-      localStorage.removeItem('rpg_token');
-      router.push('/lobby');
+  async function run(action: () => Promise<any>) {
+    setStatusError(null);
+    try {
+      await action();
+      refresh(token!);
+    } catch (err: any) {
+      setStatusError(err.message);
     }
   }
+  const changeStatus = (next: 'EXPLORATION' | 'PAUSED' | 'FINISHED') => {
+    if (next === 'FINISHED' && !confirm('¿Terminar la campaña? Nadie más podrá unirse. Podrás reabrirla cuando quieras.')) return;
+    run(() => api.setCampaignStatus(campaign.id, next, token!));
+  };
+  const readmit = (userId: string) => run(() => api.readmitPlayer(campaign.id, userId, token!));
+  const notices = (
+    <>
+      <ConnectionNotice lost={connectionLost} />
+      <ErrorNotice message={actionError} onClose={clearActionError} />
+      <ErrorNotice message={statusError} onClose={() => setStatusError(null)} />
+    </>
+  );
+  const stopped = status === 'PAUSED' || status === 'FINISHED';
 
   if (status === 'LOBBY') {
     return (
@@ -135,7 +161,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         members={members}
         onKick={(userId: string) => kickPlayerLive(campaign.id, userId)}
         onStart={() => startGameLive(campaign.id)}
-        onLogout={handleLogout}
+        onReadmit={readmit}
+        notices={notices}
       />
     );
   }
@@ -146,31 +173,36 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <div>
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
           <p className="font-mono text-xs text-parchment-700">Sala {code}</p>
+          {!combatState && (
+            <div className="flex gap-2 mt-2 text-xs">
+              {stopped
+                ? <button onClick={() => changeStatus('EXPLORATION')} className="btn-primary px-3 py-1">{status === 'PAUSED' ? 'Reanudar' : 'Reabrir campaña'}</button>
+                : <button onClick={() => changeStatus('PAUSED')} className="btn-secondary px-3 py-1">Pausar</button>}
+              {status !== 'FINISHED' && <button onClick={() => changeStatus('FINISHED')} className="btn-secondary px-3 py-1">Terminar campaña</button>}
+            </div>
+          )}
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-parchment-500">
             {presence.length > 0 && <span>Conectados:</span>}
             {presence.map((p) => (
               <span key={p.id} className="px-2 py-1 bg-stone-800 rounded-sm">{p.displayName}</span>
             ))}
           </div>
-          <button
-            onClick={handleLogout}
-            className="text-xs text-parchment-700 hover:text-ember-400 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-ember-600"
-            title="Salir"
-          >
-            Salir
-          </button>
+          <SessionButtons />
         </div>
       </header>
+
+      <div className="lg:col-span-3 space-y-2 empty:hidden">{notices}</div>
+      <CampaignStatusNotice status={status} className="lg:col-span-3" />
 
       <section className="panel p-4">
         <h2 className="text-parchment-300 mb-3">Encuentro</h2>
         <p className="text-sm text-parchment-500 mb-3">
           Una campaña vive muchos combates a lo largo de la historia. Abre el constructor de encuentros para elegir quién participa, añadir enemigos nuevos del catálogo y aplicar modificadores antes de tirar iniciativa.
         </p>
-        <button onClick={() => setShowEncounterModal(true)} className="btn-primary" disabled={!!combatState}>
-          {combatState ? 'Ya hay un combate en curso' : 'Nuevo encuentro'}
+        <button onClick={() => setShowEncounterModal(true)} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
+          {combatState ? 'Ya hay un combate en curso' : stopped ? 'Reanuda la partida para combatir' : 'Nuevo encuentro'}
         </button>
       </section>
 
@@ -236,6 +268,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           })}
           {members.filter((m: any) => m.character).length === 0 && <li className="text-parchment-700">Nadie con personaje asignado todavía.</li>}
         </ul>
+        <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
       </section>
 
       <section className="lg:col-span-2 panel p-4">
@@ -292,6 +325,11 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           onClose={() => setSelectedMemberId(null)}
           onAdjustHp={(characterId: string, delta: number) => dmAdjustCharacterHp(characterId, delta)}
           onItemGranted={() => { refresh(token); notifyCampaignChanged(); }}
+          onKick={(userId: string) => {
+            if (!confirm('¿Expulsar a este jugador? No podrá volver a entrar hasta que lo readmitas.')) return;
+            setSelectedMemberId(null);
+            kickPlayerLive(campaign.id, userId);
+          }}
         />
       )}
 
@@ -366,23 +404,20 @@ function MasterLogin({ code, onAuth }: { code: string; onAuth: (t: string) => vo
   );
 }
 
-function WaitingRoomMaster({ campaign, members, onKick, onStart, onLogout }: any) {
+function WaitingRoomMaster({ campaign, members, onKick, onStart, onReadmit, notices }: any) {
   const allReady = members.length > 0 && members.every((m: any) => m.isReady && m.character);
   return (
     <main className="min-h-screen p-4 max-w-3xl mx-auto">
-      <header className="panel p-4 mb-4 flex items-center justify-between">
+      <header className="panel p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
           <p className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Sala de espera</p>
         </div>
-        <button
-          onClick={onLogout}
-          className="text-xs text-parchment-700 hover:text-ember-400 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-ember-600"
-          title="Salir"
-        >
-          Salir
-        </button>
+          <SessionButtons />
       </header>
+
+      <CampaignImage url={campaign.imageUrl} className="w-full h-40 mb-4" />
+      <div className="space-y-2 mb-4 empty:hidden">{notices}</div>
 
       <div className="panel p-4 mb-4">
         <p className="text-sm text-parchment-500 mb-3">Jugadores conectados</p>
@@ -398,6 +433,7 @@ function WaitingRoomMaster({ campaign, members, onKick, onStart, onLogout }: any
           ))}
           {members.length === 0 && <li className="text-parchment-700">Todavía no se ha unido nadie. Comparte el código {campaign.code}.</li>}
         </ul>
+        <KickedPlayers players={campaign.kickedMembers} onReadmit={onReadmit} />
       </div>
 
       <button onClick={onStart} disabled={!allReady} className="btn-primary disabled:opacity-40">
@@ -407,12 +443,30 @@ function WaitingRoomMaster({ campaign, members, onKick, onStart, onLogout }: any
   );
 }
 
+function KickedPlayers({ players = [], onReadmit }: { players?: { userId: string; user?: { displayName: string } }[]; onReadmit: (userId: string) => void }) {
+  if (players.length === 0) return null;
+  return (
+    <div className="border-t border-stone-700 mt-3 pt-3">
+      <p className="text-xs text-parchment-700 mb-1">Expulsados</p>
+      <ul className="space-y-1 text-sm font-mono">
+        {players.map((p) => (
+          <li key={p.userId} className="flex justify-between gap-2">
+            <span className="text-parchment-500 min-w-0 truncate">{p.user?.displayName ?? 'Jugador'}</span>
+            <button onClick={() => onReadmit(p.userId)} className="text-arcane-400 hover:underline text-xs">Readmitir</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, onClose, onCampaignChanged, onStart }: any) {
   const [selectedChars, setSelectedChars] = useState<string[]>([]);
   const [selectedEnemies, setSelectedEnemies] = useState<string[]>([]);
   const [selectedNpcs, setSelectedNpcs] = useState<string[]>([]);
   const [modifiers, setModifiers] = useState<Record<string, number>>({});
   const [addingEnemyId, setAddingEnemyId] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [showPositioning, setShowPositioning] = useState(false);
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
   const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
@@ -434,15 +488,25 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
 
   async function addEnemyFromCatalog() {
     if (!addingEnemyId) return;
-    await api.addEnemy(campaign.id, { enemyId: addingEnemyId }, token);
-    setAddingEnemyId('');
-    onCampaignChanged();
+    setError(null);
+    try {
+      await api.addEnemy(campaign.id, { enemyId: addingEnemyId }, token);
+      setAddingEnemyId('');
+      onCampaignChanged();
+    } catch (err: any) {
+      setError(err.message);
+    }
   }
 
   async function removeEnemyInstance(enemyInstanceId: string) {
-    await api.removeEnemy(campaign.id, enemyInstanceId, token);
-    setSelectedEnemies((prev) => prev.filter((id) => id !== enemyInstanceId));
-    onCampaignChanged();
+    setError(null);
+    try {
+      await api.removeEnemy(campaign.id, enemyInstanceId, token);
+      setSelectedEnemies((prev) => prev.filter((id) => id !== enemyInstanceId));
+      onCampaignChanged();
+    } catch (err: any) {
+      setError(err.message);
+    }
   }
 
   return (
@@ -528,6 +592,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           <p className="text-parchment-300 mb-2 text-sm">Catálogo de enemigos</p>
           <EnemyCatalog enemyTemplates={enemyTemplates} skillTemplates={skillTemplates} selectedId={addingEnemyId} onSelect={setAddingEnemyId} />
           <button onClick={addEnemyFromCatalog} disabled={!addingEnemyId} className="btn-secondary text-sm disabled:opacity-40">Añadir a la campaña</button>
+          <div className="mt-2 empty:hidden"><ErrorNotice message={error} onClose={() => setError(null)} /></div>
         </div>
 
         <div className="border-t border-stone-700 pt-4 mt-4">
@@ -617,8 +682,9 @@ function GoldXpAdjuster({ characterId, token, onChanged }: any) {
   );
 }
 
-function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemplates, classTemplates, onClose, onAdjustHp, onItemGranted }: any) {
+function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemplates, classTemplates, onClose, onAdjustHp, onItemGranted, onKick }: any) {
   const [amount, setAmount] = useState('10');
+  const [mpAmount, setMpAmount] = useState('10');
   const [itemId, setItemId] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -627,6 +693,17 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
   const live = characterHp[c.id];
   const hp = live?.currentHp ?? c.currentHp;
   const n = Math.max(0, parseInt(amount, 10) || 0);
+  const resourceName = classTemplates.find((k: any) => k.id === c.classId)?.resourceName ?? 'Recurso';
+
+  async function adjustMp(sign: 1 | -1) {
+    setError(null);
+    try {
+      await api.adjustMp(c.id, sign * Math.max(0, parseInt(mpAmount, 10) || 0), token);
+      onItemGranted();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  }
 
   async function grant() {
     if (!itemId) return;
@@ -651,11 +728,14 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
           <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
         </div>
 
-        <div className="grid grid-cols-4 gap-2 font-mono text-center text-sm">
+        {c.appearance && <p className="text-sm italic text-parchment-500 whitespace-pre-line break-words">{c.appearance}</p>}
+
+        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 font-mono text-center text-sm">
           <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">Nivel</p><p>{c.level}</p></div>
           <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">XP</p><p>{c.experience}</p></div>
           <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">Oro</p><p>{c.gold}</p></div>
           <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">Vida</p><p className={hp <= 0 ? 'text-ember-500' : ''}>{hp}</p></div>
+          <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">{resourceName}</p><p>{c.currentMp}</p></div>
         </div>
 
         <div>
@@ -664,6 +744,15 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
             <input type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} className="w-20 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm text-center" />
             <button onClick={() => onAdjustHp(c.id, -n)} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Dañar</button>
             <button onClick={() => onAdjustHp(c.id, n)} className="px-3 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-sm">Curar</button>
+          </div>
+        </div>
+
+        <div>
+          <p className="text-sm text-parchment-500 mb-2">{resourceName} (por ejemplo, tras un descanso)</p>
+          <div className="flex items-center gap-2">
+            <input aria-label={`Cantidad de ${resourceName}`} type="number" min={0} value={mpAmount} onChange={(e) => setMpAmount(e.target.value)} className="w-20 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm text-center" />
+            <button onClick={() => adjustMp(-1)} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Quitar</button>
+            <button onClick={() => adjustMp(1)} className="px-3 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-sm">Devolver</button>
           </div>
         </div>
 
@@ -685,9 +774,10 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
 
           <p className="text-xs text-parchment-700 mb-2">Catálogo de objetos:</p>
           <ItemCatalog itemTemplates={itemTemplates} selectedId={itemId} onSelect={setItemId} />
-          {error && <p className="text-ember-400 text-xs mb-2">{error}</p>}
           <button onClick={grant} disabled={!itemId} className="btn-secondary text-sm disabled:opacity-40">Dar objeto</button>
         </div>
+        <ErrorNotice message={error} onClose={() => setError(null)} />
+        <button onClick={() => onKick(member.userId)} className="px-3 py-2 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Expulsar de la campaña</button>
       </div>
     </div>
   );
@@ -993,6 +1083,7 @@ function EventLog({ events, members, itemTemplates, token, onResolve, onItemGran
 
 function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemGranted }: any) {
   const [targetUserId, setTargetUserId] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const isPendingDecision = event.type === 'DECISION' && !event.resolution;
   const options: any[] = Array.isArray(event.options) ? event.options : [];
   const players = members.filter((m: any) => m.character);
@@ -1001,13 +1092,20 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
     const needsTarget = option.itemId || option.goldReward || option.xpReward;
     if (needsTarget) {
       const target = players.find((m: any) => m.userId === targetUserId);
-      if (!target) return; // hace falta elegir a quién se le da
-      if (option.itemId) {
-        await api.grantItem(target.character.id, { itemId: option.itemId }, token);
+      if (!target) {
+        setError('Esa opción da una recompensa: elige primero quién la recibe.');
+        return;
       }
-      if (option.goldReward) await api.adjustGold(target.character.id, option.goldReward, token);
-      if (option.xpReward) await api.adjustXp(target.character.id, option.xpReward, token);
-      onItemGranted();
+      try {
+        if (option.itemId) await api.grantItem(target.character.id, { itemId: option.itemId }, token);
+        if (option.goldReward) await api.adjustGold(target.character.id, option.goldReward, token);
+        if (option.xpReward) await api.adjustXp(target.character.id, option.xpReward, token);
+      } catch (err: any) {
+        setError(`No se ha podido entregar toda la recompensa: ${err.message}`);
+        return;
+      } finally {
+        onItemGranted();
+      }
     }
     onResolve(event.id, option.label);
   }
@@ -1028,11 +1126,12 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
       {isPendingDecision && (
         <div className="mt-2 space-y-2">
           {players.length > 0 && (
-            <select value={targetUserId} onChange={(e) => setTargetUserId(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs">
+            <select value={targetUserId} onChange={(e) => { setTargetUserId(e.target.value); setError(null); }} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs">
               <option value="">¿A quién se lo das si hay recompensa?</option>
               {players.map((m: any) => <option key={m.userId} value={m.userId}>{m.character.name}</option>)}
             </select>
           )}
+          {error && <p role="alert" className="text-ember-400 text-xs">{error}</p>}
           <div className="flex flex-wrap gap-2">
             {options.map((opt: any, i: number) => (
               <button key={i} onClick={() => resolveWith(opt)} className="px-3 py-1 rounded-sm border border-stone-600 text-xs text-parchment-300 hover:border-gold-500 hover:text-gold-500">

@@ -34,7 +34,7 @@ export function combatOutcome(participants: CombatSideInfo[]): 'victory' | 'defe
 }
 
 /**
- * Un NPC solo guarda nombre, descripción y vida, así que lucha como una
- * persona corriente: todo a 10, sin armadura y con el ataque desarmado.
+ * Un NPC no guarda atributos ni armadura: lucha como una persona corriente, todo
+ * a 10. Su ataque (dados y puntería) lo pone el máster en su ficha.
  */
 export const NPC_STATS: CoreStats = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, spd: 10 };

@@ -59,6 +59,7 @@ export function NpcPanel({ campaignId, npcs, combatState, token, onChanged }: Np
                   <span className={`text-xs font-mono ${hp === 0 ? 'text-ember-400' : 'text-parchment-500'}`}>
                     {hp === null ? 'no combate' : hp === 0 ? 'caído' : `${hp} HP`}
                     {hp !== null && (npc.controlledByMaster ? ' · lo llevas tú' : ' · automático')}
+                    {hp !== null && ` · daño ${npc.weaponDamage ?? '1d4'}${npc.accuracy ? ` · puntería +${npc.accuracy}` : ''}`}
                     {fighting && ' · en combate'}
                   </span>
                 </p>
@@ -84,6 +85,8 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
   const [fights, setFights] = useState(npc ? npc.currentHp !== null : false);
   const [hp, setHp] = useState(String(npc?.currentHp ?? 20));
   const [controlledByMaster, setControlledByMaster] = useState(npc?.controlledByMaster ?? true);
+  const [weaponDamage, setWeaponDamage] = useState(npc?.weaponDamage ?? '');
+  const [accuracy, setAccuracy] = useState(String(npc?.accuracy ?? 0));
   const [error, setError] = useState<string | null>(null);
 
   async function save(e: React.FormEvent) {
@@ -94,6 +97,9 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
       description: description.trim(),
       controlledByMaster,
       currentHp: fights ? parseInt(hp, 10) || 0 : null,
+      // "d8" y "1D8 + 2" también valen: el servidor guarda "1d8+2"
+      weaponDamage: weaponDamage.toLowerCase().replace(/\s+/g, '').replace(/^d/, '1d') || null,
+      accuracy: parseInt(accuracy, 10) || 0,
     };
     try {
       if (npc) await api.updateNpc(campaignId, npc.id, data, token);
@@ -125,6 +131,17 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
               <option value="auto">Se juegan solos</option>
             </select>
           </label>
+          <label className="flex items-center gap-2">
+            Daño
+            <input value={weaponDamage} onChange={(e) => setWeaponDamage(e.target.value)} placeholder="1d4" className={`w-24 ${INPUT}`} />
+          </label>
+          <label className="flex items-center gap-2">
+            Puntería
+            <input type="number" min={0} max={20} value={accuracy} onChange={(e) => setAccuracy(e.target.value)} className={`w-20 ${INPUT}`} />
+          </label>
+          <p className="basis-full text-xs text-parchment-700">
+            El daño se escribe con dados: 1d8 es una espada normal y 2d6+3, un golpe fuerte. Sin nada, ataca desarmado (1d4). La puntería se suma a su d20 para acertar: un goblin tiene 1 y un dragón, 9.
+          </p>
         </div>
       )}
       {error && <p className="text-ember-400 text-sm">{error}</p>}
