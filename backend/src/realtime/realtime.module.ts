@@ -9,7 +9,9 @@ import { AccessService } from '../access/access.service';
 @Global()
 @Module({
   imports: [
-    JwtModule.register({ secret: process.env.JWT_SECRET, signOptions: { expiresIn: '7d' } }),
+    JwtModule.registerAsync({
+      useFactory: () => ({ secret: process.env.JWT_SECRET, signOptions: { expiresIn: '7d' } }),
+    }),
   ],
   providers: [WsJwtGuard, RoomService, PresenceGateway, AccessService, PrismaService],
   // JwtModule debe exportarse también: WsJwtGuard depende de JwtService, y al
