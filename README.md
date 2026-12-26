@@ -90,14 +90,14 @@ npm install
 npm run dev                # http://localhost:3000
 ```
 
-**Si ya tienes una base de datos con partidas**, haz una copia antes de tocarla y no uses
-`prisma migrate dev` ni `prisma migrate reset`: pueden borrar todos los datos. Para saber si está al día, sin modificarla:
+**Si ya tienes una base de datos con partidas**, cambia `npx prisma migrate deploy` por:
 
 ```bash
-npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma
+npm run update-db         # copia de seguridad en backend/backups/ y después actualiza la base
 ```
 
-Si responde `No difference detected`, no hace falta migrar nada.
+Conserva todos los datos y, si no puede hacer la copia (necesita `pg_dump`, que viene con PostgreSQL), se para sin tocar nada.
+No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borrarla entera.
 
 ## Punto de entrada unificado
 

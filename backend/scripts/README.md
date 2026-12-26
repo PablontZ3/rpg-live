@@ -6,6 +6,18 @@ Este directorio contiene scripts de mantenimiento para base de datos y logs del 
 
 ---
 
+### ⬆️ `update-database.ts` - Actualizar una Base con Partidas
+
+Pone al día la base de datos **sin perder nada**: guarda una copia en `backups/`, arregla el historial de migraciones si hace falta, aplica las pendientes y comprueba el resultado. Si la copia falla, no toca la base.
+
+```bash
+npm run update-db
+```
+
+Usa el `pg_dump` de PostgreSQL. Si no lo encuentra, indica su ruta en la variable `PG_DUMP`. Para restaurar una copia en una base vacía: `pg_restore --no-owner -d <base> <archivo>`.
+
+---
+
 ### 🧹 `clear-logs.ts` - Limpiar Archivos de Log
 
 **Vacía los archivos de logs** para empezar con un log limpio después de revisar errores.

@@ -290,8 +290,8 @@ El panel de master ahora incluye:
 
 Cuando cambies `schema.prisma`:
 
-1. **Durante desarrollo**: `npx prisma db push` para sincronizar sin crear migración
-2. **Para producción**: `npx prisma migrate dev --name <algo-descriptivo>`
+1. **Crear la migración**, siempre contra una base de pruebas vacía: `npx prisma migrate dev --name <algo-descriptivo>`. No uses `db push`: deja la base sin historial de migraciones
+2. **Actualizar una base con partidas**: `npm run update-db` (copia de seguridad, reparación del historial y `migrate deploy`). Nunca `migrate dev` sobre ella: puede proponer borrarla
 3. **Nunca** uses `migrate reset` salvo que el usuario quiera borrar todos los datos a propósito
 4. **Siempre** ejecuta `npx prisma generate` después de cambios al schema
 
@@ -304,6 +304,7 @@ Migraciones recientes importantes:
 
 El proyecto incluye scripts útiles en `backend/scripts/` (ejecutar desde `backend/`):
 
+- **`npm run update-db`** — Copia de seguridad en `backups/` y actualización de una base con datos
 - **`npm run clear-logs`** — Vacía `logs/errors.log` y `backend.log` después de revisar errores
 - **`npm run reset-db --confirm`** — Borra TODOS los datos (usuarios, personajes, campañas, combates)
 - **`npm run reset-game --confirm`** — Borra datos de juego pero mantiene usuarios (personajes, campañas, combates se eliminan)
@@ -356,7 +357,7 @@ Para problemas comunes (errores de conexión, Socket.IO, CORS, tokens, etc.), co
 
 ## Deprecations
 
-- **`/screen/[code]`**: Sin actualizaciones desde agosto 2026. Toda la funcionalidad de visualización está ahora en `/player` y `/master` con sus respectivas vistas de mapa. Mantenido solo por compatibilidad con sesiones antiguas que puedan tenerlo abierto.
+- **`/screen/[code]`**: Sin actualizaciones desde agosto 2026. Toda la funcionalidad de visualización está ahora en `/player` y `/master` con sus respectivas vistas de mapa. Mantenido solo por compatibilidad con sesiones antiguas que puedan tenerlo abierto. Se abre solo con el código, salvo en campañas con contraseña, que exigen la sesión de un participante (`campaigns.service.ts:assertCanWatch`).
 
 ## Correcciones recientes (Agosto 2026)
 
