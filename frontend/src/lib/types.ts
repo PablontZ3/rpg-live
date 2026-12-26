@@ -111,7 +111,7 @@ export interface GameEvent {
 export interface DiceRollResult {
   expression: string; // ej. "d20"
   sides: number;
-  result: number;
+  result: number | string; // texto con el desglose en las tiradas de combate
   visibility: 'all' | 'master_only' | 'player_only';
   rolledBy: string;
 }

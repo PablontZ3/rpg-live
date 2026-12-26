@@ -151,6 +151,16 @@ export class CampaignsService {
   }
 
   /** El máster añade un enemigo nuevo a la campaña desde el catálogo — reutilizable a lo largo de toda la campaña, no solo en el primer combate */
+  /** "Goblin", "Goblin 2", "Goblin 3"...: con varios iguales hay que saber a cuál se ataca */
+  private async nextEnemyName(campaignId: string, name: string): Promise<string> {
+    const enemies = await this.prisma.enemyInstance.findMany({ where: { campaignId }, select: { displayName: true } });
+    const numbers = enemies
+      .map((e) => e.displayName ?? '')
+      .filter((n) => n === name || (n.startsWith(`${name} `) && /^\d+$/.test(n.slice(name.length + 1))))
+      .map((n) => (n === name ? 1 : Number(n.slice(name.length + 1))));
+    return numbers.length === 0 ? name : `${name} ${Math.max(...numbers) + 1}`;
+  }
+
   async addEnemy(campaignId: string, masterId: string, dto: AddEnemyDto) {
     await this.assertMaster(campaignId, masterId);
     const template = this.content.findById('enemies', dto.enemyId);
@@ -158,7 +168,7 @@ export class CampaignsService {
       data: {
         campaignId,
         enemyId: dto.enemyId,
-        displayName: dto.displayName ?? template.name,
+        displayName: dto.displayName ?? (await this.nextEnemyName(campaignId, template.name)),
         currentHp: template.hp,
         posX: dto.posX,
         posY: dto.posY,

@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
+import { CombatFeed } from '@/components/shared/CombatFeed';
+import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { localizeName } from '@/lib/stats';
 import { slotName } from '@/lib/equipment';
 import { getItemStats } from '@/lib/itemStats';
@@ -51,18 +53,15 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const {
     combatState, events, presence, diceRolls, lobby, gameStarted, combatOutcome,
     startCombat, dmAdjustHp, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
-    setReadyLive, kickPlayerLive, startGameLive, hydrateCombat, notifyCampaignChanged,
-    dmAdjustCharacterHp, characterHp, campaignChangedAt,
+    setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
+    dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
+    combatLog, clearCombatOutcome, combatError, clearCombatError,
   } = socket;
 
   const refresh = useCallback((t: string) => {
     api.getCampaign(code, t).then((c: any) => {
       setCampaign(c);
-      if (c.status === 'COMBAT') {
-        api.getActiveCombat(c.id, t).then((combat: any) => {
-          if (combat) hydrateCombat(combat);
-        });
-      }
+      syncCharacterHp(c.members);
     }).catch((error: any) => {
       // Si el token es inválido, limpiar y volver al login
       if (error.message?.includes('401') || error.message?.includes('Unauthorized')) {
@@ -71,7 +70,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         setToken(null);
       }
     });
-  }, [code, hydrateCombat]);
+  }, [code, syncCharacterHp]);
 
   useEffect(() => {
     if (!token) return;
@@ -81,6 +80,11 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     api.getContent('races').then(setRaceTemplates as any);
     api.getContent('classes').then(setClassTemplates as any);
   }, [code, token, refresh]);
+
+  // Al acabar un combate cambian la experiencia, los niveles y los enemigos en pie
+  useEffect(() => {
+    if (combatOutcome && token) refresh(token);
+  }, [combatOutcome, token, refresh]);
 
   useEffect(() => {
     if (gameStarted && token) refresh(token);
@@ -116,14 +120,14 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   }
 
   return (
-    <main className="min-h-screen p-4 grid grid-cols-3 gap-4">
-      <header className="col-span-3 panel p-4 flex items-center justify-between">
+    <main className="min-h-screen p-4 grid grid-cols-1 lg:grid-cols-3 gap-4 content-start [&>*]:min-w-0">
+      <header className="lg:col-span-3 panel p-4 flex flex-wrap gap-3 items-center justify-between">
         <div>
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
           <p className="font-mono text-xs text-parchment-700">Sala {code}</p>
         </div>
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2 text-xs font-mono text-parchment-500">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-parchment-500">
             {presence.slice(-5).map((p, i) => (
               <span key={i} className="px-2 py-1 bg-stone-800 rounded-sm">{p.displayName} {p.event === 'joined' ? '↩' : '↪'}</span>
             ))}
@@ -150,14 +154,20 @@ export default function MasterPage({ params }: { params: { code: string } }) {
 
       <section className="panel p-4">
         <h2 className="text-parchment-300 mb-3">Combate activo</h2>
+        {combatError && (
+          <button onClick={clearCombatError} className="block w-full text-left text-sm text-ember-400 bg-ember-600/10 border border-ember-600 rounded-sm px-3 py-2 mb-3">
+            {combatError} (toca para cerrar)
+          </button>
+        )}
         {combatOutcome && !combatState && (
-          <p className={`text-sm mb-3 ${combatOutcome === 'victory' ? 'text-arcane-400' : combatOutcome === 'defeat' ? 'text-ember-400' : 'text-parchment-500'}`}>
-            {combatOutcome === 'victory' ? '⚔ Victoria — todos los enemigos han caído.' : combatOutcome === 'defeat' ? '💀 Derrota — todos los personajes han caído.' : 'Combate finalizado.'}
-          </p>
+          <div className="mb-3">
+            <CombatOutcomeBanner outcome={combatOutcome} entries={combatLog} onClose={clearCombatOutcome} />
+          </div>
         )}
         {combatState ? (
           <CombatControl
             combatState={combatState}
+            combatLog={combatLog}
             onAdjustHp={(participantId: string, delta: number) => dmAdjustHp(participantId, combatState.id, delta)}
             onEndTurn={() => endTurn(combatState.id)}
             onFinish={() => forceEndCombat(combatState.id)}
@@ -172,7 +182,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <DicePanel onRoll={rollDice} rolls={diceRolls} />
       </section>
 
-      <section className="col-span-2 panel p-4">
+      <section className="lg:col-span-2 panel p-4">
         <h2 className="text-parchment-300 mb-3">Narrativa</h2>
         <button onClick={() => setShowNarrativeModal(true)} className="btn-primary mb-4">Nuevo evento narrativo</button>
         <EventLog events={events} members={members} itemTemplates={itemTemplates} token={token} onResolve={resolveEventLive} onItemGranted={() => { refresh(token); notifyCampaignChanged(); }} />
@@ -198,7 +208,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         </ul>
       </section>
 
-      <section className="panel p-4 col-span-3">
+      <section className="panel p-4 lg:col-span-3">
         <h2 className="text-parchment-300 mb-3">Misiones</h2>
         <QuestsPanel campaign={campaign} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
       </section>
@@ -711,9 +721,8 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
   );
 }
 
-function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
+function CombatControl({ combatState, combatLog, onAdjustHp, onEndTurn, onFinish }: any) {
   const [showMap, setShowMap] = useState(false);
-  const last = combatState.lastAction;
   const currentParticipant = combatState.participants[combatState.turnIndex];
 
   return (
@@ -734,42 +743,7 @@ function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
         </div>
       )}
 
-      {last && (
-        <div className="bg-stone-800 border border-stone-700 rounded-sm p-2 font-mono text-xs text-parchment-500">
-          {last.outOfRange ? (
-            <p>📏 Fuera de alcance — se movió {last.moved} casilla(s) pero no llegó. No ha gastado el turno.</p>
-          ) : (
-            <p>🎲 {last.isBasicAttack ? 'Ataque básico' : 'Habilidad'} (d20): {last.attackRoll} + {last.attackerModifier} ({last.attackStatAbbr}) = {last.attackTotal} vs Armadura {last.targetArmor}{last.moved ? ` (se movió ${last.moved})` : ''} → {last.hit ? (last.isCritical ? '¡Crítico!' : 'Impacto') : 'Fallo'}</p>
-          )}
-          {last.hit && (last.isBasicAttack || last.damageSource === 'weapon') && (
-            <p>🎲 Arma ({last.weaponNotation}): {last.weaponRolls?.join(' + ')}{last.weaponStatModifier ? ` + ${last.weaponStatModifier.value} (${last.weaponStatModifier.abbr})` : ''}{last.weaponFlatModifier ? ` + ${last.weaponFlatModifier}` : ''}{last.bonusDamageRoll ? ` + ${last.bonusDamageRoll} (bono d${last.bonusDamageDie})` : ''} → {last.damage} de daño total</p>
-          )}
-          {last.hit && !last.isBasicAttack && last.damageSource !== 'weapon' && (
-            <p>🎲 Daño (d{last.damageDie}): {last.damageRoll}{last.mainStatValue ? ` + ${last.mainStatValue} (${last.mainStatAbbr})` : ''} → {last.damage} de daño total</p>
-          )}
-        </div>
-      )}
-
-      {combatState.turnLog && combatState.turnLog.length > 0 && (
-        <div className="bg-purple-900/20 border border-purple-600 rounded-sm p-2 text-xs space-y-1">
-          <p className="text-purple-400 font-bold">⚔ Turnos de Enemigos:</p>
-          {combatState.turnLog.map((action: any, idx: number) => (
-            <p key={idx} className="font-mono text-parchment-400">
-              <strong>{action.actorName}</strong>
-              {action.isSupport ? ` usa ${action.skillName}` : <> → <strong>{action.targetName}</strong>{action.skillName ? ` (${action.skillName})` : ''}</>}
-              {action.isSupport ? null : action.hit ? (
-                <>
-                  {' '}✓ {action.damage} daño
-                  {action.isCritical && ' (¡Crítico!)'}
-                </>
-              ) : (
-                ' ✗ Falla'
-              )}
-              {action.effects?.length > 0 && <span className="text-arcane-400">{' · '}{action.effects.join(' · ')}</span>}
-            </p>
-          ))}
-        </div>
-      )}
+      <CombatFeed entries={combatLog} />
 
       <ul className="space-y-2 max-h-64 overflow-y-auto">
         {combatState.participants.map((p: any) => (
@@ -826,7 +800,7 @@ function DicePanel({ onRoll, rolls }: any) {
         <option value="player_only">Solo jugador</option>
       </select>
       <ul className="max-h-40 overflow-y-auto space-y-1 font-mono text-xs text-parchment-500">
-        {rolls.slice(-10).map((r: any, i: number) => <li key={i}>{r.expression} → {r.result}</li>)}
+        {rolls.slice(-10).map((r: any, i: number) => <li key={i} className="break-words">{r.expression} → {r.result}{r.rolledBy ? <span className="text-parchment-700"> {r.rolledBy.startsWith('→') ? r.rolledBy : `(${r.rolledBy})`}</span> : ''}</li>)}
       </ul>
     </div>
   );

@@ -57,7 +57,7 @@ export function TacticalGrid({ characters, enemies, positions, onPositionChange 
   return (
     <div className="space-y-3">
       <p className="text-xs text-parchment-500">
-        Arrastra personajes y enemigos al grid. Si no colocas algo, se posicionará automáticamente.
+        Arrastra personajes y enemigos al mapa, o toca uno y luego la casilla. Lo que no coloques se posicionará automáticamente.
       </p>
 
       <div className="grid grid-cols-10 gap-0.5 bg-stone-950 p-2 rounded-sm border border-stone-700" style={{ aspectRatio: '1' }}>
@@ -74,6 +74,7 @@ export function TacticalGrid({ characters, enemies, positions, onPositionChange 
               }`}
               onDrop={() => handleDrop(x, y)}
               onDragOver={handleDragOver}
+              onClick={() => handleDrop(x, y)}
               title={participant ? participant.name : `(${x}, ${y})`}
             >
               {participant && (
@@ -83,7 +84,7 @@ export function TacticalGrid({ characters, enemies, positions, onPositionChange 
                   }`}
                   style={{ fontSize: '8px', wordBreak: 'break-word' }}
                 >
-                  {participant.name.slice(0, 4)}
+                  {participant.name.slice(0, 4)}{participant.name.match(/ \d+$/)?.[0]}
                 </span>
               )}
             </div>
@@ -99,7 +100,8 @@ export function TacticalGrid({ characters, enemies, positions, onPositionChange 
               key={p.id}
               draggable
               onDragStart={() => handleDragStart(p)}
-              className={`px-2 py-1 rounded-sm border text-xs cursor-move ${
+              onClick={() => setDragging(dragging?.id === p.id ? null : p)}
+              className={`px-2 py-1 rounded-sm border text-xs cursor-move ${dragging?.id === p.id ? 'ring-1 ring-gold-500' : ''} ${
                 p.type === 'character'
                   ? placed ? 'border-arcane-500 bg-arcane-900/30 text-arcane-400' : 'border-arcane-700 text-arcane-500'
                   : placed ? 'border-ember-500 bg-ember-900/30 text-ember-400' : 'border-ember-700 text-ember-500'

@@ -1,0 +1,24 @@
+import { CombatLogEntry } from '@/lib/combatLog';
+import { CombatFeed } from './CombatFeed';
+
+export type CombatOutcome = 'victory' | 'defeat' | 'ended';
+
+const OUTCOME: Record<CombatOutcome, { text: string; className: string }> = {
+  victory: { text: '⚔ Victoria: todos los enemigos han caído.', className: 'border-arcane-500 text-arcane-400' },
+  defeat: { text: '💀 Derrota: todos los personajes han caído.', className: 'border-ember-500 text-ember-400' },
+  ended: { text: 'El combate ha terminado.', className: 'border-stone-600 text-parchment-500' },
+};
+
+/** Cómo acabó el combate, con las últimas acciones: el golpe final llega a la vez que el cierre */
+export function CombatOutcomeBanner({ outcome, entries, onClose }: { outcome: CombatOutcome; entries: CombatLogEntry[]; onClose: () => void }) {
+  const { text, className } = OUTCOME[outcome];
+  return (
+    <div role="status" className={`border rounded-sm bg-stone-900 p-3 space-y-2 ${className}`}>
+      <div className="flex items-start justify-between gap-3">
+        <p className="font-display">{text}</p>
+        <button onClick={onClose} aria-label="Cerrar aviso" className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
+      </div>
+      <CombatFeed entries={entries.slice(-6)} />
+    </div>
+  );
+}

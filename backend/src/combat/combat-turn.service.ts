@@ -43,14 +43,14 @@ export class CombatTurnService {
       if (current) await this.startTurn(current);
       if (current?.character && current.character.currentHp > 0) {
         const status = await this.statusEffects.processTurnStart(current.character.id, undefined);
-        statusLog.push(...status.ticks);
+        statusLog.push(...status.ticks.map((t) => ({ ...t, targetName: current.character!.name })));
         if (status.skipTurn) {
           await this.prisma.combatParticipant.update({ where: { id: current.id }, data: { usedMainAction: true } });
         }
         if (status.hpAfter > 0) break;
       } else if (current?.enemy && current.enemy.currentHp > 0) {
         const status = await this.statusEffects.processTurnStart(undefined, current.enemy.id);
-        statusLog.push(...status.ticks);
+        statusLog.push(...status.ticks.map((t) => ({ ...t, targetName: current.enemy!.displayName ?? undefined })));
         if (!status.skipTurn && status.hpAfter > 0) {
           const summary = await this.enemyAi.resolveEnemyTurn(combatId, current.id);
           if (summary) {

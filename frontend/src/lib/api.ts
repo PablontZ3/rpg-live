@@ -186,8 +186,4 @@ export const api = {
     request(`/campaigns/${campaignId}/quests/${questId}`, { method: 'PATCH', body: JSON.stringify({ completed }) }, token),
   removeQuest: (campaignId: string, questId: string, token: string) =>
     request(`/campaigns/${campaignId}/quests/${questId}`, { method: 'DELETE' }, token),
-
-  // --- Combate: recuperación tras recarga --------------------------------
-  getActiveCombat: (campaignId: string, token: string) =>
-    request(`/combats/campaign/${campaignId}/active`, {}, token),
 };

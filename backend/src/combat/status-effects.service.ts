@@ -5,6 +5,7 @@ import { CharactersService } from '../characters/characters.service';
 import { StatusOwner } from './status-effects.util';
 
 export interface StatusEffectTick {
+  targetName?: string; // lo rellena CombatTurnService, que conoce al combatiente
   effectName: string;
   type: string;
   value?: number;
