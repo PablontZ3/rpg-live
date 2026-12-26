@@ -88,7 +88,20 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 - **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?) son la ÚNICA posición en combate (la geometría pura está en `combat.grid.ts`)
 - **Movimiento manual**: Click en celda vacía durante tu turno (valida distancia vs `movementLeft`)
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
-- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (● personajes, ▲ enemigos)
+- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (● personajes, ◆ NPC, ▲ enemigos)
+
+## NPC
+
+- `NpcInstance.currentHp` `null` = no combate; con vida, puede entrar en un encuentro (`npcIds` en `start_combat`)
+- Son siempre aliados: `combat.sides.ts` decide los bandos y el final del combate. No hay NPC hostiles; para eso están los enemigos
+- `controlledByMaster`: `true` = el máster juega su turno con los mismos eventos que un jugador (`basic_attack`, `move`, `end_turn`); `false` = `enemy-ai.service.ts:resolveNpcTurn`
+- El modelo no guarda atributos ni arma: usan `NPC_STATS` (todo a 10) y el ataque desarmado
+- Frontend: `frontend/src/app/master/[code]/npc-panel.tsx`. Para nombrar a un participante, usa `participantName()` de `lib/combat.ts`
+
+## Chat y narración
+
+- `ChatPanel` es el chat compartido por jugador y máster. `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
+- El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateHistory` recupera eventos y chat
 
 ## Sistema de habilidades con puntos y mejoras progresivas
 
@@ -179,6 +192,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `ActionTracker` — Indicadores de acciones usadas en turno
   - `SkillTooltip` — Tooltips para habilidades
   - `CombatGrid` — Mapa táctico de combate
+  - `ChatPanel` — Chat de la campaña con canales
   - `SkillTree` — Árbol de habilidades interactivo
   - `EquipmentSlots` — Componente de equipamiento (disponible pero no usado actualmente, la UI de slots está inline en `player/[code]/page.tsx`)
   - `DetailTooltip` — Tooltips universales para mostrar detalles (razas, clases, items, enemigos)

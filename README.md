@@ -44,7 +44,11 @@ de combate.
 - Ataques de oportunidad cuando te alejas de enemigos adyacentes (distancia Manhattan ≤1)
 - Diálogo de confirmación antes de provocar ataques de oportunidad
 - Distancias y alcances calculados automáticamente
-- Posicionamiento pre-combate opcional (master puede colocar personajes y enemigos antes de iniciar)
+- Posicionamiento pre-combate opcional (master puede colocar personajes, NPC y enemigos antes de iniciar)
+
+**NPC**: el máster los crea en su panel, con nombre y descripción. Si les pone vida, pueden entrar en un encuentro
+como aliados del grupo, y sus turnos los juega el máster o se juegan solos. Atacan sin arma (1d4). La victoria
+depende solo de los enemigos y la derrota solo de los personajes. Para alguien hostil, usa el catálogo de enemigos.
 
 **Sistema de equipamiento**: 9 slots específicos (`helmet`, `armor`, `accessory1/2`, `ring1/2`, `necklace`, `mainHand`, `offHand`). Las armas tienen `handedness: "one"|"two"` y categoría (`sword`, `dagger`, `bow`, etc.).
 
@@ -113,7 +117,7 @@ Si responde `No difference detected`, no hace falta migrar nada.
 3. Otros jugadores desde `/lobby` → tab "Unirse" → introducen el código con uno de sus personajes
    → entran a la sala de espera.
 4. El máster inicia un encuentro:
-   - Selecciona jugadores y enemigos
+   - Selecciona jugadores, enemigos y, si quiere, NPC aliados
    - (Opcional) Posiciona tácicamente a todos los participantes en el mapa pre-combate
    - Confirma → se calcula iniciativa y se difunde el estado a todas las interfaces
 5. Durante combate:
@@ -122,7 +126,8 @@ Si responde `No difference detected`, no hace falta migrar nada.
    - Enemigos resuelven sus turnos con IA
    - Todas las pantallas se sincronizan en tiempo real (`combat_state_updated`)
 6. El máster puede:
-   - Narrar eventos y decisiones
+   - Narrar eventos y decisiones (los jugadores los ven en su pantalla y se conservan al recargar)
+   - Hablar por el chat de la campaña; los jugadores también pueden escribirle en privado
    - Dar recompensas (oro, XP, items) con catálogos categorizados
    - Ajustar HP narrativamente fuera de combate
    - Ver el mapa táctico expandido desde su panel
@@ -157,7 +162,7 @@ Si responde `No difference detected`, no hace falta migrar nada.
 - Confirmación antes de salir si hay cambios pendientes
 
 **Auto-guardado**:
-- Edición de nombres guarda automáticamente al presionar **Enter** o **onBlur**
+- La edición de personajes y campañas guarda automáticamente al presionar **Enter** o al salir del campo
 - Presionar **Escape** cancela sin guardar
 - Hook `useAutoSave` disponible para otros componentes
 

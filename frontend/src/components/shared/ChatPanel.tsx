@@ -36,9 +36,9 @@ export function ChatPanel({ messages, rolls = [], channels, error, onSend, onRol
   }
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col">
       {/* column-reverse deja a la vista lo último que se ha dicho */}
-      <div className="flex-1 overflow-y-auto mb-3 max-h-72 flex flex-col-reverse">
+      <div className="overflow-y-auto mb-3 max-h-72 flex flex-col-reverse">
         <div className="space-y-2">
           {messages.map((m) => (
             <p key={m.id} className={`text-sm break-words ${m.channel === 'MASTER_PRIVATE' ? 'text-gold-400' : 'text-parchment-300'}`}>
