@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { applySkillRank, dealsDamage, lifeStealRatio, statusOnHit, supportEffect } from './combat.skills';
+import { applySkillRank, dealsDamage, skillEffects, skillProblems, skillTarget } from './combat.skills';
+import { combineStatuses, turnMovement } from './combat.status';
 import { enemyWeaponDamage, rollDice, rollWeaponDamage } from './combat.formulas';
 
 const load = (file: string) => JSON.parse(readFileSync(join(__dirname, '../../content', file), 'utf-8'));
@@ -49,23 +50,55 @@ describe('applySkillRank', () => {
   });
 });
 
-describe('efectos', () => {
-  it('las curaciones no son daño', () => {
-    expect(dealsDamage(byId('heal'))).toBe(false);
-    expect(supportEffect(byId('heal'))).toEqual({ kind: 'heal' });
-    expect(supportEffect(byId('lay_on_hands'))).toEqual({ kind: 'heal', maxHpRatio: 0.8 });
-    expect(supportEffect(byId('divine_intervention'))?.kind).toBe('revive');
-    expect(supportEffect(byId('wild_shape_bear'))).toBeNull();
+describe('contenido', () => {
+  const statuses: any[] = load('status_effects.json');
+  const enemies: any[] = load('enemies.json');
+  const exists = (type: string, id: string) => (type === 'enemies' ? enemies : statuses).some((x) => x.id === id);
+
+  it('todas las habilidades hacen algo y sus referencias existen', () => {
+    expect(skills.flatMap((s) => skillProblems(s, exists).map((p) => `${s.id}: ${p}`))).toEqual([]);
   });
 
-  it('los estados que aplica existen en status_effects.json', () => {
-    const ids = load('status_effects.json').map((s: any) => s.id);
-    for (const skill of skills) {
-      const status = statusOnHit(skill) ?? supportEffect(skill)?.status;
-      if (status) expect(ids).toContain(status.statusId);
-    }
-    expect(statusOnHit(byId('palm_strike'))).toEqual({ statusId: 'stunned', duration: 1 });
-    expect(statusOnHit(byId('plague_cloud'))).toEqual({ statusId: 'poisoned', duration: 4 });
-    expect(lifeStealRatio(byId('soul_siphon'))).toBe(0.5);
+  it('enemigos y clases solo nombran habilidades que existen', () => {
+    const classes: any[] = load('classes.json');
+    const named = [
+      ...enemies.flatMap((e) => e.skills ?? []),
+      ...classes.flatMap((c) => [...c.startingSkills, ...Object.values(c.skillTiers).flat()]),
+    ];
+    expect(named.filter((id) => !byId(id))).toEqual([]);
+  });
+
+  it('todos los enemigos tienen alguna habilidad de daño', () => {
+    expect(enemies.filter((e) => !e.skills.some((id: string) => dealsDamage(byId(id)))).map((e) => e.id)).toEqual([]);
+  });
+
+  it('detecta los errores al escribir una habilidad', () => {
+    expect(skillProblems({ id: 'x' }, exists)).toHaveLength(1);
+    expect(skillProblems({ target: 'todos', effects: [{ type: 'status', statusId: 'nada' }, { type: 'volar' }] }, exists)).toHaveLength(3);
+  });
+
+  it('el rango aprendido cambia también los efectos', () => {
+    expect(skillEffects(applySkillRank(byId('shield_bash'), 10))).toEqual([{ type: 'status', statusId: 'stunned', duration: 5 }]);
+  });
+
+  it('sin `target`, el daño va a un enemigo y lo demás a uno mismo', () => {
+    expect(skillTarget({ damageSource: 'weapon' })).toBe('enemy');
+    expect(skillTarget({ effects: [] })).toBe('self');
+  });
+});
+
+describe('estados', () => {
+  it('suma bonos y multiplica multiplicadores', () => {
+    const traits = combineStatuses([
+      { modifiers: { stats: { str: 4 }, accuracy: 2, damageMultiplier: 1.5 } },
+      { modifiers: { stats: { str: 1 }, accuracy: -6, damageMultiplier: 2 }, onWeaponHit: { statusId: 'poisoned', duration: 3 } },
+    ]);
+    expect(traits).toMatchObject({ stats: { str: 5 }, accuracy: -4, damageMultiplier: 3, damageTakenMultiplier: 1 });
+    expect(traits.onWeaponHit).toEqual([{ statusId: 'poisoned', duration: 3 }]);
+  });
+
+  it('el movimiento nunca es negativo', () => {
+    expect(turnMovement(10, combineStatuses([{ modifiers: { movement: -99 } }]))).toBe(0);
+    expect(turnMovement(10, combineStatuses([{ modifiers: { movement: 4, stats: { spd: 1 } } }]))).toBe(15);
   });
 });

@@ -1,0 +1,71 @@
+# Contenido del juego
+
+Todo se amplía editando estos JSON y reiniciando el backend; no hace falta tocar código. Al arrancar, el backend avisa en el log de las habilidades mal escritas y de los ids que no existen.
+
+## Habilidades (`skills.json`)
+
+Una habilidad hace daño (`damageSource`), tiene `effects`, o las dos cosas.
+
+| Campo | Qué hace |
+| --- | --- |
+| `damageSource` | `"weapon"` (arma equipada + `bonusDamageDie`) o `"stat"` (`damageDie` + `mainStat`). Un enemigo usa siempre el `damage` de su ficha |
+| `damageMultiplier`, `accuracyBonus`, `critBonus` | Ajustes del golpe. `critBonus` es una fracción: `0.2` es +20 % |
+| `target` | `"enemy"`, `"ally"` o `"self"`. Si falta: enemigo si hace daño, uno mismo si no |
+| `range` | Alcance en casillas. Si falta: 1 con arma, 3 en el resto |
+| `area` | Casillas alrededor del objetivo que también reciben el golpe, o `"all"` para todos los enemigos |
+| `school` | `"magic"` se compara con la Armadura Mágica. Un silencio impide todas menos las `"physical"` y las que no tienen `school` |
+| `cost` | Recurso que gasta un personaje. Los enemigos no pagan |
+| `rankBonuses` | Valores que sustituyen a los anteriores según el rango aprendido, incluido `effects` |
+
+### Efectos
+
+`"effects"` es una lista. Cada efecto lleva `type` y, si quieres:
+
+- `on`: `"target"` (por defecto), `"self"`, `"allies"` (el bando de quien la usa, incluido él) o `"enemies"`.
+- `chance`: probabilidad de 0 a 1.
+
+| `type` | Campos | Qué hace |
+| --- | --- | --- |
+| `status` | `statusId`, `duration` | Aplica un estado de `status_effects.json` |
+| `heal` | `dice`, `stat`, `multiplier`, o bien `maxHpRatio` | Cura |
+| `revive` | `maxHpRatio` | Levanta a un aliado caído |
+| `lose_hp` | `maxHpRatio` | Sacrifica vida, sin llegar a derribar |
+| `life_steal` | `ratio` | Cura esa fracción del daño hecho |
+| `movement` | `amount` | Movimiento extra este turno |
+| `summon` | `enemyId`, `count`, `duration` | Invoca criaturas de `enemies.json` en su bando. Sin `duration`, hasta que caigan |
+
+En una habilidad de daño, los efectos sobre el objetivo se aplican solo si impacta. En las demás, un enemigo puede resistirse: se usa `chance` si está definida y, si no, una tirada contra su Armadura Mágica.
+
+```json
+{
+  "id": "blood_rite",
+  "name": "Rito de Sangre",
+  "target": "self",
+  "cost": 10,
+  "effects": [
+    { "type": "lose_hp", "maxHpRatio": 0.1 },
+    { "type": "status", "statusId": "bloodlust", "duration": 3 }
+  ],
+  "description": "..."
+}
+```
+
+## Estados (`status_effects.json`)
+
+Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su duración, no lo acumula. Todos se van al acabar el combate.
+
+| Campo | Qué hace |
+| --- | --- |
+| `numericEffect` | `damage_per_turn`, `heal_per_turn`, `skip_turn` o `cannot_use_main_action`, con su `value` |
+| `modifiers` | `stats` (`{"str": 4}`), `armor`, `magicArmor`, `accuracy` (puntos de d20), `crit` (puntos de %), `movement`, `damageMultiplier`, `damageTakenMultiplier` y `weaponDamage` (sustituye al arma, para transformaciones). CON no cambia la vida máxima |
+| `absorb` | Daño que absorbe antes de perder vida |
+| `reflectDamage` | Fracción del daño recibido que vuelve al atacante |
+| `onWeaponHit` | `{ "statusId", "duration" }` que aplica al golpear con el arma |
+| `evadeNextAttack` | Esquiva el próximo ataque y se gasta |
+| `repeatNextSpell` | El próximo hechizo de daño se lanza dos veces y se gasta |
+| `blocksMagic` | Impide las habilidades con `school` mágica |
+| `turnsAgainstAllies` | Un enemigo ataca a los suyos |
+
+## Enemigos (`enemies.json`)
+
+`skills` son ids de `skills.json`. `skillChance` (opcional, 0.35 por defecto) es la probabilidad de usar una en vez del ataque básico. La IA no repite mejoras activas, se cura solo si está herida e invoca solo si no le quedan invocados.

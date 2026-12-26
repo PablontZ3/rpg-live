@@ -1,5 +1,6 @@
 'use client';
 
+import { StatusList } from '@/components/shared/StatusList';
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -747,8 +748,9 @@ function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
           <p className="text-purple-400 font-bold">⚔ Turnos de Enemigos:</p>
           {combatState.turnLog.map((action: any, idx: number) => (
             <p key={idx} className="font-mono text-parchment-400">
-              <strong>{action.actorName}</strong> → <strong>{action.targetName}</strong>{action.skillName ? ` (${action.skillName})` : ''}
-              {action.hit ? (
+              <strong>{action.actorName}</strong>
+              {action.isSupport ? ` usa ${action.skillName}` : <> → <strong>{action.targetName}</strong>{action.skillName ? ` (${action.skillName})` : ''}</>}
+              {action.isSupport ? null : action.hit ? (
                 <>
                   {' '}✓ {action.damage} daño
                   {action.isCritical && ' (¡Crítico!)'}
@@ -756,6 +758,7 @@ function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
               ) : (
                 ' ✗ Falla'
               )}
+              {action.effects?.length > 0 && <span className="text-arcane-400">{' · '}{action.effects.join(' · ')}</span>}
             </p>
           ))}
         </div>
@@ -782,7 +785,7 @@ function ParticipantHpRow({ participant: p, onAdjustHp }: any) {
 
   return (
     <li className="flex items-center justify-between font-mono gap-2">
-      <span className="truncate">{entity?.name ?? entity?.displayName}</span>
+      <span className="truncate">{entity?.name ?? entity?.displayName}<StatusList statuses={p.statuses} /></span>
       <span className="flex items-center gap-1 shrink-0">
         <span className="text-parchment-300">{hp} HP</span>
         <input
@@ -1002,7 +1005,7 @@ function MapTab({ combatState, characterId }: { combatState: any; characterId: s
       />
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>● Personajes · ▲ Enemigos · ✕ Caídos</p>
+        <p>● Personajes · ◆ Invocaciones aliadas · ▲ Enemigos · ✕ Caídos</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>
