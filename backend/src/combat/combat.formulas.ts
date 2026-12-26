@@ -366,3 +366,14 @@ export function xpProgress(current: { experience: number; level: number }, delta
     skillPointsGained: skillPointsAtLevel(level) - skillPointsAtLevel(current.level),
   };
 }
+
+/** ¿El turno que se quiere terminar ya pasó? Sin datos de qué turno era, se entiende que es el actual */
+export function isStaleTurn(
+  asked: { participantId?: string; round?: number },
+  current: { participantId?: string; round: number },
+): boolean {
+  return (
+    (asked.participantId !== undefined && asked.participantId !== current.participantId) ||
+    (asked.round !== undefined && asked.round !== current.round)
+  );
+}

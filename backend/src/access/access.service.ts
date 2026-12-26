@@ -31,7 +31,7 @@ export class AccessService {
     return value;
   }
 
-  private async findCampaign(ref: { id: unknown } | { code: unknown }): Promise<CampaignRef> {
+  async findCampaign(ref: { id: unknown } | { code: unknown }): Promise<CampaignRef> {
     const where = 'id' in ref ? { id: this.requireId(ref.id) } : { code: this.requireId(ref.code) };
     const campaign = await this.prisma.campaign.findUnique({ where, select: CAMPAIGN_REF });
     if (!campaign) throw new NotFoundException('Campaña no encontrada.');

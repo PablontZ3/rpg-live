@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { AccessService } from '../access/access.service';
+import { GameLockService } from '../realtime/game-lock.service';
 import { DmGuard } from '../auth/dm.guard';
 import { BuyItemDto, CraftDto, DiscardItemDto, GiveItemDto, SellItemDto, SetShopDto } from './economy.dto';
 import { EconomyService } from './economy.service';
@@ -12,6 +13,7 @@ export class EconomyController {
   constructor(
     private readonly economy: EconomyService,
     private readonly access: AccessService,
+    private readonly lock: GameLockService,
   ) {}
 
   /** Todas las tiendas con lo que vende cada una */
@@ -25,31 +27,31 @@ export class EconomyController {
   @Put('campaigns/:id/shop')
   async setShop(@Req() req, @Param('id') id: string, @Body() dto: SetShopDto) {
     await this.access.assertMaster({ id }, req.user.sub);
-    return this.economy.setShop(id, dto.shopId ?? null);
+    return this.lock.campaign(id, () => this.economy.setShop(id, dto.shopId ?? null));
   }
 
   @UseGuards(AuthGuard('jwt'))
   @Post('campaigns/:id/shop/buy')
   buy(@Req() req, @Param('id') id: string, @Body() dto: BuyItemDto) {
-    return this.economy.buy(id, req.user.sub, dto.itemId, dto.quantity);
+    return this.lock.campaign(id, () => this.economy.buy(id, req.user.sub, dto.itemId, dto.quantity));
   }
 
   @UseGuards(AuthGuard('jwt'))
   @Post('campaigns/:id/shop/sell')
   sell(@Req() req, @Param('id') id: string, @Body() dto: SellItemDto) {
-    return this.economy.sell(id, req.user.sub, dto.inventoryItemId, dto.quantity);
+    return this.lock.campaign(id, () => this.economy.sell(id, req.user.sub, dto.inventoryItemId, dto.quantity));
   }
 
   @UseGuards(AuthGuard('jwt'))
   @Post('campaigns/:id/give')
   give(@Req() req, @Param('id') id: string, @Body() dto: GiveItemDto) {
-    return this.economy.give(id, req.user.sub, dto.inventoryItemId, dto.toCharacterId, dto.quantity);
+    return this.lock.campaign(id, () => this.economy.give(id, req.user.sub, dto.inventoryItemId, dto.toCharacterId, dto.quantity));
   }
 
   @UseGuards(AuthGuard('jwt'))
   @Post('campaigns/:id/craft')
   craft(@Req() req, @Param('id') id: string, @Body() dto: CraftDto) {
-    return this.economy.craft(id, req.user.sub, dto.recipeId);
+    return this.lock.campaign(id, () => this.economy.craft(id, req.user.sub, dto.recipeId));
   }
 
   // Tirar un objeto: el dueño, o el máster para quitárselo
@@ -57,6 +59,6 @@ export class EconomyController {
   @Post('characters/:id/inventory/:inventoryItemId/discard')
   async discard(@Req() req, @Param('id') id: string, @Param('inventoryItemId') inventoryItemId: string, @Body() dto: DiscardItemDto) {
     await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
-    return this.economy.discard(id, inventoryItemId, dto.quantity);
+    return this.lock.characters([id], () => this.economy.discard(id, inventoryItemId, dto.quantity));
   }
 }

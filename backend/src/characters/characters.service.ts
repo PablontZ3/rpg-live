@@ -160,7 +160,7 @@ export class CharactersService {
       where: { id: characterId },
       data: { currentMp, ...(currentHp === undefined ? {} : { currentHp, isAlive: currentHp > 0 }) },
     });
-    this.eventEmitter.emit('character.vitalsChanged', {
+    await this.eventEmitter.emitAsync('character.vitalsChanged', {
       characterId,
       currentHp: character.currentHp,
       currentMp: character.currentMp,

@@ -16,11 +16,13 @@ import { CombatOutcome } from './combat-lifecycle.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { AccessService } from '../access/access.service';
+import { GameLockService } from '../realtime/game-lock.service';
 import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
 import { StartCombatDto, UseSkillDto, MoveDto, EndTurnDto, BasicAttackDto } from './dto/combat-events.dto';
 import { PrismaService } from '../prisma.service';
 import { ItemUsedEvent } from './events/item-used.event';
 import { CharactersService } from '../characters/characters.service';
+import { isStaleTurn } from './combat.formulas';
 
 /**
  * CombatGateway
@@ -47,6 +49,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly access: AccessService,
     private readonly characters: CharactersService,
     private readonly prisma: PrismaService,
+    private readonly lock: GameLockService,
   ) {}
 
   async handleConnection(client: Socket) {
@@ -54,14 +57,11 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     // Quien recarga o recupera la red se pone al día sin esperar al siguiente evento
     if (client.data.campaignCode) {
       await this.run(client, 'combat_sync', async () => {
-        client.emit('combat_sync', await this.activeCombat(client.data.campaignCode));
+        const { id } = await this.access.findCampaign({ code: client.data.campaignCode });
+        // En la cola de la campaña: si no, podría llegar después de una acción más reciente que esta foto
+        await this.lock.campaign(id, async () => client.emit('combat_sync', await this.combat.findActiveByCampaign(id)));
       });
     }
-  }
-
-  private async activeCombat(code: string) {
-    const campaign = await this.prisma.campaign.findUnique({ where: { code }, select: { id: true } });
-    return campaign && this.combat.findActiveByCampaign(campaign.id);
   }
 
   handleDisconnect(client: Socket) {
@@ -133,11 +133,15 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return this.run(client, 'start_combat', async () => {
       const { id, code } = await this.access.assertMaster({ id: dto.campaignId }, client.data.user.sub);
       await this.access.assertCombatants(id, dto.characterIds, dto.enemyInstanceIds, dto.npcIds);
-      const state = await this.combat.startCombat(dto);
-      this.server.to(this.rooms.campaignRoom(code)).emit('combat_started', state);
-      this.emitCharacterHp(code, state);
-      this.emitIfFinished(code, state.id, state.combatEnded);
-      return state;
+      return this.lock.characters(dto.characterIds, async () => {
+        // Otra vez, ya en la cola: puede que lo acaben de expulsar o se haya ido
+        await this.access.assertCombatants(id, dto.characterIds, dto.enemyInstanceIds, dto.npcIds);
+        const state = await this.combat.startCombat(dto);
+        this.server.to(this.rooms.campaignRoom(code)).emit('combat_started', state);
+        this.emitCharacterHp(code, state);
+        this.emitIfFinished(code, state.id, state.combatEnded);
+        return state;
+      }, id);
     });
   }
 
@@ -145,10 +149,12 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage('use_skill')
   async useSkill(@ConnectedSocket() client: Socket, @MessageBody() dto: UseSkillDto) {
     return this.run(client, 'use_skill', async () => {
-      const { code } = await this.access.assertCanAct(dto.combatId, dto.actorParticipantId, client.data.user.sub);
-      const result = await this.combat.useSkill(dto);
-      await this.broadcastAction(code, dto.combatId, 'skill', result);
-      return result;
+      const { id, code } = await this.access.assertCanAct(dto.combatId, dto.actorParticipantId, client.data.user.sub);
+      return this.lock.campaign(id, async () => {
+        const result = await this.combat.useSkill(dto);
+        await this.broadcastAction(code, dto.combatId, 'skill', result);
+        return result;
+      });
     });
   }
 
@@ -156,10 +162,12 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage('basic_attack')
   async basicAttack(@ConnectedSocket() client: Socket, @MessageBody() dto: BasicAttackDto) {
     return this.run(client, 'basic_attack', async () => {
-      const { code } = await this.access.assertCanAct(dto.combatId, dto.actorParticipantId, client.data.user.sub);
-      const result = await this.combat.basicAttack(dto);
-      await this.broadcastAction(code, dto.combatId, 'basic_attack', result);
-      return result;
+      const { id, code } = await this.access.assertCanAct(dto.combatId, dto.actorParticipantId, client.data.user.sub);
+      return this.lock.campaign(id, async () => {
+        const result = await this.combat.basicAttack(dto);
+        await this.broadcastAction(code, dto.combatId, 'basic_attack', result);
+        return result;
+      });
     });
   }
 
@@ -167,14 +175,16 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage('move')
   async move(@ConnectedSocket() client: Socket, @MessageBody() dto: MoveDto) {
     return this.run(client, 'move', async () => {
-      const { code } = await this.access.assertCanAct(dto.combatId, dto.participantId, client.data.user.sub);
-      const { combatEnded, ...result } = await this.combat.move(dto);
-      await this.broadcastAction(code, dto.combatId, 'move', { ...result, combatEnded: null });
-      for (const attack of result.opportunityAttacks ?? []) {
-        this.server.to(this.rooms.campaignRoom(code)).emit('opportunity_attack', attack);
-      }
-      this.emitIfFinished(code, dto.combatId, combatEnded);
-      return result;
+      const { id, code } = await this.access.assertCanAct(dto.combatId, dto.participantId, client.data.user.sub);
+      return this.lock.campaign(id, async () => {
+        const { combatEnded, ...result } = await this.combat.move(dto);
+        await this.broadcastAction(code, dto.combatId, 'move', { ...result, combatEnded: null });
+        for (const attack of result.opportunityAttacks ?? []) {
+          this.server.to(this.rooms.campaignRoom(code)).emit('opportunity_attack', attack);
+        }
+        this.emitIfFinished(code, dto.combatId, combatEnded);
+        return result;
+      });
     });
   }
 
@@ -182,23 +192,24 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage('end_turn')
   async endTurn(@ConnectedSocket() client: Socket, @MessageBody() dto: EndTurnDto) {
     return this.run(client, 'end_turn', async () => {
-      const code = await this.assertCanEndTurn(dto.combatId, client.data.user.sub);
-      const state = await this.combat.endTurn(dto.combatId);
-      this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
-        ...state,
-        lastAction: { type: 'end_turn', turnLog: state.turnLog },
-      });
-      this.emitCharacterHp(code, state);
-      this.emitIfFinished(code, dto.combatId, state.combatEnded);
-      return state;
-    });
-  }
+      const { id, code } = await this.access.assertCombatMember(dto.combatId, client.data.user.sub);
+      return this.lock.campaign(id, async () => {
+        const { status, round, participants, turnIndex } = await this.combat.getCombatState(dto.combatId);
+        const current = participants[turnIndex];
+        if (status !== 'ACTIVE' || isStaleTurn(dto, { participantId: current?.id, round })) return;
+        // Lo termina el máster o quien lleva al personaje que está jugando ahora
+        await this.access.assertCanAct(dto.combatId, current?.id, client.data.user.sub);
 
-  /** Termina el turno el máster o quien lleva al personaje que está jugando ahora */
-  private async assertCanEndTurn(combatId: string, userId: string): Promise<string> {
-    await this.access.assertCombatMember(combatId, userId);
-    const { participants, turnIndex } = await this.combat.getCombatState(combatId);
-    return (await this.access.assertCanAct(combatId, participants[turnIndex]?.id, userId)).code;
+        const state = await this.combat.endTurn(dto.combatId);
+        this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
+          ...state,
+          lastAction: { type: 'end_turn', turnLog: state.turnLog },
+        });
+        this.emitCharacterHp(code, state);
+        this.emitIfFinished(code, dto.combatId, state.combatEnded);
+        return state;
+      });
+    });
   }
 
   // --- Acciones exclusivas del Máster -------------------------------------
@@ -208,13 +219,15 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   async dmAdjustHp(@ConnectedSocket() client: Socket, @MessageBody() body: { participantId: string; delta: number }) {
     return this.run(client, 'dm_adjust_hp', async () => {
       const { combatId, campaign } = await this.access.assertParticipantMaster(body.participantId, client.data.user.sub);
-      const { entity, combatEnded } = await this.combat.dmAdjustHp(body.participantId, body.delta);
-      this.server.to(this.rooms.campaignRoom(campaign.code)).emit('hp_updated', {
-        participantId: body.participantId,
-        delta: body.delta,
-        entity,
+      await this.lock.campaign(campaign.id, async () => {
+        const { entity, combatEnded } = await this.combat.dmAdjustHp(body.participantId, body.delta);
+        this.server.to(this.rooms.campaignRoom(campaign.code)).emit('hp_updated', {
+          participantId: body.participantId,
+          delta: body.delta,
+          entity,
+        });
+        this.emitIfFinished(campaign.code, combatId, combatEnded);
       });
-      this.emitIfFinished(campaign.code, combatId, combatEnded);
     });
   }
 
@@ -222,9 +235,11 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @SubscribeMessage('force_end_combat')
   async forceEndCombat(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string }) {
     return this.run(client, 'force_end_combat', async () => {
-      const { code } = await this.access.assertCombatMaster(body.combatId, client.data.user.sub);
-      const combat = await this.combat.finishCombat(body.combatId);
-      this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', combat);
+      const { id, code } = await this.access.assertCombatMaster(body.combatId, client.data.user.sub);
+      await this.lock.campaign(id, async () => {
+        const combat = await this.combat.finishCombat(body.combatId);
+        if (combat) this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', combat);
+      });
     });
   }
 
@@ -242,14 +257,19 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @MessageBody() body: { characterId: string; delta: number; campaignCode: string },
   ) {
     return this.run(client, 'dm_adjust_character_hp', async () => {
-      const { code } = await this.access.assertMaster({ code: body.campaignCode }, client.data.user.sub);
+      const { id, code } = await this.access.assertMaster({ code: body.campaignCode }, client.data.user.sub);
       await this.access.assertCharacterMaster(body.characterId, client.data.user.sub);
-      const character = await this.characters.dmAdjustHp(body.characterId, body.delta);
-      this.server.to(this.rooms.campaignRoom(code)).emit('character_hp_updated', {
-        characterId: character.id,
-        currentHp: character.currentHp,
-        isAlive: character.isAlive,
-      });
+      await this.lock.characters([body.characterId], async () => {
+        const character = await this.characters.dmAdjustHp(body.characterId, body.delta);
+        this.server.to(this.rooms.campaignRoom(code)).emit('character_hp_updated', {
+          characterId: character.id,
+          currentHp: character.currentHp,
+          isAlive: character.isAlive,
+        });
+        // Si combate, puede haber caído el último del grupo
+        const combat = await this.combat.findActiveByCampaign(id);
+        if (combat) this.emitIfFinished(code, combat.id, await this.combat.checkAndFinishCombat(combat.id));
+      }, id);
     });
   }
 }

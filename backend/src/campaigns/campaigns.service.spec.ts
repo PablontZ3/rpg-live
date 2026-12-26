@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
+import { KeyLock } from '../realtime/key-lock';
 import { CampaignsService } from './campaigns.service';
 
 function build(campaign: any, { fighting = 0, statusChanged = 1 } = {}) {
@@ -20,9 +21,35 @@ function build(campaign: any, { fighting = 0, statusChanged = 1 } = {}) {
       if (fighting) throw new BadRequestException(message);
     }),
   };
-  const service = new CampaignsService(prisma as any, {} as any, {} as any, { emit: jest.fn() } as any, access as any, { admitUser: jest.fn() } as any);
+  const service = new CampaignsService(prisma as any, {} as any, {} as any, { emit: jest.fn() } as any, access as any, { admitUser: jest.fn() } as any, { campaign: (_id: string, action: () => unknown) => action() } as any);
   return { service, prisma };
 }
+
+describe('acciones repetidas o a la vez', () => {
+  it('dos jugadores a por la última plaza: solo entra uno', async () => {
+    const members: any[] = [];
+    const lock = new KeyLock();
+    const prisma = {
+      campaign: { findUnique: jest.fn(async () => ({ id: 'c', code: 'X-1', masterId: 'master', isOpen: true, maxPlayers: 1, status: 'LOBBY', passwordHash: null, members: [...members] })) },
+      character: { findUnique: jest.fn(async ({ where }: any) => ({ id: where.id, ownerId: where.id })) },
+      campaignMember: { upsert: jest.fn(async ({ create }: any) => { members.push(create); return create; }) },
+    };
+    const service = new CampaignsService(
+      prisma as any, {} as any, {} as any, { emit: jest.fn() } as any, {} as any, { admitUser: jest.fn() } as any,
+      { campaign: (id: string, action: () => Promise<unknown>) => lock.run([id], action) } as any,
+    );
+    const results = await Promise.allSettled(['ana', 'beto', 'cloe'].map((id) => service.join('X-1', id, { characterId: id })));
+    expect(results.map((r) => r.status)).toEqual(['fulfilled', 'rejected', 'rejected']);
+    expect(members).toHaveLength(1);
+  });
+
+  it('repetir "iniciar partida" solo cambia una campaña en sala de espera', async () => {
+    const { service, prisma } = build({});
+    (prisma.campaign as any).findUniqueOrThrow = jest.fn().mockResolvedValue({ id: 'c', status: 'COMBAT', passwordHash: null });
+    await expect(service.startGame('c', 'master')).resolves.toMatchObject({ status: 'COMBAT' });
+    expect(prisma.campaign.updateMany).toHaveBeenCalledWith({ where: { id: 'c', status: 'LOBBY' }, data: { status: 'EXPLORATION' } });
+  });
+});
 
 describe('unirse a una campaña', () => {
   const join = (service: CampaignsService) => service.join('X-1', 'ana', { characterId: 'pj' });

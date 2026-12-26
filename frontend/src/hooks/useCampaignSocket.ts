@@ -7,11 +7,27 @@ import { createNamespaceSocket } from '@/lib/socket';
 import { CombatLogEntry, actionToDiceRolls, describeAction, describeTurnLogs, flattenAction } from '@/lib/combatLog';
 import { ChatMessage, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus } from '@/lib/types';
 
-/** Une por id lo que ya había con lo que llega del historial, sin duplicar lo recibido mientras se cargaba */
-function mergeById<T extends { id: string }>(history: T[], live: T[]): T[] {
+/** Une por id lo que ya había con lo que llega del historial, sin duplicar lo recibido mientras se cargaba y en su orden */
+function mergeById<T extends { id: string; createdAt: string }>(history: T[], live: T[]): T[] {
   const liveIds = new Set(live.map((item) => item.id));
-  return [...history.filter((item) => !liveIds.has(item.id)), ...live];
+  return [...history.filter((item) => !liveIds.has(item.id)), ...live].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
+
+/**
+ * Envía solo si hay conexión. Socket.IO guardaría lo enviado durante un corte y
+ * lo soltaría al volver, cuando el combate ya puede ir por otro turno.
+ */
+function send(socket: Socket | null, event: string, payload: unknown, onError: (message: string) => void): boolean {
+  if (!socket?.connected) {
+    onError('Sin conexión con el servidor: no se ha enviado. Inténtalo cuando vuelva.');
+    return false;
+  }
+  socket.emit(event, payload);
+  return true;
+}
+
+/** Lo que se espera a la respuesta de una acción de combate antes de dejar enviar otra */
+const ACTION_TIMEOUT_MS = 1500;
 
 interface UseCampaignSocketOptions {
   token: string | null; // JWT de jugador/máster, o token de espectador para la Pantalla General
@@ -47,6 +63,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [combatOutcome, setCombatOutcome] = useState<'victory' | 'defeat' | 'ended' | null>(null);
   const [combatLog, setCombatLog] = useState<CombatLogEntry[]>([]);
   const logId = useRef(0);
+  const actingUntil = useRef(0); // hay una acción de combate esperando respuesta
+  const [rejoinedAt, setRejoinedAt] = useState(0); // al volver de un corte
   const participantsRef = useRef<any[] | null>(null); // combatientes del combate en curso, legibles desde los listeners
   const [characterHp, setCharacterHp] = useState<Record<string, { currentHp: number; isAlive: boolean }>>({});
   const [combatError, setCombatError] = useState<string | null>(null);
@@ -65,11 +83,23 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     narrativeSocket.current = createNamespaceSocket('/narrative', token, campaignCode);
     lobbySocket.current = createNamespaceSocket('/lobby', token, campaignCode);
 
+    let lost = false;
     rootSocket.current.on('connect', () => {
-      rootSocket.current!.emit('join_campaign', { token, campaignCode });
+      const wasLost = lost;
+      lost = false;
       setConnectionLost(false);
+      rootSocket.current!.emit('join_campaign', { token, campaignCode }, () => {
+        if (!wasLost) return;
+        // Lo ocurrido durante el corte (oro, objetos, narración, tienda, chat) no llegó por ningún evento
+        setCampaignChangedAt(Date.now());
+        setRejoinedAt(Date.now());
+        for (const clear of [setCombatError, setActionError, setChatError]) clear(null); // avisaban del corte
+      });
     });
-    rootSocket.current.on('disconnect', () => setConnectionLost(true));
+    rootSocket.current.on('disconnect', () => {
+      lost = true;
+      setConnectionLost(true);
+    });
     rootSocket.current.on('presence_update', (p) => setPresence(p.connected));
 
     const appendLog = (entries: Omit<CombatLogEntry, 'id'>[]) => {
@@ -96,6 +126,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       appendLog(describeTurnLogs(state));
     });
     combatSocket.current.on('combat_state_updated', (state: any) => {
+      actingUntil.current = 0;
       const lastAction = flattenAction(state.lastAction);
       showCombat({ ...state, lastAction });
       recordAction(lastAction, state.participants);
@@ -119,6 +150,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       recordAction(attack, participantsRef.current ?? []);
     });
     combatSocket.current.on('exception', (err: any) => {
+      actingUntil.current = 0;
       setCombatError(typeof err === 'string' ? err : err?.message ?? 'No se pudo realizar esa acción.');
     });
     combatSocket.current.on('combat_finished', (payload: any) => {
@@ -248,58 +280,63 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
   const sendMessage = useCallback(
     (payload: { campaignId: string; channel: ChatMessage['channel']; text: string; characterId?: string }) => {
-      chatSocket.current?.emit('send_message', { ...payload, campaignCode });
+      setChatError(null);
+      return send(chatSocket.current, 'send_message', { ...payload, campaignCode }, setChatError);
     },
     [campaignCode],
   );
 
   const rollDice = useCallback(
     (command: string, visibility: DiceRollResult['visibility'] = 'all') => {
-      diceSocket.current?.emit('roll', { campaignCode, command, visibility });
+      return send(diceSocket.current, 'roll', { campaignCode, command, visibility }, setChatError);
     },
     [campaignCode],
   );
 
+  /** Una acción de combate cada vez: un doble toque no ataca ni termina el turno dos veces */
+  const act = useCallback((event: string, payload: unknown) => {
+    if (Date.now() < actingUntil.current) return;
+    setCombatError(null);
+    if (send(combatSocket.current, event, payload, setCombatError)) actingUntil.current = Date.now() + ACTION_TIMEOUT_MS;
+  }, []);
+
   const useSkill = useCallback(
     (payload: { combatId: string; actorParticipantId: string; skillId: string; targetParticipantId: string }) => {
-      setCombatError(null);
-      combatSocket.current?.emit('use_skill', payload);
+      act('use_skill', payload);
     },
-    [],
+    [act],
   );
 
   const basicAttack = useCallback(
     (payload: { combatId: string; actorParticipantId: string; targetParticipantId: string }) => {
-      setCombatError(null);
-      combatSocket.current?.emit('basic_attack', payload);
+      act('basic_attack', payload);
     },
-    [],
+    [act],
   );
 
   const move = useCallback(
     (payload: { combatId: string; participantId: string; toX: number; toY: number }) => {
-      setCombatError(null);
-      combatSocket.current?.emit('move', payload);
+      act('move', payload);
     },
-    [],
+    [act],
   );
 
-  const endTurn = useCallback((combatId: string) => {
-    setCombatError(null);
-    combatSocket.current?.emit('end_turn', { combatId });
-  }, []);
+  /** Se dice qué turno se termina: si mientras tanto ya pasó, el servidor no se salta el siguiente */
+  const endTurn = useCallback((combat: CombatState) => {
+    act('end_turn', { combatId: combat.id, participantId: combat.participants[combat.turnIndex]?.id, round: combat.round });
+  }, [act]);
 
   const startCombat = useCallback(
     (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; npcIds?: string[]; initiativeModifiers?: Record<string, number>; initialPositions?: Record<string, { x: number; y: number }> }) => {
       setCombatError(null);
-      combatSocket.current?.emit('start_combat', payload);
+      send(combatSocket.current, 'start_combat', payload, setCombatError);
     },
     [],
   );
 
   const dmAdjustHp = useCallback(
     (participantId: string, combatId: string, delta: number) => {
-      combatSocket.current?.emit('dm_adjust_hp', { participantId, combatId, delta, campaignCode });
+      send(combatSocket.current, 'dm_adjust_hp', { participantId, combatId, delta, campaignCode }, setCombatError);
     },
     [campaignCode],
   );
@@ -328,18 +365,18 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     api.getChatHistory(campaignId, token)
       .then((history) => setMessages((prev) => mergeById(history, prev)))
       .catch((error) => console.error('No se pudo cargar el chat:', error));
-  }, [token]);
+  }, [token, rejoinedAt]); // al volver de un corte cambia, y las páginas lo piden otra vez
 
   const forceEndCombat = useCallback(
     (combatId: string) => {
-      combatSocket.current?.emit('force_end_combat', { combatId, campaignCode });
+      send(combatSocket.current, 'force_end_combat', { combatId, campaignCode }, setCombatError);
     },
     [campaignCode],
   );
 
   const dmAdjustCharacterHp = useCallback(
     (characterId: string, delta: number) => {
-      combatSocket.current?.emit('dm_adjust_character_hp', { characterId, delta, campaignCode });
+      send(combatSocket.current, 'dm_adjust_character_hp', { characterId, delta, campaignCode }, setCombatError);
     },
     [campaignCode],
   );
@@ -347,7 +384,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const raiseEvent = useCallback(
     (payload: { campaignId: string; type: GameEvent['type']; text: string; options?: any[] }) => {
       setActionError(null);
-      narrativeSocket.current?.emit('raise_event', { ...payload, campaignCode });
+      send(narrativeSocket.current, 'raise_event', { ...payload, campaignCode }, setActionError);
     },
     [campaignCode],
   );
@@ -355,7 +392,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const resolveEventLive = useCallback(
     (eventId: string, resolution: string) => {
       setActionError(null);
-      narrativeSocket.current?.emit('resolve_event', { eventId, campaignCode, resolution });
+      send(narrativeSocket.current, 'resolve_event', { eventId, campaignCode, resolution }, setActionError);
     },
     [campaignCode],
   );
@@ -363,7 +400,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const setReadyLive = useCallback(
     (campaignId: string, isReady: boolean) => {
       setActionError(null);
-      lobbySocket.current?.emit('set_ready', { campaignId, campaignCode, isReady });
+      send(lobbySocket.current, 'set_ready', { campaignId, campaignCode, isReady }, setActionError);
     },
     [campaignCode],
   );
@@ -371,20 +408,15 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const kickPlayerLive = useCallback(
     (campaignId: string, userId: string) => {
       setActionError(null);
-      lobbySocket.current?.emit('kick_player', { campaignId, campaignCode, userId });
+      send(lobbySocket.current, 'kick_player', { campaignId, campaignCode, userId }, setActionError);
     },
     [campaignCode],
   );
 
   const startGameLive = useCallback(
     (campaignId: string) => {
-      console.log('[FRONTEND] Emitiendo start_game:', {
-        campaignId,
-        campaignCode,
-        socketConnected: lobbySocket.current?.connected
-      });
       setActionError(null);
-      lobbySocket.current?.emit('start_game', { campaignId, campaignCode });
+      send(lobbySocket.current, 'start_game', { campaignId, campaignCode }, setActionError);
     },
     [campaignCode],
   );

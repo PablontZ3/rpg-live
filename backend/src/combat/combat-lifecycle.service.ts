@@ -40,16 +40,22 @@ export class CombatLifecycleService {
       throw new BadRequestException(`La partida está ${status === 'PAUSED' ? 'en pausa' : 'terminada'}: reanúdala antes de empezar un combate.`);
     }
 
+    if ((await this.prisma.combat.count({ where: { campaignId: dto.campaignId, status: 'ACTIVE' } })) > 0) {
+      throw new BadRequestException('Ya hay un combate en curso en esta partida.');
+    }
+    // El mismo personaje puede jugar en varias campañas, pero su vida es una sola
+    const busy = await this.prisma.combatParticipant.findFirst({
+      where: { characterId: { in: dto.characterIds }, combat: { status: 'ACTIVE' } },
+      select: { character: { select: { name: true } } },
+    });
+    if (busy) throw new BadRequestException(`${busy.character?.name} está en combate en otra partida.`);
+
     const modifiers = dto.initiativeModifiers ?? {};
     const positions = dto.initialPositions ?? {};
 
     if (characters.length === 0 || enemies.length === 0) {
       throw new BadRequestException('Hace falta al menos un personaje y un enemigo.');
     }
-
-    const combat = await this.prisma.combat.create({
-      data: { campaignId: dto.campaignId, status: 'ACTIVE' },
-    });
 
     // Si no hay posiciones manuales, asignar automáticamente
     const autoPositions = placeCombatants([...characters, ...npcs].map((ally) => ally.id), enemies.map((e) => e.id), positions);
@@ -59,7 +65,6 @@ export class CombatLifecycleService {
         const pos = autoPositions[c.id];
         const { spd } = await this.characters.getEffectiveStats(c.id); // con el equipo puesto
         return {
-          combatId: combat.id,
           characterId: c.id,
           initiative: rollInitiative(spd) + (modifiers[c.id] ?? 0),
           movementLeft: Math.max(0, spd),
@@ -68,7 +73,6 @@ export class CombatLifecycleService {
         };
       })),
       ...npcs.map((npc) => ({
-        combatId: combat.id,
         npcId: npc.id,
         initiative: rollInitiative(NPC_STATS.spd) + (modifiers[npc.id] ?? 0),
         movementLeft: NPC_STATS.spd,
@@ -81,7 +85,6 @@ export class CombatLifecycleService {
           const template = this.content.findById('enemies', e.enemyId);
           const pos = autoPositions[e.id];
           return {
-            combatId: combat.id,
             enemyId: e.id,
             initiative: rollInitiative(template.speed) + (modifiers[e.id] ?? 0),
             movementLeft: template.speed,
@@ -92,7 +95,10 @@ export class CombatLifecycleService {
       ),
     ];
 
-    await this.prisma.combatParticipant.createMany({ data: participantsData });
+    // Todo de una vez: un combate a medias dejaría la partida bloqueada
+    const combat = await this.prisma.combat.create({
+      data: { campaignId: dto.campaignId, status: 'ACTIVE', participants: { createMany: { data: participantsData } } },
+    });
     await this.prisma.campaign.update({ where: { id: dto.campaignId }, data: { status: 'COMBAT' } });
 
     return this.getCombatState(combat.id);
@@ -136,11 +142,14 @@ export class CombatLifecycleService {
     return this.getCombatState(combat.id);
   }
 
+  /** El máster lo cierra a mano. Devuelve null si ya había terminado: puede haber otro combate empezado después */
   async finishCombat(combatId: string) {
-    const combat = await this.prisma.combat.update({
-      where: { id: combatId },
+    const { count } = await this.prisma.combat.updateMany({
+      where: { id: combatId, status: 'ACTIVE' },
       data: { status: 'FINISHED', finishedAt: new Date() },
     });
+    if (count === 0) return null;
+    const combat = await this.prisma.combat.findUniqueOrThrow({ where: { id: combatId } });
     await this.prisma.campaign.update({ where: { id: combat.campaignId }, data: { status: 'EXPLORATION' } });
     await this.cleanUp(this.prisma, combatId);
     return combat;

@@ -23,9 +23,13 @@ export class AuthService {
     if (existing) throw new ConflictException('Ese email ya está registrado.');
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
-    const user = await this.prisma.user.create({
-      data: { email: dto.email, passwordHash, displayName: dto.displayName, role: 'PLAYER' },
-    });
+    const user = await this.prisma.user
+      .create({ data: { email: dto.email, passwordHash, displayName: dto.displayName, role: 'PLAYER' } })
+      .catch((error) => {
+        // Un doble toque llega aquí dos veces antes de que exista el primero
+        if (error?.code === 'P2002') throw new ConflictException('Ese email ya está registrado.');
+        throw error;
+      });
     return this.buildToken(user.id, user.role as 'PLAYER' | 'MASTER', user.displayName);
   }
 

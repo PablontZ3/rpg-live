@@ -17,8 +17,9 @@ interface ChatPanelProps {
   rolls?: DiceRollResult[];
   channels: Channel[]; // canales en los que puede escribir quien lo usa
   error?: string | null; // p. ej. un comando de dados mal escrito
-  onSend: (channel: Channel, text: string) => void;
-  onRoll: (command: string) => void;
+  // `false` si no se ha podido enviar: el texto se queda escrito
+  onSend: (channel: Channel, text: string) => boolean;
+  onRoll: (command: string) => boolean;
 }
 
 /** Chat de la campaña, compartido por jugador y máster. "/d20" tira un dado en vez de enviar texto. */
@@ -30,9 +31,8 @@ export function ChatPanel({ messages, rolls = [], channels, error, onSend, onRol
     e.preventDefault();
     const text = draft.trim();
     if (!text) return;
-    if (text.startsWith('/')) onRoll(text);
-    else onSend(channel, text);
-    setDraft('');
+    const sent = text.startsWith('/') ? onRoll(text) : onSend(channel, text);
+    if (sent) setDraft('');
   }
 
   return (

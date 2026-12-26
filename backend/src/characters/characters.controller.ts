@@ -8,6 +8,7 @@ import { AllocateStatDto } from './dto/allocate-stat.dto';
 import { ChooseSkillDto } from './dto/choose-skill.dto';
 import { DmGuard } from '../auth/dm.guard';
 import { AccessService } from '../access/access.service';
+import { GameLockService } from '../realtime/game-lock.service';
 
 @UseGuards(AuthGuard('jwt'))
 @Controller('characters')
@@ -15,6 +16,7 @@ export class CharactersController {
   constructor(
     private readonly characters: CharactersService,
     private readonly access: AccessService,
+    private readonly lock: GameLockService,
   ) {}
 
   @Post()
@@ -68,7 +70,7 @@ export class CharactersController {
   // "Eliminar personaje" (solo el dueño)
   @Delete(':id')
   remove(@Req() req, @Param('id') id: string) {
-    return this.characters.remove(id, req.user.sub);
+    return this.lock.characters([id], () => this.characters.remove(id, req.user.sub));
   }
 
   // "El Máster" es siempre el de una campaña en la que juega el personaje.
@@ -77,7 +79,7 @@ export class CharactersController {
   @Patch(':id/stats')
   async updateStats(@Req() req, @Param('id') id: string, @Body() dto: UpdateStatsDto) {
     await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.characters.updateStats(id, dto);
+    return this.lock.characters([id], () => this.characters.updateStats(id, dto));
   }
 
   // Solo el Máster: dar un objeto (del catálogo o improvisado) a un personaje
@@ -85,7 +87,7 @@ export class CharactersController {
   @Post(':id/inventory')
   async grantItem(@Req() req, @Param('id') id: string, @Body() dto: GrantItemDto) {
     await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.characters.grantItem(id, dto);
+    return this.lock.characters([id], () => this.characters.grantItem(id, dto));
   }
 
   // Solo el Máster: subir/bajar vida sin estar en combate (daño/curación narrativa)
@@ -93,7 +95,7 @@ export class CharactersController {
   @Patch(':id/hp')
   async adjustHp(@Req() req, @Param('id') id: string, @Body() dto: AdjustHpDto) {
     await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.characters.dmAdjustHp(id, dto.delta);
+    return this.lock.characters([id], () => this.characters.dmAdjustHp(id, dto.delta));
   }
 
   // Solo el Máster: devolver/quitar recurso (maná, furia...), ej. tras un descanso
@@ -101,7 +103,7 @@ export class CharactersController {
   @Patch(':id/mp')
   async adjustMp(@Req() req, @Param('id') id: string, @Body() dto: AdjustResourceDto) {
     await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.characters.dmAdjustMp(id, dto.delta);
+    return this.lock.characters([id], () => this.characters.dmAdjustMp(id, dto.delta));
   }
 
   // Solo el Máster: dar/quitar oro (recompensa narrativa)
@@ -109,7 +111,7 @@ export class CharactersController {
   @Patch(':id/gold')
   async adjustGold(@Req() req, @Param('id') id: string, @Body() dto: AdjustResourceDto) {
     await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.characters.dmAdjustGold(id, dto.delta);
+    return this.lock.characters([id], () => this.characters.dmAdjustGold(id, dto.delta));
   }
 
   // Solo el Máster: dar/quitar experiencia (recompensa narrativa o de combate)
@@ -117,21 +119,21 @@ export class CharactersController {
   @Patch(':id/xp')
   async adjustXp(@Req() req, @Param('id') id: string, @Body() dto: AdjustResourceDto) {
     await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.characters.dmAdjustXp(id, dto.delta);
+    return this.lock.characters([id], () => this.characters.dmAdjustXp(id, dto.delta));
   }
 
   // El propio jugador (o el máster) equipa/desequipa un objeto de su inventario
   @Patch(':id/inventory/:inventoryItemId/equip')
   async equipItem(@Req() req, @Param('id') id: string, @Param('inventoryItemId') inventoryItemId: string, @Body() dto: EquipItemDto) {
     await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
-    return this.characters.equipItem(id, inventoryItemId, dto.slot ?? null);
+    return this.lock.characters([id], () => this.characters.equipItem(id, inventoryItemId, dto.slot ?? null));
   }
 
   // El propio jugador reparte un punto de atributo pendiente de subir de nivel
   @Post(':id/allocate-stat')
   async allocateStat(@Req() req, @Param('id') id: string, @Body() dto: AllocateStatDto) {
     await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
-    return this.characters.allocateStatPoint(id, dto.stat, dto.amount);
+    return this.lock.characters([id], () => this.characters.allocateStatPoint(id, dto.stat, dto.amount));
   }
 
   // Tramos del árbol de habilidades disponibles según el nivel actual
@@ -145,6 +147,6 @@ export class CharactersController {
   @Post(':id/choose-skill')
   async chooseSkill(@Req() req, @Param('id') id: string, @Body() dto: ChooseSkillDto) {
     await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
-    return this.characters.chooseSkill(id, dto.tier, dto.skillId);
+    return this.lock.characters([id], () => this.characters.chooseSkill(id, dto.tier, dto.skillId));
   }
 }

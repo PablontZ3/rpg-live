@@ -4,10 +4,11 @@ import { SessionButtons } from '@/components/shared/SessionButtons';
 import { CampaignImage } from '@/components/shared/CampaignImage';
 import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
 import { StatusList } from '@/components/shared/StatusList';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
+import { useOnce } from '@/hooks/useOnce';
 import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { localizeName } from '@/lib/stats';
@@ -69,12 +70,17 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     actionError, clearActionError, connectionLost,
   } = socket;
 
+  // Con varios jugadores se piden muchas veces seguidas: solo vale la última, aunque una anterior tarde más
+  const latestRequest = useRef(0);
   const refresh = useCallback((t: string) => {
+    const request = ++latestRequest.current;
     api.getCampaign(code, t).then((c: any) => {
+      if (request !== latestRequest.current) return;
       setLoadError(null);
       setCampaign(c);
       syncCharacterHp(c.members);
     }).catch((error: any) => {
+      if (request !== latestRequest.current) return;
       if (error.status === 401) {
         localStorage.removeItem('rpg_token'); // la sesión ha caducado: volver al login
         setToken(null);
@@ -105,8 +111,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   // `lobby_updated` trae los miembros al día; se vuelca en `campaign` para que
   // los refrescos posteriores (oro, XP, objetos) no queden tapados por él.
   useEffect(() => {
-    if (lobby) setCampaign((prev: any) => prev && { ...prev, status: lobby.status, members: lobby.members });
-  }, [lobby]);
+    if (!lobby) return;
+    setCampaign((prev: any) => prev && { ...prev, status: lobby.status, members: lobby.members });
+    if (token) refresh(token); // descarta lo que se hubiera pedido antes de este cambio
+  }, [lobby, token, refresh]);
 
   const campaignId = campaign?.id;
   useEffect(() => {
@@ -226,7 +234,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             combatState={combatState}
             combatLog={combatLog}
             onAdjustHp={(participantId: string, delta: number) => dmAdjustHp(participantId, combatState.id, delta)}
-            onEndTurn={() => endTurn(combatState.id)}
+            onEndTurn={() => endTurn(combatState)}
             onFinish={() => forceEndCombat(combatState.id)}
             onNpcAttack={(actorParticipantId: string, targetParticipantId: string) => {
               clearCombatError();
@@ -495,7 +503,8 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
     });
   }
 
-  async function addEnemyFromCatalog() {
+  const once = useOnce();
+  const addEnemyFromCatalog = () => once(async () => {
     if (!addingEnemyId) return;
     setError(null);
     try {
@@ -505,7 +514,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
     } catch (err: any) {
       setError(err.message);
     }
-  }
+  });
 
   async function removeEnemyInstance(enemyInstanceId: string) {
     setError(null);
@@ -725,7 +734,8 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
     }
   }
 
-  async function grant() {
+  const once = useOnce();
+  const grant = () => once(async () => {
     if (!itemId) return;
     setError(null);
     try {
@@ -735,7 +745,7 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
     } catch (err: any) {
       setError(err.message || 'Error al dar objeto');
     }
-  }
+  });
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
@@ -814,7 +824,8 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
   const quests = campaign.quests ?? [];
   const playerCharacters = campaign.members?.filter((m: any) => m.character).map((m: any) => m.character) ?? [];
 
-  async function create() {
+  const once = useOnce();
+  const create = () => once(async () => {
     if (!title.trim()) return;
     const data: any = { title, description };
     if (xpReward && parseInt(xpReward, 10) > 0) {
@@ -829,7 +840,7 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
       setSelectedPlayers([]);
       setShowAdvanced(false);
     });
-  }
+  });
   async function run(action: () => Promise<any>) {
     setError(null);
     try {
@@ -1105,11 +1116,13 @@ function EventLog({ events, members, itemTemplates, token, onResolve, onItemGran
 function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemGranted }: any) {
   const [targetUserId, setTargetUserId] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const resolving = useRef(false); // un doble toque no debe dar dos veces la recompensa
   const isPendingDecision = event.type === 'DECISION' && !event.resolution;
   const options: any[] = Array.isArray(event.options) ? event.options : [];
   const players = members.filter((m: any) => m.character);
 
   async function resolveWith(option: any) {
+    if (resolving.current) return;
     const needsTarget = option.itemId || option.goldReward || option.xpReward;
     if (needsTarget) {
       const target = players.find((m: any) => m.userId === targetUserId);
@@ -1117,11 +1130,13 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
         setError('Esa opción da una recompensa: elige primero quién la recibe.');
         return;
       }
+      resolving.current = true;
       try {
         if (option.itemId) await api.grantItem(target.character.id, { itemId: option.itemId }, token);
         if (option.goldReward) await api.adjustGold(target.character.id, option.goldReward, token);
         if (option.xpReward) await api.adjustXp(target.character.id, option.xpReward, token);
       } catch (err: any) {
+        resolving.current = false;
         setError(`No se ha podido entregar toda la recompensa: ${err.message}`);
         return;
       } finally {

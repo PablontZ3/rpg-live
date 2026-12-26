@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { skillAtRank } from '@/lib/skills';
@@ -74,12 +74,17 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   const socket = useCampaignSocket({ token, campaignCode: code });
   const { lobby, gameStarted, campaignChangedAt, resourceUpdate, itemGranted, combatOutcome, syncCharacterHp, hydrateEvents, hydrateChat } = socket;
 
+  // Con varios jugadores se piden muchas veces seguidas: solo vale la última, aunque una anterior tarde más
+  const latestRequest = useRef(0);
   const refreshCampaign = useCallback((t: string) => {
+    const request = ++latestRequest.current;
     api.getCampaign(code, t).then((c: any) => {
+      if (request !== latestRequest.current) return;
       setLoadError(null);
       setCampaign(c);
       syncCharacterHp(c.members);
     }).catch((error: any) => {
+      if (request !== latestRequest.current) return;
       if (error.status === 401) {
         localStorage.removeItem('rpg_token'); // la sesión ha caducado: volver al login
         setToken(null);
@@ -109,8 +114,10 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   // `lobby_updated` trae los miembros al día; se vuelca en `campaign` para que
   // los refrescos posteriores (oro, XP, objetos) no queden tapados por él.
   useEffect(() => {
-    if (lobby) setCampaign((prev: any) => prev && { ...prev, status: lobby.status, members: lobby.members });
-  }, [lobby]);
+    if (!lobby) return;
+    setCampaign((prev: any) => prev && { ...prev, status: lobby.status, members: lobby.members });
+    if (token) refreshCampaign(token); // descarta lo que se hubiera pedido antes de este cambio
+  }, [lobby, token, refreshCampaign]);
 
   // Solo quien ya es miembro puede leer lo hablado antes
   const campaignId = campaign?.id;
@@ -476,7 +483,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               if (!actor) return;
               basicAttack({ combatId: combatState.id, actorParticipantId: actor.id, targetParticipantId: targetId });
             }}
-            onEndTurn={() => combatState && endTurn(combatState.id)}
+            onEndTurn={() => combatState && endTurn(combatState)}
             token={token}
             onCharacterChanged={onCharacterChanged}
           />

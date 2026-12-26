@@ -68,7 +68,7 @@ export class CombatItemsService {
     const message = `${character.name} usa ${itemName}: ${plan.message}`;
     if (combat) {
       const combatEnded: CombatOutcome = await this.lifecycle.checkAndFinishCombat(combat.id);
-      this.eventEmitter.emit('combat.itemUsed', new ItemUsedEvent(combat.id, combat.campaignId, message, combatEnded));
+      await this.eventEmitter.emitAsync('combat.itemUsed', new ItemUsedEvent(combat.id, combat.campaignId, message, combatEnded));
     }
     return { message };
   }

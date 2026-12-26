@@ -97,6 +97,15 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
 - **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (● personajes, ◆ NPC, ▲ enemigos)
 
+## Varios jugadores a la vez
+
+- **Toda acción nueva que lea, decida y escriba pasa por `GameLockService`** (`backend/src/realtime/game-lock.service.ts`): `campaign(id, ...)` para lo de una campaña o su combate, `characters([ids], ...)` para lo de un personaje, que espera también a sus campañas. Se pide en el gateway, en el controlador o en `CampaignsService`, nunca en los servicios de dentro: no es reentrante y se quedaría esperándose. Las comprobaciones que dependen del estado van dentro
+- La difusión por socket va dentro de la misma cola, para que nadie reciba un estado viejo después de uno nuevo
+- La cola vive en memoria: vale con un solo proceso de backend, igual que las salas de Socket.IO
+- `end_turn` lleva `participantId` y `round`: si ese turno ya pasó, se ignora (`isStaleTurn`)
+- Un combate activo por campaña, y un personaje en un solo combate aunque juegue en varias
+- Frontend: `useOnce` evita que un doble toque cree dos veces lo mismo. En `useCampaignSocket` los envíos usan `send`, que no guarda nada para después si no hay conexión. Al volver de un corte se piden otra vez la campaña y el chat
+
 ## NPC
 
 - `NpcInstance.currentHp` `null` = no combate; con vida, puede entrar en un encuentro (`npcIds` en `start_combat`)

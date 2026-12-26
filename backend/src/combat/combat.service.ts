@@ -54,6 +54,10 @@ export class CombatService {
     }
   }
 
+  checkAndFinishCombat(combatId: string) {
+    return this.lifecycle.checkAndFinishCombat(combatId);
+  }
+
   async finishCombat(combatId: string) {
     try {
       this.logger.log(`Finalizando combate ${combatId}`);
