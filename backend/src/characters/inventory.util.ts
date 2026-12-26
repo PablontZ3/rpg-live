@@ -56,7 +56,7 @@ export async function takeFromStack(tx: Tx, inventoryItemId: string, quantity: n
   if (some.count === 0) throw new BadRequestException('Ya no tienes tantas unidades de ese objeto.');
 }
 
-/** Equipo inicial de una clase: lo equipable va puesto en la primera ranura libre en la que quepa */
+/** Equipo inicial de un personaje: lo equipable va puesto en la primera ranura libre en la que quepa */
 export function startingInventory(items: ItemAmount[], definitionOf: (itemId: string) => ItemDefinition) {
   const taken = new Set<string>();
   return items.flatMap(({ itemId, quantity = 1 }) => {

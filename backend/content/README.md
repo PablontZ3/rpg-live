@@ -118,3 +118,29 @@ El máster abre una de estas cuando el grupo llega a un sitio con tienda. El sur
 ## Equipo inicial (`classes.json`)
 
 `startingItems` (`[{ "itemId", "quantity" }]`) y `startingGold`. Lo equipable va puesto en su ranura si está libre; el resto, a la mochila. Solo afecta a los personajes nuevos.
+
+## Trasfondos (`backgrounds.json`)
+
+El jugador elige uno al crear el personaje, y antes de confirmar ve con qué empezará.
+
+| Campo | Qué hace |
+| --- | --- |
+| `name`, `description`, `flavor` | Lo que se lee al elegirlo |
+| `statModifiers` | Se suman a los de raza y clase |
+| `items` | `[{ "itemId", "quantity" }]` que se añaden al equipo de la clase. Se colocan antes que él: si los dos dan un yelmo, el del trasfondo va puesto y el otro a la mochila |
+| `replaceItems` | `[{ "itemId", "with" }]`: si la clase da `itemId`, se cambia por `with`, que debe ir en la misma ranura. Con las demás clases no hace nada |
+| `gold` | Se suma al `startingGold` de la clase |
+
+```json
+{
+  "id": "hunter",
+  "name": "Cazador",
+  "description": "...",
+  "statModifiers": { "dex": 1, "wis": 1 },
+  "items": [{ "itemId": "health_potion" }],
+  "replaceItems": [{ "itemId": "shortbow", "with": "longbow" }],
+  "gold": 20
+}
+```
+
+Para cambiar un arma usa `replaceItems`, no `items`, y elige otra que use el mismo atributo: un mago con un arma de Fuerza apenas haría daño. Los que vienen con el juego suman 2 puntos de atributo y entre 50 y 75 de oro en objetos y monedas; `npm test` lo comprueba.

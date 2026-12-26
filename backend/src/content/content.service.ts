@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleInit, NotFoundException } from '@nestjs/com
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { skillProblems } from '../combat/combat.skills';
+import { backgroundProblems } from '../characters/background.rules';
 import { economyProblems } from '../economy/economy.rules';
 
 /**
@@ -17,11 +18,12 @@ import { economyProblems } from '../economy/economy.rules';
  * clase/raza esparcidos), añadir contenido nuevo es solo editar el JSON.
  */
 
-export type ContentType = 'races' | 'classes' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes';
+export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes';
 
 const FILES: Record<ContentType, string> = {
   races: 'races.json',
   classes: 'classes.json',
+  backgrounds: 'backgrounds.json',
   enemies: 'enemies.json',
   items: 'items.json',
   skills: 'skills.json',
@@ -36,6 +38,7 @@ export class ContentService implements OnModuleInit {
   private indexes: Record<ContentType, Map<string, any>> = {
     races: new Map(),
     classes: new Map(),
+    backgrounds: new Map(),
     enemies: new Map(),
     items: new Map(),
     skills: new Map(),
@@ -67,6 +70,11 @@ export class ContentService implements OnModuleInit {
     for (const klass of this.findAll('classes')) {
       const tiers = Object.values(klass.skillTiers ?? {}).flat() as string[];
       checkSkills('classes.json', klass.id, [...(klass.startingSkills ?? []), ...tiers]);
+    }
+    for (const background of this.findAll('backgrounds')) {
+      for (const problem of backgroundProblems(background, (id) => this.indexes.items.get(id))) {
+        this.logger.warn(`backgrounds.json, "${background.id}": ${problem}`);
+      }
     }
     const economy = { items: this.findAll('items'), shops: this.findAll('shops'), recipes: this.findAll('recipes'), classes: this.findAll('classes') };
     for (const problem of economyProblems(economy)) this.logger.warn(problem);

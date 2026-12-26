@@ -48,6 +48,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [itemTemplates, setItemTemplates] = useState<any[]>([]);
   const [raceTemplates, setRaceTemplates] = useState<any[]>([]);
   const [classTemplates, setClassTemplates] = useState<any[]>([]);
+  const [backgrounds, setBackgrounds] = useState<any[]>([]);
   const [skillTemplates, setSkillTemplates] = useState<any[]>([]);
   const [showEncounterModal, setShowEncounterModal] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
@@ -92,6 +93,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     api.getContent('items').then(setItemTemplates as any);
     api.getContent('races').then(setRaceTemplates as any);
     api.getContent('classes').then(setClassTemplates as any);
+    api.getContent('backgrounds').then(setBackgrounds as any);
     api.getContent('skills').then(setSkillTemplates as any);
   }, [code, token, refresh]);
 
@@ -328,6 +330,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           itemTemplates={itemTemplates}
           raceTemplates={raceTemplates}
           classTemplates={classTemplates}
+          backgrounds={backgrounds}
           onClose={() => setSelectedMemberId(null)}
           onAdjustHp={(characterId: string, delta: number) => dmAdjustCharacterHp(characterId, delta)}
           onItemGranted={() => { refresh(token); notifyCampaignChanged(); }}
@@ -688,7 +691,7 @@ function GoldXpAdjuster({ characterId, token, onChanged }: any) {
   );
 }
 
-function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemplates, classTemplates, onClose, onAdjustHp, onItemGranted, onKick }: any) {
+function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemplates, classTemplates, backgrounds, onClose, onAdjustHp, onItemGranted, onKick }: any) {
   const [amount, setAmount] = useState('10');
   const [mpAmount, setMpAmount] = useState('10');
   const [itemId, setItemId] = useState('');
@@ -740,7 +743,7 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl text-gold-500">{c.name}</h2>
-            <p className="text-xs font-mono text-parchment-700">{member.user?.displayName} · {localizeName(raceTemplates, c.raceId)} · {localizeName(classTemplates, c.classId)}</p>
+            <p className="text-xs font-mono text-parchment-700">{member.user?.displayName} · {localizeName(raceTemplates, c.raceId)} · {localizeName(classTemplates, c.classId)}{c.backgroundId && ` · ${localizeName(backgrounds, c.backgroundId)}`}</p>
           </div>
           <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
         </div>

@@ -3,11 +3,12 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
 import { AccessService } from '../access/access.service';
 import { ContentService } from '../content/content.service';
-import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
+import { CharacterPreviewDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
 import { CoreStats, abilityModifier, maxHp, maxResource, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
+import { startingKit } from './background.rules';
 import { addItem, lockCharacters, startingInventory } from './inventory.util';
 import { fitsSlot, resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
 
@@ -23,40 +24,53 @@ export class CharactersService {
   ) {}
 
   /**
-   * Crea un personaje desde el lobby, SIN campaña asociada. Aplica los
-   * modificadores de raza y clase sobre una base de 10 en cada estadística,
-   * y calcula vida/maná iniciales con las fórmulas del núcleo de combate. El
-   * equipo inicial de la clase (`startingItems`, `startingGold`) va ya puesto.
+   * Con qué empieza un personaje: modificadores de raza, clase y trasfondo
+   * sobre una base de 10 en cada estadística, vida y recurso según las fórmulas
+   * del núcleo de combate, y el equipo inicial de la clase, ya puesto, con los
+   * cambios del trasfondo (`startingKit`).
    */
-  async create(ownerId: string, dto: CreateCharacterDto) {
+  startingState(dto: CharacterPreviewDto) {
     const race = this.content.findById('races', dto.raceId);
     const klass = this.content.findById('classes', dto.classId);
+    const background = this.content.findById('backgrounds', dto.backgroundId);
 
     const stats: CoreStats = {
       str: BASE_STAT, dex: BASE_STAT, con: BASE_STAT,
       int: BASE_STAT, wis: BASE_STAT, cha: BASE_STAT, spd: BASE_STAT,
     };
-    for (const [key, mod] of Object.entries(race.statModifiers ?? {})) {
-      stats[key] += mod as number;
-    }
-    for (const [key, mod] of Object.entries(klass.statModifiers ?? {})) {
-      stats[key] += mod as number;
+    for (const { statModifiers } of [race, klass, background]) {
+      for (const [key, mod] of Object.entries(statModifiers ?? {})) stats[key] += mod as number;
     }
 
-    const inventory = startingInventory(klass.startingItems ?? [], (id) => this.content.findById('items', id));
+    const { items, gold } = startingKit(klass, background);
+    const inventory = startingInventory(items, (id) => this.content.findById('items', id));
     const { stats: equipped } = resolveEquippedEffects(stats, inventory.map((i) => ({ ...i, id: '', definition: null })), this.content);
     const resourceStatMod = abilityModifier(equipped[klass.resourceStat as keyof CoreStats] ?? 10);
+    return {
+      stats,
+      gold,
+      hp: maxHp(klass.baseHp, klass.hpPerLevel, 1, abilityModifier(equipped.con)),
+      mp: maxResource(klass.resourceBaseAtLevel1, klass.resourcePerLevel, 1, resourceStatMod),
+      inventory,
+    };
+  }
+
+  /** Crea un personaje desde el lobby, SIN campaña asociada */
+  async create(ownerId: string, dto: CreateCharacterDto) {
+    const { stats, gold, hp, mp, inventory } = this.startingState(dto);
+    const klass = this.content.findById('classes', dto.classId);
     return this.prisma.character.create({
       data: {
         name: dto.name,
         raceId: dto.raceId,
         classId: dto.classId,
+        backgroundId: dto.backgroundId,
         appearance: dto.appearance,
         ownerId,
         ...stats,
-        gold: klass.startingGold ?? 0,
-        currentHp: maxHp(klass.baseHp, klass.hpPerLevel, 1, abilityModifier(equipped.con)),
-        currentMp: maxResource(klass.resourceBaseAtLevel1, klass.resourcePerLevel, 1, resourceStatMod),
+        gold,
+        currentHp: hp,
+        currentMp: mp,
         inventory: { create: inventory },
         learnedSkills: { create: (klass.startingSkills ?? []).map((skillId: string) => ({ skillId })) },
       },

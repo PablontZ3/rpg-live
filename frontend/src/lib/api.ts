@@ -1,4 +1,4 @@
-import { ChatMessage, NpcInstance, Shop } from './types';
+import { ChatMessage, NpcInstance, Shop, StartingState } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -121,7 +121,9 @@ export const api = {
   // --- Personajes (independientes de campaña) -------------------------------
   getMyCharacters: (token: string) => request('/characters/mine', {}, token),
   getGlobalStats: (token: string) => request('/characters/mine/stats', {}, token),
-  createCharacter: (data: { name: string; raceId: string; classId: string; appearance?: string }, token: string) =>
+  previewCharacter: (choice: { raceId: string; classId: string; backgroundId: string }, token: string) =>
+    request<StartingState>(`/characters/preview?${new URLSearchParams(choice)}`, {}, token),
+  createCharacter: (data: { name: string; raceId: string; classId: string; backgroundId: string; appearance?: string }, token: string) =>
     request('/characters', { method: 'POST', body: JSON.stringify(data) }, token),
   updateCharacter: (id: string, data: { name?: string; appearance?: string }, token: string) =>
     request(`/characters/${id}`, { method: 'PATCH', body: JSON.stringify(data) }, token),
