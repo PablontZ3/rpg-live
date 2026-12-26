@@ -913,9 +913,10 @@ function MapTab({ combatState, characterId, moveParticipant }: { combatState: an
         </div>
       )}
 
-      <InteractiveGrid
-        combatState={combatState}
+      <CombatGrid
+        participants={combatState.participants}
         currentTurnParticipantId={currentParticipant?.id}
+        ownParticipantId={myParticipant?.id}
         onCellClick={isMyTurn && myParticipant && myParticipant.movementLeft > 0 ? handleCellClick : undefined}
       />
 
@@ -948,78 +949,9 @@ function MapTab({ combatState, characterId, moveParticipant }: { combatState: an
       )}
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>● Personajes · ▲ Enemigos</p>
+        <p>● Personajes · ▲ Enemigos · ✕ Caídos · Tu nombre va subrayado</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
-    </div>
-  );
-}
-
-function InteractiveGrid({ combatState, currentTurnParticipantId, onCellClick }: { combatState: any; currentTurnParticipantId?: string; onCellClick?: (x: number, y: number) => void }) {
-  const MAP_WIDTH = 10;
-  const MAP_HEIGHT = 10;
-  const cells = Array.from({ length: MAP_WIDTH * MAP_HEIGHT });
-
-  function getParticipantAt(x: number, y: number) {
-    return combatState.participants.find((p: any) => p.posX === x && p.posY === y);
-  }
-
-  return (
-    <div
-      className="grid gap-1 bg-stone-950 p-2 rounded-sm border border-stone-700 mx-auto"
-      style={{
-        gridTemplateColumns: `repeat(${MAP_WIDTH}, minmax(0, 1fr))`,
-        maxWidth: '500px',
-        aspectRatio: `${MAP_WIDTH} / ${MAP_HEIGHT}`
-      }}
-    >
-      {cells.map((_, idx) => {
-        const x = idx % MAP_WIDTH;
-        const y = Math.floor(idx / MAP_WIDTH);
-        const participant = getParticipantAt(x, y);
-        const isCurrentTurn = participant?.id === currentTurnParticipantId;
-        const isCharacter = !!participant?.character;
-        const isEnemy = !!participant?.enemy;
-        const isDead = participant && (participant.character?.currentHp || participant.enemy?.currentHp || 0) <= 0;
-        const isClickable = onCellClick && !participant;
-
-        return (
-          <div
-            key={idx}
-            onClick={() => isClickable && onCellClick(x, y)}
-            className={`relative aspect-square rounded-sm flex items-center justify-center text-xs font-mono border ${
-              isCurrentTurn
-                ? 'border-gold-500 bg-gold-900/30'
-                : participant
-                ? isCharacter
-                  ? 'border-arcane-500 bg-arcane-900/20'
-                  : 'border-ember-500 bg-ember-900/20'
-                : isClickable
-                ? 'border-stone-700 bg-stone-900 hover:bg-stone-800 cursor-pointer hover:border-gold-500'
-                : 'border-stone-800 bg-stone-900'
-            }`}
-            title={
-              participant
-                ? `${participant.character?.name || participant.enemy?.displayName} (${participant.character?.currentHp || participant.enemy?.currentHp}HP) en (${x}, ${y})`
-                : `(${x}, ${y})`
-            }
-          >
-            {participant && (
-              <span
-                className={`${
-                  isDead
-                    ? 'text-stone-600'
-                    : isCharacter
-                    ? 'text-arcane-400'
-                    : 'text-ember-400'
-                } font-bold`}
-              >
-                {isCharacter ? '●' : '▲'}
-              </span>
-            )}
-          </div>
-        );
-      })}
     </div>
   );
 }

@@ -1002,7 +1002,7 @@ function MapTab({ combatState, characterId }: { combatState: any; characterId: s
       />
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>● Personajes · ▲ Enemigos</p>
+        <p>● Personajes · ▲ Enemigos · ✕ Caídos</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>
