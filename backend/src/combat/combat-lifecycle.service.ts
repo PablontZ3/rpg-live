@@ -1,8 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CharactersService } from '../characters/characters.service';
 import { placeCombatants } from './combat.grid';
+import { isPartySide } from './combat.sides';
 import { rollInitiative, sortByInitiative } from './combat.formulas';
 
 export interface StartCombatDto {
@@ -79,7 +81,11 @@ export class CombatLifecycleService {
       where: { id: combatId },
       include: {
         participants: {
-          include: { character: true, enemy: true, npc: true },
+          include: {
+            character: { include: { statusEffects: true } },
+            enemy: { include: { statusEffects: true } },
+            npc: true,
+          },
           orderBy: { id: 'asc' }, // los empates de iniciativa deben ordenarse igual en cada lectura
         },
       },
@@ -87,7 +93,16 @@ export class CombatLifecycleService {
     if (!combat) throw new NotFoundException('Combate no encontrado.');
 
     const ordered = sortByInitiative(combat.participants);
-    return { ...combat, participants: ordered };
+    const participants = ordered.map((p) => ({
+      ...p,
+      /** Estados activos con su nombre, listos para mostrar */
+      statuses: (p.character?.statusEffects ?? p.enemy?.statusEffects ?? []).map((s) => ({
+        id: s.statusId,
+        name: this.content.findById('status_effects', s.statusId).name as string,
+        remainingTurns: s.remainingTurns,
+      })),
+    }));
+    return { ...combat, participants };
   }
 
   async findActiveByCampaign(campaignId: string) {
@@ -105,7 +120,22 @@ export class CombatLifecycleService {
       data: { status: 'FINISHED', finishedAt: new Date() },
     });
     await this.prisma.campaign.update({ where: { id: combat.campaignId }, data: { status: 'EXPLORATION' } });
+    await this.cleanUp(this.prisma, combatId);
     return combat;
+  }
+
+  /** Al terminar un combate se van los estados alterados y las criaturas invocadas */
+  private async cleanUp(db: Prisma.TransactionClient, combatId: string) {
+    const participants = await db.combatParticipant.findMany({ where: { combatId } });
+    const characterIds = participants.flatMap((p) => p.characterId ?? []);
+    const enemyIds = participants.flatMap((p) => p.enemyId ?? []);
+    await db.statusEffectInstance.deleteMany({
+      where: { OR: [{ characterId: { in: characterIds } }, { enemyInstanceId: { in: enemyIds } }] },
+    });
+
+    const summoned = participants.filter((p) => p.isSummon);
+    await db.combatParticipant.deleteMany({ where: { id: { in: summoned.map((p) => p.id) } } });
+    await db.enemyInstance.deleteMany({ where: { id: { in: summoned.flatMap((p) => p.enemyId ?? []) } } });
   }
 
   /**
@@ -135,10 +165,10 @@ export class CombatLifecycleService {
       if (!combat || combat.status !== 'ACTIVE') return undecided;
 
       const characterParticipants = combat.participants.filter((p) => p.character);
-      const nonPlayerParticipants = combat.participants.filter((p) => p.enemy || p.npc);
+      const nonPlayerParticipants = combat.participants.filter((p) => !isPartySide(p));
 
       const allCharactersDown = characterParticipants.length > 0 && characterParticipants.every((p) => (p.character?.currentHp ?? 0) <= 0);
-      const allEnemiesDown = nonPlayerParticipants.length > 0 && nonPlayerParticipants.every((p) => (p.enemy?.currentHp ?? p.npc?.currentHp ?? 0) <= 0);
+      const allEnemiesDown = nonPlayerParticipants.length > 0 && nonPlayerParticipants.every((p) => (p.enemy?.currentHp ?? 0) <= 0);
       if (!allCharactersDown && !allEnemiesDown) return undecided;
 
       // Condicional en la propia escritura: si dos acciones acaban el combate a la vez, solo una reparte XP
@@ -151,10 +181,11 @@ export class CombatLifecycleService {
         where: { id: combat.campaignId },
         data: { status: 'EXPLORATION' },
       });
+      await this.cleanUp(tx, combatId);
       if (allCharactersDown) return { outcome: 'defeat' as const, rewards: [] };
 
       const totalXp = combat.participants
-        .filter((p) => p.enemy)
+        .filter((p) => p.enemy && !p.isSummon)
         .reduce((sum, p) => sum + (this.content.findById('enemies', p.enemy!.enemyId).xpReward ?? 0), 0);
       const share = totalXp > 0 ? Math.max(1, Math.round(totalXp / characterParticipants.length)) : 0;
       const rewards = share > 0 ? characterParticipants.map((p) => ({ characterId: p.character!.id, xp: share })) : [];

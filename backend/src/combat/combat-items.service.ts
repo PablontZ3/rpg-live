@@ -9,6 +9,7 @@ import { CombatAttackService } from './combat-attack.service';
 import { CombatLifecycleService, CombatOutcome } from './combat-lifecycle.service';
 import { cellFarthestFrom, manhattan } from './combat.grid';
 import { itemStatus, itemTarget, needsCombat, usableProblem } from './combat.items';
+import { isPartySide } from './combat.sides';
 import { applyStatusEffect } from './status-effects.util';
 import { ItemUsedEvent } from './events/item-used.event';
 
@@ -145,7 +146,7 @@ export class CombatItemsService {
       case 'teleport': {
         const others = combat!.participants.filter((p) => p.id !== self!.id && p.posX !== null && p.posY !== null);
         const cellOf = (p: Participant) => ({ x: p.posX!, y: p.posY! });
-        const threats = others.filter((p) => (p.enemy?.currentHp ?? 0) > 0).map(cellOf);
+        const threats = others.filter((p) => !isPartySide(p) && (p.enemy?.currentHp ?? 0) > 0).map(cellOf);
         const cell = cellFarthestFrom(threats, others.map(cellOf));
         if (!cell) throw new BadRequestException('No hay ninguna casilla libre a la que escapar.');
         return {
@@ -174,7 +175,7 @@ export class CombatItemsService {
   /** Enemigos en pie, a alcance y de una categoría a la que afecte el objeto */
   private enemyTargets({ usable, itemName, targetId, combat, self }: UseContext): Participant[] {
     const { range, targetCategories } = usable as { range?: number; targetCategories?: string[] };
-    const alive = combat!.participants.filter((p) => p.enemy && p.enemy.currentHp > 0);
+    const alive = combat!.participants.filter((p) => p.enemy && !isPartySide(p) && p.enemy.currentHp > 0);
     const affected = (p: Participant) =>
       !targetCategories || targetCategories.includes(this.content.findById('enemies', p.enemy!.enemyId).category);
     const inRange = (p: Participant) =>

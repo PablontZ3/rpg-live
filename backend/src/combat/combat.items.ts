@@ -3,7 +3,7 @@
  * a quién apunta cada `usable`, qué dice al usarse y si está bien definido.
  */
 import { UsableEffect } from '../common/interfaces/item-definition.interface';
-import { StatusApplication } from './combat.skills';
+import { StatusApplication } from './combat.status';
 
 export type ItemTarget = 'self' | 'fallen_ally' | 'enemy' | 'enemies_in_range';
 

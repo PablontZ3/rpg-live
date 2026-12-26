@@ -457,7 +457,7 @@ function InventoryTab({ character, token, itemTemplates, combatState, members, o
   function targetOptions(def: any): { id: string; name: string }[] | null {
     if (def?.usable?.target === 'enemy') {
       return (combatState?.participants ?? [])
-        .filter((p: any) => p.enemy && p.enemy.currentHp > 0)
+        .filter((p: any) => p.enemy && !p.isAlly && p.enemy.currentHp > 0)
         .map((p: any) => ({ id: p.enemy.id, name: p.enemy.displayName ?? 'Enemigo' }));
     }
     if (def?.usable?.target === 'fallen_ally') {
