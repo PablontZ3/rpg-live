@@ -197,7 +197,8 @@ El sistema emite eventos de Socket.IO para mantener todas las pantallas sincroni
 - **`opportunity_attack`**: Emitido cuando se ejecuta un ataque de oportunidad (con detalles completos del ataque)
 - **`lobby_updated`**: Cambios en miembros de una campaña específica
 - **`campaign_list_updated`**: Emitido globalmente a todos los clientes del lobby cuando se crea, edita o elimina una campaña — permite sincronización instantánea de las listas sin recargar
-- **`skill_resolved`**: Resultado de un ataque o habilidad (incluye dados, daño, crítico)
+- **`combat_sync`**: El combate activo (o `null`), enviado a cada cliente al conectar — así se recupera tras recargar o perder la red
+- **`combat_finished`**: Fin del combate con `outcome` (`victory` | `defeat`); sin `outcome` si lo cierra el máster
 - **`character_hp_updated`**: Actualización de HP de un personaje (incluye `characterId`, `currentHp`, `isAlive`) — permite que los jugadores vean su HP actualizado en tiempo real cuando reciben daño de enemigos
 
 El hook `useCampaignSocket` escucha todos estos eventos y actualiza el estado local automáticamente.
@@ -215,12 +216,7 @@ Durante el combate, cuando se avanza el turno (`end_turn`), el sistema procesa a
 }
 ```
 
-Este log se muestra en ambas pantallas (jugador y master) con un panel visual que indica:
-- Qué enemigo atacó
-- A quién atacó
-- Si impactó o falló
-- Cuánto daño infligió
-- Si fue crítico
+`frontend/src/lib/combatLog.ts` convierte `lastAction` (`{ type, result }`), `turnLog` y `statusLog` en frases, y `CombatFeed` las muestra igual al jugador y al máster. Un tipo de acción nuevo se añade ahí, no en cada pantalla.
 
 Esto permite a todos los jugadores ver exactamente qué hicieron los enemigos durante sus turnos.
 

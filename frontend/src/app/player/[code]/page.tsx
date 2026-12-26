@@ -661,8 +661,12 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, onUseSkill,
     );
   }
 
-  const enemies = combatState.participants.filter((p: any) => p.enemy && p.enemy.currentHp > 0);
   const myParticipant = combatState.participants.find((p: any) => p.character?.id === character.id);
+  const distanceTo = (p: any) => Math.abs(p.posX - myParticipant?.posX) + Math.abs(p.posY - myParticipant?.posY);
+  // Los más cercanos primero: con muchos enemigos, son los que se pueden atacar
+  const enemies = combatState.participants
+    .filter((p: any) => p.enemy && p.enemy.currentHp > 0)
+    .sort((a: any, b: any) => distanceTo(a) - distanceTo(b));
   const actionAvailable = myTurn && myParticipant && !myParticipant.usedMainAction;
 
   // Aplicar rankBonuses a las habilidades aprendidas
@@ -756,10 +760,11 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, onUseSkill,
           ? 'Ya has actuado este turno — termina el turno cuando quieras.'
           : 'Elige un objetivo: ataque básico (gratis) o una habilidad (gasta maná). El sistema te acerca solo si puedes llegar.'}
       </p>
+      {myTurn && <button onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
       <div className="space-y-3">
         {enemies.map((p: any) => (
           <div key={p.id} className="border border-stone-700 rounded-sm p-3">
-            <p className="text-sm text-parchment-300 mb-2">{p.enemy.displayName ?? 'Enemigo'} ({p.enemy.currentHp} HP)</p>
+            <p className="text-sm text-parchment-300 mb-2">{p.enemy.displayName ?? 'Enemigo'} ({p.enemy.currentHp} HP){myParticipant && <span className="text-parchment-700"> · a {distanceTo(p)} {distanceTo(p) === 1 ? 'casilla' : 'casillas'}</span>}</p>
             <div className="flex flex-wrap gap-2">
               <button disabled={!actionAvailable} onClick={() => onBasicAttack(p.id)} className="btn-secondary text-xs disabled:opacity-40">
                 Ataque básico
@@ -776,7 +781,6 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, onUseSkill,
           </div>
         ))}
       </div>
-      {myTurn && <button onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
     </div>
   );
 }
