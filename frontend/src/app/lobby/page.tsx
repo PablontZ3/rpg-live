@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { Character } from '@/lib/types';
@@ -9,6 +9,15 @@ import { createNamespaceSocket } from '@/lib/socket';
 
 type Tab = 'personajes' | 'mis-campañas' | 'unirse';
 
+// useSearchParams necesita un límite de Suspense para que `next build` pueda prerenderizar la página.
+export default function LobbyPage() {
+  return (
+    <Suspense fallback={null}>
+      <UnifiedHub />
+    </Suspense>
+  );
+}
+
 /**
  * Hub unificado (/lobby)
  * ---------------------------------------------------------------------------
@@ -16,7 +25,7 @@ type Tab = 'personajes' | 'mis-campañas' | 'unirse';
  * campañas propias (si es máster), y unirse a campañas públicas. Un usuario
  * puede crear campañas Y jugar personajes con la misma cuenta.
  */
-export default function UnifiedHub() {
+function UnifiedHub() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [token, setToken] = useState<string | null>(null);

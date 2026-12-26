@@ -75,8 +75,8 @@ en el `handshake.auth.token`).
 # Backend
 cd backend
 cp .env.example .env      # configura DATABASE_URL y JWT_SECRET
-npm install
-npx prisma migrate dev --name init
+npm install --legacy-peer-deps
+npx prisma migrate deploy # crea las tablas en una base de datos nueva
 npx prisma generate
 npm run start:dev         # http://localhost:3001
 
@@ -85,6 +85,15 @@ cd frontend
 npm install
 npm run dev                # http://localhost:3000
 ```
+
+**Si ya tienes una base de datos con partidas**, haz una copia antes de tocarla y no uses
+`prisma migrate dev` ni `prisma migrate reset`: pueden borrar todos los datos. Para saber si está al día, sin modificarla:
+
+```bash
+npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma
+```
+
+Si responde `No difference detected`, no hace falta migrar nada.
 
 ## Punto de entrada unificado
 

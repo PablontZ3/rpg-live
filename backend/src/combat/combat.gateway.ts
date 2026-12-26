@@ -133,6 +133,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       if (result.combatEnded) {
         this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
       }
+      return result;
     } catch (error: any) {
       // Enviar el error solo al cliente que intentó la acción, sin bloquear el combate
       const message = error?.message || 'Error al atacar.';
@@ -140,7 +141,6 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       console.error('[basic_attack] Error:', message, error?.stack);
       throw error;
     }
-    return result;
   }
 
   @UseGuards(WsJwtGuard)
