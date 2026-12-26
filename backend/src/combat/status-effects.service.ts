@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
+import { CharactersService } from '../characters/characters.service';
 
 export interface StatusEffectTick {
   effectName: string;
@@ -21,6 +22,7 @@ export class StatusEffectsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
+    private readonly characters: CharactersService,
   ) {}
 
   /**
@@ -81,6 +83,10 @@ export class StatusEffectsService {
             hpBefore,
             hpAfter: currentHp,
           });
+        } else if (type === 'heal_per_turn' && value && characterId && currentHp > 0) {
+          currentHp = Math.max(currentHp, Math.min(await this.characters.getMaxHp(characterId), currentHp + value));
+          await this.prisma.character.update({ where: { id: characterId }, data: { currentHp } });
+          ticks.push({ effectName: effectDef.name, type, value, hpBefore, hpAfter: currentHp });
         } else if (type === 'skip_turn' || type === 'cannot_use_main_action') {
           skipTurn = true;
           ticks.push({

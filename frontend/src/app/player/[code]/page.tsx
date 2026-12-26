@@ -668,6 +668,42 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
     })
     .filter(Boolean);
 
+  // Las habilidades sin `damageSource` son de apoyo: van sobre aliados, no sobre enemigos
+  const attackSkills = learnedSkills.filter((s: any) => s.damageSource);
+  const supportSkills = learnedSkills.filter((s: any) => !s.damageSource);
+  const allies = combatState.participants.filter((p: any) => p.character);
+
+  function renderSkillButton(skill: any, targetId: string) {
+    const affordable = (myParticipant?.character?.currentMp ?? character.currentMp) >= (skill.cost ?? 0);
+    const rankDisplay = skill.currentRank > 1 ? ` Rango ${skill.currentRank}` : '';
+
+    // Construir descripción detallada con stats
+    let detailedDesc = (skill.description ?? 'Sin descripción.') + '\n\n';
+    if (skill.cost) detailedDesc += `Coste: ${skill.cost} MP\n`;
+    if (skill.damageDie) detailedDesc += `Daño base: ${skill.damageDie}\n`;
+    if (skill.bonusDamageDie) detailedDesc += `Daño extra: ${skill.bonusDamageDie}\n`;
+    if (skill.damageMultiplier && skill.damageMultiplier !== 1.0) {
+      detailedDesc += `Multiplicador: ${skill.damageMultiplier}x\n`;
+    }
+    if (skill.accuracyBonus) detailedDesc += `Precisión: +${skill.accuracyBonus}\n`;
+    if (skill.critBonus) detailedDesc += `Crítico: +${skill.critBonus}%\n`;
+    if (skill.currentRank && skill.maxRank) {
+      detailedDesc += `\n[${skill.currentRank}/${skill.maxRank}]`;
+    }
+
+    return (
+      <SkillTooltip key={skill.id} description={detailedDesc}>
+        <button
+          disabled={!actionAvailable || !affordable}
+          onClick={() => onUseSkill(skill.id, targetId)}
+          className="btn-secondary text-xs disabled:opacity-40"
+        >
+          {skill.name}{rankDisplay} {skill.cost !== undefined ? `(${skill.cost === 0 ? 'Gratis' : skill.cost + ' MP'})` : ''}
+        </button>
+      </SkillTooltip>
+    );
+  }
+
   const last = combatState.lastAction;
   const lastWasMine = last && last.actor?.refId === character.id;
 
@@ -712,40 +748,17 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
               <button disabled={!actionAvailable} onClick={() => onBasicAttack(p.id)} className="btn-secondary text-xs disabled:opacity-40">
                 Ataque básico
               </button>
-              {learnedSkills.map((skill: any) => {
-                const affordable = character.currentMp >= (skill.cost ?? 0);
-                const rankDisplay = skill.currentRank > 1 ? ` Rango ${skill.currentRank}` : '';
-
-                // Construir descripción detallada con stats
-                let detailedDesc = (skill.description ?? 'Sin descripción.') + '\n\n';
-                if (skill.cost) detailedDesc += `Coste: ${skill.cost} MP\n`;
-                if (skill.damageDie) detailedDesc += `Daño base: ${skill.damageDie}\n`;
-                if (skill.bonusDamageDie) detailedDesc += `Daño extra: ${skill.bonusDamageDie}\n`;
-                if (skill.damageMultiplier && skill.damageMultiplier !== 1.0) {
-                  detailedDesc += `Multiplicador: ${skill.damageMultiplier}x\n`;
-                }
-                if (skill.accuracyBonus) detailedDesc += `Precisión: +${skill.accuracyBonus}\n`;
-                if (skill.critBonus) detailedDesc += `Crítico: +${skill.critBonus}%\n`;
-                if (skill.currentRank && skill.maxRank) {
-                  detailedDesc += `\n[${skill.currentRank}/${skill.maxRank}]`;
-                }
-
-                return (
-                  <SkillTooltip key={skill.id} description={detailedDesc}>
-                    <button
-                      disabled={!actionAvailable || !affordable}
-                      onClick={() => onUseSkill(skill.id, p.id)}
-                      className="btn-secondary text-xs disabled:opacity-40"
-                    >
-                      {skill.name}{rankDisplay} {skill.cost !== undefined ? `(${skill.cost === 0 ? 'Gratis' : skill.cost + ' MP'})` : ''}
-                    </button>
-                  </SkillTooltip>
-                );
-              })}
+              {attackSkills.map((skill: any) => renderSkillButton(skill, p.id))}
             </div>
           </div>
         ))}
         {enemies.length === 0 && <p className="text-stone-600 text-sm">No hay enemigos en este combate.</p>}
+        {supportSkills.length > 0 && allies.map((p: any) => (
+          <div key={p.id} className="border border-arcane-600 rounded-sm p-3">
+            <p className="text-sm text-parchment-300 mb-2">{p.character.id === character.id ? 'Tú' : p.character.name} ({p.character.currentHp} HP)</p>
+            <div className="flex flex-wrap gap-2">{supportSkills.map((skill: any) => renderSkillButton(skill, p.id))}</div>
+          </div>
+        ))}
       </div>
       {myTurn && <button onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
     </div>
@@ -868,7 +881,7 @@ function MapTab({ combatState, characterId, moveParticipant }: { combatState: an
         <div className="panel p-3 border-ember-600 bg-ember-900/20 text-sm">
           <p className="text-ember-400 font-bold">⚔ Ataque de Oportunidad</p>
           <p className="text-parchment-300 text-xs mt-1">
-            <strong>{combatState.lastAction.enemyName || combatState.lastAction.actor?.enemy?.displayName || 'Enemigo'}</strong> ataca a <strong>{combatState.lastAction.target?.character?.name || 'objetivo'}</strong>
+            <strong>{combatState.lastAction.enemyName || combatState.lastAction.actor?.enemy?.displayName || 'Enemigo'}</strong> ataca a <strong>{combatState.lastAction.targetName || 'objetivo'}</strong>
             {combatState.lastAction.hit ? (
               <>
                 {' — '}Impacta por <span className="text-ember-500">{combatState.lastAction.damage}</span> de daño
@@ -886,7 +899,7 @@ function MapTab({ combatState, characterId, moveParticipant }: { combatState: an
           <p className="text-purple-400 font-bold">⚔ Turnos de Enemigos</p>
           {combatState.turnLog.map((action: any, idx: number) => (
             <p key={idx} className="text-parchment-300 text-xs">
-              <strong>{action.actorName}</strong> ataca a <strong>{action.targetName}</strong>
+              <strong>{action.actorName}</strong> ataca a <strong>{action.targetName}</strong>{action.skillName ? ` con ${action.skillName}` : ''}
               {action.hit ? (
                 <>
                   {' — '}Impacta por <span className="text-ember-500">{action.damage}</span> de daño

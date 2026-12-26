@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
+import { placeCombatants } from './combat.grid';
 import { rollInitiative, sortByInitiative, cumulativeXpForLevel } from './combat.formulas';
 
 export interface StartCombatDto {
@@ -26,16 +27,16 @@ export class CombatLifecycleService {
     const modifiers = dto.initiativeModifiers ?? {};
     const positions = dto.initialPositions ?? {};
 
+    if (characters.length === 0 || enemies.length === 0) {
+      throw new BadRequestException('Hace falta al menos un personaje y un enemigo.');
+    }
+
     const combat = await this.prisma.combat.create({
       data: { campaignId: dto.campaignId, status: 'ACTIVE' },
     });
 
     // Si no hay posiciones manuales, asignar automáticamente
-    const autoPositions = this.generateAutoPositions(
-      characters.map(c => c.id),
-      enemies.map(e => e.id),
-      positions
-    );
+    const autoPositions = placeCombatants(characters.map((c) => c.id), enemies.map((e) => e.id), positions);
 
     const participantsData = [
       ...characters.map((c, idx) => {
@@ -71,53 +72,13 @@ export class CombatLifecycleService {
     return this.getCombatState(combat.id);
   }
 
-  /**
-   * Genera posiciones iniciales para todos los participantes.
-   * Usa posiciones manuales si están disponibles, caso contrario asigna automáticamente:
-   * - Jugadores: columna izquierda (x=0-2)
-   * - Enemigos: columna derecha (x=7-9)
-   */
-  private generateAutoPositions(
-    characterIds: string[],
-    enemyIds: string[],
-    manualPositions: Record<string, { x: number; y: number }>
-  ): Record<string, { x: number; y: number }> {
-    const result: Record<string, { x: number; y: number }> = {};
-    const mapWidth = 10;
-    const mapHeight = 10;
-
-    // Aplicar posiciones manuales primero
-    Object.entries(manualPositions).forEach(([id, pos]) => {
-      result[id] = pos;
-    });
-
-    // Auto-asignar jugadores faltantes (columna izquierda)
-    let charY = 0;
-    characterIds.forEach((id) => {
-      if (!result[id]) {
-        result[id] = { x: Math.floor(Math.random() * 3), y: charY % mapHeight };
-        charY++;
-      }
-    });
-
-    // Auto-asignar enemigos faltantes (columna derecha)
-    let enemyY = 0;
-    enemyIds.forEach((id) => {
-      if (!result[id]) {
-        result[id] = { x: 7 + Math.floor(Math.random() * 3), y: enemyY % mapHeight };
-        enemyY++;
-      }
-    });
-
-    return result;
-  }
-
   async getCombatState(combatId: string) {
     const combat = await this.prisma.combat.findUnique({
       where: { id: combatId },
       include: {
         participants: {
           include: { character: true, enemy: true, npc: true },
+          orderBy: { id: 'asc' }, // los empates de iniciativa deben ordenarse igual en cada lectura
         },
       },
     });

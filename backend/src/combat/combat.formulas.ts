@@ -142,6 +142,24 @@ export function rollDie(sides: number, rng: Rng = Math.random): number {
   return Math.floor(rng() * sides) + 1;
 }
 
+/** Tira un dado dado por sus caras (8) o por notación ("2d6"), los dos formatos que usa content/skills.json */
+export function rollDice(dice: number | string, rng: Rng = Math.random): number {
+  const match = /^(\d*)d(\d+)$/i.exec(typeof dice === 'number' ? `1d${dice}` : dice.trim());
+  if (!match) throw new Error(`Notación de dados inválida: "${dice}"`);
+  const count = match[1] ? parseInt(match[1], 10) : 1;
+  let total = 0;
+  for (let i = 0; i < count; i++) total += rollDie(parseInt(match[2], 10), rng);
+  return total;
+}
+
+/**
+ * Notación de daño de un enemigo a partir de su `damage` del catálogo, que es
+ * su golpe máximo: un enemigo con 12 tira 1d12.
+ */
+export function enemyWeaponDamage(damage: number): string {
+  return `1d${Math.max(1, damage)}`;
+}
+
 /** Iniciativa = Velocidad + d20 */
 export function rollInitiative(speed: number, rng: Rng = Math.random): number {
   return speed + rollDie(20, rng);

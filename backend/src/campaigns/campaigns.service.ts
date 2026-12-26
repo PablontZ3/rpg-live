@@ -353,14 +353,19 @@ export class CampaignsService {
 
     const maxHpMap = await this.characters.getMaxHpBatch(characterIds);
 
+    // En combate, la posición de cada uno vive en su participante
+    const positionOf = (key: 'characterId' | 'enemyId', id: string) => {
+      const participant = activeCombat?.participants.find((p) => p[key] === id);
+      return { posX: participant?.posX ?? null, posY: participant?.posY ?? null };
+    };
+
     const players = campaign.members
       .filter((m) => m.character)
       .map((m) => ({
         name: m.character!.name,
         level: m.character!.level,
         isAlive: m.character!.isAlive,
-        posX: m.character!.posX,
-        posY: m.character!.posY,
+        ...positionOf('characterId', m.character!.id),
         currentHp: m.character!.currentHp,
         maxHp: maxHpMap.get(m.character!.id) ?? 0,
         isReady: m.isReady,
@@ -380,8 +385,7 @@ export class CampaignsService {
         id: e.id,
         displayName: e.displayName,
         currentHp: e.currentHp,
-        posX: e.posX,
-        posY: e.posY,
+        ...positionOf('enemyId', e.id),
       })),
       activeCombat: activeCombat
         ? {

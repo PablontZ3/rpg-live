@@ -75,6 +75,8 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
   - **Automático**: Al atacar, el sistema acerca al atacante si puede llegar; si no llega, informa "fuera de alcance" y NO gasta el turno.
   - **Manual**: Durante tu turno, puedes hacer clic en una celda del mapa para moverte manualmente (solo en celdas vacías, dentro de tu rango de movimiento).
 - **Ataques de oportunidad**: Cuando un personaje se mueve alejándose de un enemigo adyacente (distancia Manhattan ≤1 antes, >1 después), el enemigo ejecuta un ataque gratuito (sin gastar su turno). El jugador recibe un diálogo de confirmación antes de provocarlo.
+- **El `damage` de un enemigo es su golpe máximo**: tira `1d{damage}` (un goblin con 12 tira 1d12). Con una probabilidad del 35 % usa una habilidad de daño de su ficha que exista en `skills.json`; el resto de veces, ataque básico.
+- **Las habilidades sin `damageSource` son de apoyo** y van sobre aliados. `combat.skills.ts` traduce su `effect`; si el motor aún no sabe resolverlo, se rechazan sin gastar turno ni maná.
 - **La vida máxima es por clase y nivel**, no una fórmula genérica: cada clase define `baseHp`/`hpPerLevel` en `content/classes.json`, más el modificador de Constitución.
 - **La XP es acumulativa de verdad** (nunca se resetea a 0 al subir de nivel): `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`.
 
@@ -83,7 +85,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 El combate ahora se desarrolla en un mapa de cuadrícula:
 - **Tamaño fijo**: 10×10 celdas (Manhattan distance)
 - **Posicionamiento inicial**: El master puede colocar personajes y enemigos antes de iniciar combate (opcional, si no se usa hay auto-posicionamiento: personajes a la izquierda x=0-2, enemigos a la derecha x=7-9)
-- **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?)
+- **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?) son la ÚNICA posición en combate (la geometría pura está en `combat.grid.ts`)
 - **Movimiento manual**: Click en celda vacía durante tu turno (valida distancia vs `movementLeft`)
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
 - **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (● personajes, ▲ enemigos)

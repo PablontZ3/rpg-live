@@ -11,15 +11,17 @@ import {
   CRIT_DAMAGE_MULTIPLIER,
   abilityModifier,
   critChance,
+  enemyWeaponDamage,
   magicalDefense,
   physicalDefense,
   resolveCritical,
   rollAttack,
-  rollDie,
+  rollDice,
   rollWeaponDamage,
   statAbbr,
   weaponAttackStat,
 } from './combat.formulas';
+import { SupportEffect, applySkillRank, dealsDamage, lifeStealRatio, statusOnHit, supportEffect } from './combat.skills';
 
 interface ParticipantSnapshot {
   participantId: string;
@@ -67,7 +69,7 @@ export class CombatAttackService {
   @OnEvent('combat.opportunityAttack')
   async handleOpportunityAttack(event: OpportunityAttackEvent) {
     try {
-      await this.opportunityAttack({
+      return await this.opportunityAttack({
         combatId: event.combatId,
         actorParticipantId: event.actorParticipantId,
         targetParticipantId: event.targetParticipantId,
@@ -101,8 +103,8 @@ export class CombatAttackService {
         mp: c.currentMp,
         classAccuracyBonus: klass.accuracyBonus ?? 0,
         weaponDamage: equipped.weaponDamage,
-        posX: c.posX,
-        posY: c.posY,
+        posX: p.posX,
+        posY: p.posY,
       };
     }
     if (p.enemy) {
@@ -116,8 +118,9 @@ export class CombatAttackService {
         equipment: template.defense,
         hp: p.enemy.currentHp,
         classAccuracyBonus: 0,
-        posX: p.enemy.posX,
-        posY: p.enemy.posY,
+        weaponDamage: enemyWeaponDamage(template.damage),
+        posX: p.posX,
+        posY: p.posY,
       };
     }
     throw new BadRequestException('Tipo de participante no soportado todavía (NPC).');
@@ -125,6 +128,7 @@ export class CombatAttackService {
 
   async assertMainAction(combatId: string, actorParticipantId: string) {
     const combat = await this.lifecycle.getCombatState(combatId);
+    if (combat.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
     const current = combat.participants[combat.turnIndex];
     if (!current || current.id !== actorParticipantId) {
       throw new BadRequestException('No es tu turno todavía.');
@@ -144,8 +148,8 @@ export class CombatAttackService {
   async useSkill(dto: UseSkillDto) {
     await this.assertMainAction(dto.combatId, dto.actorParticipantId);
 
-    const skill = this.content.findById('skills', dto.skillId);
     const actor = await this.snapshot(dto.actorParticipantId);
+    const skill = await this.resolveSkill(actor, dto.skillId);
     const target = await this.snapshot(dto.targetParticipantId);
 
     // Validar que el actor esté vivo
@@ -153,14 +157,23 @@ export class CombatAttackService {
       throw new BadRequestException('No puedes actuar mientras estás inconsciente (HP ≤ 0).');
     }
 
+    if (!dealsDamage(skill)) {
+      const effect = supportEffect(skill);
+      if (!effect) {
+        throw new BadRequestException(`"${skill.name}" todavía no tiene efecto en combate. No has gastado nada.`);
+      }
+      return this.useSupportSkill(dto, actor, target, skill, effect);
+    }
+
     // Validar que el objetivo esté vivo
     if (target.hp <= 0) {
       throw new BadRequestException('El objetivo ya está fuera de combate.');
     }
 
-    const damageSource: 'weapon' | 'stat' = skill.damageSource === 'stat' ? 'stat' : 'weapon';
-    const range = skill.range ?? (damageSource === 'weapon' ? 1 : 3);
-    const movement = await this.movement.moveIntoRange(dto.actorParticipantId, actor.refId, actor.kind, actor, target, range);
+    // El daño de un enemigo sale siempre de su ficha, también en sus hechizos
+    const damageSource: 'weapon' | 'stat' = skill.damageSource === 'stat' && actor.kind === 'character' ? 'stat' : 'weapon';
+    const range = skill.range ?? (skill.damageSource === 'weapon' ? 1 : 3);
+    const movement = await this.movement.moveIntoRange(dto.actorParticipantId, dto.targetParticipantId, range);
     if (!movement.inRange) {
       return {
         hit: false,
@@ -175,13 +188,7 @@ export class CombatAttackService {
       };
     }
 
-    const cost = skill.cost ?? 0;
-    if (actor.kind === 'character' && cost > 0) {
-      if ((actor.mp ?? 0) < cost) {
-        throw new BadRequestException('No tienes maná suficiente para esta habilidad.');
-      }
-      await this.prisma.character.update({ where: { id: actor.refId }, data: { currentMp: { decrement: cost } } });
-    }
+    await this.payCost(actor, skill);
     await this.consumeMainAction(dto.actorParticipantId);
 
     const isMagic = skill.school === 'magic';
@@ -220,7 +227,7 @@ export class CombatAttackService {
 
     if (damageSource === 'weapon') {
       const weaponRoll = rollWeaponDamage(actor.weaponDamage, actor.stats);
-      const bonusRoll = skill.bonusDamageDie ? rollDie(skill.bonusDamageDie) : 0;
+      const bonusRoll = skill.bonusDamageDie ? rollDice(skill.bonusDamageDie) : 0;
       const rawTotal = weaponRoll.total + bonusRoll;
       damage = Math.max(1, Math.round(rawTotal * (skill.damageMultiplier ?? 1) * (isCritical ? CRIT_DAMAGE_MULTIPLIER : 1)));
       damagePayload = {
@@ -233,7 +240,7 @@ export class CombatAttackService {
       };
     } else {
       const damageDie = skill.damageDie ?? 6;
-      const damageRoll = rollDie(damageDie);
+      const damageRoll = rollDice(damageDie);
       const modifier = attackerModifier;
       const rawTotal = damageRoll + modifier;
       damage = Math.max(1, Math.round(rawTotal * (skill.damageMultiplier ?? 1) * (isCritical ? CRIT_DAMAGE_MULTIPLIER : 1)));
@@ -246,18 +253,12 @@ export class CombatAttackService {
       };
     }
 
-    if (skill.statusEffect) {
-      await this.prisma.statusEffectInstance.create({
-        data: {
-          statusId: skill.statusEffect.statusId,
-          remainingTurns: skill.statusEffect.duration ?? 3,
-          characterId: target.kind === 'character' ? target.refId : undefined,
-          enemyInstanceId: target.kind === 'enemy' ? target.refId : undefined,
-        },
-      });
-    }
+    const status = statusOnHit(skill);
+    if (status) await this.applyStatus(target, status);
 
     const targetHpAfter = await this.applyDamageToParticipant(target, damage);
+    const lifeSteal = lifeStealRatio(skill);
+    if (lifeSteal > 0) await this.healCharacter(actor, Math.round(damage * lifeSteal));
     const combatEnded = await this.lifecycle.checkAndFinishCombat(dto.combatId);
 
     return {
@@ -277,6 +278,84 @@ export class CombatAttackService {
       damage,
       combatEnded,
     };
+  }
+
+  /**
+   * Un personaje solo usa habilidades aprendidas, con los valores de su rango;
+   * un enemigo, las de su ficha.
+   */
+  private async resolveSkill(actor: ParticipantSnapshot, skillId: string) {
+    const skill = this.content.findById('skills', skillId);
+    if (actor.kind !== 'character') return skill;
+
+    const learned = await this.prisma.characterSkill.findUnique({
+      where: { characterId_skillId: { characterId: actor.refId, skillId } },
+    });
+    if (!learned) throw new BadRequestException(`No has aprendido "${skill.name}".`);
+    return applySkillRank(skill, learned.rank);
+  }
+
+  private async payCost(actor: ParticipantSnapshot, skill: any) {
+    const cost = skill.cost ?? 0;
+    if (actor.kind !== 'character' || cost <= 0) return;
+    if ((actor.mp ?? 0) < cost) {
+      throw new BadRequestException('No tienes maná suficiente para esta habilidad.');
+    }
+    await this.prisma.character.update({ where: { id: actor.refId }, data: { currentMp: { decrement: cost } } });
+  }
+
+  /** Habilidades de apoyo: curan, reaniman o protegen a un aliado; no hay tirada de ataque */
+  private async useSupportSkill(dto: UseSkillDto, actor: ParticipantSnapshot, target: ParticipantSnapshot, skill: any, effect: SupportEffect) {
+    if (actor.kind !== 'character' || target.kind !== 'character') {
+      throw new BadRequestException(`"${skill.name}" solo se puede usar sobre un aliado.`);
+    }
+    if (effect.kind === 'revive' && target.hp > 0) {
+      throw new BadRequestException(`"${skill.name}" solo sirve con un aliado caído.`);
+    }
+    if (effect.kind !== 'revive' && target.hp <= 0) {
+      throw new BadRequestException('Ese aliado ha caído: hay que reanimarlo.');
+    }
+
+    const movement = await this.movement.moveIntoRange(dto.actorParticipantId, dto.targetParticipantId, skill.range ?? 3);
+    const base = { isSupport: true, hit: false, moved: movement.moved, actor, target, skill, damage: 0, combatEnded: null as CombatOutcome };
+    if (!movement.inRange) {
+      return { ...base, outOfRange: true, distanceRemaining: movement.distanceRemaining };
+    }
+
+    await this.payCost(actor, skill);
+    await this.consumeMainAction(dto.actorParticipantId);
+
+    if (effect.kind === 'status') {
+      await this.applyStatus(target, effect.status!);
+      return { ...base, hit: true, healing: 0, targetHpAfter: target.hp };
+    }
+
+    const max = await this.characters.getMaxHp(target.refId);
+    const amount = effect.maxHpRatio
+      ? Math.round(max * effect.maxHpRatio)
+      : Math.max(1, Math.round((rollDice(8) + abilityModifier(actor.stats.wis)) * skill.healMultiplier));
+    const targetHpAfter = await this.healCharacter(target, amount);
+    return { ...base, hit: true, healing: targetHpAfter - target.hp, targetHpAfter };
+  }
+
+  /** Cura (o reanima) a un personaje sin pasar de su vida máxima */
+  private async healCharacter(target: ParticipantSnapshot, amount: number): Promise<number> {
+    if (target.kind !== 'character') return target.hp;
+    const max = await this.characters.getMaxHp(target.refId);
+    const newHp = Math.max(target.hp, Math.min(max, target.hp + amount));
+    await this.prisma.character.update({ where: { id: target.refId }, data: { currentHp: newHp, isAlive: newHp > 0 } });
+    return newHp;
+  }
+
+  private async applyStatus(target: ParticipantSnapshot, status: { statusId: string; duration: number }) {
+    await this.prisma.statusEffectInstance.create({
+      data: {
+        statusId: status.statusId,
+        remainingTurns: status.duration,
+        characterId: target.kind === 'character' ? target.refId : undefined,
+        enemyInstanceId: target.kind === 'enemy' ? target.refId : undefined,
+      },
+    });
   }
 
   /**
@@ -355,7 +434,7 @@ export class CombatAttackService {
       throw new BadRequestException('El objetivo ya está fuera de combate.');
     }
 
-    const movement = await this.movement.moveIntoRange(dto.actorParticipantId, actor.refId, actor.kind, actor, target, 1);
+    const movement = await this.movement.moveIntoRange(dto.actorParticipantId, dto.targetParticipantId, 1);
     if (!movement.inRange) {
       return {
         hit: false,

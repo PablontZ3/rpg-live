@@ -149,6 +149,7 @@ export interface TurnLogEntry {
   hit: boolean;
   damage?: number;
   isCritical?: boolean;
+  skillName?: string;
 }
 
 export interface CombatState {

@@ -747,7 +747,7 @@ function CombatControl({ combatState, onAdjustHp, onEndTurn, onFinish }: any) {
           <p className="text-purple-400 font-bold">⚔ Turnos de Enemigos:</p>
           {combatState.turnLog.map((action: any, idx: number) => (
             <p key={idx} className="font-mono text-parchment-400">
-              <strong>{action.actorName}</strong> → <strong>{action.targetName}</strong>
+              <strong>{action.actorName}</strong> → <strong>{action.targetName}</strong>{action.skillName ? ` (${action.skillName})` : ''}
               {action.hit ? (
                 <>
                   {' '}✓ {action.damage} daño

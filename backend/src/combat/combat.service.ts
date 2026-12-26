@@ -26,7 +26,8 @@ export class CombatService {
   async startCombat(dto: StartCombatDto) {
     try {
       this.logger.log(`Iniciando combate para campaña ${dto.campaignId} con ${dto.characterIds.length} personajes y ${dto.enemyInstanceIds.length} enemigos`);
-      const result = await this.lifecycle.startCombat(dto);
+      const { id } = await this.lifecycle.startCombat(dto);
+      const result = await this.turn.playUntilCharacterTurn(id);
       this.logger.log(`Combate ${result.id} iniciado exitosamente`);
       return result;
     } catch (error) {
@@ -98,7 +99,7 @@ export class CombatService {
   async move(dto: MoveDto) {
     try {
       this.logger.debug(`Movimiento manual en combate ${dto.combatId} a (${dto.toX}, ${dto.toY})`);
-      return await this.movement.manualMove(dto.participantId, dto.toX, dto.toY);
+      return await this.movement.manualMove(dto.combatId, dto.participantId, dto.toX, dto.toY);
     } catch (error) {
       this.logger.error(`Error en movimiento: ${error.message}`, error.stack);
       throw error;
