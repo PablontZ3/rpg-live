@@ -421,6 +421,15 @@ export class CampaignsService {
   // Vistas de lectura
   // ---------------------------------------------------------------------
 
+  /** Quién puede abrir la Pantalla General: cualquiera con el código, o solo los participantes si hay contraseña */
+  async assertCanWatch(code: string, userId?: string) {
+    const { hasPassword, masterId, members } = await this.findByCode(code);
+    const participates = !!userId && (masterId === userId || members.some((m) => m.userId === userId));
+    if (hasPassword && !participates) {
+      throw new ForbiddenException('Esta campaña tiene contraseña: entra con tu cuenta y únete a ella para ver la pantalla.');
+    }
+  }
+
   /** Vista reducida para la Pantalla General: solo lo global, nada de datos privados de personaje */
   async findScreenView(code: string) {
     const campaign = await this.findByCode(code);

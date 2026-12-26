@@ -5,6 +5,7 @@ import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto, AddEnemyDto } fr
 import { CreateQuestDto, CompleteQuestDto } from './dto/quest.dto';
 import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
 import { DmGuard } from '../auth/dm.guard';
+import { OptionalJwtGuard } from '../auth/optional-jwt.guard';
 import { AuthService } from '../auth/auth.service';
 import { RoomService } from '../realtime/room.service';
 
@@ -181,17 +182,21 @@ export class CampaignsController {
     return this.campaigns.findForUser(code, req.user.sub);
   }
 
-  // Vista pública de solo-lectura para la Pantalla General (sin datos privados)
+  // Vista de solo lectura para la Pantalla General (sin datos privados). Basta el
+  // código de sala, salvo si la campaña tiene contraseña: entonces hay que participar en ella.
+  @UseGuards(OptionalJwtGuard)
   @Get(':code/screen')
-  screenView(@Param('code') code: string) {
+  async screenView(@Req() req, @Param('code') code: string) {
+    await this.campaigns.assertCanWatch(code, req.user?.sub);
     return this.campaigns.findScreenView(code);
   }
 
   // Token de espectador de solo lectura para que la Pantalla General se una
   // a la room de Socket.IO sin necesitar una cuenta de usuario.
+  @UseGuards(OptionalJwtGuard)
   @Get(':code/spectator-token')
-  async spectatorToken(@Param('code') code: string) {
-    await this.campaigns.findByCode(code); // 404 si la sala no existe
+  async spectatorToken(@Req() req, @Param('code') code: string) {
+    await this.campaigns.assertCanWatch(code, req.user?.sub);
     return { token: this.auth.issueSpectatorToken(code) };
   }
 }

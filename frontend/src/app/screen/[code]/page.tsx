@@ -13,8 +13,9 @@ import { ScreenView } from '@/lib/types';
  * Usa /player/[code] o /master/[code] con sus vistas de mapa integradas.
  * Mantenida solo por compatibilidad con sesiones antiguas.
  *
- * Sin controles, sin login de usuario: se une con un token de "espectador"
- * de solo lectura (ver AuthService.issueSpectatorToken en el backend).
+ * Sin controles: se une con un token de "espectador" de solo lectura (ver
+ * AuthService.issueSpectatorToken en el backend). Basta el código de sala, salvo
+ * si la campaña tiene contraseña: entonces hace falta la sesión de un participante.
  *
  * Tres modos de vista según el estado de la campaña, porque "mapa de combate
  * vacío + nadie en él" no le sirve a nadie fuera de un combate real:
@@ -27,15 +28,16 @@ import { ScreenView } from '@/lib/types';
 export default function ScreenPage({ params }: { params: { code: string } }) {
   const code = params.code.toUpperCase();
   const [view, setView] = useState<ScreenView | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [spectatorToken, setSpectatorToken] = useState<string | null>(null);
 
   function refresh() {
-    api.getScreenView(code).then(setView as any).catch(() => {});
+    api.getScreenView(code, userToken()).then((v: any) => { setView(v); setError(null); }).catch((err: any) => setError(err.message));
   }
 
   useEffect(() => {
     refresh();
-    api.getSpectatorToken(code).then((r: any) => setSpectatorToken(r.token)).catch(() => {});
+    api.getSpectatorToken(code, userToken()).then((r: any) => setSpectatorToken(r.token)).catch(() => {});
     // Solo de respaldo por si el socket tarda en conectar o se cae un momento
     const interval = setInterval(refresh, 8000);
     return () => clearInterval(interval);
@@ -55,7 +57,7 @@ export default function ScreenPage({ params }: { params: { code: string } }) {
   if (!view) {
     return (
       <main className="min-h-screen flex items-center justify-center">
-        <p className="text-parchment-500 font-display text-xl">Buscando la sala {code}…</p>
+        <p className="text-parchment-500 font-display text-xl">{error ?? `Buscando la sala ${code}…`}</p>
       </main>
     );
   }
@@ -70,6 +72,8 @@ export default function ScreenPage({ params }: { params: { code: string } }) {
 
   return <ExplorationScreen code={code} view={view} characterHp={characterHp} events={events} />;
 }
+
+const userToken = () => localStorage.getItem('rpg_token') ?? undefined;
 
 function Header({ view, code, right }: { view: ScreenView; code: string; right?: React.ReactNode }) {
   return (

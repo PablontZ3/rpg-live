@@ -7,3 +7,4 @@ dist/
 .env.local
 backend/logs/
 backend/backend.log
+backend/backups/

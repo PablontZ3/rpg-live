@@ -9,6 +9,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "ts-node prisma/seed.ts",
+    "update-db": "ts-node scripts/update-database.ts",
     "reset-db": "ts-node scripts/reset-database.ts",
     "reset-game": "ts-node scripts/reset-database-keep-users.ts",
     "clear-logs": "ts-node scripts/clear-logs.ts",

@@ -159,8 +159,8 @@ export const api = {
   reassignCharacter: (campaignId: string, userId: string, characterId: string, token: string) =>
     request(`/campaigns/${campaignId}/reassign-character`, { method: 'POST', body: JSON.stringify({ userId, characterId }) }, token),
 
-  getScreenView: (code: string) => request(`/campaigns/${code}/screen`, {}, undefined, true),
-  getSpectatorToken: (code: string) => request<{ token: string }>(`/campaigns/${code}/spectator-token`, {}, undefined, true),
+  getScreenView: (code: string, token?: string) => request(`/campaigns/${code}/screen`, {}, token, true),
+  getSpectatorToken: (code: string, token?: string) => request<{ token: string }>(`/campaigns/${code}/spectator-token`, {}, token, true),
   getCampaign: (code: string, token: string) => request(`/campaigns/${code}`, {}, token, true),
 
   // --- Campañas: panel del Máster --------------------------------------------
