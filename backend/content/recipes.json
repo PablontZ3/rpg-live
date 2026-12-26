@@ -1,0 +1,153 @@
+[
+  {
+    "id": "greater_health_potion",
+    "itemId": "greater_health_potion",
+    "quantity": 2,
+    "ingredients": [
+      { "itemId": "health_potion", "quantity": 2 },
+      { "itemId": "moonstone", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "greater_mana_potion",
+    "itemId": "greater_mana_potion",
+    "quantity": 2,
+    "ingredients": [
+      { "itemId": "mana_potion", "quantity": 2 },
+      { "itemId": "moonstone", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "super_health_potion",
+    "itemId": "super_health_potion",
+    "quantity": 3,
+    "ingredients": [
+      { "itemId": "greater_health_potion", "quantity": 2 },
+      { "itemId": "phoenix_feather", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "super_mana_potion",
+    "itemId": "super_mana_potion",
+    "quantity": 3,
+    "ingredients": [
+      { "itemId": "greater_mana_potion", "quantity": 2 },
+      { "itemId": "starlight_dust", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "holy_water",
+    "itemId": "holy_water",
+    "quantity": 2,
+    "ingredients": [
+      { "itemId": "moonstone", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "poison_vial",
+    "itemId": "poison_vial",
+    "quantity": 4,
+    "ingredients": [
+      { "itemId": "demon_blood", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "teleport_scroll",
+    "itemId": "teleport_scroll",
+    "quantity": 2,
+    "ingredients": [
+      { "itemId": "starlight_dust", "quantity": 1 },
+      { "itemId": "moonstone", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "resurrection_scroll",
+    "itemId": "resurrection_scroll",
+    "quantity": 2,
+    "ingredients": [
+      { "itemId": "unicorn_horn", "quantity": 1 },
+      { "itemId": "phoenix_feather", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "frost_blade",
+    "itemId": "frost_blade",
+    "gold": 20,
+    "ingredients": [
+      { "itemId": "longsword", "quantity": 1 },
+      { "itemId": "moonstone", "quantity": 2 }
+    ]
+  },
+  {
+    "id": "flaming_sword",
+    "itemId": "flaming_sword",
+    "gold": 20,
+    "ingredients": [
+      { "itemId": "longsword", "quantity": 1 },
+      { "itemId": "demon_blood", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "holy_sword",
+    "itemId": "holy_sword",
+    "gold": 20,
+    "ingredients": [
+      { "itemId": "longsword", "quantity": 1 },
+      { "itemId": "starlight_dust", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "lightning_staff",
+    "itemId": "lightning_staff",
+    "gold": 50,
+    "ingredients": [
+      { "itemId": "arcane_staff", "quantity": 1 },
+      { "itemId": "void_essence", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "mithril_armor",
+    "itemId": "mithril_armor",
+    "gold": 100,
+    "ingredients": [
+      { "itemId": "elven_chainmail", "quantity": 1 },
+      { "itemId": "adamantine_ore", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "dragon_scale_armor",
+    "itemId": "dragon_scale_armor",
+    "gold": 100,
+    "ingredients": [
+      { "itemId": "scale_mail", "quantity": 1 },
+      { "itemId": "dragon_tooth", "quantity": 3 }
+    ]
+  },
+  {
+    "id": "dragon_ring",
+    "itemId": "dragon_ring",
+    "gold": 50,
+    "ingredients": [
+      { "itemId": "ring_of_strength", "quantity": 1 },
+      { "itemId": "dragon_tooth", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "phoenix_ring",
+    "itemId": "phoenix_ring",
+    "gold": 50,
+    "ingredients": [
+      { "itemId": "ring_of_vitality", "quantity": 1 },
+      { "itemId": "phoenix_feather", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "dark_amulet",
+    "itemId": "dark_amulet",
+    "gold": 50,
+    "ingredients": [
+      { "itemId": "arcane_amulet", "quantity": 1 },
+      { "itemId": "void_essence", "quantity": 1 }
+    ]
+  }
+]

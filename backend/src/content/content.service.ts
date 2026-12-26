@@ -2,6 +2,7 @@ import { Injectable, Logger, OnModuleInit, NotFoundException } from '@nestjs/com
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { skillProblems } from '../combat/combat.skills';
+import { economyProblems } from '../economy/economy.rules';
 
 /**
  * ContentService
@@ -16,7 +17,7 @@ import { skillProblems } from '../combat/combat.skills';
  * clase/raza esparcidos), añadir contenido nuevo es solo editar el JSON.
  */
 
-export type ContentType = 'races' | 'classes' | 'enemies' | 'items' | 'skills' | 'status_effects';
+export type ContentType = 'races' | 'classes' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes';
 
 const FILES: Record<ContentType, string> = {
   races: 'races.json',
@@ -25,6 +26,8 @@ const FILES: Record<ContentType, string> = {
   items: 'items.json',
   skills: 'skills.json',
   status_effects: 'status_effects.json',
+  shops: 'shops.json',
+  recipes: 'recipes.json',
 };
 
 @Injectable()
@@ -37,6 +40,8 @@ export class ContentService implements OnModuleInit {
     items: new Map(),
     skills: new Map(),
     status_effects: new Map(),
+    shops: new Map(),
+    recipes: new Map(),
   };
 
   onModuleInit() {
@@ -63,6 +68,8 @@ export class ContentService implements OnModuleInit {
       const tiers = Object.values(klass.skillTiers ?? {}).flat() as string[];
       checkSkills('classes.json', klass.id, [...(klass.startingSkills ?? []), ...tiers]);
     }
+    const economy = { items: this.findAll('items'), shops: this.findAll('shops'), recipes: this.findAll('recipes'), classes: this.findAll('classes') };
+    for (const problem of economyProblems(economy)) this.logger.warn(problem);
   }
 
   private load(type: ContentType) {

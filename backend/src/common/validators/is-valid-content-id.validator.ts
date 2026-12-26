@@ -1,8 +1,6 @@
 import { registerDecorator, ValidationOptions, ValidatorConstraint, ValidatorConstraintInterface, ValidationArguments } from 'class-validator';
 import { Injectable } from '@nestjs/common';
-import { ContentService } from '../../content/content.service';
-
-type ContentType = 'races' | 'classes' | 'enemies' | 'items' | 'skills';
+import { ContentService, ContentType } from '../../content/content.service';
 
 @ValidatorConstraint({ name: 'isValidContentId', async: false })
 @Injectable()

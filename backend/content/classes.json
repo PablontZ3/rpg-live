@@ -13,6 +13,13 @@
     "startingSkills": [
       "power_strike"
     ],
+    "startingItems": [
+      { "itemId": "steel_sword" },
+      { "itemId": "wooden_shield" },
+      { "itemId": "leather_armor" },
+      { "itemId": "health_potion" }
+    ],
+    "startingGold": 50,
     "baseHp": 14,
     "hpPerLevel": 7,
     "resourceName": "Furia",
@@ -57,6 +64,13 @@
     "startingSkills": [
       "holy_strike"
     ],
+    "startingItems": [
+      { "itemId": "mace" },
+      { "itemId": "wooden_shield" },
+      { "itemId": "leather_armor" },
+      { "itemId": "health_potion" }
+    ],
+    "startingGold": 50,
     "baseHp": 13,
     "hpPerLevel": 7,
     "resourceName": "Poder Sagrado",
@@ -101,6 +115,12 @@
     "startingSkills": [
       "savage_blow"
     ],
+    "startingItems": [
+      { "itemId": "battle_axe" },
+      { "itemId": "leather_cap" },
+      { "itemId": "health_potion" }
+    ],
+    "startingGold": 50,
     "baseHp": 16,
     "hpPerLevel": 8,
     "resourceName": "Ira",
@@ -144,6 +164,12 @@
     "startingSkills": [
       "fireball"
     ],
+    "startingItems": [
+      { "itemId": "staff" },
+      { "itemId": "cloth_robe" },
+      { "itemId": "mana_potion" }
+    ],
+    "startingGold": 50,
     "baseHp": 7,
     "hpPerLevel": 4,
     "resourceName": "Maná",
@@ -187,6 +213,12 @@
     "startingSkills": [
       "shadow_bolt"
     ],
+    "startingItems": [
+      { "itemId": "ritual_dagger" },
+      { "itemId": "cloth_robe" },
+      { "itemId": "mana_potion" }
+    ],
+    "startingGold": 50,
     "baseHp": 8,
     "hpPerLevel": 4,
     "resourceName": "Esencia Oscura",
@@ -230,6 +262,12 @@
     "startingSkills": [
       "wild_magic_surge"
     ],
+    "startingItems": [
+      { "itemId": "arcane_wand" },
+      { "itemId": "cloth_robe" },
+      { "itemId": "mana_potion" }
+    ],
+    "startingGold": 50,
     "baseHp": 7,
     "hpPerLevel": 4,
     "resourceName": "Maná Salvaje",
@@ -273,6 +311,13 @@
     "startingSkills": [
       "heal"
     ],
+    "startingItems": [
+      { "itemId": "wand_of_healing" },
+      { "itemId": "wooden_shield" },
+      { "itemId": "leather_armor" },
+      { "itemId": "health_potion" }
+    ],
+    "startingGold": 50,
     "baseHp": 10,
     "hpPerLevel": 5,
     "resourceName": "Maná Divino",
@@ -316,6 +361,12 @@
     "startingSkills": [
       "natures_wrath"
     ],
+    "startingItems": [
+      { "itemId": "wand_of_healing" },
+      { "itemId": "leather_armor" },
+      { "itemId": "mana_potion" }
+    ],
+    "startingGold": 50,
     "baseHp": 11,
     "hpPerLevel": 6,
     "resourceName": "Esencia Natural",
@@ -359,6 +410,12 @@
     "startingSkills": [
       "backstab"
     ],
+    "startingItems": [
+      { "itemId": "dagger" },
+      { "itemId": "leather_armor" },
+      { "itemId": "smoke_bomb" }
+    ],
+    "startingGold": 50,
     "baseHp": 9,
     "hpPerLevel": 5,
     "resourceName": "Energía",
@@ -402,6 +459,12 @@
     "startingSkills": [
       "palm_strike"
     ],
+    "startingItems": [
+      { "itemId": "sai" },
+      { "itemId": "cloth_robe" },
+      { "itemId": "health_potion" }
+    ],
+    "startingGold": 50,
     "baseHp": 10,
     "hpPerLevel": 6,
     "resourceName": "Chi",
@@ -446,6 +509,12 @@
     "startingSkills": [
       "aimed_shot"
     ],
+    "startingItems": [
+      { "itemId": "shortbow" },
+      { "itemId": "leather_armor" },
+      { "itemId": "health_potion" }
+    ],
+    "startingGold": 50,
     "baseHp": 11,
     "hpPerLevel": 6,
     "resourceName": "Concentración",
@@ -489,6 +558,12 @@
     "startingSkills": [
       "vicious_mockery"
     ],
+    "startingItems": [
+      { "itemId": "rapier" },
+      { "itemId": "cloth_robe" },
+      { "itemId": "health_potion" }
+    ],
+    "startingGold": 50,
     "baseHp": 9,
     "hpPerLevel": 5,
     "resourceName": "Inspiración",
@@ -533,6 +608,12 @@
     "startingSkills": [
       "death_coil"
     ],
+    "startingItems": [
+      { "itemId": "staff" },
+      { "itemId": "cloth_robe" },
+      { "itemId": "mana_potion" }
+    ],
+    "startingGold": 50,
     "baseHp": 8,
     "hpPerLevel": 4,
     "resourceName": "Esencia Vital",

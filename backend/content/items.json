@@ -3,6 +3,7 @@
     "id": "health_potion",
     "name": "Poción de Vida",
     "category": "Consumibles",
+    "price": 25,
     "description": "Líquido carmesí con aroma a hierbas de montaña. Cura heridas moderadas al instante.",
     "usable": { "effect": "heal", "value": 40 }
   },
@@ -10,6 +11,7 @@
     "id": "greater_health_potion",
     "name": "Poción de Vida Mayor",
     "category": "Consumibles",
+    "price": 60,
     "description": "Versión mejorada de la poción estándar. Brilla con energía vital.",
     "usable": { "effect": "heal", "value": 80 }
   },
@@ -17,6 +19,7 @@
     "id": "mana_potion",
     "name": "Poción de Maná",
     "category": "Consumibles",
+    "price": 25,
     "description": "Líquido azul etéreo que hormiguea en la lengua. Restaura energía arcana.",
     "usable": { "effect": "restore_mana", "value": 30 }
   },
@@ -24,6 +27,7 @@
     "id": "greater_mana_potion",
     "name": "Poción de Maná Mayor",
     "category": "Consumibles",
+    "price": 60,
     "description": "Concentrado puro de esencia arcana. Restaura maná extensamente.",
     "usable": { "effect": "restore_mana", "value": 60 }
   },
@@ -31,6 +35,7 @@
     "id": "antidote",
     "name": "Antídoto",
     "category": "Consumibles",
+    "price": 15,
     "description": "Neutraliza venenos comunes. Sabe horrible pero salva vidas.",
     "usable": { "effect": "cure_status", "statusId": "poisoned" }
   },
@@ -38,6 +43,7 @@
     "id": "elixir_of_vigor",
     "name": "Elixir de Vigor",
     "category": "Consumibles",
+    "price": 60,
     "description": "Tónico dorado que fortalece temporalmente el cuerpo.",
     "usable": { "effect": "apply_status", "statusId": "vigorous", "duration": 10 }
   },
@@ -45,6 +51,7 @@
     "id": "dagger",
     "name": "Daga",
     "category": "Armas",
+    "price": 35,
     "description": "Arma corta y veloz. Perfecta para ataques furtivos y golpes rápidos.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d4+DES", "handedness": "one", "weaponCategory": "dagger" },
     "statModifiers": { "dex": 1 }
@@ -53,6 +60,7 @@
     "id": "steel_sword",
     "name": "Espada de Acero",
     "category": "Armas",
+    "price": 25,
     "description": "Arma equilibrada y fiable. El estándar de cualquier guerrero.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "handedness": "one", "weaponCategory": "sword" }
   },
@@ -60,6 +68,7 @@
     "id": "longsword",
     "name": "Espada Larga",
     "category": "Armas",
+    "price": 55,
     "description": "Hoja noble forjada con maestría. Versatil y letal.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d10+FUE", "handedness": "one", "weaponCategory": "sword" },
     "statModifiers": { "str": 1 }
@@ -68,6 +77,7 @@
     "id": "war_hammer",
     "name": "Martillo de Guerra",
     "category": "Armas",
+    "price": 70,
     "description": "Mazo pesado que aplasta armaduras. Lento pero implacable.",
     "equipable": { "slot": "mainHand", "weaponDamage": "2d6+FUE", "handedness": "two", "weaponCategory": "hammer" },
     "statModifiers": { "spd": -1 }
@@ -76,6 +86,7 @@
     "id": "greataxe",
     "name": "Hacha Grande",
     "category": "Armas",
+    "price": 60,
     "description": "Arma bárbara por excelencia. Parte enemigos de un tajo.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d12+FUE", "handedness": "two", "weaponCategory": "axe" },
     "statModifiers": { "str": 2, "spd": -1 }
@@ -84,6 +95,7 @@
     "id": "staff",
     "name": "Bastón de Mago",
     "category": "Armas",
+    "price": 45,
     "description": "Vara tallada con runas. Canaliza poder arcano con facilidad.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d6+INT", "handedness": "two", "weaponCategory": "staff" },
     "statModifiers": { "int": 2 }
@@ -92,6 +104,7 @@
     "id": "arcane_staff",
     "name": "Bastón Arcano",
     "category": "Armas",
+    "price": 185,
     "description": "Madera antigua imbuida con cristal mágico. Amplifica hechizos devastadoramente.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+INT", "handedness": "two", "weaponCategory": "staff" },
     "statModifiers": { "int": 3, "wis": 1 }
@@ -100,6 +113,7 @@
     "id": "longbow",
     "name": "Arco Largo",
     "category": "Armas",
+    "price": 45,
     "description": "Arco de tejo pulido. Dispara flechas a gran distancia.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+DES", "handedness": "two", "weaponCategory": "bow" },
     "statModifiers": { "dex": 1 }
@@ -108,6 +122,7 @@
     "id": "rapier",
     "name": "Estoque",
     "category": "Armas",
+    "price": 85,
     "description": "Espada fina de esgrima. Precisión sobre fuerza bruta.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+DES", "handedness": "one", "weaponCategory": "sword" },
     "statModifiers": { "dex": 2 }
@@ -116,6 +131,7 @@
     "id": "mace",
     "name": "Maza",
     "category": "Armas",
+    "price": 25,
     "description": "Arma contundente simple pero efectiva. Favorita de clérigos.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d6+FUE", "handedness": "one", "weaponCategory": "mace" }
   },
@@ -123,6 +139,7 @@
     "id": "leather_armor",
     "name": "Armadura de Cuero",
     "category": "Armaduras",
+    "price": 45,
     "description": "Protección ligera y flexible. No entorpece movimiento.",
     "equipable": { "slot": "armor", "armorBonus": 5 }
   },
@@ -130,6 +147,7 @@
     "id": "chainmail",
     "name": "Cota de Mallas",
     "category": "Armaduras",
+    "price": 105,
     "description": "Malla metálica entrelazada. Equilibrio entre peso y protección.",
     "equipable": { "slot": "armor", "armorBonus": 8 }
   },
@@ -137,6 +155,7 @@
     "id": "iron_armor",
     "name": "Armadura de Hierro",
     "category": "Armaduras",
+    "price": 205,
     "description": "Placas de hierro pesado. Excelente protección a costa de movilidad.",
     "equipable": { "slot": "armor", "armorBonus": 12 },
     "statModifiers": { "spd": -1 }
@@ -145,6 +164,7 @@
     "id": "plate_armor",
     "name": "Armadura de Placas",
     "category": "Armaduras",
+    "price": 335,
     "description": "Armadura completa forjada con maestría. La mejor protección posible.",
     "equipable": { "slot": "armor", "armorBonus": 16 },
     "statModifiers": { "spd": -2, "dex": -1, "con": 1 }
@@ -153,6 +173,7 @@
     "id": "dragon_scale_armor",
     "name": "Armadura de Escamas de Dragón",
     "category": "Armaduras",
+    "price": 700,
     "description": "Escamas auténticas de wyrm. Ligera como cuero, dura como acero.",
     "equipable": { "slot": "armor", "armorBonus": 14, "equipmentBonus": 5 },
     "statModifiers": { "con": 2 }
@@ -161,6 +182,7 @@
     "id": "leather_helmet",
     "name": "Yelmo de Cuero",
     "category": "Armaduras",
+    "price": 10,
     "description": "Protección básica para la cabeza.",
     "equipable": { "slot": "helmet", "armorBonus": 2 }
   },
@@ -168,6 +190,7 @@
     "id": "iron_helmet",
     "name": "Yelmo de Hierro",
     "category": "Armaduras",
+    "price": 30,
     "description": "Casco pesado que protege de golpes contundentes.",
     "equipable": { "slot": "helmet", "armorBonus": 4 }
   },
@@ -175,6 +198,7 @@
     "id": "ring_of_protection",
     "name": "Anillo de Protección",
     "category": "Accesorios",
+    "price": 45,
     "description": "Banda dorada con runa defensiva. Refuerza las defensas de su portador.",
     "equipable": { "slot": "ring1", "equipmentBonus": 3 }
   },
@@ -182,6 +206,7 @@
     "id": "ring_of_strength",
     "name": "Anillo de Fuerza",
     "category": "Accesorios",
+    "price": 55,
     "description": "Anillo de hierro que incrementa poder físico.",
     "equipable": { "slot": "ring1" },
     "statModifiers": { "str": 2 }
@@ -190,6 +215,7 @@
     "id": "ring_of_the_magi",
     "name": "Anillo del Mago",
     "category": "Accesorios",
+    "price": 55,
     "description": "Banda plateada con zafiro. Agudiza la mente arcana.",
     "equipable": { "slot": "ring1" },
     "statModifiers": { "int": 2 }
@@ -198,6 +224,7 @@
     "id": "arcane_amulet",
     "name": "Amuleto Arcano",
     "category": "Accesorios",
+    "price": 105,
     "description": "Gema pulsante que refuerza defensas mágicas.",
     "equipable": { "slot": "necklace", "equipmentBonus": 8 }
   },
@@ -205,6 +232,7 @@
     "id": "amulet_of_vitality",
     "name": "Amuleto de Vitalidad",
     "category": "Accesorios",
+    "price": 105,
     "description": "Colgante verde que fortalece la constitución.",
     "equipable": { "slot": "necklace" },
     "statModifiers": { "con": 3 }
@@ -213,6 +241,7 @@
     "id": "cloak_of_shadows",
     "name": "Capa de Sombras",
     "category": "Accesorios",
+    "price": 105,
     "description": "Manto oscuro que facilita el sigilo.",
     "equipable": { "slot": "accessory1" },
     "statModifiers": { "dex": 2, "spd": 1 }
@@ -221,6 +250,7 @@
     "id": "belt_of_giant_strength",
     "name": "Cinturón de Fuerza de Gigante",
     "category": "Accesorios",
+    "price": 160,
     "description": "Cinturón rúnico que otorga fuerza sobrenatural.",
     "equipable": { "slot": "accessory1" },
     "statModifiers": { "str": 4 }
@@ -229,6 +259,7 @@
     "id": "boots_of_speed",
     "name": "Botas de Velocidad",
     "category": "Accesorios",
+    "price": 160,
     "description": "Calzado encantado que incrementa agilidad.",
     "equipable": { "slot": "accessory2" },
     "statModifiers": { "spd": 3, "dex": 1 }
@@ -237,6 +268,7 @@
     "id": "gloves_of_dexterity",
     "name": "Guantes de Destreza",
     "category": "Accesorios",
+    "price": 105,
     "description": "Guanteletes finos que afinan la coordinación.",
     "equipable": { "slot": "accessory2" },
     "statModifiers": { "dex": 3 }
@@ -259,6 +291,7 @@
     "id": "dragon_tooth",
     "name": "Colmillo de Dragón",
     "category": "Materiales",
+    "price": 150,
     "description": "Diente afilado de wyrm. Material valioso para artesanos.",
     "eventTag": "crafting_rare"
   },
@@ -266,6 +299,7 @@
     "id": "phoenix_feather",
     "name": "Pluma de Fénix",
     "category": "Materiales",
+    "price": 150,
     "description": "Pluma que arde sin consumirse. Cálida al tacto, invaluable para pociones.",
     "eventTag": "crafting_rare"
   },
@@ -273,6 +307,7 @@
     "id": "moonstone",
     "name": "Piedra Lunar",
     "category": "Materiales",
+    "price": 40,
     "description": "Gema que brilla con luz argéntea. Usada en encantamientos.",
     "eventTag": "crafting_common"
   },
@@ -280,6 +315,7 @@
     "id": "bag_of_gold",
     "name": "Bolsa de Oro",
     "category": "Tesoros",
+    "sellPrice": 50,
     "description": "Saquito repleto de monedas. Tintineo agradable.",
     "eventTag": "treasure"
   },
@@ -287,6 +323,7 @@
     "id": "flaming_sword",
     "name": "Espada Flamígera",
     "category": "Armas",
+    "price": 240,
     "description": "Hoja envuelta en llamas eternas. Cauteriza las heridas que causa.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d10+FUE", "handedness": "one", "weaponCategory": "sword" },
     "statModifiers": { "str": 2, "int": 1 }
@@ -295,6 +332,7 @@
     "id": "frost_blade",
     "name": "Hoja de Escarcha",
     "category": "Armas",
+    "price": 240,
     "description": "Espada helada que congela la sangre del enemigo.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d10+FUE", "handedness": "one", "weaponCategory": "sword" },
     "statModifiers": { "str": 1, "int": 2 }
@@ -303,6 +341,7 @@
     "id": "cursed_blade",
     "name": "Espada Maldita",
     "category": "Armas",
+    "price": 110,
     "description": "Hoja oscura que susurra al anochecer. Gran poder con un precio.",
     "equipable": { "slot": "mainHand", "weaponDamage": "2d8+FUE", "handedness": "one", "weaponCategory": "sword" },
     "statModifiers": { "str": 3, "con": -1 }
@@ -311,6 +350,7 @@
     "id": "holy_sword",
     "name": "Espada Bendita",
     "category": "Armas",
+    "price": 240,
     "description": "Arma sagrada forjada por templo. Purifica el mal.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d10+FUE", "handedness": "one", "weaponCategory": "sword" },
     "statModifiers": { "str": 1, "wis": 2 }
@@ -319,6 +359,7 @@
     "id": "katana",
     "name": "Katana",
     "category": "Armas",
+    "price": 135,
     "description": "Espada curva de tierras lejanas. Corte perfecto.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d10+DES", "handedness": "one", "weaponCategory": "sword" },
     "statModifiers": { "dex": 2, "spd": 1 }
@@ -327,6 +368,7 @@
     "id": "scimitar",
     "name": "Cimitarra",
     "category": "Armas",
+    "price": 85,
     "description": "Sable curvo del desierto. Ideal para ataques veloces.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+DES", "handedness": "one", "weaponCategory": "sword" },
     "statModifiers": { "dex": 2 }
@@ -335,6 +377,7 @@
     "id": "zweihander",
     "name": "Mandoble",
     "category": "Armas",
+    "price": 130,
     "description": "Espada gigante de dos manos. Parte enemigos por la mitad.",
     "equipable": { "slot": "mainHand", "weaponDamage": "2d6+FUE", "handedness": "two", "weaponCategory": "sword" },
     "statModifiers": { "str": 3, "spd": -1 }
@@ -343,6 +386,7 @@
     "id": "assassin_dagger",
     "name": "Daga de Asesino",
     "category": "Armas",
+    "price": 125,
     "description": "Hoja envenenada. Silenciosa y mortal.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d6+DES", "handedness": "one", "weaponCategory": "dagger" },
     "statModifiers": { "dex": 3 }
@@ -351,6 +395,7 @@
     "id": "ritual_dagger",
     "name": "Daga Ritual",
     "category": "Armas",
+    "price": 60,
     "description": "Cuchillo ceremonial grabado con runas oscuras.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d4+INT", "handedness": "one", "weaponCategory": "dagger" },
     "statModifiers": { "int": 2, "wis": 1 }
@@ -359,6 +404,7 @@
     "id": "throwing_knives",
     "name": "Cuchillos Arrojadizos",
     "category": "Armas",
+    "price": 70,
     "description": "Set de cuchillos balanceados para lanzar.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d4+DES", "handedness": "one", "weaponCategory": "dagger" },
     "statModifiers": { "dex": 1, "spd": 1 }
@@ -367,6 +413,7 @@
     "id": "battle_axe",
     "name": "Hacha de Batalla",
     "category": "Armas",
+    "price": 90,
     "description": "Hacha de una mano equilibrada. Versátil y brutal.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d10+FUE", "handedness": "one", "weaponCategory": "axe" },
     "statModifiers": { "str": 2 }
@@ -375,6 +422,7 @@
     "id": "double_axe",
     "name": "Hacha Doble",
     "category": "Armas",
+    "price": 110,
     "description": "Dos hojas gemelas. Gira y parte.",
     "equipable": { "slot": "mainHand", "weaponDamage": "2d8+FUE", "handedness": "two", "weaponCategory": "axe" },
     "statModifiers": { "str": 3, "spd": -2 }
@@ -383,6 +431,7 @@
     "id": "throwing_axe",
     "name": "Hacha Arrojadiza",
     "category": "Armas",
+    "price": 45,
     "description": "Hacha pequeña diseñada para ser lanzada.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "handedness": "one", "weaponCategory": "axe" },
     "statModifiers": { "str": 1 }
@@ -391,6 +440,7 @@
     "id": "morning_star",
     "name": "Lucero del Alba",
     "category": "Armas",
+    "price": 45,
     "description": "Maza con pinchos de hierro. Penetra armaduras.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "handedness": "one", "weaponCategory": "mace" },
     "statModifiers": { "str": 1 }
@@ -399,6 +449,7 @@
     "id": "holy_mace",
     "name": "Maza Sagrada",
     "category": "Armas",
+    "price": 130,
     "description": "Cetro bendito que brilla con luz divina.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+SAB", "handedness": "one", "weaponCategory": "mace" },
     "statModifiers": { "wis": 3 }
@@ -407,6 +458,7 @@
     "id": "flail",
     "name": "Mayal",
     "category": "Armas",
+    "price": 55,
     "description": "Cadena con bola de hierro. Impredecible y devastador.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d10+FUE", "handedness": "one", "weaponCategory": "mace" },
     "statModifiers": { "str": 2, "dex": -1 }
@@ -415,6 +467,7 @@
     "id": "spear",
     "name": "Lanza",
     "category": "Armas",
+    "price": 35,
     "description": "Arma de asta versátil. Alcance medio.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "handedness": "one", "weaponCategory": "spear" },
     "statModifiers": { "str": 1 }
@@ -423,6 +476,7 @@
     "id": "pike",
     "name": "Pica",
     "category": "Armas",
+    "price": 90,
     "description": "Lanza larga de dos manos. Mantén enemigos a distancia.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d10+FUE", "handedness": "two", "weaponCategory": "spear" },
     "statModifiers": { "str": 2 }
@@ -431,6 +485,7 @@
     "id": "halberd",
     "name": "Alabarda",
     "category": "Armas",
+    "price": 60,
     "description": "Hacha y lanza combinadas. Arma de elite.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d12+FUE", "handedness": "two", "weaponCategory": "spear" },
     "statModifiers": { "str": 2, "spd": -1 }
@@ -439,6 +494,7 @@
     "id": "trident",
     "name": "Tridente",
     "category": "Armas",
+    "price": 85,
     "description": "Lanza de tres puntas. Arma de gladiador.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "handedness": "one", "weaponCategory": "spear" },
     "statModifiers": { "str": 1, "dex": 1 }
@@ -447,6 +503,7 @@
     "id": "crossbow",
     "name": "Ballesta",
     "category": "Armas",
+    "price": 55,
     "description": "Arco mecánico. Poder sobre velocidad.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d10+DES", "handedness": "two", "weaponCategory": "bow" },
     "statModifiers": { "dex": 1 }
@@ -455,6 +512,7 @@
     "id": "heavy_crossbow",
     "name": "Ballesta Pesada",
     "category": "Armas",
+    "price": 90,
     "description": "Ballesta de asedio. Penetra todo.",
     "equipable": { "slot": "mainHand", "weaponDamage": "2d8+DES", "handedness": "two", "weaponCategory": "bow" },
     "statModifiers": { "dex": 1, "spd": -1 }
@@ -463,6 +521,7 @@
     "id": "composite_bow",
     "name": "Arco Compuesto",
     "category": "Armas",
+    "price": 135,
     "description": "Arco reforzado. Combina fuerza y precisión.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d10+DES", "handedness": "two", "weaponCategory": "bow" },
     "statModifiers": { "dex": 2, "str": 1 }
@@ -471,6 +530,7 @@
     "id": "shortbow",
     "name": "Arco Corto",
     "category": "Armas",
+    "price": 50,
     "description": "Arco ligero y rápido. Ideal para caballería.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d6+DES", "handedness": "two", "weaponCategory": "bow" },
     "statModifiers": { "dex": 1, "spd": 2 }
@@ -479,6 +539,7 @@
     "id": "fire_staff",
     "name": "Bastón de Fuego",
     "category": "Armas",
+    "price": 185,
     "description": "Vara coronada con rubí ardiente. Maestría piromancia.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+INT", "handedness": "two", "weaponCategory": "staff" },
     "statModifiers": { "int": 3, "con": 1 }
@@ -487,6 +548,7 @@
     "id": "ice_staff",
     "name": "Bastón de Hielo",
     "category": "Armas",
+    "price": 185,
     "description": "Bastón de cristal congelado. Criómagia pura.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+INT", "handedness": "two", "weaponCategory": "staff" },
     "statModifiers": { "int": 3, "wis": 1 }
@@ -495,6 +557,7 @@
     "id": "lightning_staff",
     "name": "Bastón del Rayo",
     "category": "Armas",
+    "price": 600,
     "description": "Vara que chisporrotea con electricidad.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d10+INT", "handedness": "two", "weaponCategory": "staff" },
     "statModifiers": { "int": 4 }
@@ -503,6 +566,7 @@
     "id": "necromancer_staff",
     "name": "Bastón de Nigromante",
     "category": "Armas",
+    "price": 120,
     "description": "Hueso tallado con calavera. Domina a los muertos.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+INT", "handedness": "two", "weaponCategory": "staff" },
     "statModifiers": { "int": 3, "wis": -1 }
@@ -511,6 +575,7 @@
     "id": "divine_staff",
     "name": "Vara Divina",
     "category": "Armas",
+    "price": 180,
     "description": "Cetro dorado que canaliza poder celestial.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d6+SAB", "handedness": "one", "weaponCategory": "staff" },
     "statModifiers": { "wis": 3, "int": 1 }
@@ -519,6 +584,7 @@
     "id": "arcane_wand",
     "name": "Varita Arcana",
     "category": "Armas",
+    "price": 60,
     "description": "Varita de una mano para hechizos rápidos.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d4+INT", "handedness": "one", "weaponCategory": "wand" },
     "statModifiers": { "int": 2, "spd": 1 }
@@ -527,6 +593,7 @@
     "id": "wand_of_healing",
     "name": "Varita de Curación",
     "category": "Armas",
+    "price": 45,
     "description": "Rama de sauce blanco. Restaura vida.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d4+SAB", "handedness": "one", "weaponCategory": "wand" },
     "statModifiers": { "wis": 2 }
@@ -535,6 +602,7 @@
     "id": "whip",
     "name": "Látigo",
     "category": "Armas",
+    "price": 80,
     "description": "Flagelo de cuero trenzado. Alcance sorprendente.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d6+DES", "handedness": "one", "weaponCategory": "exotic" },
     "statModifiers": { "dex": 2 }
@@ -543,6 +611,7 @@
     "id": "sai",
     "name": "Sai",
     "category": "Armas",
+    "price": 45,
     "description": "Daga de tres puntas. Desarma y ataca.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d6+DES", "handedness": "one", "weaponCategory": "exotic" },
     "statModifiers": { "dex": 2 }
@@ -551,6 +620,7 @@
     "id": "chakram",
     "name": "Chakram",
     "category": "Armas",
+    "price": 130,
     "description": "Disco afilado arrojadizo. Vuelve a la mano.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d8+DES", "handedness": "one", "weaponCategory": "exotic" },
     "statModifiers": { "dex": 2, "spd": 1 }
@@ -559,6 +629,7 @@
     "id": "wooden_shield",
     "name": "Escudo de Madera",
     "category": "Armas",
+    "price": 20,
     "description": "Escudo básico reforzado con hierro.",
     "equipable": { "slot": "offHand", "armorBonus": 3 }
   },
@@ -566,6 +637,7 @@
     "id": "steel_shield",
     "name": "Escudo de Acero",
     "category": "Armas",
+    "price": 65,
     "description": "Escudo metálico resistente. Protección sólida.",
     "equipable": { "slot": "offHand", "armorBonus": 5 },
     "statModifiers": { "con": 1 }
@@ -574,6 +646,7 @@
     "id": "tower_shield",
     "name": "Escudo Torre",
     "category": "Armas",
+    "price": 105,
     "description": "Escudo gigante que cubre todo el cuerpo.",
     "equipable": { "slot": "offHand", "armorBonus": 8 },
     "statModifiers": { "con": 2, "spd": -2 }
@@ -582,6 +655,7 @@
     "id": "buckler",
     "name": "Broquel",
     "category": "Armas",
+    "price": 30,
     "description": "Escudo pequeño y ligero. No entorpece.",
     "equipable": { "slot": "offHand", "armorBonus": 2 },
     "statModifiers": { "dex": 1 }
@@ -590,6 +664,7 @@
     "id": "kite_shield",
     "name": "Escudo Cometa",
     "category": "Armas",
+    "price": 85,
     "description": "Escudo alargado de caballero. Protección y movilidad.",
     "equipable": { "slot": "offHand", "armorBonus": 6 },
     "statModifiers": { "con": 1 }
@@ -598,6 +673,7 @@
     "id": "cloth_robe",
     "name": "Túnica de Tela",
     "category": "Armaduras",
+    "price": 30,
     "description": "Ropa simple. Apenas protege pero no estorba.",
     "equipable": { "slot": "armor", "armorBonus": 2 },
     "statModifiers": { "spd": 1 }
@@ -606,6 +682,7 @@
     "id": "reinforced_leather",
     "name": "Cuero Reforzado",
     "category": "Armaduras",
+    "price": 85,
     "description": "Armadura de cuero con tachuelas metálicas.",
     "equipable": { "slot": "armor", "armorBonus": 6 },
     "statModifiers": { "dex": 1 }
@@ -614,6 +691,7 @@
     "id": "studded_leather",
     "name": "Cuero Tachonado",
     "category": "Armaduras",
+    "price": 100,
     "description": "Cuero grueso con protecciones de bronce.",
     "equipable": { "slot": "armor", "armorBonus": 7 },
     "statModifiers": { "dex": 1 }
@@ -622,6 +700,7 @@
     "id": "scale_mail",
     "name": "Cota de Escamas",
     "category": "Armaduras",
+    "price": 125,
     "description": "Placas pequeñas superpuestas como escamas.",
     "equipable": { "slot": "armor", "armorBonus": 9 }
   },
@@ -629,6 +708,7 @@
     "id": "half_plate",
     "name": "Media Armadura",
     "category": "Armaduras",
+    "price": 235,
     "description": "Placas en puntos vitales, malla en articulaciones.",
     "equipable": { "slot": "armor", "armorBonus": 13 },
     "statModifiers": { "spd": -1 }
@@ -637,6 +717,7 @@
     "id": "elven_chainmail",
     "name": "Malla Élfica",
     "category": "Armaduras",
+    "price": 360,
     "description": "Cota mágica ligera como seda. Obra maestra.",
     "equipable": { "slot": "armor", "armorBonus": 10 },
     "statModifiers": { "dex": 2 }
@@ -645,6 +726,7 @@
     "id": "mithril_armor",
     "name": "Armadura de Mithril",
     "category": "Armaduras",
+    "price": 800,
     "description": "Metal legendario. Más duro que acero, ligero como pluma.",
     "equipable": { "slot": "armor", "armorBonus": 15 },
     "statModifiers": { "dex": 1, "con": 1 }
@@ -653,6 +735,7 @@
     "id": "demon_armor",
     "name": "Armadura Demoníaca",
     "category": "Armaduras",
+    "price": 500,
     "description": "Placas negras con púas. Poder oscuro.",
     "equipable": { "slot": "armor", "armorBonus": 14 },
     "statModifiers": { "str": 2, "wis": -1 }
@@ -661,6 +744,7 @@
     "id": "paladin_armor",
     "name": "Armadura de Paladín",
     "category": "Armaduras",
+    "price": 650,
     "description": "Placas bendecidas que brillan con luz sagrada.",
     "equipable": { "slot": "armor", "armorBonus": 14 },
     "statModifiers": { "con": 1, "wis": 2 }
@@ -669,6 +753,7 @@
     "id": "robe_of_the_archmage",
     "name": "Túnica del Archiمago",
     "category": "Armaduras",
+    "price": 625,
     "description": "Vestidura tejida con hechizos. Protección mágica suprema.",
     "equipable": { "slot": "armor", "armorBonus": 8, "equipmentBonus": 10 },
     "statModifiers": { "int": 3 }
@@ -677,6 +762,7 @@
     "id": "leather_cap",
     "name": "Gorro de Cuero",
     "category": "Armaduras",
+    "price": 5,
     "description": "Capucha simple. Algo es algo.",
     "equipable": { "slot": "helmet", "armorBonus": 1 }
   },
@@ -684,6 +770,7 @@
     "id": "steel_helmet",
     "name": "Yelmo de Acero",
     "category": "Armaduras",
+    "price": 65,
     "description": "Casco sólido con visera. Protección excelente.",
     "equipable": { "slot": "helmet", "armorBonus": 5 },
     "statModifiers": { "con": 1 }
@@ -692,6 +779,7 @@
     "id": "great_helm",
     "name": "Gran Yelmo",
     "category": "Armaduras",
+    "price": 65,
     "description": "Casco completo de placas. Invulnerable.",
     "equipable": { "slot": "helmet", "armorBonus": 6 },
     "statModifiers": { "con": 1, "spd": -1 }
@@ -700,6 +788,7 @@
     "id": "circlet",
     "name": "Diadema",
     "category": "Armaduras",
+    "price": 60,
     "description": "Corona delicada con gemas. Para magos.",
     "equipable": { "slot": "helmet", "armorBonus": 1 },
     "statModifiers": { "int": 2 }
@@ -708,6 +797,7 @@
     "id": "crown_of_kings",
     "name": "Corona de Reyes",
     "category": "Armaduras",
+    "price": 490,
     "description": "Diadema de oro macizo. Símbolo de poder.",
     "equipable": { "slot": "helmet", "armorBonus": 2, "equipmentBonus": 5 },
     "statModifiers": { "wis": 2, "cha": 3 }
@@ -716,6 +806,7 @@
     "id": "dragon_helm",
     "name": "Yelmo Dracónico",
     "category": "Armaduras",
+    "price": 265,
     "description": "Casco con forma de cabeza de dragón.",
     "equipable": { "slot": "helmet", "armorBonus": 5 },
     "statModifiers": { "str": 2, "con": 1 }
@@ -724,6 +815,7 @@
     "id": "hood_of_shadows",
     "name": "Capucha de Sombras",
     "category": "Armaduras",
+    "price": 65,
     "description": "Capucha negra que oculta el rostro.",
     "equipable": { "slot": "helmet", "armorBonus": 2 },
     "statModifiers": { "dex": 2 }
@@ -732,6 +824,7 @@
     "id": "ring_of_regeneration",
     "name": "Anillo de Regeneración",
     "category": "Accesorios",
+    "price": 105,
     "description": "Anillo que restaura salud gradualmente.",
     "equipable": { "slot": "ring1" },
     "statModifiers": { "con": 3 }
@@ -740,6 +833,7 @@
     "id": "ring_of_wisdom",
     "name": "Anillo de Sabiduría",
     "category": "Accesorios",
+    "price": 55,
     "description": "Banda que aclara la mente.",
     "equipable": { "slot": "ring1" },
     "statModifiers": { "wis": 2 }
@@ -748,6 +842,7 @@
     "id": "ring_of_dexterity",
     "name": "Anillo de Destreza",
     "category": "Accesorios",
+    "price": 55,
     "description": "Anillo que mejora coordinación.",
     "equipable": { "slot": "ring1" },
     "statModifiers": { "dex": 2 }
@@ -756,6 +851,7 @@
     "id": "ring_of_speed",
     "name": "Anillo de Rapidez",
     "category": "Accesorios",
+    "price": 55,
     "description": "Banda plateada que acelera movimientos.",
     "equipable": { "slot": "ring1" },
     "statModifiers": { "spd": 2 }
@@ -764,6 +860,7 @@
     "id": "ring_of_fire",
     "name": "Anillo de Fuego",
     "category": "Accesorios",
+    "price": 105,
     "description": "Anillo con rubí ardiente. Poder ígneo.",
     "equipable": { "slot": "ring1" },
     "statModifiers": { "int": 2, "str": 1 }
@@ -772,6 +869,7 @@
     "id": "ring_of_ice",
     "name": "Anillo de Hielo",
     "category": "Accesorios",
+    "price": 105,
     "description": "Anillo con zafiro helado. Dominio criogénico.",
     "equipable": { "slot": "ring1" },
     "statModifiers": { "int": 2, "con": 1 }
@@ -780,6 +878,7 @@
     "id": "ring_of_shadows",
     "name": "Anillo de Sombras",
     "category": "Accesorios",
+    "price": 105,
     "description": "Banda negra que oculta presencia.",
     "equipable": { "slot": "ring1" },
     "statModifiers": { "dex": 3 }
@@ -788,6 +887,7 @@
     "id": "ring_of_vitality",
     "name": "Anillo de Vitalidad",
     "category": "Accesorios",
+    "price": 105,
     "description": "Anillo verde que fortalece cuerpo.",
     "equipable": { "slot": "ring1" },
     "statModifiers": { "con": 3 }
@@ -796,6 +896,7 @@
     "id": "dragon_ring",
     "name": "Anillo Dracónico",
     "category": "Accesorios",
+    "price": 360,
     "description": "Anillo con escama incrustada. Poder de dragón.",
     "equipable": { "slot": "ring1", "equipmentBonus": 5 },
     "statModifiers": { "str": 2, "con": 2 }
@@ -804,6 +905,7 @@
     "id": "phoenix_ring",
     "name": "Anillo del Fénix",
     "category": "Accesorios",
+    "price": 335,
     "description": "Banda con pluma carmesí. Renacimiento.",
     "equipable": { "slot": "ring1", "equipmentBonus": 4 },
     "statModifiers": { "con": 3, "wis": 1 }
@@ -812,6 +914,7 @@
     "id": "amulet_of_power",
     "name": "Amuleto de Poder",
     "category": "Accesorios",
+    "price": 105,
     "description": "Colgante que incrementa fuerza bruta.",
     "equipable": { "slot": "necklace" },
     "statModifiers": { "str": 3 }
@@ -820,6 +923,7 @@
     "id": "amulet_of_wisdom",
     "name": "Amuleto de Sabiduría",
     "category": "Accesorios",
+    "price": 105,
     "description": "Talismán que aclara pensamiento.",
     "equipable": { "slot": "necklace" },
     "statModifiers": { "wis": 3 }
@@ -828,6 +932,7 @@
     "id": "amulet_of_agility",
     "name": "Amuleto de Agilidad",
     "category": "Accesorios",
+    "price": 105,
     "description": "Colgante que mejora reflejos.",
     "equipable": { "slot": "necklace" },
     "statModifiers": { "dex": 2, "spd": 1 }
@@ -836,6 +941,7 @@
     "id": "holy_symbol",
     "name": "Símbolo Sagrado",
     "category": "Accesorios",
+    "price": 120,
     "description": "Medallón bendito. Protege de mal.",
     "equipable": { "slot": "necklace", "equipmentBonus": 6 },
     "statModifiers": { "wis": 2 }
@@ -844,6 +950,7 @@
     "id": "dark_amulet",
     "name": "Amuleto Oscuro",
     "category": "Accesorios",
+    "price": 480,
     "description": "Colgante maldito. Gran poder, gran riesgo.",
     "equipable": { "slot": "necklace", "equipmentBonus": 8 },
     "statModifiers": { "int": 3, "wis": -2 }
@@ -852,6 +959,7 @@
     "id": "dragon_pendant",
     "name": "Colgante Dracónico",
     "category": "Accesorios",
+    "price": 425,
     "description": "Diente de dragón tallado. Poder ancestral.",
     "equipable": { "slot": "necklace", "equipmentBonus": 7 },
     "statModifiers": { "str": 2, "int": 2 }
@@ -860,6 +968,7 @@
     "id": "elven_cloak",
     "name": "Capa Élfica",
     "category": "Accesorios",
+    "price": 160,
     "description": "Manto que se mimetiza con entorno.",
     "equipable": { "slot": "accessory1" },
     "statModifiers": { "dex": 3, "spd": 1 }
@@ -868,6 +977,7 @@
     "id": "cloak_of_protection",
     "name": "Capa de Protección",
     "category": "Accesorios",
+    "price": 75,
     "description": "Manto encantado que desvía golpes.",
     "equipable": { "slot": "accessory1", "armorBonus": 3 },
     "statModifiers": { "con": 1 }
@@ -876,6 +986,7 @@
     "id": "cloak_of_the_magi",
     "name": "Capa del Mago",
     "category": "Accesorios",
+    "price": 160,
     "description": "Manto estrellado. Potencia magia.",
     "equipable": { "slot": "accessory1" },
     "statModifiers": { "int": 3, "wis": 1 }
@@ -884,6 +995,7 @@
     "id": "vampiric_cloak",
     "name": "Capa Vampírica",
     "category": "Accesorios",
+    "price": 60,
     "description": "Manto carmesí que absorbe vida.",
     "equipable": { "slot": "accessory1" },
     "statModifiers": { "con": 2, "wis": -1 }
@@ -892,6 +1004,7 @@
     "id": "war_belt",
     "name": "Cinturón de Guerra",
     "category": "Accesorios",
+    "price": 105,
     "description": "Faja de cuero reforzado. Para guerreros.",
     "equipable": { "slot": "accessory1" },
     "statModifiers": { "str": 2, "con": 1 }
@@ -900,6 +1013,7 @@
     "id": "sorcerers_belt",
     "name": "Cinturón de Hechicero",
     "category": "Accesorios",
+    "price": 105,
     "description": "Faja con bolsillos para componentes.",
     "equipable": { "slot": "accessory1" },
     "statModifiers": { "int": 3 }
@@ -908,6 +1022,7 @@
     "id": "belt_of_endurance",
     "name": "Cinturón de Resistencia",
     "category": "Accesorios",
+    "price": 105,
     "description": "Faja que incrementa aguante físico.",
     "equipable": { "slot": "accessory1" },
     "statModifiers": { "con": 3 }
@@ -916,6 +1031,7 @@
     "id": "monks_belt",
     "name": "Cinturón de Monje",
     "category": "Accesorios",
+    "price": 160,
     "description": "Faja simple que centra energía interior.",
     "equipable": { "slot": "accessory1" },
     "statModifiers": { "dex": 2, "wis": 2 }
@@ -924,6 +1040,7 @@
     "id": "winged_boots",
     "name": "Botas Aladas",
     "category": "Accesorios",
+    "price": 225,
     "description": "Calzado con pequeñas alas. Movimiento grácil.",
     "equipable": { "slot": "accessory2" },
     "statModifiers": { "spd": 4, "dex": 1 }
@@ -932,6 +1049,7 @@
     "id": "boots_of_strength",
     "name": "Botas de Fuerza",
     "category": "Accesorios",
+    "price": 105,
     "description": "Calzado pesado que ancla firmemente.",
     "equipable": { "slot": "accessory2" },
     "statModifiers": { "str": 2, "con": 1 }
@@ -940,6 +1058,7 @@
     "id": "boots_of_levitation",
     "name": "Botas de Levitación",
     "category": "Accesorios",
+    "price": 105,
     "description": "Calzado que permite flotar brevemente.",
     "equipable": { "slot": "accessory2" },
     "statModifiers": { "spd": 2, "int": 1 }
@@ -948,6 +1067,7 @@
     "id": "iron_boots",
     "name": "Botas de Hierro",
     "category": "Accesorios",
+    "price": 50,
     "description": "Calzado fortificado. Inamovible.",
     "equipable": { "slot": "accessory2", "armorBonus": 2 },
     "statModifiers": { "con": 2, "spd": -1 }
@@ -956,6 +1076,7 @@
     "id": "gauntlets_of_power",
     "name": "Guanteletes de Poder",
     "category": "Accesorios",
+    "price": 105,
     "description": "Guantes que multiplican fuerza de agarre.",
     "equipable": { "slot": "accessory2" },
     "statModifiers": { "str": 3 }
@@ -964,6 +1085,7 @@
     "id": "arcane_gloves",
     "name": "Guantes Arcanos",
     "category": "Accesorios",
+    "price": 105,
     "description": "Guantes tejidos con hilos mágicos.",
     "equipable": { "slot": "accessory2" },
     "statModifiers": { "int": 3 }
@@ -972,6 +1094,7 @@
     "id": "thieves_gloves",
     "name": "Guantes de Ladrón",
     "category": "Accesorios",
+    "price": 160,
     "description": "Guantes finos para manipular cerraduras.",
     "equipable": { "slot": "accessory2" },
     "statModifiers": { "dex": 4 }
@@ -980,6 +1103,7 @@
     "id": "iron_gauntlets",
     "name": "Guanteletes de Hierro",
     "category": "Accesorios",
+    "price": 65,
     "description": "Guantes metálicos reforzados.",
     "equipable": { "slot": "accessory2", "armorBonus": 2 },
     "statModifiers": { "str": 1, "con": 1 }
@@ -988,6 +1112,7 @@
     "id": "super_health_potion",
     "name": "Poción de Vida Superior",
     "category": "Consumibles",
+    "price": 120,
     "description": "Elixir rojo profundo. Cura heridas graves.",
     "usable": { "effect": "heal", "value": 120 }
   },
@@ -995,6 +1120,7 @@
     "id": "super_mana_potion",
     "name": "Poción de Maná Superior",
     "category": "Consumibles",
+    "price": 120,
     "description": "Esencia arcana concentrada. Restaura mucho maná.",
     "usable": { "effect": "restore_mana", "value": 100 }
   },
@@ -1002,6 +1128,7 @@
     "id": "elixir_of_strength",
     "name": "Elixir de Fuerza",
     "category": "Consumibles",
+    "price": 60,
     "description": "Tónico rojo que incrementa músculo temporalmente.",
     "usable": { "effect": "apply_status", "statusId": "strengthened", "duration": 10 }
   },
@@ -1009,6 +1136,7 @@
     "id": "elixir_of_intelligence",
     "name": "Elixir de Inteligencia",
     "category": "Consumibles",
+    "price": 60,
     "description": "Poción azul que agudiza mente.",
     "usable": { "effect": "apply_status", "statusId": "sharp_mind", "duration": 10 }
   },
@@ -1016,6 +1144,7 @@
     "id": "elixir_of_dexterity",
     "name": "Elixir de Destreza",
     "category": "Consumibles",
+    "price": 60,
     "description": "Tónico verde que mejora reflejos.",
     "usable": { "effect": "apply_status", "statusId": "quick_reflexes", "duration": 10 }
   },
@@ -1023,6 +1152,7 @@
     "id": "resurrection_scroll",
     "name": "Pergamino de Resurrección",
     "category": "Consumibles",
+    "price": 250,
     "description": "Pergamino antiguo con ritual de vida.",
     "usable": { "effect": "revive", "target": "fallen_ally", "hpPercent": 50 }
   },
@@ -1030,6 +1160,7 @@
     "id": "teleport_scroll",
     "name": "Pergamino de Teletransporte",
     "category": "Consumibles",
+    "price": 80,
     "description": "Hechizo de escape instantáneo.",
     "usable": { "effect": "teleport" }
   },
@@ -1037,6 +1168,7 @@
     "id": "poison_vial",
     "name": "Vial de Veneno",
     "category": "Consumibles",
+    "price": 40,
     "description": "Toxina letal para aplicar en arma.",
     "usable": { "effect": "apply_status", "statusId": "poisoned_weapon", "duration": 5 }
   },
@@ -1044,6 +1176,7 @@
     "id": "smoke_bomb",
     "name": "Bomba de Humo",
     "category": "Consumibles",
+    "price": 50,
     "description": "Artefacto que crea nube de humo denso.",
     "usable": { "effect": "apply_status", "statusId": "blinded", "duration": 2, "target": "enemies_in_range", "range": 3 }
   },
@@ -1051,6 +1184,7 @@
     "id": "holy_water",
     "name": "Agua Bendita",
     "category": "Consumibles",
+    "price": 30,
     "description": "Agua consagrada. Daña no-muertos.",
     "usable": { "effect": "damage", "value": 30, "target": "enemy", "range": 5, "targetCategories": ["No-muertos"] }
   },
@@ -1093,6 +1227,7 @@
     "id": "adamantine_ore",
     "name": "Mineral de Adamantina",
     "category": "Materiales",
+    "price": 300,
     "description": "Metal legendario más duro que diamante.",
     "eventTag": "crafting_legendary"
   },
@@ -1100,6 +1235,7 @@
     "id": "demon_blood",
     "name": "Sangre Demoníaca",
     "category": "Materiales",
+    "price": 120,
     "description": "Icor ardiente. Componente alquímico poderoso.",
     "eventTag": "crafting_rare"
   },
@@ -1107,6 +1243,7 @@
     "id": "unicorn_horn",
     "name": "Cuerno de Unicornio",
     "category": "Materiales",
+    "price": 300,
     "description": "Material rarísimo. Purifica venenos.",
     "eventTag": "crafting_legendary"
   },
@@ -1114,6 +1251,7 @@
     "id": "void_essence",
     "name": "Esencia del Vacío",
     "category": "Materiales",
+    "price": 300,
     "description": "Fragmento de antimateria. Extremadamente inestable.",
     "eventTag": "crafting_legendary"
   },
@@ -1121,6 +1259,7 @@
     "id": "starlight_dust",
     "name": "Polvo de Luz Estelar",
     "category": "Materiales",
+    "price": 100,
     "description": "Polvo brillante caído de estrellas.",
     "eventTag": "crafting_rare"
   },
@@ -1128,6 +1267,7 @@
     "id": "treasure_chest",
     "name": "Cofre del Tesoro",
     "category": "Tesoros",
+    "sellPrice": 300,
     "description": "Arca repleta de riquezas. ¡Jackpot!",
     "eventTag": "treasure_major"
   },
@@ -1135,6 +1275,7 @@
     "id": "gem_pouch",
     "name": "Bolsa de Gemas",
     "category": "Tesoros",
+    "sellPrice": 150,
     "description": "Saquito con joyas preciosas variadas.",
     "eventTag": "treasure"
   },
@@ -1142,6 +1283,7 @@
     "id": "ancient_coin",
     "name": "Moneda Antigua",
     "category": "Tesoros",
+    "sellPrice": 75,
     "description": "Moneda de imperio caído. Valiosa para coleccionistas.",
     "eventTag": "treasure"
   },
@@ -1149,6 +1291,7 @@
     "id": "golden_chalice",
     "name": "Cáliz Dorado",
     "category": "Tesoros",
+    "sellPrice": 200,
     "description": "Copa ceremonial de oro puro. Arte exquisito.",
     "eventTag": "treasure_major"
   },
@@ -1156,6 +1299,7 @@
     "id": "crown_jewel",
     "name": "Joya de la Corona",
     "category": "Tesoros",
+    "sellPrice": 1000,
     "description": "Diamante perfecto del tamaño de un puño.",
     "eventTag": "treasure_legendary"
   }

@@ -1,0 +1,40 @@
+[
+  {
+    "id": "general_store",
+    "name": "Tienda del Pueblo",
+    "description": "Un mostrador con un poco de todo: lo básico para salir de aventuras sin arruinarse.",
+    "items": [
+      "health_potion", "mana_potion", "antidote",
+      "dagger", "steel_sword", "mace", "spear", "shortbow", "staff",
+      "wooden_shield", "buckler", "cloth_robe", "leather_armor", "leather_cap", "leather_helmet",
+      "moonstone"
+    ]
+  },
+  {
+    "id": "blacksmith",
+    "name": "Herrería",
+    "description": "Calor de fragua y golpes de martillo. Armas y armaduras corrientes, bien hechas.",
+    "categories": ["Armas", "Armaduras"],
+    "maxPrice": 150
+  },
+  {
+    "id": "alchemist",
+    "name": "Botica del Alquimista",
+    "description": "Frascos de todos los colores y un olor difícil de olvidar.",
+    "categories": ["Consumibles"],
+    "items": ["moonstone", "starlight_dust", "demon_blood", "phoenix_feather"]
+  },
+  {
+    "id": "arcane_bazaar",
+    "name": "Bazar Arcano",
+    "description": "Anillos, amuletos y materiales raros traídos de muy lejos.",
+    "categories": ["Accesorios", "Materiales"],
+    "items": ["teleport_scroll", "resurrection_scroll"]
+  },
+  {
+    "id": "royal_armory",
+    "name": "Armería Real",
+    "description": "Las mejores armas y armaduras del reino, a la altura de su precio.",
+    "categories": ["Armas", "Armaduras"]
+  }
+]

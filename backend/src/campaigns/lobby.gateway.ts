@@ -76,6 +76,12 @@ export class LobbyGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.rooms.evictUser(event.campaignCode, event.userId);
   }
 
+  /** Algo de la campaña ha cambiado desde el servidor (ej. el máster abre una tienda) */
+  @OnEvent('lobby.campaignChanged')
+  handleCampaignChanged(event: { campaignCode: string }) {
+    this.server.to(this.rooms.campaignRoom(event.campaignCode)).emit('campaign_changed');
+  }
+
   @OnEvent('lobby.campaignDeleted')
   handleCampaignDeleted(event: CampaignDeletedEvent) {
     this.server.to(this.rooms.campaignRoom(event.campaignCode)).emit('campaign_deleted');

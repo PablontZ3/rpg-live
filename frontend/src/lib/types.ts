@@ -58,6 +58,7 @@ export interface Campaign {
   isOpen: boolean;
   status: CampaignStatus;
   location: string | null;
+  openShopId: string | null; // tienda que el máster tiene abierta
   members: CampaignMember[];
 }
 
@@ -196,6 +197,8 @@ export interface ItemTemplate {
   name: string;
   category: string;
   description: string;
+  price?: number;
+  sellPrice?: number;
   equipable?: {
     slot: string;
     weaponDamage?: string;
@@ -215,6 +218,22 @@ export interface ItemTemplate {
     targetCategories?: string[];
   };
   statModifiers?: Partial<CoreStats>;
+}
+
+/** Tienda de content/shops.json, con lo que vende ya resuelto por el servidor */
+export interface Shop {
+  id: string;
+  name: string;
+  description?: string;
+  itemIds: string[];
+}
+
+export interface Recipe {
+  id: string;
+  itemId: string;
+  quantity?: number;
+  gold?: number;
+  ingredients: { itemId: string; quantity?: number }[];
 }
 
 export interface RaceTemplate {

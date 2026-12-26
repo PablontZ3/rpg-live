@@ -6,10 +6,16 @@ import { api } from '@/lib/api';
 import { skillAtRank } from '@/lib/skills';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
-import { formatItemStatsMultiline, getItemStats } from '@/lib/itemStats';
+import { formatItemStatsMultiline } from '@/lib/itemStats';
 import { participantEntity, participantName } from '@/lib/combat';
 import { ChatPanel } from '@/components/shared/ChatPanel';
 import { StoryPanel } from './story-panel';
+import { ShopPanel } from './shop-panel';
+import { CraftingPanel } from './crafting-panel';
+import { ItemActions } from './item-actions';
+import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
+import { useAction } from '@/hooks/useAction';
+import { itemDefinition } from '@/lib/economy';
 import { StatBar } from '@/components/shared/StatBar';
 import { ActionTracker } from '@/components/shared/ActionTracker';
 import { CombatFeed } from '@/components/shared/CombatFeed';
@@ -19,7 +25,7 @@ import { SessionButtons } from '@/components/shared/SessionButtons';
 import { CampaignImage } from '@/components/shared/CampaignImage';
 import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
 import { StatusList } from '@/components/shared/StatusList';
-import { Character } from '@/lib/types';
+import { Character, Shop } from '@/lib/types';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
 
 // Lazy load componentes pesados que solo se usan condicionalmente
@@ -33,7 +39,7 @@ const SkillTree = dynamic(() => import('@/components/shared/SkillTree').then(mod
   ssr: false,
 });
 
-type Tab = 'personaje' | 'inventario' | 'habilidades' | 'nivel' | 'misiones' | 'chat' | 'mapa';
+type Tab = 'personaje' | 'inventario' | 'tienda' | 'fabricar' | 'habilidades' | 'nivel' | 'misiones' | 'chat' | 'mapa';
 
 function decodeUserId(token: string): string {
   return JSON.parse(atob(token.split('.')[1])).sub;
@@ -334,16 +340,35 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
 function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, raceTemplates, classTemplates, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; raceTemplates: any[]; classTemplates: any[]; onCharacterChanged: () => void }) {
   const [tab, setTab] = useState<Tab>('personaje');
   const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number; maxMp: number } | null>(null);
-  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError, characterHp, combatLog, combatOutcome, clearCombatOutcome, chatError, connectionLost } = socket;
+  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError, characterHp, combatLog, combatOutcome, clearCombatOutcome, chatError, connectionLost, itemGranted } = socket;
   const liveHp = characterHp[character.id]?.currentHp ?? character.currentHp;
 
   const myParticipant = combatState?.participants.find((p: any) => p.character?.id === character.id);
   const liveMp = myParticipant?.character.currentMp ?? character.currentMp;
 
-  // La pestaña del mapa desaparece al acabar el combate
+  // Lo que el máster tiene abierto ahora; en combate no se comercia ni se fabrica
+  const [shops, setShops] = useState<Shop[]>([]);
   useEffect(() => {
-    if (!combatState) setTab((prev) => (prev === 'mapa' ? 'personaje' : prev));
-  }, [combatState]);
+    api.getShops().then(setShops).catch((error) => console.error('No se pudieron cargar las tiendas:', error));
+  }, []);
+  const canTrade = !combatState && campaign.status === 'EXPLORATION';
+  const shop = canTrade ? shops.find((s) => s.id === campaign.openShopId) : undefined;
+  const tabs: Tab[] = [
+    // En combate, el mapa va primero: en el móvil la última pestaña queda fuera de la pantalla
+    ...((combatState ? ['mapa', 'habilidades', 'personaje', 'inventario'] : ['personaje', 'inventario', 'habilidades']) as Tab[]),
+    ...(shop ? ['tienda' as const] : []),
+    ...(canTrade ? ['fabricar' as const] : []),
+    'nivel', 'misiones', 'chat',
+  ];
+
+  // Si la pestaña abierta desaparece (acaba el combate, cierra la tienda), se vuelve a la ficha
+  const tabGone = !tabs.includes(tab);
+  useEffect(() => {
+    if (tabGone) setTab('personaje');
+  }, [tabGone]);
+
+  const [seenGift, setSeenGift] = useState<any>(null);
+  const gift = itemGranted?.characterId === character.id && itemGranted !== seenGift ? itemGranted : null;
 
   useEffect(() => {
     api.getFullStats(character.id, token).then(setFullStats as any).catch((error) => console.error('No se pudieron cargar las estadísticas:', error));
@@ -395,11 +420,23 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         </div>
       )}
 
+      {gift && (
+        <button role="status" onClick={() => setSeenGift(gift)} className="mx-4 mb-4 text-left text-sm text-arcane-400 bg-arcane-500/10 border border-arcane-500 rounded-sm px-3 py-2">
+          🎁 {gift.from ? `${gift.from} te ha dado` : 'Has recibido'} {gift.itemName}{gift.quantity > 1 ? ` ×${gift.quantity}` : ''} (toca para cerrar)
+        </button>
+      )}
+
+      {shop && tab !== 'tienda' && (
+        <div role="status" className="mx-4 mb-4 panel border-gold-500 p-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-parchment-300">Habéis llegado a una tienda: <span className="text-gold-500">{shop.name}</span></p>
+          <button onClick={() => setTab('tienda')} className="btn-primary px-3 py-1 text-sm">Entrar</button>
+        </div>
+      )}
+
       <StoryPanel events={events} />
 
       <nav className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap">
-        {/* En combate, el mapa va primero: en el móvil la última pestaña queda fuera de la pantalla */}
-        {([...(combatState ? ['mapa', 'habilidades', 'personaje', 'inventario'] : ['personaje', 'inventario', 'habilidades']), 'nivel', 'misiones', 'chat'] as Tab[]).map((t) => (
+        {tabs.map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`px-3 sm:px-4 py-2 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
         ))}
       </nav>
@@ -416,7 +453,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           </div>
         )}
         {tab === 'personaje' && <StatsTab character={character} fullStats={fullStats} />}
-        {tab === 'inventario' && <InventoryTab character={character} token={token} itemTemplates={itemTemplates} combatState={combatState} members={campaign.members ?? []} onChanged={onCharacterChanged} />}
+        {tab === 'inventario' && <InventoryTab campaignId={campaign.id} canTrade={canTrade} character={character} token={token} itemTemplates={itemTemplates} combatState={combatState} members={campaign.members ?? []} onChanged={onCharacterChanged} />}
+        {tab === 'tienda' && shop && <ShopPanel shop={shop} campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
+        {tab === 'fabricar' && canTrade && <CraftingPanel campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
         {tab === 'habilidades' && (
           <SkillsTab
             myTurn={myTurn}
@@ -475,10 +514,12 @@ function itemTooltip(def: any, statusTemplates: any[]): string {
   return [def.name, def.description, formatItemStatsMultiline(def, statusTemplates)].filter(Boolean).join('\n');
 }
 
-function InventoryTab({ character, token, itemTemplates, combatState, members, onChanged }: { character: any; token: string; itemTemplates: any[]; combatState: any; members: any[]; onChanged: () => void }) {
+function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, combatState, members, onChanged }: { campaignId: string; canTrade: boolean; character: any; token: string; itemTemplates: any[]; combatState: any; members: any[]; onChanged: () => void }) {
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   const [targets, setTargets] = useState<Record<string, string>>({});
-  const [notice, setNotice] = useState<{ text: string; isError: boolean } | null>(null);
+  const [openActions, setOpenActions] = useState<string | null>(null);
+  const { run, busy, notice } = useAction(onChanged);
+  const companions = members.map((m: any) => m.character).filter((c: any) => c && c.id !== character.id);
   const items = character.inventory ?? [];
   const equippedItems = items.filter((i: any) => i.equippedSlot !== null);
   const restItems = items.filter((i: any) => i.equippedSlot === null);
@@ -486,17 +527,6 @@ function InventoryTab({ character, token, itemTemplates, combatState, members, o
   useEffect(() => {
     api.getContent('status_effects').then(setStatusTemplates as any);
   }, []);
-
-  async function run(action: () => Promise<any>) {
-    setNotice(null);
-    try {
-      const result = await action();
-      if (result?.message) setNotice({ text: result.message, isError: false });
-      onChanged();
-    } catch (err: any) {
-      setNotice({ text: err.message || 'No se pudo hacer eso con el objeto.', isError: true });
-    }
-  }
 
   const toggleEquip = (item: any, def: any) =>
     run(() => api.equipItem(character.id, item.id, item.equippedSlot ? null : slotFor(def.equipable.slot, items), token));
@@ -516,39 +546,25 @@ function InventoryTab({ character, token, itemTemplates, combatState, members, o
     return null;
   }
 
-  function resolveDef(item: any) {
-    return item.itemId ? itemTemplates.find((t: any) => t.id === item.itemId) : item.definition;
-  }
-
   function Row(item: any) {
-    const def = resolveDef(item);
+    const def = itemDefinition(item, itemTemplates);
     const name = def?.name ?? item.itemId;
     const equipable = !!(def?.equipable);
     const usable = !!(def?.usable);
     const isEquipped = item.equippedSlot !== null;
-    const stats = def ? getItemStats(def, statusTemplates) : [];
     const options = usable ? targetOptions(def) : null;
     const targetId = options?.find((o) => o.id === targets[item.id])?.id ?? options?.[0]?.id;
 
     return (
       <li key={item.id} className="border border-stone-700 rounded-sm p-3" title={itemTooltip(def, statusTemplates)}>
-        <div className="flex items-center justify-between">
-          <div className="flex-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex-1 basis-48">
             <p className="text-parchment-100">{name} {item.quantity > 1 ? `×${item.quantity}` : ''}</p>
             {def?.description && <p className="text-xs text-parchment-700 mb-1">{def.description}</p>}
-            {stats.length > 0 && (
-              <p className="text-xs text-arcane-400 font-mono">
-                {stats.map((s, i) => (
-                  <span key={i}>
-                    {i > 0 && ' · '}
-                    {s.label}: {s.value}
-                  </span>
-                ))}
-              </p>
-            )}
+            <ItemStatsLine def={def} statusTemplates={statusTemplates} />
             {isEquipped && <p className="text-xs text-gold-500 mt-1">Equipado en: {slotName(item.equippedSlot)}</p>}
           </div>
-          <div className="flex gap-2 text-xs shrink-0">
+          <div className="flex flex-wrap gap-2 text-xs">
             {equipable && (
               <button onClick={() => toggleEquip(item, def)} className={isEquipped ? 'btn-secondary px-2 py-1' : 'btn-primary px-2 py-1'}>
                 {isEquipped ? 'Desequipar' : 'Equipar'}
@@ -569,8 +585,22 @@ function InventoryTab({ character, token, itemTemplates, combatState, members, o
             {usable && (
               <button onClick={() => use(item, targetId)} disabled={options?.length === 0} className="btn-secondary px-2 py-1 disabled:opacity-40">Usar</button>
             )}
+            {canTrade && (
+              <button onClick={() => setOpenActions(openActions === item.id ? null : item.id)} aria-expanded={openActions === item.id} aria-label={`Dar o tirar ${name}`} className="btn-secondary px-2 py-1">Dar / tirar</button>
+            )}
           </div>
         </div>
+        {canTrade && openActions === item.id && (
+          <ItemActions
+            name={name}
+            owned={item.quantity}
+            isEquipped={isEquipped}
+            companions={companions}
+            busy={busy}
+            onGive={(toCharacterId, quantity) => run(() => api.giveItem(campaignId, { inventoryItemId: item.id, toCharacterId, quantity }, token))}
+            onDiscard={(quantity) => run(() => api.discardItem(character.id, item.id, quantity, token))}
+          />
+        )}
       </li>
     );
   }
@@ -599,11 +629,7 @@ function InventoryTab({ character, token, itemTemplates, combatState, members, o
 
   return (
     <div className="space-y-6">
-      {notice && (
-        <p role="status" onClick={() => setNotice(null)} className={`text-sm rounded-sm px-3 py-2 border cursor-pointer ${notice.isError ? 'text-ember-400 bg-ember-600/10 border-ember-600' : 'text-arcane-400 bg-arcane-500/10 border-arcane-500'}`}>
-          {notice.text}
-        </p>
-      )}
+      {notice}
       <div>
         <p className="text-sm text-parchment-500 mb-2">Equipamiento ({equippedItems.length}/9 slots)</p>
         <ul className="space-y-2">
