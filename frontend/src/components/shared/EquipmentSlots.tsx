@@ -65,7 +65,7 @@ export function EquipmentSlots({ inventory, onSlotClick, readOnly = false }: Equ
             {/* Item equipado o slot vacío */}
             <div className={`
               text-center text-sm font-medium
-              ${isEmpty ? 'text-stone-600 italic' : 'text-parchment-200'}
+              ${isEmpty ? 'text-parchment-700 italic' : 'text-parchment-300'}
             `}>
               {getItemName(item)}
             </div>

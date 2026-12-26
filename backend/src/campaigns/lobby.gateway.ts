@@ -14,7 +14,9 @@ import { JwtService } from '@nestjs/jwt';
 import { CampaignsService } from './campaigns.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
-import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
+import { AccessService } from '../access/access.service';
+import { authenticateAndJoinRoom, runForClient } from '../realtime/socket-auth.util';
+import { CampaignMembersChangedEvent } from './events/campaign-members-changed.event';
 import { CampaignListUpdatedEvent } from './events/campaign-list-updated.event';
 
 /**
@@ -35,10 +37,11 @@ export class LobbyGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly campaigns: CampaignsService,
     private readonly rooms: RoomService,
     private readonly jwt: JwtService,
+    private readonly access: AccessService,
   ) {}
 
   handleConnection(client: Socket) {
-    authenticateAndJoinRoom(this.jwt, this.rooms, client);
+    return authenticateAndJoinRoom(this.jwt, this.access, this.rooms, client);
   }
 
   handleDisconnect(client: Socket) {
@@ -58,27 +61,33 @@ export class LobbyGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.broadcastCampaignListUpdated();
   }
 
+  /** Alguien se ha unido o se ha ido por REST: la sala de espera debe verlo sin recargar */
+  @OnEvent('lobby.membersChanged')
+  handleMembersChanged(event: CampaignMembersChangedEvent) {
+    return this.broadcastLobby(event.campaignCode);
+  }
+
   /**
-   * Event listener para actualizaciones de recursos de personajes (oro, XP).
-   * Notifica a todos los usuarios conectados a la campaña.
+   * Oro, XP y objetos de un personaje: se avisa solo a las campañas en las que
+   * juega (el evento incluye characterId para que el cliente filtre).
    */
   @OnEvent('character.resourceUpdated')
   handleCharacterResourceUpdated(payload: any) {
-    // Emitir a todas las rooms activas (el evento incluye characterId para que el cliente filtre)
-    this.server.emit('character_resource_updated', payload);
+    return this.emitToCampaignsOf(payload.characterId, 'character_resource_updated', payload);
   }
 
-  /**
-   * Event listener para items otorgados a personajes.
-   * Notifica a todos los usuarios conectados a la campaña.
-   */
   @OnEvent('character.itemGranted')
   handleCharacterItemGranted(payload: any) {
-    // Emitir a todas las rooms activas (el evento incluye characterId para que el cliente filtre)
-    this.server.emit('character_item_granted', payload);
+    return this.emitToCampaignsOf(payload.characterId, 'character_item_granted', payload);
   }
 
-  private async broadcastLobby(campaignId: string, campaignCode: string) {
+  private async emitToCampaignsOf(characterId: string, event: string, payload: any) {
+    for (const { code } of await this.access.campaignsOfCharacter(characterId)) {
+      this.server.to(this.rooms.campaignRoom(code)).emit(event, payload);
+    }
+  }
+
+  private async broadcastLobby(campaignCode: string) {
     const campaign = await this.campaigns.findByCode(campaignCode);
     this.server.to(this.rooms.campaignRoom(campaignCode)).emit('lobby_updated', {
       status: campaign.status,
@@ -88,56 +97,35 @@ export class LobbyGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('set_ready')
-  async setReady(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() body: { campaignId: string; campaignCode: string; isReady: boolean },
-  ) {
-    await this.campaigns.setReady(body.campaignId, client.data.user.sub, body.isReady);
-    await this.broadcastLobby(body.campaignId, body.campaignCode);
+  async setReady(@ConnectedSocket() client: Socket, @MessageBody() body: { campaignId: string; isReady: boolean }) {
+    return runForClient(client, async () => {
+      const { id, code } = await this.access.assertMember({ id: body.campaignId }, client.data.user.sub);
+      await this.campaigns.setReady(id, client.data.user.sub, body.isReady);
+      await this.broadcastLobby(code);
+    });
   }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('kick_player')
-  async kickPlayer(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() body: { campaignId: string; campaignCode: string; userId: string },
-  ) {
-    if (client.data.user?.role !== 'MASTER') {
-      client.emit('error', { message: 'Solo el Máster puede expulsar jugadores.' });
-      return;
-    }
-    await this.campaigns.kick(body.campaignId, client.data.user.sub, body.userId);
-    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('player_kicked', { userId: body.userId });
-    await this.broadcastLobby(body.campaignId, body.campaignCode);
+  async kickPlayer(@ConnectedSocket() client: Socket, @MessageBody() body: { campaignId: string; userId: string }) {
+    return runForClient(client, async () => {
+      const { id, code } = await this.access.assertMaster({ id: body.campaignId }, client.data.user.sub);
+      await this.campaigns.kick(id, client.data.user.sub, body.userId);
+      this.server.to(this.rooms.campaignRoom(code)).emit('player_kicked', { userId: body.userId });
+      await this.broadcastLobby(code);
+      // Después de avisar: así su pantalla se entera de que ya no está en la sala
+      this.rooms.evictUser(code, body.userId);
+    });
   }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('start_game')
-  async startGame(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() body: { campaignId: string; campaignCode: string },
-  ) {
-    console.log('[START_GAME] Evento recibido:', {
-      campaignId: body.campaignId,
-      campaignCode: body.campaignCode,
-      userRole: client.data.user?.role,
-      userId: client.data.user?.sub
+  async startGame(@ConnectedSocket() client: Socket, @MessageBody() body: { campaignId: string }) {
+    return runForClient(client, async () => {
+      const { id, code } = await this.access.assertMaster({ id: body.campaignId }, client.data.user.sub);
+      const campaign = await this.campaigns.startGame(id, client.data.user.sub);
+      this.server.to(this.rooms.campaignRoom(code)).emit('game_started', campaign);
     });
-
-    if (client.data.user?.role !== 'MASTER') {
-      console.log('[START_GAME] Error: usuario no es MASTER');
-      client.emit('error', { message: 'Solo el Máster puede iniciar la partida.' });
-      return;
-    }
-
-    try {
-      const campaign = await this.campaigns.startGame(body.campaignId, client.data.user.sub);
-      console.log('[START_GAME] Partida iniciada exitosamente:', campaign.status);
-      this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('game_started', campaign);
-    } catch (error) {
-      console.error('[START_GAME] Error al iniciar partida:', error);
-      client.emit('error', { message: 'Error al iniciar la partida: ' + error.message });
-    }
   }
 
   /**
@@ -149,8 +137,11 @@ export class LobbyGateway implements OnGatewayConnection, OnGatewayDisconnect {
    */
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('notify_campaign_changed')
-  notifyCampaignChanged(@MessageBody() body: { campaignCode: string }) {
-    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('campaign_changed');
+  async notifyCampaignChanged(@ConnectedSocket() client: Socket, @MessageBody() body: { campaignCode: string }) {
+    return runForClient(client, async () => {
+      const { code } = await this.access.assertMember({ code: body.campaignCode }, client.data.user.sub);
+      this.server.to(this.rooms.campaignRoom(code)).emit('campaign_changed');
+    });
   }
 
   /**

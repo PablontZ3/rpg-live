@@ -1,6 +1,9 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
+import { Cell, bestCellToward, isInsideMap, isOccupied, manhattan } from './combat.grid';
+import { isPartySide } from './combat.sides';
+import { sortByInitiative } from './combat.formulas';
 import { OpportunityAttackEvent } from './events/opportunity-attack.event';
 
 interface ParticipantPosition {
@@ -8,6 +11,10 @@ interface ParticipantPosition {
   posY: number | null;
 }
 
+/**
+ * La posición en combate vive SOLO en CombatParticipant (es lo que pinta el
+ * mapa). Las de Character/EnemyInstance no intervienen en las reglas.
+ */
 @Injectable()
 export class CombatMovementService {
   constructor(
@@ -15,73 +22,69 @@ export class CombatMovementService {
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
-  /** Distancia Manhattan entre dos puntos */
+  private cellOf(p: ParticipantPosition): Cell | null {
+    return p.posX === null || p.posY === null ? null : { x: p.posX, y: p.posY };
+  }
+
+  /** Distancia Manhattan entre dos participantes */
   distanceBetween(a: ParticipantPosition, b: ParticipantPosition): number {
-    if (a.posX === null || a.posY === null || b.posX === null || b.posY === null) {
-      return 0; // Sin posiciones asignadas (combate sin mapa) — alcance directo
-    }
-    return Math.abs(b.posX - a.posX) + Math.abs(b.posY - a.posY);
+    const from = this.cellOf(a);
+    const to = this.cellOf(b);
+    return from && to ? manhattan(from, to) : 0; // Sin posiciones (combate sin mapa) — alcance directo
   }
 
   /**
-   * Movimiento automático: acerca al atacante hacia el objetivo hasta quedar
-   * a `range` casillas o hasta gastar el movimiento disponible. Actualiza
-   * posición en BD y descuenta `movementLeft`.
+   * Movimiento automático: acerca al atacante hasta quedar a `range` casillas
+   * del objetivo, o todo lo que le permita su movimiento, sin acabar nunca en
+   * una casilla ocupada. Descuenta `movementLeft`.
    */
   async moveIntoRange(
     actorParticipantId: string,
-    actorRefId: string,
-    actorKind: 'character' | 'enemy' | 'npc',
-    actor: ParticipantPosition,
-    target: ParticipantPosition,
+    targetParticipantId: string,
     range: number,
   ): Promise<{ inRange: boolean; moved: number; distanceRemaining: number }> {
-    if (actor.posX === null || actor.posY === null || target.posX === null || target.posY === null) {
-      return { inRange: true, moved: 0, distanceRemaining: 0 };
-    }
+    const actor = await this.prisma.combatParticipant.findUnique({
+      where: { id: actorParticipantId },
+      include: { combat: { include: { participants: true } } },
+    });
+    const target = actor?.combat.participants.find((p) => p.id === targetParticipantId);
+    if (!actor || !target) throw new NotFoundException('Participante no encontrado en este combate.');
 
-    const participant = await this.prisma.combatParticipant.findUnique({ where: { id: actorParticipantId } });
-    const movementLeft = participant?.movementLeft ?? 0;
+    const from = this.cellOf(actor);
+    const to = this.cellOf(target);
+    if (!from || !to) return { inRange: true, moved: 0, distanceRemaining: 0 };
 
-    let x = actor.posX;
-    let y = actor.posY;
-    let distance = this.distanceBetween({ posX: x, posY: y }, target);
-    let moved = 0;
+    const occupied = this.occupiedCells(actor.combat.participants, actorParticipantId);
+    const cell = bestCellToward(from, to, range, actor.movementLeft, occupied);
+    const moved = manhattan(from, cell);
+    if (moved > 0) await this.place(actorParticipantId, cell, moved);
 
-    while (distance > range && moved < movementLeft) {
-      if (Math.abs(target.posX - x) >= Math.abs(target.posY - y) && target.posX !== x) {
-        x += target.posX > x ? 1 : -1;
-      } else if (target.posY !== y) {
-        y += target.posY > y ? 1 : -1;
-      } else {
-        break;
-      }
-      moved++;
-      distance = this.distanceBetween({ posX: x, posY: y }, target);
-    }
-
-    if (moved > 0) {
-      if (actorKind === 'character') {
-        await this.prisma.character.update({ where: { id: actorRefId }, data: { posX: x, posY: y } });
-      } else if (actorKind === 'enemy') {
-        await this.prisma.enemyInstance.update({ where: { id: actorRefId }, data: { posX: x, posY: y } });
-      }
-      await this.prisma.combatParticipant.update({
-        where: { id: actorParticipantId },
-        data: { movementLeft: { decrement: moved } },
-      });
-    }
-
+    const distance = manhattan(cell, to);
     return { inRange: distance <= range, moved, distanceRemaining: distance };
   }
 
+  private occupiedCells(participants: ({ id: string } & ParticipantPosition)[], exceptId: string): Cell[] {
+    return participants
+      .filter((p) => p.id !== exceptId)
+      .map((p) => this.cellOf(p))
+      .filter((c): c is Cell => c !== null);
+  }
+
+  private async place(participantId: string, cell: Cell, moved: number) {
+    await this.prisma.combatParticipant.update({
+      where: { id: participantId },
+      data: { posX: cell.x, posY: cell.y, movementLeft: { decrement: moved } },
+    });
+  }
+
   /**
-   * Movimiento manual del jugador. Detecta enemigos adyacentes y ejecuta
-   * ataques de oportunidad si el movimiento aleja al personaje.
+   * Movimiento manual de un personaje (o de un NPC, por el máster), solo en su turno y dentro de su movimiento.
+   * Si se aleja de enemigos adyacentes, estos atacan ANTES de que se mueva; si
+   * lo derriban, se queda donde estaba.
    */
-  async manualMove(participantId: string, toX: number, toY: number) {
-    // Validar rango del mapa (ya validado por DTO, pero por seguridad)
-    if (toX < 0 || toX > 9 || toY < 0 || toY > 9) {
+  async manualMove(combatId: string, participantId: string, toX: number, toY: number) {
+    const to: Cell = { x: toX, y: toY };
+    if (!isInsideMap(to)) {
       throw new BadRequestException('Posición fuera del mapa (0-9, 0-9).');
     }
 
@@ -89,84 +92,66 @@ export class CombatMovementService {
       where: { id: participantId },
       include: {
         character: true,
+        npc: true,
         combat: {
           include: {
             participants: {
-              include: { character: true, enemy: true }
-            }
-          }
-        }
+              include: { character: true, enemy: true },
+              orderBy: { id: 'asc' },
+            },
+          },
+        },
       },
     });
-    if (!participant) throw new NotFoundException('Participante no encontrado.');
-    if (!participant.character) throw new NotFoundException('Solo personajes pueden usar movimiento manual.');
+    if (!participant || participant.combatId !== combatId) throw new NotFoundException('Participante no encontrado.');
+    const mover = participant.character ?? participant.npc;
+    if (!mover) throw new NotFoundException('Los enemigos no usan movimiento manual.');
+    let currentHp = mover.currentHp ?? 0;
+    if (currentHp <= 0) {
+      throw new BadRequestException('No puedes moverte mientras estás inconsciente (HP ≤ 0).');
+    }
 
-    const from = { x: participant.character.posX ?? 0, y: participant.character.posY ?? 0 };
-    const distance = Math.abs(toX - from.x) + Math.abs(toY - from.y);
+    const current = sortByInitiative(participant.combat.participants)[participant.combat.turnIndex];
+    if (participant.combat.status !== 'ACTIVE' || current?.id !== participantId) {
+      throw new BadRequestException('No es tu turno todavía.');
+    }
 
-    // Verificar que la celda de destino no esté ocupada
-    const occupied = participant.combat.participants.some(p => {
-      const pos = p.character ? { x: p.character.posX, y: p.character.posY } :
-                  p.enemy ? { x: p.enemy.posX, y: p.enemy.posY } : null;
-      return pos && pos.x === toX && pos.y === toY && p.id !== participantId;
-    });
-
-    if (occupied) {
+    const from = this.cellOf(participant) ?? to;
+    const distance = manhattan(from, to);
+    if (distance > participant.movementLeft) {
+      throw new BadRequestException(`No tienes suficiente movimiento: necesitas ${distance} y te quedan ${participant.movementLeft}.`);
+    }
+    if (isOccupied(to, this.occupiedCells(participant.combat.participants, participantId))) {
       throw new BadRequestException('La celda de destino está ocupada.');
     }
 
-    // Buscar enemigos vivos adyacentes a la posición actual
-    const enemyParticipants = participant.combat.participants.filter(p =>
-      p.enemy && p.enemy.currentHp > 0
-    );
-
     const opportunityAttacks: any[] = [];
+    for (const enemy of participant.combat.participants) {
+      const cell = this.cellOf(enemy);
+      if (!enemy.enemy || isPartySide(enemy) || enemy.enemy.currentHp <= 0 || !cell) continue;
+      if (manhattan(cell, from) > 1 || manhattan(cell, to) <= 1) continue;
 
-    for (const enemyP of enemyParticipants) {
-      const enemyPos = { x: enemyP.enemy!.posX ?? 0, y: enemyP.enemy!.posY ?? 0 };
-      const currentDist = Math.abs(enemyPos.x - from.x) + Math.abs(enemyPos.y - from.y);
-      const newDist = Math.abs(enemyPos.x - toX) + Math.abs(enemyPos.y - toY);
-
-      // Si estaba adyacente (distancia <= 1) y ahora se aleja (distancia > 1)
-      if (currentDist <= 1 && newDist > 1) {
-        // Emitir evento de ataque de oportunidad
-        // El CombatAttackService escuchará este evento y ejecutará el ataque
-        this.eventEmitter.emit(
-          'combat.opportunityAttack',
-          new OpportunityAttackEvent(
-            participant.combatId,
-            enemyP.id,
-            participantId
-          )
-        );
-
-        // Registrar el ataque pendiente en el log
-        opportunityAttacks.push({
-          enemyName: enemyP.enemy!.displayName,
-          pending: true, // Se ejecutará de forma asíncrona por el event listener
-        });
-      }
+      // CombatAttackService escucha el evento y devuelve el ataque ya resuelto
+      const [attack] = await this.eventEmitter.emitAsync(
+        'combat.opportunityAttack',
+        new OpportunityAttackEvent(combatId, enemy.id, participantId),
+      );
+      if (!attack) continue;
+      opportunityAttacks.push({ ...attack, enemyName: enemy.enemy.displayName, targetName: mover.name });
+      currentHp = attack.targetHpAfter ?? currentHp;
+      if (currentHp <= 0) break;
     }
 
-    // Aplicar el movimiento
-    await this.prisma.character.update({
-      where: { id: participant.characterId! },
-      data: { posX: toX, posY: toY },
-    });
-    await this.prisma.combatParticipant.update({
-      where: { id: participantId },
-      data: {
-        movementLeft: { decrement: distance },
-        posX: toX,
-        posY: toY
-      },
-    });
+    const moved = currentHp > 0;
+    if (moved) await this.place(participantId, to, distance);
+    const final = moved ? to : from;
 
     return {
       participantId,
-      posX: toX,
-      posY: toY,
-      opportunityAttacks: opportunityAttacks.length > 0 ? opportunityAttacks : undefined
+      posX: final.x,
+      posY: final.y,
+      opportunityAttacks: opportunityAttacks.length > 0 ? opportunityAttacks : undefined,
+      combatEnded: opportunityAttacks.map((a) => a.combatEnded).find(Boolean) ?? null,
     };
   }
 }

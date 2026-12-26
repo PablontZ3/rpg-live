@@ -3,14 +3,18 @@ import { AuthGuard } from '@nestjs/passport';
 import { CampaignsService } from './campaigns.service';
 import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto, AddEnemyDto } from './dto/create-campaign.dto';
 import { CreateQuestDto, CompleteQuestDto } from './dto/quest.dto';
+import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
 import { DmGuard } from '../auth/dm.guard';
+import { OptionalJwtGuard } from '../auth/optional-jwt.guard';
 import { AuthService } from '../auth/auth.service';
+import { RoomService } from '../realtime/room.service';
 
 @Controller('campaigns')
 export class CampaignsController {
   constructor(
     private readonly campaigns: CampaignsService,
     private readonly auth: AuthService,
+    private readonly rooms: RoomService,
   ) {}
 
   // --- Panel del Máster: CRUD de campañas ---------------------------------
@@ -73,8 +77,10 @@ export class CampaignsController {
 
   @UseGuards(AuthGuard('jwt'), DmGuard)
   @Post(':id/kick/:userId')
-  kick(@Req() req, @Param('id') id: string, @Param('userId') userId: string) {
-    return this.campaigns.kick(id, req.user.sub, userId);
+  async kick(@Req() req, @Param('id') id: string, @Param('userId') userId: string) {
+    const { campaign, ...member } = await this.campaigns.kick(id, req.user.sub, userId);
+    this.rooms.evictUser(campaign.code, userId);
+    return member;
   }
 
   // El máster añade enemigos del catálogo a la campaña, reutilizable en
@@ -91,6 +97,25 @@ export class CampaignsController {
     return this.campaigns.removeEnemy(id, req.user.sub, enemyInstanceId);
   }
 
+  // NPC de la campaña: el máster los crea, los edita y los mete en combate como aliados
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/npcs')
+  createNpc(@Req() req, @Param('id') id: string, @Body() dto: CreateNpcDto) {
+    return this.campaigns.createNpc(id, req.user.sub, dto);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Patch(':id/npcs/:npcId')
+  updateNpc(@Req() req, @Param('id') id: string, @Param('npcId') npcId: string, @Body() dto: UpdateNpcDto) {
+    return this.campaigns.updateNpc(id, req.user.sub, npcId, dto);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Delete(':id/npcs/:npcId')
+  removeNpc(@Req() req, @Param('id') id: string, @Param('npcId') npcId: string) {
+    return this.campaigns.removeNpc(id, req.user.sub, npcId);
+  }
+
   // Misiones: crear, marcar completada/pendiente, eliminar
   @UseGuards(AuthGuard('jwt'), DmGuard)
   @Post(':id/quests')
@@ -101,8 +126,7 @@ export class CampaignsController {
   @UseGuards(AuthGuard('jwt'), DmGuard)
   @Patch(':id/quests/:questId')
   setQuestCompleted(@Req() req, @Param('id') id: string, @Param('questId') questId: string, @Body() dto: CompleteQuestDto) {
-    // El questId viene en la URL pero también lo validamos en el body
-    return this.campaigns.setQuestCompleted(id, req.user.sub, questId, true);
+    return this.campaigns.setQuestCompleted(id, req.user.sub, questId, dto.completed);
   }
 
   @UseGuards(AuthGuard('jwt'), DmGuard)
@@ -154,21 +178,25 @@ export class CampaignsController {
 
   @UseGuards(AuthGuard('jwt'))
   @Get(':code')
-  findOne(@Param('code') code: string) {
-    return this.campaigns.findByCode(code);
+  findOne(@Req() req, @Param('code') code: string) {
+    return this.campaigns.findForUser(code, req.user.sub);
   }
 
-  // Vista pública de solo-lectura para la Pantalla General (sin datos privados)
+  // Vista de solo lectura para la Pantalla General (sin datos privados). Basta el
+  // código de sala, salvo si la campaña tiene contraseña: entonces hay que participar en ella.
+  @UseGuards(OptionalJwtGuard)
   @Get(':code/screen')
-  screenView(@Param('code') code: string) {
+  async screenView(@Req() req, @Param('code') code: string) {
+    await this.campaigns.assertCanWatch(code, req.user?.sub);
     return this.campaigns.findScreenView(code);
   }
 
   // Token de espectador de solo lectura para que la Pantalla General se una
   // a la room de Socket.IO sin necesitar una cuenta de usuario.
+  @UseGuards(OptionalJwtGuard)
   @Get(':code/spectator-token')
-  async spectatorToken(@Param('code') code: string) {
-    await this.campaigns.findByCode(code); // 404 si la sala no existe
+  async spectatorToken(@Req() req, @Param('code') code: string) {
+    await this.campaigns.assertCanWatch(code, req.user?.sub);
     return { token: this.auth.issueSpectatorToken(code) };
   }
 }

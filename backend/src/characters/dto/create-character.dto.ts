@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
+import { IsOptional, IsString, MinLength } from 'class-validator';
 import { IsValidContentId } from '../../common/validators/is-valid-content-id.validator';
 
 // Ya NO pide campaignId: un personaje se crea desde el lobby, independiente
@@ -22,8 +22,9 @@ export class CreateCharacterDto {
   appearance?: string;
 }
 
+// Lo que el dueño puede cambiar por su cuenta. El oro, la experiencia y las
+// estadísticas los da el máster (ver CharactersController).
 export class UpdateCharacterDto {
   @IsOptional() @IsString() @MinLength(2) name?: string;
   @IsOptional() @IsString() appearance?: string;
-  @IsOptional() @IsInt() @Min(0) gold?: number;
 }

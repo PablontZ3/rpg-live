@@ -28,7 +28,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 
 - **13 clases** con árboles de habilidades completos (`content/classes.json`)
 - **11 razas** con flavor text y modificadores (`content/races.json`)
-- **30 enemigos** en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) (`content/enemies.json`)
+- **30 enemigos** en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) (`content/enemies.json`), más las criaturas que invocan los jugadores (categoría Invocaciones)
 - **151 items** en 7 categorías (`content/items.json`):
   - **49 Armas**: Diversidad completa — espadas elementales (flamígera, helada, maldita), dagas especializadas, hachas variadas, mazas sagradas, lanzas y alabardas, arcos/ballestas, bastones mágicos elementales, armas exóticas (látigo, sai, chakram), 5 tipos de escudos
   - **24 Armaduras**: Desde cuero y túnicas hasta mithril y armaduras especiales (paladín, élfica, demoníaca, dragón), más variedad de yelmos desde gorros hasta coronas
@@ -36,7 +36,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
   - **16 Consumibles**: Pociones de vida/maná (3 niveles cada una), elixirs de buff temporal, pergaminos especiales (resurrección, teletransporte), veneno para armas, bomba de humo, agua bendita
   - **8 Materiales** de crafteo (común, raro, legendario): adamantina, cuerno de unicornio, esencia del vacío, sangre demoníaca, polvo de luz estelar
   - **7 Objetos de Misión** + **6 Tesoros** (desde bolsas de oro hasta joya de la corona)
-- **56 habilidades** para jugadores y enemigos (`content/skills.json`) — incluye todas las habilidades de clase más habilidades de enemigos especiales
+- **Habilidades** de jugadores y enemigos (`content/skills.json`): todas las de los árboles de clase y las de cada enemigo
 
 ### Sistema de categorías dinámico
 
@@ -68,14 +68,20 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 
 ## Sistema de combate: reglas de diseño ya decididas (no las reinventes)
 
-- **Todo se resuelve con d20 + modificador de atributo vs Armadura** (estilo D&D clásico), no con un sistema de porcentajes. `Armadura = 10 + modificador de defensa + armadura equipada`.
+- **Todo se resuelve con d20 + modificador de atributo vs Armadura** (estilo D&D clásico), no con un sistema de porcentajes. `Armadura = 10 + protección + estados`, donde protección es modificador de defensa + armadura equipada: los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4 (`effectiveProtection`). Sin ese recorte, con armadura pesada solo se acierta con un 20 natural.
 - **La Armadura SOLO decide si el ataque impacta.** Una vez que impacta, el daño es el total completo de la tirada — no se resta nada más.
 - **Dos tipos de habilidad**: `damageSource: "weapon"` (usa el arma equipada + dado extra propio) y `damageSource: "stat"` (solo característica + dado propio, ej. hechizos). Ver cualquier entrada de `content/skills.json` para el patrón exacto.
 - **El movimiento en combate tiene dos modalidades**:
   - **Automático**: Al atacar, el sistema acerca al atacante si puede llegar; si no llega, informa "fuera de alcance" y NO gasta el turno.
   - **Manual**: Durante tu turno, puedes hacer clic en una celda del mapa para moverte manualmente (solo en celdas vacías, dentro de tu rango de movimiento).
 - **Ataques de oportunidad**: Cuando un personaje se mueve alejándose de un enemigo adyacente (distancia Manhattan ≤1 antes, >1 después), el enemigo ejecuta un ataque gratuito (sin gastar su turno). El jugador recibe un diálogo de confirmación antes de provocarlo.
+- **La puntería de un enemigo es `accuracy`** en `enemies.json`: se suma a sus tiradas y crece con su peligro (goblin 1, dragón ancestral 9).
+- **El `damage` de un enemigo es su golpe máximo**: tira `1d{damage}` (un goblin con 12 tira 1d12). Con una probabilidad del 35 % (`skillChance` en `enemies.json` la cambia) usa una habilidad de su ficha que en ese momento sirva de algo; el resto de veces, ataque básico.
+- **Todo lo que hace una habilidad está en `skills.json`**: `target`, `area` y la lista `effects` (estados, curas, invocaciones...). Lo que hace un estado está en `status_effects.json`. El formato completo está en `backend/content/README.md`. El backend avisa al arrancar de las habilidades mal escritas. No añadas ids de contenido en el código: si falta un tipo de efecto, añádelo de forma genérica en `combat.skills.ts` y `combat-attack.service.ts`.
+- **Los estados duran N turnos de quien los lleva**, se renuevan en vez de acumularse y se borran al acabar el combate. Para aplicarlos desde otro módulo, usa `applyStatusEffect` (`status-effects.util.ts`).
+- **Bandos**: `isPartySide` (`combat.sides.ts`). Las criaturas invocadas por un jugador son `EnemyInstance` con `isAlly`; las invocadas no dan XP y desaparecen al acabar el combate.
 - **La vida máxima es por clase y nivel**, no una fórmula genérica: cada clase define `baseHp`/`hpPerLevel` en `content/classes.json`, más el modificador de Constitución.
+- **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que da los puntos y restaura vida y recurso al subir de nivel. No levanta a un caído. La XP de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
 - **La XP es acumulativa de verdad** (nunca se resetea a 0 al subir de nivel): `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`.
 
 ## Sistema de combate táctico (mapa 10×10)
@@ -83,10 +89,24 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 El combate ahora se desarrolla en un mapa de cuadrícula:
 - **Tamaño fijo**: 10×10 celdas (Manhattan distance)
 - **Posicionamiento inicial**: El master puede colocar personajes y enemigos antes de iniciar combate (opcional, si no se usa hay auto-posicionamiento: personajes a la izquierda x=0-2, enemigos a la derecha x=7-9)
-- **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?)
+- **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?) son la ÚNICA posición en combate (la geometría pura está en `combat.grid.ts`)
 - **Movimiento manual**: Click en celda vacía durante tu turno (valida distancia vs `movementLeft`)
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
-- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (● personajes, ▲ enemigos)
+- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (● personajes, ◆ NPC, ▲ enemigos)
+
+## NPC
+
+- `NpcInstance.currentHp` `null` = no combate; con vida, puede entrar en un encuentro (`npcIds` en `start_combat`)
+- Son siempre aliados: `combat.sides.ts` decide los bandos y el final del combate. No hay NPC hostiles; para eso están los enemigos
+- `controlledByMaster`: `true` = el máster juega su turno con los mismos eventos que un jugador (`basic_attack`, `move`, `end_turn`); `false` = `enemy-ai.service.ts:resolveNpcTurn`
+- El modelo no guarda atributos ni arma: usan `NPC_STATS` (todo a 10) y el ataque desarmado
+- Los estados les afectan igual que a personajes y enemigos (`StatusEffectInstance.npcInstanceId`)
+- Frontend: `frontend/src/app/master/[code]/npc-panel.tsx`. Para nombrar a un participante, usa `participantName()` de `lib/combat.ts`
+
+## Chat y narración
+
+- `ChatPanel` es el chat compartido por jugador y máster. `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
+- El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateEvents` y `hydrateChat` recuperan lo anterior
 
 ## Sistema de habilidades con puntos y mejoras progresivas
 
@@ -163,7 +183,8 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
 
 - **Registro**: Todos los nuevos usuarios se crean como `PLAYER` (sin elegir rol al registrarse)
 - **Auto-upgrade**: Al crear su primera campaña, el usuario se promociona automáticamente a `MASTER` (`campaigns.service.ts:create`)
-- **Permisos**: `DmGuard` y `assertMaster` siguen comprobando `role === 'MASTER'`, pero ahora ese rol se obtiene dinámicamente al convertirse en máster de al menos una campaña
+- **Permisos**: `role === 'MASTER'` (`DmGuard`) solo significa "dirige alguna campaña". Toda acción sobre una campaña, personaje o combate, por REST o por socket, debe comprobar además con `AccessService` (`backend/src/access/access.service.ts`) que es la suya
+- **Datos de campaña**: lo que sale del servidor pasa por `withoutPassword` (`campaigns/campaign.view.ts`); nunca devuelvas el `passwordHash`
 - **Backward compatible**: Usuarios existentes con `MASTER` o `PLAYER` siguen funcionando; no se necesita migración
 
 Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuario con role `PLAYER` puede crear personajes, y si crea una campaña se convierte automáticamente en `MASTER`.
@@ -177,6 +198,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `ActionTracker` — Indicadores de acciones usadas en turno
   - `SkillTooltip` — Tooltips para habilidades
   - `CombatGrid` — Mapa táctico de combate
+  - `ChatPanel` — Chat de la campaña con canales
   - `SkillTree` — Árbol de habilidades interactivo
   - `EquipmentSlots` — Componente de equipamiento (disponible pero no usado actualmente, la UI de slots está inline en `player/[code]/page.tsx`)
   - `DetailTooltip` — Tooltips universales para mostrar detalles (razas, clases, items, enemigos)
@@ -193,9 +215,11 @@ El sistema emite eventos de Socket.IO para mantener todas las pantallas sincroni
 - **`combat_state_updated`**: Emitido después de cada acción de combate (ataque, habilidad, movimiento, fin de turno) — todas las pantallas se actualizan
 - **`campaignChanged`** / **`campaignChangedAt`**: Timestamp actualizado cuando hay cambios fuera de combate (oro, XP, items, misiones)
 - **`opportunity_attack`**: Emitido cuando se ejecuta un ataque de oportunidad (con detalles completos del ataque)
+- **`presence_update`**: `{ connected: [{ id, displayName }] }`, la lista completa de quién está conectado, sin repetidos (`RoomService.announcePresence`)
 - **`lobby_updated`**: Cambios en miembros de una campaña específica
 - **`campaign_list_updated`**: Emitido globalmente a todos los clientes del lobby cuando se crea, edita o elimina una campaña — permite sincronización instantánea de las listas sin recargar
-- **`skill_resolved`**: Resultado de un ataque o habilidad (incluye dados, daño, crítico)
+- **`combat_sync`**: El combate activo (o `null`), enviado a cada cliente al conectar — así se recupera tras recargar o perder la red
+- **`combat_finished`**: Fin del combate con `outcome` (`victory` | `defeat`); sin `outcome` si lo cierra el máster
 - **`character_hp_updated`**: Actualización de HP de un personaje (incluye `characterId`, `currentHp`, `isAlive`) — permite que los jugadores vean su HP actualizado en tiempo real cuando reciben daño de enemigos
 
 El hook `useCampaignSocket` escucha todos estos eventos y actualiza el estado local automáticamente.
@@ -213,12 +237,7 @@ Durante el combate, cuando se avanza el turno (`end_turn`), el sistema procesa a
 }
 ```
 
-Este log se muestra en ambas pantallas (jugador y master) con un panel visual que indica:
-- Qué enemigo atacó
-- A quién atacó
-- Si impactó o falló
-- Cuánto daño infligió
-- Si fue crítico
+`frontend/src/lib/combatLog.ts` convierte `lastAction` (`{ type, result }`), `turnLog` y `statusLog` en frases, y `CombatFeed` las muestra igual al jugador y al máster. Un tipo de acción nuevo se añade ahí, no en cada pantalla.
 
 Esto permite a todos los jugadores ver exactamente qué hicieron los enemigos durante sus turnos.
 
@@ -240,6 +259,12 @@ El modelo de items ha evolucionado desde un booleano `equipped` a **9 slots espe
 - Armas `handedness: "two"` vacían automáticamente `offHand` al equiparse
 - No se puede equipar nada en `offHand` si `mainHand` tiene un arma a dos manos
 - Items con `equipable.slot` definen qué slot ocupan en `content/items.json`
+
+- Un objeto solo cabe en su slot. Los numerados son intercambiables: un anillo `ring1` también va en `ring2`
+- `armorBonus`/`equipmentBonus` suman en cualquier slot, escudos incluidos; `weaponDamage` solo en `mainHand`
+- Al cambiar de equipo, vida y recurso se recortan a su nuevo máximo (`characters.service.ts:clampVitals`)
+
+**Consumibles**: su efecto es el campo `usable` de `content/items.json`; el formato está en `backend/content/README.md`. Reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`.
 
 **Frontend**: El inventario muestra el slot equipado ("Equipado en: mainHand") y permite equipar/desequipar con click.
 
@@ -268,8 +293,8 @@ El panel de master ahora incluye:
 
 Cuando cambies `schema.prisma`:
 
-1. **Durante desarrollo**: `npx prisma db push` para sincronizar sin crear migración
-2. **Para producción**: `npx prisma migrate dev --name <algo-descriptivo>`
+1. **Crear la migración**, siempre contra una base de pruebas vacía: `npx prisma migrate dev --name <algo-descriptivo>`. No uses `db push`: deja la base sin historial de migraciones
+2. **Actualizar una base con partidas**: `npm run update-db` (copia de seguridad, reparación del historial y `migrate deploy`). Nunca `migrate dev` sobre ella: puede proponer borrarla
 3. **Nunca** uses `migrate reset` salvo que el usuario quiera borrar todos los datos a propósito
 4. **Siempre** ejecuta `npx prisma generate` después de cambios al schema
 
@@ -282,6 +307,7 @@ Migraciones recientes importantes:
 
 El proyecto incluye scripts útiles en `backend/scripts/` (ejecutar desde `backend/`):
 
+- **`npm run update-db`** — Copia de seguridad en `backups/` y actualización de una base con datos
 - **`npm run clear-logs`** — Vacía `logs/errors.log` y `backend.log` después de revisar errores
 - **`npm run reset-db --confirm`** — Borra TODOS los datos (usuarios, personajes, campañas, combates)
 - **`npm run reset-game --confirm`** — Borra datos de juego pero mantiene usuarios (personajes, campañas, combates se eliminan)
@@ -318,11 +344,7 @@ Antes de considerar un cambio hecho:
 Para permitir acceso externo sin instalación local:
 
 1. Abre puertos **3000** y **3001** en el router (TCP)
-2. Configura `frontend/.env.local`:
-```env
-NEXT_PUBLIC_API_URL=http://TU_IP_PUBLICA:3001/api
-NEXT_PUBLIC_SOCKET_URL=http://TU_IP_PUBLICA:3001
-```
+2. No hace falta configurar la IP: `frontend/src/lib/server.ts` usa la misma máquina desde la que se abre la web, y `backend/src/common/cors.ts` acepta ese origen. Nunca escribas IPs reales en el repositorio (es público)
 3. Comparte `http://TU_IP_PUBLICA:3000/lobby`
 
 Ver `CONEXION_EXTERNA.md` para detalles completos.
@@ -338,7 +360,7 @@ Para problemas comunes (errores de conexión, Socket.IO, CORS, tokens, etc.), co
 
 ## Deprecations
 
-- **`/screen/[code]`**: Sin actualizaciones desde agosto 2026. Toda la funcionalidad de visualización está ahora en `/player` y `/master` con sus respectivas vistas de mapa. Mantenido solo por compatibilidad con sesiones antiguas que puedan tenerlo abierto.
+- **`/screen/[code]`**: Sin actualizaciones desde agosto 2026. Toda la funcionalidad de visualización está ahora en `/player` y `/master` con sus respectivas vistas de mapa. Mantenido solo por compatibilidad con sesiones antiguas que puedan tenerlo abierto. Se abre solo con el código, salvo en campañas con contraseña, que exigen la sesión de un participante (`campaigns.service.ts:assertCanWatch`).
 
 ## Correcciones recientes (Agosto 2026)
 

@@ -39,7 +39,7 @@
     "name": "Elixir de Vigor",
     "category": "Consumibles",
     "description": "Tónico dorado que fortalece temporalmente el cuerpo.",
-    "usable": { "effect": "buff", "buffId": "vigor", "duration": 10 }
+    "usable": { "effect": "apply_status", "statusId": "vigorous", "duration": 10 }
   },
   {
     "id": "dagger",
@@ -1003,28 +1003,28 @@
     "name": "Elixir de Fuerza",
     "category": "Consumibles",
     "description": "Tónico rojo que incrementa músculo temporalmente.",
-    "usable": { "effect": "buff", "buffId": "strength", "duration": 10 }
+    "usable": { "effect": "apply_status", "statusId": "strengthened", "duration": 10 }
   },
   {
     "id": "elixir_of_intelligence",
     "name": "Elixir de Inteligencia",
     "category": "Consumibles",
     "description": "Poción azul que agudiza mente.",
-    "usable": { "effect": "buff", "buffId": "intelligence", "duration": 10 }
+    "usable": { "effect": "apply_status", "statusId": "sharp_mind", "duration": 10 }
   },
   {
     "id": "elixir_of_dexterity",
     "name": "Elixir de Destreza",
     "category": "Consumibles",
     "description": "Tónico verde que mejora reflejos.",
-    "usable": { "effect": "buff", "buffId": "dexterity", "duration": 10 }
+    "usable": { "effect": "apply_status", "statusId": "quick_reflexes", "duration": 10 }
   },
   {
     "id": "resurrection_scroll",
     "name": "Pergamino de Resurrección",
     "category": "Consumibles",
     "description": "Pergamino antiguo con ritual de vida.",
-    "usable": { "effect": "resurrect" }
+    "usable": { "effect": "revive", "target": "fallen_ally", "hpPercent": 50 }
   },
   {
     "id": "teleport_scroll",
@@ -1038,21 +1038,21 @@
     "name": "Vial de Veneno",
     "category": "Consumibles",
     "description": "Toxina letal para aplicar en arma.",
-    "usable": { "effect": "weapon_poison", "duration": 5 }
+    "usable": { "effect": "apply_status", "statusId": "poisoned_weapon", "duration": 5 }
   },
   {
     "id": "smoke_bomb",
     "name": "Bomba de Humo",
     "category": "Consumibles",
     "description": "Artefacto que crea nube de humo denso.",
-    "usable": { "effect": "smoke_cloud" }
+    "usable": { "effect": "apply_status", "statusId": "blinded", "duration": 2, "target": "enemies_in_range", "range": 3 }
   },
   {
     "id": "holy_water",
     "name": "Agua Bendita",
     "category": "Consumibles",
     "description": "Agua consagrada. Daña no-muertos.",
-    "usable": { "effect": "holy_damage", "value": 30 }
+    "usable": { "effect": "damage", "value": 30, "target": "enemy", "range": 5, "targetCategories": ["No-muertos"] }
   },
   {
     "id": "ancient_scroll",

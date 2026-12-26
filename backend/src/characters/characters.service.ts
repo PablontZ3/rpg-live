@@ -1,12 +1,13 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
+import { AccessService } from '../access/access.service';
 import { ContentService } from '../content/content.service';
 import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
-import { CoreStats, abilityModifier, maxHp, maxResource, levelForXp, ATTRIBUTE_POINTS_PER_LEVEL, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
-import { resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
+import { CoreStats, abilityModifier, maxHp, maxResource, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
+import { fitsSlot, resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
 
 const BASE_STAT = 10;
 
@@ -16,6 +17,7 @@ export class CharactersService {
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly access: AccessService,
   ) {}
 
   /**
@@ -93,47 +95,50 @@ export class CharactersService {
   campaignHistory(characterId: string) {
     return this.prisma.campaignMember.findMany({
       where: { characterId },
-      include: { campaign: true },
+      include: { campaign: { select: { id: true, code: true, name: true, status: true, imageUrl: true } } },
       orderBy: { joinedAt: 'desc' },
     });
   }
 
-  /** Un jugador solo puede editar/eliminar SU propio personaje (el DM edita cualquiera vía updateStats) */
-  async assertOwnership(characterId: string, userId: string, userRole: string) {
-    if (userRole === 'MASTER') return;
-    const character = await this.findById(characterId);
-    if (character.ownerId !== userId) {
-      throw new ForbiddenException('No puedes modificar el personaje de otro jugador.');
-    }
-  }
-
   async update(characterId: string, ownerId: string, dto: UpdateCharacterDto) {
-    await this.assertOwnership(characterId, ownerId, 'PLAYER');
+    await this.access.assertCharacterOwner(characterId, ownerId);
     return this.prisma.character.update({ where: { id: characterId }, data: dto });
   }
 
   async remove(characterId: string, ownerId: string) {
-    await this.assertOwnership(characterId, ownerId, 'PLAYER');
+    await this.access.assertCharacterOwner(characterId, ownerId);
     return this.prisma.character.delete({ where: { id: characterId } });
   }
 
   /** Reservado al DM: editar cualquier estadística de cualquier personaje */
-  updateStats(characterId: string, dto: UpdateStatsDto) {
-    return this.prisma.character.update({ where: { id: characterId }, data: dto });
+  async updateStats(characterId: string, dto: UpdateStatsDto) {
+    await this.prisma.character.update({ where: { id: characterId }, data: dto });
+    return this.clampVitals(characterId);
   }
 
-  applyDamage(characterId: string, amount: number) {
-    return this.prisma.character.update({
-      where: { id: characterId },
-      data: { currentHp: { decrement: amount } },
-    });
+  /**
+   * Recorta vida y recurso a su máximo actual. Hay que llamarlo tras cualquier
+   * cambio que pueda bajar ese máximo: quitarse equipo, perder nivel, editar
+   * atributos.
+   */
+  async clampVitals(characterId: string) {
+    const character = await this.findById(characterId);
+    const currentHp = Math.max(0, Math.min(await this.getMaxHp(characterId), character.currentHp));
+    const currentMp = Math.max(0, Math.min(await this.getMaxResource(characterId), character.currentMp));
+    return this.setVitals(characterId, { currentHp, currentMp });
   }
 
-  applyHeal(characterId: string, amount: number) {
-    return this.prisma.character.update({
+  /** Guarda vida y/o recurso y avisa a las pantallas si cambia la vida */
+  async setVitals(characterId: string, vitals: { currentHp?: number; currentMp?: number }) {
+    const { currentHp, currentMp } = vitals;
+    const character = await this.prisma.character.update({
       where: { id: characterId },
-      data: { currentHp: { increment: amount } },
+      data: { currentMp, ...(currentHp === undefined ? {} : { currentHp, isAlive: currentHp > 0 }) },
     });
+    if (currentHp !== undefined) {
+      this.eventEmitter.emit('character.hpChanged', { characterId, currentHp, isAlive: character.isAlive });
+    }
+    return character;
   }
 
   /** Vida máxima real de un personaje: depende de su clase y nivel, no solo de las estadísticas */
@@ -203,11 +208,7 @@ export class CharactersService {
   async dmAdjustHp(characterId: string, delta: number) {
     const max = await this.getMaxHp(characterId);
     const character = await this.findById(characterId);
-    const newHp = Math.max(0, Math.min(max, character.currentHp + delta));
-    return this.prisma.character.update({
-      where: { id: characterId },
-      data: { currentHp: newHp, isAlive: newHp > 0 },
-    });
+    return this.setVitals(characterId, { currentHp: Math.max(0, Math.min(max, character.currentHp + delta)) });
   }
 
   /** Reservado al DM: sumar o restar oro (ej. recompensa narrativa) */
@@ -228,68 +229,43 @@ export class CharactersService {
   }
 
   /**
-   * Reservado al DM: sumar o restar experiencia (ej. recompensa narrativa o
-   * victoria en combate). Si la XP acumulada cruza el umbral del siguiente
-   * nivel, sube de nivel de verdad (incluso varios de golpe si la ganancia
-   * es grande), concediendo puntos de atributo sin repartir por cada nivel
-   * ganado. No sube más allá de MAX_LEVEL.
+   * Suma o resta experiencia: recompensa del DM, misión completada o victoria
+   * en combate. Es el ÚNICO sitio que cambia el nivel, para que cualquier XP
+   * dé los mismos puntos de atributo y de habilidad.
    */
   async dmAdjustXp(characterId: string, delta: number) {
     const character = await this.findById(characterId);
-    const newXp = Math.max(0, character.experience + delta);
-    const newLevel = levelForXp(newXp);
-    const levelsGained = Math.max(0, newLevel - character.level);
+    const progress = xpProgress(character, delta);
 
-    // Calcular skillPoints ganados: 1 cada 2 niveles
-    const oldSkillPoints = Math.floor(character.level / 2);
-    const newSkillPoints = Math.floor(newLevel / 2);
-    const skillPointsGained = newSkillPoints - oldSkillPoints;
-
-    const updateData: any = {
-      experience: newXp,
-      level: newLevel,
-      unspentStatPoints: { increment: levelsGained * ATTRIBUTE_POINTS_PER_LEVEL },
-      skillPoints: { increment: skillPointsGained },
-    };
-
-    // Si subió de nivel, restaurar HP y MP al máximo
-    if (levelsGained > 0) {
-      const klass = this.content.findById('classes', character.classId);
-      const race = this.content.findById('races', character.raceId);
-
-      // Calcular maxHp usando la fórmula de la clase
-      const conModifier = abilityModifier(character.con + (race.statModifiers?.con ?? 0));
-      const calculatedMaxHp = maxHp(klass.baseHp, klass.hpPerLevel, newLevel, conModifier);
-
-      // Calcular maxMp usando la fórmula del recurso de la clase
-      const resourceStat = klass.resourceStat ?? 'int'; // Por defecto INT si no está especificado
-      const statValue = (character[resourceStat as keyof typeof character] as number) + (race.statModifiers?.[resourceStat] ?? 0);
-      const resourceModifier = abilityModifier(statValue);
-      const calculatedMaxMp = maxResource(
-        klass.resourceBaseAtLevel1 ?? 50,
-        klass.resourcePerLevel ?? 5,
-        newLevel,
-        resourceModifier
-      );
-
-      // Restaurar HP y MP al máximo
-      updateData.currentHp = calculatedMaxHp;
-      updateData.currentMp = calculatedMaxMp;
-    }
-
-    const updated = await this.prisma.character.update({
+    await this.prisma.character.update({
       where: { id: characterId },
-      data: updateData,
+      data: {
+        experience: progress.experience,
+        level: progress.level,
+        unspentStatPoints: { increment: progress.statPointsGained },
+        skillPoints: { increment: progress.skillPointsGained },
+      },
     });
+
+    let updated;
+    if (progress.levelsGained > 0) {
+      // Subir de nivel restaura vida y recurso, pero no levanta a un caído
+      updated = await this.setVitals(characterId, {
+        currentHp: character.currentHp > 0 ? await this.getMaxHp(characterId) : undefined,
+        currentMp: await this.getMaxResource(characterId),
+      });
+    } else {
+      updated = await this.clampVitals(characterId);
+    }
 
     // Emitir evento para sincronizar con el jugador
     this.eventEmitter.emit('character.resourceUpdated', {
       characterId,
       type: 'xp',
-      value: newXp,
+      value: progress.experience,
       delta,
-      levelUp: levelsGained > 0,
-      newLevel,
+      levelUp: progress.levelsGained > 0,
+      newLevel: progress.level,
     });
 
     return updated;
@@ -333,7 +309,8 @@ export class CharactersService {
           const currentRank = learnedSkillsMap.get(id) || 0;
           const nextRank = currentRank + 1;
           const isMaxed = skill.maxRank && currentRank >= skill.maxRank;
-          const canUpgrade = skill.upgradeable !== false && !isMaxed;
+          // Una habilidad única (`upgradeable: false`) se puede aprender, pero no mejorar
+          const canUpgrade = !isMaxed && (currentRank === 0 || skill.upgradeable !== false);
 
           return {
             ...skill,
@@ -510,107 +487,38 @@ export class CharactersService {
   }
 
   /**
-   * Equipa un objeto en un slot específico. Desequipa automáticamente lo que
-   * estuviera en ese slot. Si el objeto es un arma a dos manos y se equipa en
-   * mainHand, vacía offHand automáticamente.
+   * Equipa un objeto en una ranura en la que quepa, o lo quita si `slot` es
+   * null. Desequipa lo que hubiera en esa ranura; un arma a dos manos vacía
+   * además la otra mano.
    */
   async equipItem(characterId: string, inventoryItemId: string, slot: string | null) {
-    const item = await this.prisma.inventoryItem.findUnique({ where: { id: inventoryItemId } });
-    if (!item || item.characterId !== characterId) throw new NotFoundException('Objeto no encontrado en el inventario de este personaje.');
+    const { inventory } = await this.findById(characterId);
+    const item = inventory.find((i) => i.id === inventoryItemId);
+    if (!item) throw new NotFoundException('Objeto no encontrado en el inventario de este personaje.');
 
     const definition = resolveItemDefinition(item, this.content);
     if (!definition.equipable) throw new BadRequestException(`"${definition.name}" no se puede equipar.`);
 
+    const displaced: string[] = [];
     if (slot !== null) {
-      const character = await this.findById(characterId);
+      if (!fitsSlot(definition, slot)) throw new BadRequestException(`"${definition.name}" no se puede equipar ahí.`);
 
-      const sameSlotItem = character.inventory.find((i) => i.equippedSlot === slot && i.id !== item.id);
-      if (sameSlotItem) {
-        await this.prisma.inventoryItem.update({ where: { id: sameSlotItem.id }, data: { equippedSlot: null } });
+      const others = inventory.filter((i) => i.id !== item.id);
+      const mainHand = others.find((i) => i.equippedSlot === 'mainHand');
+      if (slot === 'offHand' && mainHand && resolveItemDefinition(mainHand, this.content).equipable?.handedness === 'two') {
+        throw new BadRequestException('No puedes equipar nada en la otra mano mientras llevas un arma a dos manos.');
       }
 
-      if (definition.equipable.handedness === 'two' && slot === 'mainHand') {
-        const offHandItem = character.inventory.find((i) => i.equippedSlot === 'offHand');
-        if (offHandItem) {
-          await this.prisma.inventoryItem.update({ where: { id: offHandItem.id }, data: { equippedSlot: null } });
-        }
-      }
-
-      if (slot === 'mainHand' || slot === 'offHand') {
-        const otherSlot = slot === 'mainHand' ? 'offHand' : 'mainHand';
-        const otherHandItem = character.inventory.find((i) => i.equippedSlot === otherSlot);
-        if (otherHandItem) {
-          const otherDef = resolveItemDefinition(otherHandItem, this.content);
-          if (otherDef.equipable?.handedness === 'two') {
-            throw new BadRequestException('No puedes equipar nada en la otra mano mientras llevas un arma a dos manos.');
-          }
-        }
-      }
+      const freed = [slot];
+      if (slot === 'mainHand' && definition.equipable.handedness === 'two') freed.push('offHand');
+      displaced.push(...others.filter((i) => i.equippedSlot && freed.includes(i.equippedSlot)).map((i) => i.id));
     }
 
-    return this.prisma.inventoryItem.update({ where: { id: inventoryItemId }, data: { equippedSlot: slot } });
-  }
-
-  /**
-   * Usa un objeto consumible: aplica su efecto (curar vida, restaurar maná;
-   * quitar estado alterado y buffs quedan definidos en el modelo pero su
-   * efecto todavía no se aplica) y reduce/consume la cantidad. Lo puede
-   * hacer el propio jugador o el máster. Si se pasa `combatId` (el personaje
-   * está en ese combate activo), cuenta como la acción secundaria del turno
-   * y no se puede repetir hasta el siguiente — fuera de combate no hay límite.
-   */
-  async useItem(characterId: string, inventoryItemId: string, combatId?: string) {
-    const item = await this.prisma.inventoryItem.findUnique({ where: { id: inventoryItemId } });
-    if (!item || item.characterId !== characterId) throw new NotFoundException('Objeto no encontrado en el inventario de este personaje.');
-
-    const definition = resolveItemDefinition(item, this.content);
-    if (!definition.usable) throw new BadRequestException(`"${definition.name}" no es un objeto usable.`);
-
-    let participant: { id: string } | null = null;
-    if (combatId) {
-      participant = await this.prisma.combatParticipant.findFirst({ where: { combatId, characterId } });
-      if (participant) {
-        const fresh = await this.prisma.combatParticipant.findUnique({ where: { id: participant.id } });
-        if (fresh?.usedSecondaryAction) {
-          throw new BadRequestException('Ya has usado tu acción secundaria este turno.');
-        }
-      }
-    }
-
-    const character = await this.findById(characterId);
-    const effective = await this.getEffectiveStats(characterId);
-
-    let updatedCharacter = character as any;
-    const effect = definition.usable;
-
-    if (effect.effect === 'heal') {
-      const max = await this.getMaxHp(characterId);
-      updatedCharacter = await this.prisma.character.update({
-        where: { id: characterId },
-        data: { currentHp: Math.min(max, character.currentHp + effect.value) },
-      });
-    } else if (effect.effect === 'restore_mana') {
-      const max = await this.getMaxResource(characterId);
-      updatedCharacter = await this.prisma.character.update({
-        where: { id: characterId },
-        data: { currentMp: Math.min(max, character.currentMp + effect.value) },
-      });
-    } else if (effect.effect === 'cure_status') {
-      await this.prisma.statusEffectInstance.deleteMany({ where: { characterId, statusId: effect.statusId } });
-    }
-    // 'buff' queda modelado pero todavía sin motor de duración/turnos — no se aplica.
-
-    if (participant) {
-      await this.prisma.combatParticipant.update({ where: { id: participant.id }, data: { usedSecondaryAction: true } });
-    }
-
-    const remaining = item.quantity - 1;
-    if (remaining > 0) {
-      await this.prisma.inventoryItem.update({ where: { id: inventoryItemId }, data: { quantity: remaining } });
-    } else {
-      await this.prisma.inventoryItem.delete({ where: { id: inventoryItemId } });
-    }
-
-    return { character: updatedCharacter, effect };
+    const [, updated] = await this.prisma.$transaction([
+      this.prisma.inventoryItem.updateMany({ where: { id: { in: displaced } }, data: { equippedSlot: null } }),
+      this.prisma.inventoryItem.update({ where: { id: item.id }, data: { equippedSlot: slot } }),
+    ]);
+    await this.clampVitals(characterId);
+    return updated;
   }
 }

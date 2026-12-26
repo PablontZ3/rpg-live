@@ -15,6 +15,10 @@ export function resolveItemDefinition(item: InventoryItemLike, content: ContentS
   return item.definition as ItemDefinition;
 }
 
+export const EQUIPMENT_SLOTS = [
+  'helmet', 'armor', 'accessory1', 'accessory2', 'ring1', 'ring2', 'necklace', 'mainHand', 'offHand',
+] as const;
+
 export interface EquippedEffects {
   stats: CoreStats;
   armorBonus: number; // suma de todos los items equipados con equipable.armorBonus
@@ -32,24 +36,33 @@ export function resolveEquippedEffects(
   inventory: InventoryItemLike[],
   content: ContentService,
 ): EquippedEffects {
-  const equipped = inventory.filter((i) => i.equippedSlot !== null);
-  const definitions = equipped.map((i) => resolveItemDefinition(i, content)).filter(Boolean);
+  const equipped = inventory
+    .filter((i) => i.equippedSlot !== null)
+    .map((i) => ({ slot: i.equippedSlot, definition: resolveItemDefinition(i, content) }))
+    .filter((i) => i.definition);
 
-  const stats = applyStatModifiers(baseStats, definitions);
+  const stats = applyStatModifiers(baseStats, equipped.map((i) => i.definition));
 
   let armorBonus = 0;
   let equipmentBonus = 0;
   let weaponDamage: string | undefined;
 
-  for (const def of definitions) {
-    if (!def.equipable) continue;
-    if (def.equipable.slot === 'armor' && def.equipable.armorBonus) armorBonus += def.equipable.armorBonus;
-    if (def.equipable.slot === 'helmet' && def.equipable.armorBonus) armorBonus += def.equipable.armorBonus;
-    if (['necklace', 'accessory1', 'accessory2', 'ring1', 'ring2'].includes(def.equipable.slot) && def.equipable.equipmentBonus) {
-      equipmentBonus += def.equipable.equipmentBonus;
-    }
-    if (def.equipable.slot === 'mainHand' && def.equipable.weaponDamage) weaponDamage = def.equipable.weaponDamage;
+  for (const { slot, definition } of equipped) {
+    armorBonus += definition.equipable?.armorBonus ?? 0;
+    equipmentBonus += definition.equipable?.equipmentBonus ?? 0;
+    if (slot === 'mainHand') weaponDamage = definition.equipable?.weaponDamage;
   }
 
   return { stats, armorBonus, equipmentBonus, weaponDamage };
+}
+
+/**
+ * Si un objeto cabe en una ranura. Las numeradas son intercambiables: un
+ * anillo definido para `ring1` también va en `ring2`.
+ */
+export function fitsSlot(definition: ItemDefinition, slot: string): boolean {
+  const own = definition.equipable?.slot;
+  if (!own || !(EQUIPMENT_SLOTS as readonly string[]).includes(slot)) return false;
+  const family = (name: string) => name.replace(/\d+$/, '');
+  return family(own) === family(slot);
 }

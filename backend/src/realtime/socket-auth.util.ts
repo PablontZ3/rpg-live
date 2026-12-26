@@ -1,6 +1,46 @@
+import { HttpException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Socket } from 'socket.io';
+import { AccessService, CampaignRole } from '../access/access.service';
 import { RoomService } from './room.service';
+
+/**
+ * joinCampaignRooms
+ * ---------------------------------------------------------------------------
+ * Mete el socket en la sala SOLO si su usuario participa en esa campaña, y en
+ * la sala privada del máster solo si es el máster de ESA campaña. El token de
+ * espectador (Pantalla General) vale únicamente para la campaña para la que se
+ * emitió.
+ *
+ * `client.data.campaignCode` queda definido solo si se le ha dejado entrar;
+ * `requestedCode` guarda la campaña que pidió, por si se une más tarde (ver
+ * RoomService.admitUser).
+ */
+export async function joinCampaignRooms(
+  access: AccessService,
+  rooms: RoomService,
+  client: Socket,
+  payload: any,
+  campaignCode: string,
+  options: { spectators: boolean } = { spectators: true },
+): Promise<CampaignRole | 'SPECTATOR'> {
+  client.data.user = payload;
+  client.data.requestedCode = campaignCode;
+  client.data.isSpectator = !!payload.spectator;
+
+  let role: CampaignRole | 'SPECTATOR';
+  if (payload.spectator) {
+    role = options.spectators && payload.campaignCode === campaignCode ? 'SPECTATOR' : null;
+  } else {
+    role = await access.campaignRole(campaignCode, payload.sub);
+  }
+  if (!role) return null;
+
+  client.data.campaignCode = campaignCode;
+  await client.join(rooms.campaignRoom(campaignCode));
+  if (role === 'MASTER') await client.join(rooms.masterPrivateRoom(campaignCode));
+  return role;
+}
 
 /**
  * authenticateAndJoinRoom
@@ -18,28 +58,49 @@ import { RoomService } from './room.service';
  * nadie porque ningún socket está realmente en esa room en ese namespace —
  * la UI parece "no reaccionar" aunque el cambio sí se guardó.
  */
-export function authenticateAndJoinRoom(jwt: JwtService, rooms: RoomService, client: Socket): void {
+export async function authenticateAndJoinRoom(
+  jwt: JwtService,
+  access: AccessService,
+  rooms: RoomService,
+  client: Socket,
+  options?: { spectators: boolean },
+): Promise<void> {
   const token = client.handshake.auth?.token as string | undefined;
   const campaignCode = client.handshake.auth?.campaignCode as string | undefined;
 
   if (!token || !campaignCode) {
-    // Namespaces que no necesitan campaña (no debería ocurrir en este proyecto,
-    // pero no rompemos la conexión por si acaso).
+    // El lobby general conecta sin campaña: solo escucha `campaign_list_updated`
+    return;
+  }
+
+  let payload: any;
+  try {
+    payload = jwt.verify(token);
+  } catch {
+    client.emit('exception', { message: 'Token inválido o expirado, no se pudo unir a la sala.' });
+    client.disconnect(true);
     return;
   }
 
   try {
-    const payload = jwt.verify(token);
-    client.data.user = payload;
-    client.data.campaignCode = campaignCode;
-    client.data.isSpectator = !!payload.spectator;
+    await joinCampaignRooms(access, rooms, client, payload, campaignCode, options);
+  } catch (error) {
+    emitSocketError(client, error);
+  }
+}
 
-    client.join(rooms.campaignRoom(campaignCode));
-    if (payload.role === 'MASTER') {
-      client.join(rooms.masterPrivateRoom(campaignCode));
-    }
-  } catch {
-    client.emit('error', { message: 'Token inválido o expirado, no se pudo unir a la sala.' });
-    client.disconnect(true);
+function emitSocketError(client: Socket, error: unknown) {
+  if (!(error instanceof HttpException)) console.error('[Socket] Error:', error);
+  const message = error instanceof HttpException ? error.message : 'No se pudo realizar esa acción.';
+  client.emit('exception', { message });
+}
+
+/** Ejecuta una acción de socket; si falla, avisa solo a quien la intentó con el motivo */
+export async function runForClient<T>(client: Socket, action: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await action();
+  } catch (error) {
+    emitSocketError(client, error);
+    return undefined;
   }
 }

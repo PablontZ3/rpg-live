@@ -11,6 +11,10 @@ export class StartCombatDto {
   enemyInstanceIds: string[];
 
   @IsOptional()
+  @IsUUID(undefined, { each: true })
+  npcIds?: string[]; // NPC de la campaña que luchan junto al grupo
+
+  @IsOptional()
   initiativeModifiers?: Record<string, number>; // characterId/enemyInstanceId -> bonus/penalización, ej. "ataque sorpresa"
 
   @IsOptional()
@@ -47,17 +51,6 @@ export class MoveDto {
   @Min(0)
   @Max(9)
   toY: number;
-}
-
-export class UseItemDto {
-  @IsUUID()
-  combatId: string;
-
-  @IsUUID()
-  actorParticipantId: string;
-
-  @IsString()
-  itemId: string;
 }
 
 export class EndTurnDto {

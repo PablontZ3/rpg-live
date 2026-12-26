@@ -44,11 +44,19 @@
     "name": "Aullido",
     "owner": "wild_wolf",
     "type": "secondary",
-    "effect": "buff_allies_speed",
     "cost": 0,
-    "description": "Efecto de apoyo/control, sin daño directo. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná.",
+    "description": "Aullido que acelera a toda la manada: +4 de movimiento y +2 de precisión durante 2 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "hasted",
+        "duration": 2,
+        "on": "allies"
+      }
+    ]
   },
   {
     "id": "sword_strike",
@@ -68,11 +76,18 @@
     "name": "Defensa Ósea",
     "owner": "skeleton",
     "type": "secondary",
-    "effect": "buff_defense",
     "cost": 0,
-    "description": "Efecto de apoyo/control, sin daño directo. Coste: ninguno (gratis). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná.",
+    "description": "Se cubre con sus huesos: +4 de armadura durante 2 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "fortified",
+        "duration": 2
+      }
+    ]
   },
   {
     "id": "dark_orb",
@@ -94,11 +109,18 @@
     "name": "Maldición",
     "owner": "dark_shaman",
     "type": "secondary",
-    "effect": "apply_status:feared",
     "cost": 10,
-    "description": "Efecto de apoyo/control, sin daño directo. Coste: 10 maná. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná.",
+    "description": "Maldice a un enemigo que no lo resista: el miedo le impide actuar durante 2 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "feared",
+        "duration": 2
+      }
+    ]
   },
   {
     "id": "brutal_strike",
@@ -122,13 +144,16 @@
     "damageMultiplier": 1,
     "cost": 0,
     "bonusDamageDie": "1d6",
-    "statusEffect": {
-      "statusId": "stunned",
-      "duration": 3
-    },
     "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d6 de daño extra. Coste: ninguno (gratis). Efectos: aplica el estado \"stunned\" (3 turnos). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "stunned",
+        "duration": 3
+      }
+    ]
   },
   {
     "id": "power_strike",
@@ -345,10 +370,6 @@
     "damageMultiplier": 1,
     "cost": 0,
     "bonusDamageDie": "1d6",
-    "statusEffect": {
-      "statusId": "stunned",
-      "duration": 2
-    },
     "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d6 de daño extra. Coste: ninguno (gratis). Efectos: aplica el estado \"stunned\" (2 turnos). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná.",
     "upgradeable": true,
     "maxRank": 10,
@@ -356,94 +377,131 @@
       "1": {
         "bonusDamageDie": "1d6",
         "damageMultiplier": 1,
-        "statusEffect": {
-          "statusId": "stunned",
-          "duration": 2
-        },
-        "rankDescription": "Rango 1"
+        "rankDescription": "Rango 1",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "stunned",
+            "duration": 2
+          }
+        ]
       },
       "2": {
         "bonusDamageDie": "1d6",
         "damageMultiplier": 1.1,
-        "statusEffect": {
-          "statusId": "stunned",
-          "duration": 2
-        },
-        "rankDescription": "Rango 2"
+        "rankDescription": "Rango 2",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "stunned",
+            "duration": 2
+          }
+        ]
       },
       "3": {
         "bonusDamageDie": "2d6",
         "damageMultiplier": 1.2,
-        "statusEffect": {
-          "statusId": "stunned",
-          "duration": 2
-        },
-        "rankDescription": "Rango 3"
+        "rankDescription": "Rango 3",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "stunned",
+            "duration": 2
+          }
+        ]
       },
       "4": {
         "bonusDamageDie": "2d6",
         "damageMultiplier": 1.3,
-        "statusEffect": {
-          "statusId": "stunned",
-          "duration": 3
-        },
-        "rankDescription": "Rango 4"
+        "rankDescription": "Rango 4",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "stunned",
+            "duration": 3
+          }
+        ]
       },
       "5": {
         "bonusDamageDie": "3d6",
         "damageMultiplier": 1.4,
-        "statusEffect": {
-          "statusId": "stunned",
-          "duration": 3
-        },
-        "rankDescription": "Rango 5"
+        "rankDescription": "Rango 5",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "stunned",
+            "duration": 3
+          }
+        ]
       },
       "6": {
         "bonusDamageDie": "3d6",
         "damageMultiplier": 1.5,
-        "statusEffect": {
-          "statusId": "stunned",
-          "duration": 3
-        },
-        "rankDescription": "Rango 6"
+        "rankDescription": "Rango 6",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "stunned",
+            "duration": 3
+          }
+        ]
       },
       "7": {
         "bonusDamageDie": "3d8",
         "damageMultiplier": 1.6,
-        "statusEffect": {
-          "statusId": "stunned",
-          "duration": 4
-        },
-        "rankDescription": "Rango 7"
+        "rankDescription": "Rango 7",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "stunned",
+            "duration": 4
+          }
+        ]
       },
       "8": {
         "bonusDamageDie": "3d8",
         "damageMultiplier": 1.7,
-        "statusEffect": {
-          "statusId": "stunned",
-          "duration": 4
-        },
-        "rankDescription": "Rango 8"
+        "rankDescription": "Rango 8",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "stunned",
+            "duration": 4
+          }
+        ]
       },
       "9": {
         "bonusDamageDie": "4d8",
         "damageMultiplier": 1.8,
-        "statusEffect": {
-          "statusId": "stunned",
-          "duration": 4
-        },
-        "rankDescription": "Rango 9"
+        "rankDescription": "Rango 9",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "stunned",
+            "duration": 4
+          }
+        ]
       },
       "10": {
         "bonusDamageDie": "4d8",
         "damageMultiplier": 1.9,
-        "statusEffect": {
-          "statusId": "stunned",
-          "duration": 5
-        },
-        "rankDescription": "Rango 10"
+        "rankDescription": "Rango 10",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "stunned",
+            "duration": 5
+          }
+        ]
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "stunned",
+        "duration": 2
+      }
+    ]
   },
   {
     "id": "whirlwind",
@@ -1622,9 +1680,8 @@
     "owner": "class:cleric",
     "type": "main",
     "school": "magic",
-    "healMultiplier": 1.5,
     "cost": 15,
-    "description": "Habilidad de combate. Coste: 15 maná. Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná.",
+    "description": "Cura a un aliado: (1d8 + SAB) ×1.5.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -1668,7 +1725,16 @@
         "cost": 11,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "target": "ally",
+    "effects": [
+      {
+        "type": "heal",
+        "dice": "1d8",
+        "stat": "wis",
+        "multiplier": 1.5
+      }
+    ]
   },
   {
     "id": "smite",
@@ -2415,10 +2481,6 @@
     "damageMultiplier": 1,
     "cost": 0,
     "bonusDamageDie": "1d4",
-    "statusEffect": {
-      "statusId": "poisoned",
-      "duration": 3
-    },
     "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d4 de daño extra. Coste: ninguno (gratis). Efectos: aplica el estado \"poisoned\" (3 turnos). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná.",
     "upgradeable": true,
     "maxRank": 10,
@@ -2426,94 +2488,131 @@
       "1": {
         "bonusDamageDie": "1d4",
         "damageMultiplier": 1,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 3
-        },
-        "rankDescription": "Rango 1"
+        "rankDescription": "Rango 1",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 3
+          }
+        ]
       },
       "2": {
         "bonusDamageDie": "1d4",
         "damageMultiplier": 1.1,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 3
-        },
-        "rankDescription": "Rango 2"
+        "rankDescription": "Rango 2",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 3
+          }
+        ]
       },
       "3": {
         "bonusDamageDie": "2d4",
         "damageMultiplier": 1.2,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 3
-        },
-        "rankDescription": "Rango 3"
+        "rankDescription": "Rango 3",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 3
+          }
+        ]
       },
       "4": {
         "bonusDamageDie": "2d4",
         "damageMultiplier": 1.3,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 4
-        },
-        "rankDescription": "Rango 4"
+        "rankDescription": "Rango 4",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 4
+          }
+        ]
       },
       "5": {
         "bonusDamageDie": "3d4",
         "damageMultiplier": 1.4,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 4
-        },
-        "rankDescription": "Rango 5"
+        "rankDescription": "Rango 5",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 4
+          }
+        ]
       },
       "6": {
         "bonusDamageDie": "3d4",
         "damageMultiplier": 1.5,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 4
-        },
-        "rankDescription": "Rango 6"
+        "rankDescription": "Rango 6",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 4
+          }
+        ]
       },
       "7": {
         "bonusDamageDie": "3d6",
         "damageMultiplier": 1.6,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 5
-        },
-        "rankDescription": "Rango 7"
+        "rankDescription": "Rango 7",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 5
+          }
+        ]
       },
       "8": {
         "bonusDamageDie": "3d6",
         "damageMultiplier": 1.7,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 5
-        },
-        "rankDescription": "Rango 8"
+        "rankDescription": "Rango 8",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 5
+          }
+        ]
       },
       "9": {
         "bonusDamageDie": "4d6",
         "damageMultiplier": 1.8,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 5
-        },
-        "rankDescription": "Rango 9"
+        "rankDescription": "Rango 9",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 5
+          }
+        ]
       },
       "10": {
         "bonusDamageDie": "4d6",
         "damageMultiplier": 1.9,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 6
-        },
-        "rankDescription": "Rango 10"
+        "rankDescription": "Rango 10",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 6
+          }
+        ]
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "poisoned",
+        "duration": 3
+      }
+    ]
   },
   {
     "id": "quick_slash",
@@ -2665,10 +2764,6 @@
     "damageMultiplier": 1,
     "cost": 0,
     "bonusDamageDie": "1d8",
-    "statusEffect": {
-      "statusId": "poisoned",
-      "duration": 3
-    },
     "description": "Potencia el ataque con el arma equipada (o el puñetazo, si vas desarmado), añadiendo 1d8 de daño extra. Coste: ninguno (gratis). Efectos: aplica el estado \"poisoned\" (3 turnos). Requisitos: ninguno aparte de tener la habilidad aprendida y maná suficiente. Alcance: cuerpo a cuerpo/distancia según el arma o el tipo de habilidad — el sistema te acerca automáticamente si puedes llegar. Tiempo de reutilización: ninguno, se puede usar cada turno si hay maná.",
     "upgradeable": true,
     "maxRank": 10,
@@ -2676,94 +2771,131 @@
       "1": {
         "bonusDamageDie": "1d8",
         "damageMultiplier": 1,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 3
-        },
-        "rankDescription": "Rango 1"
+        "rankDescription": "Rango 1",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 3
+          }
+        ]
       },
       "2": {
         "bonusDamageDie": "1d8",
         "damageMultiplier": 1.1,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 3
-        },
-        "rankDescription": "Rango 2"
+        "rankDescription": "Rango 2",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 3
+          }
+        ]
       },
       "3": {
         "bonusDamageDie": "2d8",
         "damageMultiplier": 1.2,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 3
-        },
-        "rankDescription": "Rango 3"
+        "rankDescription": "Rango 3",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 3
+          }
+        ]
       },
       "4": {
         "bonusDamageDie": "2d8",
         "damageMultiplier": 1.3,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 4
-        },
-        "rankDescription": "Rango 4"
+        "rankDescription": "Rango 4",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 4
+          }
+        ]
       },
       "5": {
         "bonusDamageDie": "3d8",
         "damageMultiplier": 1.4,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 4
-        },
-        "rankDescription": "Rango 5"
+        "rankDescription": "Rango 5",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 4
+          }
+        ]
       },
       "6": {
         "bonusDamageDie": "3d8",
         "damageMultiplier": 1.5,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 4
-        },
-        "rankDescription": "Rango 6"
+        "rankDescription": "Rango 6",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 4
+          }
+        ]
       },
       "7": {
         "bonusDamageDie": "3d10",
         "damageMultiplier": 1.6,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 5
-        },
-        "rankDescription": "Rango 7"
+        "rankDescription": "Rango 7",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 5
+          }
+        ]
       },
       "8": {
         "bonusDamageDie": "3d10",
         "damageMultiplier": 1.7,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 5
-        },
-        "rankDescription": "Rango 8"
+        "rankDescription": "Rango 8",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 5
+          }
+        ]
       },
       "9": {
         "bonusDamageDie": "4d10",
         "damageMultiplier": 1.8,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 5
-        },
-        "rankDescription": "Rango 9"
+        "rankDescription": "Rango 9",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 5
+          }
+        ]
       },
       "10": {
         "bonusDamageDie": "4d10",
         "damageMultiplier": 1.9,
-        "statusEffect": {
-          "statusId": "poisoned",
-          "duration": 6
-        },
-        "rankDescription": "Rango 10"
+        "rankDescription": "Rango 10",
+        "effects": [
+          {
+            "type": "status",
+            "statusId": "poisoned",
+            "duration": 6
+          }
+        ]
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "poisoned",
+        "duration": 3
+      }
+    ]
   },
   {
     "id": "assassinate",
@@ -3794,7 +3926,7 @@
     "damageMultiplier": 1,
     "cost": 0,
     "bonusDamageDie": "1d6",
-    "description": "Defensa sólida seguida de contraataque. +1d6 daño, mejora armadura.",
+    "description": "Defensa sólida seguida de contraataque. +1d6 daño y +4 de armadura durante 2 turnos.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -3848,7 +3980,15 @@
         "damageMultiplier": 1.9,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "fortified",
+        "duration": 2,
+        "on": "self"
+      }
+    ]
   },
   {
     "id": "titans_grip",
@@ -3999,7 +4139,7 @@
     "damageMultiplier": 1,
     "cost": 10,
     "bonusDamageDie": "1d6",
-    "description": "Te proteges con luz divina antes de atacar. +1d6 daño.",
+    "description": "Te proteges con luz divina antes de atacar. +1d6 daño y +3 a ambas armaduras durante 2 turnos.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -4063,7 +4203,15 @@
         "cost": 6,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "protected",
+        "duration": 2,
+        "on": "self"
+      }
+    ]
   },
   {
     "id": "divine_shield",
@@ -4074,7 +4222,7 @@
     "damageMultiplier": 1.1,
     "cost": 15,
     "bonusDamageDie": "2d8",
-    "description": "Escudo de luz que absorbe daño y potencia tu ataque. +2d8 daño.",
+    "description": "Escudo de luz que absorbe 20 de daño durante 2 turnos y potencia tu ataque. +2d8 daño.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -4138,7 +4286,15 @@
         "cost": 11,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "holy_shield",
+        "duration": 2,
+        "on": "self"
+      }
+    ]
   },
   {
     "id": "reckless_assault",
@@ -4225,7 +4381,7 @@
     "damageMultiplier": 1,
     "cost": 0,
     "bonusDamageDie": "1d8",
-    "description": "Rugido que aterroriza y precede tu golpe. +1d8 daño.",
+    "description": "Rugido que aterroriza y precede tu golpe. +1d8 daño; si impacta, -4 a la precisión del enemigo durante 2 turnos.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -4279,7 +4435,14 @@
         "damageMultiplier": 1.9,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "intimidated",
+        "duration": 2
+      }
+    ]
   },
   {
     "id": "savage_blow",
@@ -4599,7 +4762,7 @@
     "damageDie": 8,
     "damageMultiplier": 1,
     "cost": 15,
-    "description": "Maldición que causa dolor continuo. 1d8 + INT.",
+    "description": "Maldición que causa dolor continuo. 1d8 + INT y 6 de daño por turno durante 3 turnos.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -4663,7 +4826,14 @@
         "cost": 11,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "agony",
+        "duration": 3
+      }
+    ]
   },
   {
     "id": "life_drain",
@@ -4676,7 +4846,7 @@
     "damageDie": 8,
     "damageMultiplier": 1.1,
     "cost": 18,
-    "description": "Absorbes la vida del enemigo. 1d8 + INT, ×1.1.",
+    "description": "Absorbes la vida del enemigo. 1d8 + INT, ×1.1. Cura el 50% del daño.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -4740,7 +4910,13 @@
         "cost": 14,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "life_steal",
+        "ratio": 0.5
+      }
+    ]
   },
   {
     "id": "shadow_bolt",
@@ -5160,7 +5336,7 @@
     "damageDie": 8,
     "damageMultiplier": 1.1,
     "cost": 20,
-    "description": "Tierra sagrada daña a los enemigos. 1d8 + SAB, ×1.1.",
+    "description": "Tierra sagrada que daña al objetivo y a los enemigos junto a él. 1d8 + SAB, ×1.1.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -5224,7 +5400,8 @@
         "cost": 16,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "area": 1
   },
   {
     "id": "avenging_wrath",
@@ -5325,7 +5502,7 @@
     "damageDie": 6,
     "damageMultiplier": 1,
     "cost": 15,
-    "description": "Raíces que atrapan y dañan. 1d6 + SAB.",
+    "description": "Raíces que atrapan y dañan. 1d6 + SAB. El objetivo no puede moverse durante 2 turnos.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -5389,7 +5566,14 @@
         "cost": 11,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "rooted",
+        "duration": 2
+      }
+    ]
   },
   {
     "id": "moonfire",
@@ -5988,7 +6172,7 @@
     "damageMultiplier": 1,
     "cost": 0,
     "bonusDamageDie": "1d6",
-    "description": "Flecha envenenada. +1d6 daño con veneno.",
+    "description": "Flecha envenenada. +1d6 daño y veneno durante 3 turnos.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -6042,7 +6226,14 @@
         "damageMultiplier": 1.9,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "poisoned",
+        "duration": 3
+      }
+    ]
   },
   {
     "id": "volley",
@@ -6196,7 +6387,7 @@
     "damageDie": 6,
     "damageMultiplier": 1,
     "cost": 12,
-    "description": "Canción que inspira y daña. 1d6 + CAR.",
+    "description": "Canción que inspira y daña. 1d6 + CAR; tu grupo gana +2 a la precisión y +15% de daño durante 2 turnos.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -6260,7 +6451,15 @@
         "cost": 8,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "inspired",
+        "duration": 2,
+        "on": "allies"
+      }
+    ]
   },
   {
     "id": "cutting_words",
@@ -6427,7 +6626,7 @@
     "damageDie": 8,
     "damageMultiplier": 1,
     "cost": 18,
-    "description": "Extraes la energía vital. 1d8 + INT.",
+    "description": "Extraes la energía vital. 1d8 + INT. Cura el 50% del daño.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -6491,7 +6690,13 @@
         "cost": 14,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "life_steal",
+        "ratio": 0.5
+      }
+    ]
   },
   {
     "id": "bone_spear",
@@ -6703,7 +6908,6 @@
     "damageMultiplier": 1.5,
     "cost": 20,
     "bonusDamageDie": "2d10",
-    "effect": "stun_1_turn",
     "description": "Golpe devastador que aturde. Arma + 2d10, ×1.5. Aturde 1 turno.",
     "upgradeable": true,
     "maxRank": 10,
@@ -6738,7 +6942,14 @@
         "cost": 16,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "stunned",
+        "duration": 1
+      }
+    ]
   },
   {
     "id": "bloodlust",
@@ -6746,11 +6957,18 @@
     "owner": "class:barbarian",
     "type": "secondary",
     "school": "physical",
-    "effect": "buff_self_damage",
     "cost": 15,
     "description": "Entra en frenesí sangriento. +50% daño por 3 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "bloodlust",
+        "duration": 3
+      }
+    ]
   },
   {
     "id": "unstoppable_force",
@@ -6856,11 +7074,18 @@
     "owner": "class:barbarian",
     "type": "secondary",
     "school": "physical",
-    "effect": "rage_mode",
     "cost": 30,
     "description": "Furia ancestral. +100% daño, -50% daño recibido por 4 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "raging",
+        "duration": 4
+      }
+    ]
   },
   {
     "id": "storm_caller",
@@ -6967,7 +7192,6 @@
     "damageDie": 12,
     "damageMultiplier": 1.2,
     "cost": 20,
-    "effect": "life_steal_50",
     "description": "Absorbe alma enemiga. 1d12 + INT, ×1.2. Cura 50% del daño.",
     "upgradeable": true,
     "maxRank": 10,
@@ -7002,7 +7226,13 @@
         "cost": 16,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "life_steal",
+        "ratio": 0.5
+      }
+    ]
   },
   {
     "id": "corruption_burst",
@@ -7015,7 +7245,6 @@
     "damageDie": 16,
     "damageMultiplier": 1.7,
     "cost": 28,
-    "effect": "poison_3_turns",
     "description": "Explosión corrupta. 1d16 + INT, ×1.7. Envenena 3 turnos.",
     "upgradeable": true,
     "maxRank": 10,
@@ -7050,7 +7279,14 @@
         "cost": 24,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "poisoned",
+        "duration": 3
+      }
+    ]
   },
   {
     "id": "dark_pact",
@@ -7058,11 +7294,22 @@
     "owner": "class:warlock",
     "type": "secondary",
     "school": "magic",
-    "effect": "sacrifice_hp_for_power",
     "cost": 0,
-    "description": "Sacrifica 30% HP para ganar +80% daño por 3 turnos.",
+    "description": "Sacrifica el 30% de tu vida máxima (nunca te derriba) para ganar +80% de daño durante 3 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "lose_hp",
+        "maxHpRatio": 0.3
+      },
+      {
+        "type": "status",
+        "statusId": "empowered",
+        "duration": 3
+      }
+    ]
   },
   {
     "id": "chaos_bolt",
@@ -7123,11 +7370,21 @@
     "owner": "class:warlock",
     "type": "secondary",
     "school": "magic",
-    "effect": "damage_all_enemies",
     "cost": 35,
-    "description": "Drena a todos los enemigos. Daño moderado AoE + cura proporcional.",
+    "description": "Drena a todos los enemigos: 1d10 + INT, ×1.2 a cada uno. Cura el 50% del daño.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "damageSource": "stat",
+    "mainStat": "int",
+    "damageDie": 10,
+    "damageMultiplier": 1.2,
+    "area": "all",
+    "effects": [
+      {
+        "type": "life_steal",
+        "ratio": 0.5
+      }
+    ]
   },
   {
     "id": "metamagic_surge",
@@ -7135,11 +7392,18 @@
     "owner": "class:sorcerer",
     "type": "secondary",
     "school": "magic",
-    "effect": "double_cast_next",
     "cost": 25,
-    "description": "Próximo hechizo se lanza dos veces.",
+    "description": "Tu próximo hechizo de daño, dentro de 3 turnos, se lanza dos veces.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "metamagic",
+        "duration": 3
+      }
+    ]
   },
   {
     "id": "chaos_wave",
@@ -7294,11 +7558,17 @@
     "owner": "class:cleric",
     "type": "secondary",
     "school": "divine",
-    "effect": "revive_ally",
     "cost": 40,
     "description": "Resucita a un aliado caído con 50% HP.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "ally",
+    "effects": [
+      {
+        "type": "revive",
+        "maxHpRatio": 0.5
+      }
+    ]
   },
   {
     "id": "judgment_day",
@@ -7353,11 +7623,17 @@
     "owner": "class:cleric",
     "type": "secondary",
     "school": "divine",
-    "effect": "heal_massive",
     "cost": 30,
     "description": "Curación divina masiva. Restaura 80% HP máximo a un aliado.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "ally",
+    "effects": [
+      {
+        "type": "heal",
+        "maxHpRatio": 0.8
+      }
+    ]
   },
   {
     "id": "force_of_nature",
@@ -7412,11 +7688,18 @@
     "owner": "class:druid",
     "type": "secondary",
     "school": "nature",
-    "effect": "heal_over_time",
     "cost": 22,
-    "description": "Curación gradual. Restaura HP durante 4 turnos.",
+    "description": "Curación gradual: un aliado recupera 8 de vida al empezar cada uno de sus próximos 4 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "ally",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "regenerating",
+        "duration": 4
+      }
+    ]
   },
   {
     "id": "starfall",
@@ -7463,7 +7746,8 @@
         "cost": 26,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "area": 2
   },
   {
     "id": "wild_shape_bear",
@@ -7471,11 +7755,18 @@
     "owner": "class:druid",
     "type": "secondary",
     "school": "nature",
-    "effect": "transform_bear",
     "cost": 25,
-    "description": "Te transformas en oso. +100 HP, +5 STR por 5 turnos.",
+    "description": "Te transformas en oso durante 5 turnos: absorbe 100 de daño, +5 FUE y garras de 2d8 + FUE en vez de tu arma.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "bear_form",
+        "duration": 5
+      }
+    ]
   },
   {
     "id": "eclipse",
@@ -7530,11 +7821,18 @@
     "owner": "class:druid",
     "type": "secondary",
     "school": "nature",
-    "effect": "reflect_damage",
     "cost": 20,
     "description": "Piel de espinas. Refleja 40% del daño recibido durante 4 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "thorns",
+        "duration": 4
+      }
+    ]
   },
   {
     "id": "twinned_strike",
@@ -7672,7 +7970,8 @@
         "cost": 24,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "area": 1
   },
   {
     "id": "fists_of_fury",
@@ -7730,7 +8029,6 @@
     "damageMultiplier": 1.4,
     "cost": 18,
     "bonusDamageDie": "2d10",
-    "effect": "stun_1_turn",
     "description": "Palma aturdidora. Arma + 2d10, ×1.4. Aturde 1 turno.",
     "upgradeable": true,
     "maxRank": 10,
@@ -7765,7 +8063,14 @@
         "cost": 14,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "stunned",
+        "duration": 1
+      }
+    ]
   },
   {
     "id": "invoke_xuen",
@@ -7773,11 +8078,23 @@
     "owner": "class:monk",
     "type": "secondary",
     "school": "physical",
-    "effect": "summon_xuen",
     "cost": 35,
-    "description": "Invoca al Tigre Celestial. +50% daño durante 4 turnos.",
+    "description": "Invoca al Tigre Celestial, que lucha a tu lado 4 turnos. Mientras, haces +50% de daño.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "summon",
+        "enemyId": "xuen",
+        "duration": 4
+      },
+      {
+        "type": "status",
+        "statusId": "tiger_spirit",
+        "duration": 4
+      }
+    ]
   },
   {
     "id": "storm_earth_fire",
@@ -7883,11 +8200,18 @@
     "owner": "class:monk",
     "type": "secondary",
     "school": "physical",
-    "effect": "immune_damage",
     "cost": 30,
     "description": "Meditación profunda. Inmune a daño por 2 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "invulnerable",
+        "duration": 2
+      }
+    ]
   },
   {
     "id": "transcendence",
@@ -7895,11 +8219,22 @@
     "owner": "class:monk",
     "type": "secondary",
     "school": "physical",
-    "effect": "teleport_dodge",
     "cost": 25,
-    "description": "Trasciende el espacio. Esquiva el próximo ataque.",
+    "description": "Trasciende el espacio: +5 de movimiento este turno y esquivas el próximo ataque que recibas en 3 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "movement",
+        "amount": 5
+      },
+      {
+        "type": "status",
+        "statusId": "dodging",
+        "duration": 3
+      }
+    ]
   },
   {
     "id": "hypnotic_pattern",
@@ -7907,11 +8242,20 @@
     "owner": "class:bard",
     "type": "secondary",
     "school": "magic",
-    "effect": "stun_all_3_turns",
     "cost": 32,
-    "description": "Hipnotiza a todos. Aturde enemigos por 2 turnos (50% chance).",
+    "description": "Hipnotiza a todos los enemigos: cada uno tiene un 50% de quedar aturdido 2 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "stunned",
+        "duration": 2,
+        "on": "enemies",
+        "chance": 0.5
+      }
+    ]
   },
   {
     "id": "thunderous_chord",
@@ -7958,7 +8302,8 @@
         "cost": 24,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "area": 2
   },
   {
     "id": "counter_spell_song",
@@ -7966,11 +8311,19 @@
     "owner": "class:bard",
     "type": "secondary",
     "school": "magic",
-    "effect": "silence_enemies",
     "cost": 30,
-    "description": "Silencia habilidades mágicas enemigas por 3 turnos.",
+    "description": "Silencia a los enemigos que no resistan: no pueden usar habilidades mágicas durante 3 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "self",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "silenced",
+        "duration": 3,
+        "on": "enemies"
+      }
+    ]
   },
   {
     "id": "maestros_finale",
@@ -8064,7 +8417,8 @@
         "cost": 40,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "area": "all"
   },
   {
     "id": "charm_person",
@@ -8072,11 +8426,18 @@
     "owner": "class:bard",
     "type": "secondary",
     "school": "magic",
-    "effect": "charm_enemy",
     "cost": 26,
-    "description": "Encanta a un enemigo. Ataca a sus aliados por 2 turnos.",
+    "description": "Encanta a un enemigo si no lo resiste: ataca a sus aliados durante 2 turnos.",
     "upgradeable": false,
-    "maxRank": 1
+    "maxRank": 1,
+    "target": "enemy",
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "charmed",
+        "duration": 2
+      }
+    ]
   },
   {
     "id": "corpse_explosion",
@@ -8123,7 +8484,8 @@
         "cost": 18,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "area": 2
   },
   {
     "id": "spectral_bolt",
@@ -8183,7 +8545,6 @@
     "damageDie": 18,
     "damageMultiplier": 1.7,
     "cost": 30,
-    "effect": "poison_4_turns",
     "description": "Peste devastadora. 1d18 + INT, ×1.7. Envenena 4 turnos. AoE.",
     "upgradeable": true,
     "maxRank": 10,
@@ -8218,7 +8579,15 @@
         "cost": 26,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "area": 2,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "poisoned",
+        "duration": 4
+      }
+    ]
   },
   {
     "id": "army_of_the_dead",
@@ -8231,7 +8600,7 @@
     "damageDie": 20,
     "damageMultiplier": 2.8,
     "cost": 46,
-    "description": "Invoca un ejército. 1d20 + INT, ×2.8. Múltiples ataques.",
+    "description": "Invoca un ejército. 1d20 + INT, ×2.8, y dos esqueletos luchan contigo 3 turnos.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -8265,7 +8634,15 @@
         "cost": 38,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "effects": [
+      {
+        "type": "summon",
+        "enemyId": "skeleton",
+        "count": 2,
+        "duration": 3
+      }
+    ]
   },
   {
     "id": "death_and_decay",
@@ -8278,7 +8655,7 @@
     "damageDie": 20,
     "damageMultiplier": 3.3,
     "cost": 50,
-    "description": "Zona de muerte. 1d20 + INT, ×3.3. AoE persistente.",
+    "description": "Zona de muerte. 1d20 + INT, ×3.3, en área. Los afectados sufren 10 de daño por turno durante 3 turnos.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
@@ -8312,6 +8689,1013 @@
         "cost": 42,
         "rankDescription": "Rango 10"
       }
-    }
+    },
+    "area": 2,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "decaying",
+        "duration": 3
+      }
+    ]
+  },
+  {
+    "id": "poison_dart",
+    "name": "Dardo Envenenado",
+    "owner": "goblin_shaman",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 0.6,
+    "range": 4,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "poisoned",
+        "duration": 2
+      }
+    ],
+    "description": "Dardo a distancia que envenena 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "quick_stab",
+    "name": "Puñalada Rápida",
+    "owner": "bandit",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1,
+    "bonusDamageDie": "1d4",
+    "accuracyBonus": 3,
+    "cost": 0,
+    "description": "Puñalada veloz: +1d4 de daño y +3 de precisión.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "flee",
+    "name": "Escabullirse",
+    "owner": "bandit",
+    "type": "secondary",
+    "target": "self",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "evasive",
+        "duration": 1
+      }
+    ],
+    "description": "Se escabulle: +5 a ambas armaduras hasta el final de su próximo turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "dark_blessing",
+    "name": "Bendición Oscura",
+    "owner": "cultist",
+    "type": "secondary",
+    "target": "self",
+    "school": "magic",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "inspired",
+        "duration": 2,
+        "on": "allies"
+      }
+    ],
+    "description": "Bendice a su bando: +2 de precisión y +15% de daño durante 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "ritual_strike",
+    "name": "Golpe Ritual",
+    "owner": "cultist",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "bleeding",
+        "duration": 2
+      }
+    ],
+    "description": "Corte ritual que hace sangrar 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "savage_bite",
+    "name": "Mordisco Salvaje",
+    "owner": "dire_wolf",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1,
+    "bonusDamageDie": "1d6",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "bleeding",
+        "duration": 3
+      }
+    ],
+    "description": "Mordisco que hace sangrar 3 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "pack_leader_howl",
+    "name": "Aullido del Líder",
+    "owner": "dire_wolf",
+    "type": "secondary",
+    "target": "self",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "hasted",
+        "duration": 2,
+        "on": "allies"
+      },
+      {
+        "type": "status",
+        "statusId": "inspired",
+        "duration": 2,
+        "on": "allies"
+      }
+    ],
+    "description": "Lidera a la manada: más movimiento, precisión y daño durante 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "venomous_bite",
+    "name": "Mordisco Venenoso",
+    "owner": "giant_spider",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 0.8,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "poisoned",
+        "duration": 3
+      }
+    ],
+    "description": "Mordisco que envenena 3 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "web_trap",
+    "name": "Telaraña",
+    "owner": "giant_spider",
+    "type": "secondary",
+    "target": "enemy",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "rooted",
+        "duration": 2
+      }
+    ],
+    "description": "Atrapa a un enemigo que no lo resista: no puede moverse durante 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "claw_swipe",
+    "name": "Zarpazo",
+    "owner": "bear",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 0.8,
+    "area": 1,
+    "cost": 0,
+    "description": "Zarpazo que alcanza también a quien esté junto al objetivo.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "roar",
+    "name": "Rugido",
+    "owner": "bear",
+    "type": "secondary",
+    "target": "self",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "intimidated",
+        "duration": 2,
+        "on": "enemies"
+      }
+    ],
+    "description": "Intimida a los enemigos que no lo resistan: -4 de precisión durante 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "infectious_bite",
+    "name": "Mordisco Infeccioso",
+    "owner": "zombie",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "poisoned",
+        "duration": 2
+      }
+    ],
+    "description": "Mordisco que envenena 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "undying",
+    "name": "No Muerto",
+    "owner": "zombie",
+    "type": "secondary",
+    "target": "self",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "heal",
+        "maxHpRatio": 0.4
+      }
+    ],
+    "description": "Se recompone y recupera el 40% de su vida.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "feral_claws",
+    "name": "Garras Ferales",
+    "owner": "ghoul",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1,
+    "bonusDamageDie": "1d4",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "bleeding",
+        "duration": 2
+      }
+    ],
+    "description": "Garras que hacen sangrar 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "life_siphon",
+    "name": "Sifón Vital",
+    "owner": "wraith",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.8,
+    "range": 4,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "life_steal",
+        "ratio": 0.5
+      }
+    ],
+    "description": "Drena vida a distancia y cura la mitad del daño.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "spectral_wail",
+    "name": "Lamento Espectral",
+    "owner": "wraith",
+    "type": "secondary",
+    "target": "self",
+    "school": "magic",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "intimidated",
+        "duration": 2,
+        "on": "enemies"
+      }
+    ],
+    "description": "Lamento que resta 4 de precisión a los enemigos que no lo resistan, durante 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "death_bolt",
+    "name": "Rayo de Muerte",
+    "owner": "lich",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 1.25,
+    "range": 4,
+    "cost": 0,
+    "description": "Rayo necrótico: +25% de daño.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "raise_dead",
+    "name": "Alzar a los Muertos",
+    "owner": "lich",
+    "type": "secondary",
+    "target": "self",
+    "school": "magic",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "summon",
+        "enemyId": "skeleton",
+        "count": 2
+      }
+    ],
+    "description": "Levanta dos esqueletos que luchan con él.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "soul_cage",
+    "name": "Jaula de Almas",
+    "owner": "lich",
+    "type": "secondary",
+    "target": "enemy",
+    "school": "magic",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "stunned",
+        "duration": 1
+      }
+    ],
+    "description": "Encierra el alma de un enemigo que no lo resista: pierde 1 turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "fire_bolt",
+    "name": "Descarga de Fuego",
+    "owner": "imp",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.6,
+    "range": 4,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "burned",
+        "duration": 2
+      }
+    ],
+    "description": "Descarga que quema 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "blink",
+    "name": "Parpadeo",
+    "owner": "imp",
+    "type": "secondary",
+    "target": "self",
+    "school": "magic",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "dodging",
+        "duration": 2
+      }
+    ],
+    "description": "Se desvanece y esquiva el próximo ataque.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "flame_breath",
+    "name": "Aliento de Llamas",
+    "owner": "hellhound",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.6,
+    "area": 1,
+    "range": 2,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "burned",
+        "duration": 2
+      }
+    ],
+    "description": "Llamarada en área que quema 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "infernal_bite",
+    "name": "Mordisco Infernal",
+    "owner": "hellhound",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1,
+    "bonusDamageDie": "1d6",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "burned",
+        "duration": 1
+      }
+    ],
+    "description": "Mordisco ardiente: +1d6 de daño y quemadura 1 turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "charm",
+    "name": "Encantar",
+    "owner": "succubus",
+    "type": "secondary",
+    "target": "enemy",
+    "school": "magic",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "charmed",
+        "duration": 1
+      }
+    ],
+    "description": "Encanta a un enemigo que no lo resista: pierde su acción durante 1 turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "soul_whip",
+    "name": "Látigo de Almas",
+    "owner": "succubus",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 1,
+    "range": 2,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "life_steal",
+        "ratio": 0.5
+      }
+    ],
+    "description": "Latigazo que cura la mitad del daño.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "infernal_strike",
+    "name": "Golpe Infernal",
+    "owner": "pit_fiend",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1,
+    "bonusDamageDie": "1d10",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "burned",
+        "duration": 2
+      }
+    ],
+    "description": "Golpe con +1d10 de daño que quema 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "hellfire",
+    "name": "Fuego Infernal",
+    "owner": "pit_fiend",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.5,
+    "area": "all",
+    "range": 4,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "burned",
+        "duration": 1
+      }
+    ],
+    "description": "Fuego que alcanza a todos los enemigos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "summon_demons",
+    "name": "Invocar Demonios",
+    "owner": "pit_fiend",
+    "type": "secondary",
+    "target": "self",
+    "school": "magic",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "summon",
+        "enemyId": "imp",
+        "count": 2
+      }
+    ],
+    "description": "Invoca dos diablillos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "fire_burst",
+    "name": "Explosión Ígnea",
+    "owner": "fire_elemental",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.7,
+    "area": 1,
+    "range": 4,
+    "cost": 0,
+    "description": "Explosión en área.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "immolate",
+    "name": "Inmolar",
+    "owner": "fire_elemental",
+    "type": "secondary",
+    "target": "enemy",
+    "school": "magic",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "burned",
+        "duration": 3
+      }
+    ],
+    "description": "Prende fuego a un enemigo que no lo resista: 3 turnos de quemadura.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "frost_nova",
+    "name": "Nova de Escarcha",
+    "owner": "ice_elemental",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.6,
+    "area": 1,
+    "range": 2,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "rooted",
+        "duration": 1
+      }
+    ],
+    "description": "Hielo en área que frena 1 turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "freeze",
+    "name": "Congelar",
+    "owner": "ice_elemental",
+    "type": "secondary",
+    "target": "enemy",
+    "school": "magic",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "frozen",
+        "duration": 1
+      }
+    ],
+    "description": "Congela a un enemigo que no lo resista: pierde 1 turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "boulder_throw",
+    "name": "Lanzar Roca",
+    "owner": "earth_elemental",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1,
+    "range": 5,
+    "cost": 0,
+    "description": "Roca lanzada a distancia.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "stone_skin",
+    "name": "Piel de Piedra",
+    "owner": "earth_elemental",
+    "type": "secondary",
+    "target": "self",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "fortified",
+        "duration": 3
+      }
+    ],
+    "description": "+4 de armadura durante 3 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "chain_lightning",
+    "name": "Cadena de Relámpagos",
+    "owner": "storm_elemental",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.7,
+    "area": 2,
+    "range": 4,
+    "cost": 0,
+    "description": "Relámpago que salta a los enemigos cercanos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "thunderclap",
+    "name": "Trueno",
+    "owner": "storm_elemental",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.6,
+    "range": 2,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "blinded",
+        "duration": 2
+      }
+    ],
+    "description": "Estruendo que ciega 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "dragon_breath",
+    "name": "Aliento de Dragón",
+    "owner": "young_dragon",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.7,
+    "area": 2,
+    "range": 4,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "burned",
+        "duration": 2
+      }
+    ],
+    "description": "Aliento en área que quema 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "tail_sweep",
+    "name": "Barrido de Cola",
+    "owner": "young_dragon",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 0.7,
+    "area": 1,
+    "cost": 0,
+    "description": "Barrido que alcanza a los enemigos cercanos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "inferno_breath",
+    "name": "Aliento Infernal",
+    "owner": "ancient_dragon",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.6,
+    "area": 2,
+    "range": 5,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "burned",
+        "duration": 3
+      }
+    ],
+    "description": "Aliento en área que quema 3 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "wing_buffet",
+    "name": "Golpe de Alas",
+    "owner": "ancient_dragon",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 0.5,
+    "area": 1,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "rooted",
+        "duration": 1
+      }
+    ],
+    "description": "Golpe en área que frena 1 turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "ancient_roar",
+    "name": "Rugido Ancestral",
+    "owner": "ancient_dragon",
+    "type": "secondary",
+    "target": "self",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "intimidated",
+        "duration": 2,
+        "on": "enemies"
+      }
+    ],
+    "description": "Intimida a los enemigos que no lo resistan: -4 de precisión durante 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "tail_crush",
+    "name": "Coletazo Aplastante",
+    "owner": "ancient_dragon",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "stunned",
+        "duration": 1
+      }
+    ],
+    "description": "Coletazo que aturde 1 turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "eye_ray_chaos",
+    "name": "Rayo Ocular del Caos",
+    "owner": "beholder",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.8,
+    "range": 5,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "blinded",
+        "duration": 2
+      }
+    ],
+    "description": "Rayo que ciega 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "disintegrate",
+    "name": "Desintegrar",
+    "owner": "beholder",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 1.3,
+    "accuracyBonus": -3,
+    "range": 5,
+    "cost": 0,
+    "description": "Rayo devastador: +30% de daño, -3 de precisión.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "petrify",
+    "name": "Petrificar",
+    "owner": "beholder",
+    "type": "secondary",
+    "target": "enemy",
+    "school": "magic",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "petrified",
+        "duration": 1
+      }
+    ],
+    "description": "Petrifica a un enemigo que no lo resista: pierde 1 turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "mind_blast",
+    "name": "Explosión Mental",
+    "owner": "mind_flayer",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.6,
+    "area": 1,
+    "range": 4,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "stunned",
+        "duration": 1,
+        "chance": 0.3
+      }
+    ],
+    "description": "Onda psíquica en área; 30% de aturdir 1 turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "dominate",
+    "name": "Dominar",
+    "owner": "mind_flayer",
+    "type": "secondary",
+    "target": "enemy",
+    "school": "magic",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "charmed",
+        "duration": 1
+      }
+    ],
+    "description": "Domina a un enemigo que no lo resista: pierde su acción durante 1 turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "extract_brain",
+    "name": "Extraer Cerebro",
+    "owner": "mind_flayer",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1,
+    "bonusDamageDie": "1d10",
+    "accuracyBonus": -2,
+    "cost": 0,
+    "description": "Ataque brutal: +1d10 de daño, -2 de precisión.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "rending_claws",
+    "name": "Garras Desgarradoras",
+    "owner": "troll",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "bleeding",
+        "duration": 3
+      }
+    ],
+    "description": "Garras que hacen sangrar 3 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "regenerate",
+    "name": "Regenerar",
+    "owner": "troll",
+    "type": "secondary",
+    "target": "self",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "regenerating",
+        "duration": 3
+      }
+    ],
+    "description": "Recupera 8 de vida al empezar sus próximos 3 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "blood_drain",
+    "name": "Drenar Sangre",
+    "owner": "vampire_lord",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 1,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "life_steal",
+        "ratio": 0.5
+      }
+    ],
+    "description": "Mordisco que cura la mitad del daño.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "hypnotic_gaze",
+    "name": "Mirada Hipnótica",
+    "owner": "vampire_lord",
+    "type": "secondary",
+    "target": "enemy",
+    "school": "magic",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "charmed",
+        "duration": 1
+      }
+    ],
+    "description": "Hipnotiza a un enemigo que no lo resista: pierde su acción durante 1 turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "bat_swarm",
+    "name": "Enjambre de Murciélagos",
+    "owner": "vampire_lord",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.5,
+    "area": 1,
+    "range": 4,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "bleeding",
+        "duration": 2
+      }
+    ],
+    "description": "Murciélagos en área que hacen sangrar 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
   }
 ]

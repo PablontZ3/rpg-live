@@ -1,6 +1,6 @@
 // Función helper para formatear las estadísticas de un item de forma consistente
 
-const STAT_LABELS: Record<string, string> = {
+export const STAT_LABELS: Record<string, string> = {
   str: 'FUE',
   dex: 'DES',
   con: 'CON',
@@ -16,11 +16,37 @@ export interface ItemStat {
   type: 'stat' | 'armor' | 'equipment' | 'damage' | 'effect';
 }
 
+function describeUsable(usable: any, statusTemplates: any[]): { label: string; value: string } | null {
+  const status = statusTemplates.find((s) => s.id === usable.statusId);
+  const range = usable.range ? ` a ${usable.range} casillas` : '';
+  switch (usable.effect) {
+    case 'heal':
+      return { label: 'Cura', value: `${usable.value} HP` };
+    case 'restore_mana':
+      return { label: 'Restaura', value: `${usable.value} MP` };
+    case 'cure_status':
+      return { label: 'Quita', value: status?.name ?? 'un estado' };
+    case 'apply_status': {
+      const turns = usable.duration ?? status?.defaultDuration;
+      const who = usable.target === 'enemies_in_range' ? ` a los enemigos${range}` : usable.target === 'enemy' ? ` a un enemigo${range}` : '';
+      return { label: 'Efecto', value: `${status?.name ?? 'Estado temporal'}${who}${turns ? ` (${turns} turnos)` : ''}` };
+    }
+    case 'revive':
+      return { label: 'Reanima', value: `a un compañero con el ${usable.hpPercent}% de su vida` };
+    case 'teleport':
+      return { label: 'Efecto', value: 'te aleja de los enemigos' };
+    case 'damage':
+      return { label: 'Daño', value: `${usable.value}${range}${usable.targetCategories ? ` (solo ${usable.targetCategories.join(', ')})` : ''}` };
+    default:
+      return null;
+  }
+}
+
 /**
  * Extrae todas las estadísticas de un item en un formato consistente.
  * Retorna un array de objetos con label/value para mostrar en UI.
  */
-export function getItemStats(item: any): ItemStat[] {
+export function getItemStats(item: any, statusTemplates: any[] = []): ItemStat[] {
   const stats: ItemStat[] = [];
 
   // 1. StatModifiers (FUE, DES, CON, etc.)
@@ -65,31 +91,8 @@ export function getItemStats(item: any): ItemStat[] {
 
   // 5. Efectos de usables
   if (item.usable) {
-    if (item.usable.effect === 'heal') {
-      stats.push({
-        label: 'Cura',
-        value: `${item.usable.value} HP`,
-        type: 'effect',
-      });
-    } else if (item.usable.effect === 'restore_mana') {
-      stats.push({
-        label: 'Restaura',
-        value: `${item.usable.value} MP`,
-        type: 'effect',
-      });
-    } else if (item.usable.effect === 'cure_status') {
-      stats.push({
-        label: 'Cura',
-        value: item.usable.statusId,
-        type: 'effect',
-      });
-    } else if (item.usable.effect === 'buff') {
-      stats.push({
-        label: 'Efecto',
-        value: 'Buff temporal',
-        type: 'effect',
-      });
-    }
+    const effect = describeUsable(item.usable, statusTemplates);
+    if (effect) stats.push({ ...effect, type: 'effect' });
   }
 
   return stats;
@@ -109,8 +112,8 @@ export function formatItemStatsInline(item: any): string {
  * Formatea las stats de un item en líneas separadas para tooltips
  * Ejemplo: "FUE: +2\nDES: +1\nArmadura: +5"
  */
-export function formatItemStatsMultiline(item: any): string {
-  const stats = getItemStats(item);
+export function formatItemStatsMultiline(item: any, statusTemplates: any[] = []): string {
+  const stats = getItemStats(item, statusTemplates);
   if (stats.length === 0) return '';
   return stats.map(s => `${s.label}: ${s.value}`).join('\n');
 }

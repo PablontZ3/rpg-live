@@ -12,7 +12,8 @@ import { JwtService } from '@nestjs/jwt';
 import { NarrativeService } from './narrative.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
-import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
+import { AccessService } from '../access/access.service';
+import { authenticateAndJoinRoom, runForClient } from '../realtime/socket-auth.util';
 
 /**
  * NarrativeGateway
@@ -30,41 +31,39 @@ export class NarrativeGateway implements OnGatewayConnection {
     private readonly narrative: NarrativeService,
     private readonly rooms: RoomService,
     private readonly jwt: JwtService,
+    private readonly access: AccessService,
   ) {}
 
   handleConnection(client: Socket) {
-    authenticateAndJoinRoom(this.jwt, this.rooms, client);
-  }
-
-  private assertMaster(client: Socket) {
-    if (client.data.user?.role !== 'MASTER') {
-      client.emit('error', { message: 'Solo el Máster puede lanzar eventos narrativos.' });
-      return false;
-    }
-    return true;
+    return authenticateAndJoinRoom(this.jwt, this.access, this.rooms, client);
   }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('raise_event')
   async raiseEvent(
     @ConnectedSocket() client: Socket,
-    @MessageBody() body: { campaignId: string; campaignCode: string; type: 'NARRATION' | 'DECISION' | 'REWARD' | 'SYSTEM'; text: string; options?: string[] },
+    @MessageBody() body: { campaignId: string; type: 'NARRATION' | 'DECISION' | 'REWARD' | 'SYSTEM'; text: string; options?: string[] },
   ) {
-    if (!this.assertMaster(client)) return;
-    const event = await this.narrative.raiseEvent(body);
-    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('narrative_event', event);
-    return event;
+    return runForClient(client, async () => {
+      const campaign = await this.access.assertMaster({ id: body.campaignId }, client.data.user.sub);
+      const event = await this.narrative.raiseEvent(body);
+      this.server.to(this.rooms.campaignRoom(campaign.code)).emit('narrative_event', event);
+      return event;
+    });
   }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('resolve_event')
   async resolveEvent(
     @ConnectedSocket() client: Socket,
-    @MessageBody() body: { eventId: string; campaignCode: string; resolution: string },
+    @MessageBody() body: { eventId: string; resolution: string },
   ) {
-    if (!this.assertMaster(client)) return;
-    const event = await this.narrative.resolveEvent(body.eventId, body.resolution);
-    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('narrative_resolved', event);
-    return event;
+    return runForClient(client, async () => {
+      const campaignId = await this.narrative.campaignIdOf(body.eventId);
+      const campaign = await this.access.assertMaster({ id: campaignId }, client.data.user.sub);
+      const event = await this.narrative.resolveEvent(body.eventId, body.resolution);
+      this.server.to(this.rooms.campaignRoom(campaign.code)).emit('narrative_resolved', event);
+      return event;
+    });
   }
 }

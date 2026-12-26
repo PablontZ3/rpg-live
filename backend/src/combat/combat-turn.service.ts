@@ -1,9 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
-import { CombatLifecycleService } from './combat-lifecycle.service';
+import { CombatLifecycleService, CombatOutcome } from './combat-lifecycle.service';
 import { StatusEffectsService, StatusEffectTick } from './status-effects.service';
 import { EnemyAiService, EnemyTurnSummary } from './enemy-ai.service';
+import { NPC_STATS, participantHp } from './combat.sides';
+import { StatusOwner } from './status-effects.util';
+import { CharactersService } from '../characters/characters.service';
 import { ContentService } from '../content/content.service';
+import { combineStatuses, turnMovement } from './combat.status';
+
+type CombatParticipantState = Awaited<ReturnType<CombatLifecycleService['getCombatState']>>['participants'][number];
 
 @Injectable()
 export class CombatTurnService {
@@ -13,72 +19,79 @@ export class CombatTurnService {
     private readonly statusEffects: StatusEffectsService,
     private readonly enemyAi: EnemyAiService,
     private readonly content: ContentService,
+    private readonly characters: CharactersService,
   ) {}
 
-  /**
-   * Avanza el turno y procesa turnos de enemigo en cadena hasta que le toque a un jugador.
-   * Devuelve el estado de combate actualizado con logs de acciones de enemigos y estados alterados.
-   */
+  /** Termina el turno actual y juega los de los enemigos hasta que le toque a un jugador */
   async endTurn(combatId: string) {
-    let combat = await this.advanceTurnPointer(combatId);
+    const combat = await this.lifecycle.getCombatState(combatId);
+    if (combat.status === 'ACTIVE') await this.advanceTurnPointer(combatId);
+    return this.playUntilCharacterTurn(combatId);
+  }
 
+  /**
+   * Resuelve turnos desde el actual (incluido) hasta que le toque a un
+   * personaje en pie, o a un NPC que lleva el máster, o termine el combate. Se usa al terminar un turno y al
+   * empezar el combate, porque puede ganar la iniciativa un enemigo.
+   */
+  async playUntilCharacterTurn(combatId: string) {
     const turnLog: EnemyTurnSummary[] = [];
     const statusLog: StatusEffectTick[] = [];
+    let combatEnded: CombatOutcome = null;
 
+    let combat = await this.lifecycle.getCombatState(combatId);
     let safety = combat.participants.length * 2;
-    while (safety-- > 0) {
+    while (combat.status === 'ACTIVE' && safety-- > 0) {
       const current = combat.participants[combat.turnIndex];
-      const stillActive = await this.prisma.combat.findUnique({ where: { id: combatId }, select: { status: true } });
-      if (!current?.enemy || stillActive?.status !== 'ACTIVE') break;
 
-      const statusResult = await this.statusEffects.processTurnStart(undefined, current.enemy.id);
-      statusLog.push(...statusResult.ticks);
+      if (current) await this.startTurn(current);
+      if (current && participantHp(current) > 0) {
+        const playedByAi = !!current.enemy || current.npc?.controlledByMaster === false;
+        const status = await this.statusEffects.processTurnStart(this.ownerOf(current), await this.vitalsOf(current), playedByAi);
+        const targetName = current.character?.name ?? current.enemy?.displayName ?? current.npc?.name;
+        statusLog.push(...status.ticks.map((t) => ({ ...t, targetName })));
 
-      if (!statusResult.skipTurn && current.enemy.currentHp > 0) {
-        const summary = await this.enemyAi.resolveEnemyTurn(combatId, current.id);
-        if (summary) turnLog.push(summary);
+        if (!playedByAi) {
+          if (status.skipTurn) {
+            await this.prisma.combatParticipant.update({ where: { id: current.id }, data: { usedMainAction: true } });
+          }
+          if (status.hpAfter > 0) break;
+        } else if (!status.skipTurn && status.hpAfter > 0) {
+          const summary = current.enemy
+            ? await this.enemyAi.resolveEnemyTurn(combatId, current.id)
+            : await this.enemyAi.resolveNpcTurn(combatId, current.id);
+          if (summary) {
+            turnLog.push(summary);
+            combatEnded = summary.combatEnded ?? combatEnded;
+          }
+        }
       }
 
+      // Un estado alterado también puede derribar al último de un bando
+      combatEnded = combatEnded ?? (await this.lifecycle.checkAndFinishCombat(combatId));
+      if (combatEnded) break;
       combat = await this.advanceTurnPointer(combatId);
     }
 
-    const currentParticipant = combat.participants[combat.turnIndex];
-    if (currentParticipant?.character) {
-      const charStatusResult = await this.statusEffects.processTurnStart(currentParticipant.character.id, undefined);
-      statusLog.push(...charStatusResult.ticks);
+    return { ...(await this.lifecycle.getCombatState(combatId)), turnLog, statusLog, combatEnded };
+  }
 
-      if (charStatusResult.skipTurn) {
-        await this.prisma.combatParticipant.update({
-          where: { id: currentParticipant.id },
-          data: { usedMainAction: true },
-        });
-      }
-    }
+  private ownerOf(p: CombatParticipantState): StatusOwner {
+    if (p.characterId) return { characterId: p.characterId };
+    return p.npcId ? { npcInstanceId: p.npcId } : { enemyInstanceId: p.enemyId! };
+  }
 
-    // Procesar turnLog para generar eventos de HP actualizados
-    // Esto evita que el gateway tenga que hacer esta lógica
-    const hpUpdates: Array<{ characterId: string; currentHp: number; isAlive: boolean }> = [];
-    if (turnLog.length > 0) {
-      for (const action of turnLog) {
-        // Buscar el participant del objetivo para obtener su characterId
-        const targetParticipant = combat.participants.find(
-          (p) => p.character?.name === action.targetName || p.enemy?.displayName === action.targetName
-        );
-        if (targetParticipant?.character && action.hit) {
-          hpUpdates.push({
-            characterId: targetParticipant.character.id,
-            currentHp: targetParticipant.character.currentHp,
-            isAlive: targetParticipant.character.isAlive,
-          });
-        }
-      }
-    }
-
-    return { ...combat, turnLog, statusLog, hpUpdates };
+  private async vitalsOf(p: CombatParticipantState): Promise<{ hp: number; maxHp: number }> {
+    const hp = participantHp(p);
+    if (p.characterId) return { hp, maxHp: await this.characters.getMaxHp(p.characterId) };
+    return { hp, maxHp: p.enemy ? this.content.findById('enemies', p.enemy.enemyId).hp : (p.maxHp ?? hp) };
   }
 
   private async advanceTurnPointer(combatId: string) {
     const combat = await this.lifecycle.getCombatState(combatId);
+    const ending = combat.participants[combat.turnIndex];
+    if (ending) await this.finishTurn(ending);
+
     const nextIndex = (combat.turnIndex + 1) % combat.participants.length;
     const nextRound = nextIndex === 0 ? combat.round + 1 : combat.round;
 
@@ -87,40 +100,30 @@ export class CombatTurnService {
       data: { turnIndex: nextIndex, round: nextRound },
     });
 
-    if (nextIndex === 0) {
-      await this.prisma.combatParticipant.updateMany({
-        where: { combatId },
-        data: { usedMainAction: false, usedSecondaryAction: false },
-      });
-
-      const participants = await this.prisma.combatParticipant.findMany({
-        where: { combatId },
-        include: { character: true, enemy: true },
-      });
-      for (const p of participants) {
-        if (p.character) {
-          await this.prisma.combatParticipant.update({
-            where: { id: p.id },
-            data: { movementLeft: p.character.spd },
-          });
-        } else if (p.enemy) {
-          // Obtener la instancia del enemigo para acceder a su enemyId
-          const enemyInstance = await this.prisma.enemyInstance.findUnique({
-            where: { id: p.enemyId! }
-          });
-          if (enemyInstance) {
-            // Obtener la plantilla del enemigo desde ContentService
-            const template = this.content.findById('enemies', enemyInstance.enemyId);
-            const speed = template?.stats?.spd ?? 5; // Usar speed del contenido con fallback a 5
-            await this.prisma.combatParticipant.update({
-              where: { id: p.id },
-              data: { movementLeft: speed },
-            });
-          }
-        }
-      }
-    }
-
     return this.lifecycle.getCombatState(combatId);
+  }
+
+  /** Repone las acciones y el movimiento, contando los estados que aceleran o frenan */
+  private async startTurn(p: CombatParticipantState) {
+    const statuses = p.character?.statusEffects ?? p.enemy?.statusEffects ?? p.npc?.statusEffects ?? [];
+    const traits = combineStatuses(statuses.map((s) => this.content.findById('status_effects', s.statusId)));
+    const speed = p.character?.spd ?? (p.enemy ? this.content.findById('enemies', p.enemy.enemyId).speed : NPC_STATS.spd);
+    await this.prisma.combatParticipant.update({
+      where: { id: p.id },
+      data: { usedMainAction: false, usedSecondaryAction: false, movementLeft: turnMovement(speed, traits) },
+    });
+  }
+
+  /** Caducan los estados agotados y se va la criatura invocada que ha cumplido su tiempo */
+  private async finishTurn(p: CombatParticipantState) {
+    await this.statusEffects.expire(this.ownerOf(p));
+
+    if (p.summonTurnsLeft === null || !p.enemyId) return;
+    const left = p.summonTurnsLeft - 1;
+    await this.prisma.combatParticipant.update({
+      where: { id: p.id },
+      data: left > 0 ? { summonTurnsLeft: left } : { summonTurnsLeft: 0, posX: null, posY: null },
+    });
+    if (left <= 0) await this.prisma.enemyInstance.update({ where: { id: p.enemyId }, data: { currentHp: 0, isAlive: false } });
   }
 }

@@ -1,0 +1,104 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { applySkillRank, dealsDamage, skillEffects, skillProblems, skillTarget } from './combat.skills';
+import { combineStatuses, turnMovement } from './combat.status';
+import { enemyWeaponDamage, rollDice, rollWeaponDamage } from './combat.formulas';
+
+const load = (file: string) => JSON.parse(readFileSync(join(__dirname, '../../content', file), 'utf-8'));
+const skills: any[] = load('skills.json');
+const byId = (id: string) => skills.find((s) => s.id === id);
+const max = () => 0.999;
+
+describe('rollDice', () => {
+  it('admite número de caras y notación', () => {
+    expect(rollDice(8, max)).toBe(8);
+    expect(rollDice('1d6', max)).toBe(6);
+    expect(rollDice('4d8', max)).toBe(32);
+    expect(() => rollDice('seis')).toThrow();
+  });
+
+  it('entiende todos los dados de skills.json, en cualquier rango', () => {
+    for (const skill of skills) {
+      for (let rank = 1; rank <= 10; rank++) {
+        const ranked = applySkillRank(skill, rank);
+        for (const dice of [ranked.bonusDamageDie, ranked.damageDie]) {
+          if (dice) expect(rollDice(dice)).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+});
+
+describe('daño de enemigos', () => {
+  it('nunca supera el de su ficha y puede alcanzarlo', () => {
+    const stats = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, spd: 10 };
+    for (const enemy of load('enemies.json')) {
+      expect(rollWeaponDamage(enemyWeaponDamage(enemy.damage), stats, max).total).toBe(enemy.damage);
+    }
+  });
+});
+
+describe('applySkillRank', () => {
+  it('aplica los valores del rango y no toca la habilidad original', () => {
+    expect(applySkillRank(byId('power_strike'), 5)).toMatchObject({ bonusDamageDie: '3d6', damageMultiplier: 1.4 });
+    expect(byId('power_strike').bonusDamageDie).toBe('1d6');
+  });
+
+  it('usa el mayor rango definido que no supere el aprendido', () => {
+    const skill = { cost: 9, rankBonuses: { '1': { cost: 9 }, '3': { cost: 5 }, '7': { cost: 1 } } };
+    expect(applySkillRank(skill, 6).cost).toBe(5);
+  });
+});
+
+describe('contenido', () => {
+  const statuses: any[] = load('status_effects.json');
+  const enemies: any[] = load('enemies.json');
+  const exists = (type: string, id: string) => (type === 'enemies' ? enemies : statuses).some((x) => x.id === id);
+
+  it('todas las habilidades hacen algo y sus referencias existen', () => {
+    expect(skills.flatMap((s) => skillProblems(s, exists).map((p) => `${s.id}: ${p}`))).toEqual([]);
+  });
+
+  it('enemigos y clases solo nombran habilidades que existen', () => {
+    const classes: any[] = load('classes.json');
+    const named = [
+      ...enemies.flatMap((e) => e.skills ?? []),
+      ...classes.flatMap((c) => [...c.startingSkills, ...Object.values(c.skillTiers).flat()]),
+    ];
+    expect(named.filter((id) => !byId(id))).toEqual([]);
+  });
+
+  it('todos los enemigos tienen alguna habilidad de daño', () => {
+    expect(enemies.filter((e) => !e.skills.some((id: string) => dealsDamage(byId(id)))).map((e) => e.id)).toEqual([]);
+  });
+
+  it('detecta los errores al escribir una habilidad', () => {
+    expect(skillProblems({ id: 'x' }, exists)).toHaveLength(1);
+    expect(skillProblems({ target: 'todos', effects: [{ type: 'status', statusId: 'nada' }, { type: 'volar' }] }, exists)).toHaveLength(3);
+  });
+
+  it('el rango aprendido cambia también los efectos', () => {
+    expect(skillEffects(applySkillRank(byId('shield_bash'), 10))).toEqual([{ type: 'status', statusId: 'stunned', duration: 5 }]);
+  });
+
+  it('sin `target`, el daño va a un enemigo y lo demás a uno mismo', () => {
+    expect(skillTarget({ damageSource: 'weapon' })).toBe('enemy');
+    expect(skillTarget({ effects: [] })).toBe('self');
+  });
+});
+
+describe('estados', () => {
+  it('suma bonos y multiplica multiplicadores', () => {
+    const traits = combineStatuses([
+      { modifiers: { stats: { str: 4 }, accuracy: 2, damageMultiplier: 1.5 } },
+      { modifiers: { stats: { str: 1 }, accuracy: -6, damageMultiplier: 2 }, onWeaponHit: { statusId: 'poisoned', duration: 3 } },
+    ]);
+    expect(traits).toMatchObject({ stats: { str: 5 }, accuracy: -4, damageMultiplier: 3, damageTakenMultiplier: 1 });
+    expect(traits.onWeaponHit).toEqual([{ statusId: 'poisoned', duration: 3 }]);
+  });
+
+  it('el movimiento nunca es negativo', () => {
+    expect(turnMovement(10, combineStatuses([{ modifiers: { movement: -99 } }]))).toBe(0);
+    expect(turnMovement(10, combineStatuses([{ modifiers: { movement: 4, stats: { spd: 1 } } }]))).toBe(15);
+  });
+});

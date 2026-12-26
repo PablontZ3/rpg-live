@@ -1,5 +1,7 @@
+import { ChatMessage, NpcInstance } from './types';
+
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+import { API_URL } from './server';
 
 // Helper para retry con backoff exponencial
 async function retryWithBackoff<T>(
@@ -121,7 +123,7 @@ export const api = {
   getGlobalStats: (token: string) => request('/characters/mine/stats', {}, token),
   createCharacter: (data: { name: string; raceId: string; classId: string; appearance?: string }, token: string) =>
     request('/characters', { method: 'POST', body: JSON.stringify(data) }, token),
-  updateCharacter: (id: string, data: { name?: string; appearance?: string; gold?: number }, token: string) =>
+  updateCharacter: (id: string, data: { name?: string; appearance?: string }, token: string) =>
     request(`/characters/${id}`, { method: 'PATCH', body: JSON.stringify(data) }, token),
   deleteCharacter: (id: string, token: string) =>
     request(`/characters/${id}`, { method: 'DELETE' }, token),
@@ -139,8 +141,8 @@ export const api = {
     request(`/characters/${characterId}/inventory`, { method: 'POST', body: JSON.stringify(data) }, token),
   equipItem: (characterId: string, inventoryItemId: string, slot: string | null, token: string) =>
     request(`/characters/${characterId}/inventory/${inventoryItemId}/equip`, { method: 'PATCH', body: JSON.stringify({ slot }) }, token),
-  useItem: (characterId: string, inventoryItemId: string, token: string, combatId?: string) =>
-    request(`/characters/${characterId}/inventory/${inventoryItemId}/use`, { method: 'POST', body: JSON.stringify({ combatId }) }, token),
+  useItem: (characterId: string, inventoryItemId: string, token: string, targetId?: string) =>
+    request(`/characters/${characterId}/inventory/${inventoryItemId}/use`, { method: 'POST', body: JSON.stringify({ targetId }) }, token),
   adjustGold: (characterId: string, delta: number, token: string) =>
     request(`/characters/${characterId}/gold`, { method: 'PATCH', body: JSON.stringify({ delta }) }, token),
   adjustXp: (characterId: string, delta: number, token: string) =>
@@ -157,8 +159,8 @@ export const api = {
   reassignCharacter: (campaignId: string, userId: string, characterId: string, token: string) =>
     request(`/campaigns/${campaignId}/reassign-character`, { method: 'POST', body: JSON.stringify({ userId, characterId }) }, token),
 
-  getScreenView: (code: string) => request(`/campaigns/${code}/screen`, {}, undefined, true),
-  getSpectatorToken: (code: string) => request<{ token: string }>(`/campaigns/${code}/spectator-token`, {}, undefined, true),
+  getScreenView: (code: string, token?: string) => request(`/campaigns/${code}/screen`, {}, token, true),
+  getSpectatorToken: (code: string, token?: string) => request<{ token: string }>(`/campaigns/${code}/spectator-token`, {}, token, true),
   getCampaign: (code: string, token: string) => request(`/campaigns/${code}`, {}, token, true),
 
   // --- Campañas: panel del Máster --------------------------------------------
@@ -180,14 +182,18 @@ export const api = {
     request(`/campaigns/${campaignId}/enemies`, { method: 'POST', body: JSON.stringify(data) }, token),
   removeEnemy: (campaignId: string, enemyInstanceId: string, token: string) =>
     request(`/campaigns/${campaignId}/enemies/${enemyInstanceId}`, { method: 'DELETE' }, token),
+  createNpc: (campaignId: string, data: Omit<NpcInstance, 'id'>, token: string) =>
+    request(`/campaigns/${campaignId}/npcs`, { method: 'POST', body: JSON.stringify(data) }, token),
+  updateNpc: (campaignId: string, npcId: string, data: Partial<Omit<NpcInstance, 'id'>>, token: string) =>
+    request(`/campaigns/${campaignId}/npcs/${npcId}`, { method: 'PATCH', body: JSON.stringify(data) }, token),
+  removeNpc: (campaignId: string, npcId: string, token: string) =>
+    request(`/campaigns/${campaignId}/npcs/${npcId}`, { method: 'DELETE' }, token),
+  getChatHistory: (campaignId: string, token: string) =>
+    request<ChatMessage[]>(`/chat/${campaignId}/messages`, {}, token),
   createQuest: (campaignId: string, data: { title: string; description: string }, token: string) =>
     request(`/campaigns/${campaignId}/quests`, { method: 'POST', body: JSON.stringify(data) }, token),
   setQuestCompleted: (campaignId: string, questId: string, completed: boolean, token: string) =>
     request(`/campaigns/${campaignId}/quests/${questId}`, { method: 'PATCH', body: JSON.stringify({ completed }) }, token),
   removeQuest: (campaignId: string, questId: string, token: string) =>
     request(`/campaigns/${campaignId}/quests/${questId}`, { method: 'DELETE' }, token),
-
-  // --- Combate: recuperación tras recarga --------------------------------
-  getActiveCombat: (campaignId: string, token: string) =>
-    request(`/combats/campaign/${campaignId}/active`, {}, token),
 };

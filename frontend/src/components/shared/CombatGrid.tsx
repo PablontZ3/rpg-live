@@ -3,15 +3,18 @@
 /**
  * Grid de combate compartido para visualizar posiciones de participantes
  */
+import { participantEntity, participantName } from '@/lib/combat';
 
 interface CombatGridProps {
   participants: any[];
   currentTurnParticipantId?: string;
+  ownParticipantId?: string;
+  onCellClick?: (x: number, y: number) => void;
   width?: number;
   height?: number;
 }
 
-export function CombatGrid({ participants, currentTurnParticipantId, width = 10, height = 10 }: CombatGridProps) {
+export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, onCellClick, width = 10, height = 10 }: CombatGridProps) {
   const cells = Array.from({ length: width * height });
 
   function getParticipantAt(x: number, y: number) {
@@ -20,7 +23,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, width = 10,
 
   return (
     <div
-      className="grid gap-1 bg-stone-950 p-2 rounded-sm border border-stone-700 mx-auto"
+      className="grid gap-0.5 sm:gap-1 bg-stone-950 p-1 sm:p-2 rounded-sm border border-stone-700 mx-auto"
       style={{
         gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))`,
         maxWidth: '500px',
@@ -33,41 +36,50 @@ export function CombatGrid({ participants, currentTurnParticipantId, width = 10,
         const participant = getParticipantAt(x, y);
         const isCurrentTurn = participant?.id === currentTurnParticipantId;
         const isCharacter = !!participant?.character;
-        const isEnemy = !!participant?.enemy;
-        // Obtener la entidad correspondiente (character, enemy, o npc)
-        const entity = participant?.character || participant?.enemy || participant?.npc;
-        const isDead = entity && entity.currentHp <= 0;
+        const isFriendly = isCharacter || !!participant?.isAlly;
+        const isNpc = !!participant?.npc;
+        const entity = participantEntity(participant);
+        const name = participantName(participant);
+        const number = name?.match(/ (\d+)$/)?.[1]; // en el móvil el nombre no cabe: el número distingue a "Goblin 2"
+        const isDead = entity && (entity.currentHp ?? 0) <= 0;
+        const isClickable = !!onCellClick && !participant;
 
         return (
           <div
             key={idx}
-            className={`relative aspect-square rounded-sm flex items-center justify-center text-xs font-mono border ${
+            onClick={isClickable ? () => onCellClick(x, y) : undefined}
+            className={`relative aspect-square min-w-0 overflow-hidden rounded-sm flex flex-col items-center justify-center text-xs font-mono border ${
               isCurrentTurn
                 ? 'border-gold-500 bg-gold-900/30'
+                : isDead
+                ? 'border-stone-700 bg-stone-950'
                 : participant
-                ? isCharacter
+                ? isFriendly
                   ? 'border-arcane-500 bg-arcane-900/20'
+                  : isNpc
+                  ? 'border-parchment-500 bg-stone-800'
                   : 'border-ember-500 bg-ember-900/20'
+                : isClickable
+                ? 'border-stone-700 bg-stone-900 hover:bg-stone-800 cursor-pointer hover:border-arcane-500'
                 : 'border-stone-800 bg-stone-900'
             }`}
             title={
               participant
-                ? `${participant.character?.name || participant.enemy?.displayName} (${participant.currentHp}/${participant.maxHp} HP) en (${x}, ${y})`
+                ? `${name} (${entity?.currentHp} HP) en (${x}, ${y})`
                 : `(${x}, ${y})`
             }
           >
             {participant && (
-              <span
-                className={`${
-                  isDead
-                    ? 'text-stone-600'
-                    : isCharacter
-                    ? 'text-arcane-400'
-                    : 'text-ember-400'
-                } font-bold`}
+              <div
+                className={`w-full text-center leading-tight font-bold ${
+                  isDead ? 'text-parchment-700' : isFriendly ? 'text-arcane-400' : isNpc ? 'text-parchment-300' : 'text-ember-400'
+                }`}
               >
-                {isCharacter ? '●' : '▲'}
-              </span>
+                <span className="block">{isDead ? '✕' : isCharacter ? '●' : isFriendly || isNpc ? '◆' : '▲'}{number}</span>
+                <span className={`block truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
+                  {name}
+                </span>
+              </div>
             )}
           </div>
         );

@@ -3,6 +3,12 @@ import { Request, Response } from 'express';
 import * as fs from 'fs';
 import * as path from 'path';
 
+/** Las contraseñas que se escriben mal también son contraseñas: no van al log */
+function withoutSecrets(body: unknown) {
+  if (!body || typeof body !== 'object') return body;
+  return Object.fromEntries(Object.entries(body).map(([key, value]) => [key, /password|token/i.test(key) ? '[oculto]' : value]));
+}
+
 /**
  * Filtro global de excepciones que captura TODOS los errores del backend
  * y los escribe en un archivo de log sin sobrescribir.
@@ -19,6 +25,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
   }
 
+  /** ValidationPipe guarda el motivo en la respuesta; su `message` es solo "Bad Request Exception" */
+  private httpMessage(exception: HttpException): string {
+    const detail = (exception.getResponse() as any)?.message;
+    return Array.isArray(detail) ? detail.join(' ') : exception.message;
+  }
+
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -31,7 +43,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     const message =
       exception instanceof HttpException
-        ? exception.message
+        ? this.httpMessage(exception)
         : exception instanceof Error
         ? exception.message
         : 'Unknown error';
@@ -50,7 +62,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       url: request.url,
       message,
       stack,
-      body: request.body,
+      body: withoutSecrets(request.body),
       user: (request as any).user?.sub || 'anonymous',
     };
 

@@ -111,7 +111,7 @@ export interface GameEvent {
 export interface DiceRollResult {
   expression: string; // ej. "d20"
   sides: number;
-  result: number;
+  result: number | string; // texto con el desglose en las tiradas de combate
   visibility: 'all' | 'master_only' | 'player_only';
   rolledBy: string;
 }
@@ -122,7 +122,17 @@ export interface ChatMessage {
   text: string;
   authorId: string | null;
   characterId: string | null;
+  author?: { displayName: string } | null;
+  character?: { name: string } | null;
   createdAt: string;
+}
+
+export interface NpcInstance {
+  id: string;
+  name: string;
+  description: string | null;
+  controlledByMaster: boolean; // en combate: true = sus turnos los juega el máster; false = la IA
+  currentHp: number | null; // null = no combate
 }
 
 // Tipos para combate
@@ -132,6 +142,7 @@ export interface CombatParticipant {
   id: string;
   initiative: number;
   movementLeft: number;
+  isAlly?: boolean; // criatura invocada por un jugador
   usedMainAction: boolean;
   usedSecondaryAction: boolean;
   posX: number | null;
@@ -140,7 +151,7 @@ export interface CombatParticipant {
   maxHp?: number;
   character?: Character;
   enemy?: EnemyInstance;
-  npc?: any; // NPCs no están completamente implementados todavía
+  npc?: NpcInstance;
 }
 
 export interface TurnLogEntry {
@@ -149,6 +160,7 @@ export interface TurnLogEntry {
   hit: boolean;
   damage?: number;
   isCritical?: boolean;
+  skillName?: string;
 }
 
 export interface CombatState {
@@ -194,6 +206,11 @@ export interface ItemTemplate {
     effect: string;
     value?: number;
     statusId?: string;
+    duration?: number;
+    hpPercent?: number;
+    target?: 'fallen_ally' | 'enemy' | 'enemies_in_range';
+    range?: number;
+    targetCategories?: string[];
   };
   statModifiers?: Partial<CoreStats>;
 }

@@ -44,7 +44,11 @@ de combate.
 - Ataques de oportunidad cuando te alejas de enemigos adyacentes (distancia Manhattan ≤1)
 - Diálogo de confirmación antes de provocar ataques de oportunidad
 - Distancias y alcances calculados automáticamente
-- Posicionamiento pre-combate opcional (master puede colocar personajes y enemigos antes de iniciar)
+- Posicionamiento pre-combate opcional (master puede colocar personajes, NPC y enemigos antes de iniciar)
+
+**NPC**: el máster los crea en su panel, con nombre y descripción. Si les pone vida, pueden entrar en un encuentro
+como aliados del grupo, y sus turnos los juega el máster o se juegan solos. Atacan sin arma (1d4). La victoria
+depende solo de los enemigos y la derrota solo de los personajes. Para alguien hostil, usa el catálogo de enemigos.
 
 **Sistema de equipamiento**: 9 slots específicos (`helmet`, `armor`, `accessory1/2`, `ring1/2`, `necklace`, `mainHand`, `offHand`). Las armas tienen `handedness: "one"|"two"` y categoría (`sword`, `dagger`, `bow`, etc.).
 
@@ -67,7 +71,7 @@ en el `handshake.auth.token`).
 - Registro → todos empiezan como `PLAYER`
 - Primera campaña → auto-promoción a `MASTER` (`campaigns.service.ts:create`)
 - Un usuario `MASTER` puede dirigir campañas Y jugar personajes
-- `DmGuard` protege mutaciones globales (HP, enemigos, decisiones)
+- `AccessService` (`backend/src/access/`) comprueba en cada acción que la campaña, el personaje o el combate es tuyo: ser `MASTER` no da acceso a campañas ajenas
 
 ## Cómo arrancar (desarrollo)
 
@@ -75,8 +79,8 @@ en el `handshake.auth.token`).
 # Backend
 cd backend
 cp .env.example .env      # configura DATABASE_URL y JWT_SECRET
-npm install
-npx prisma migrate dev --name init
+npm install --legacy-peer-deps
+npx prisma migrate deploy # crea las tablas en una base de datos nueva
 npx prisma generate
 npm run start:dev         # http://localhost:3001
 
@@ -85,6 +89,15 @@ cd frontend
 npm install
 npm run dev                # http://localhost:3000
 ```
+
+**Si ya tienes una base de datos con partidas**, cambia `npx prisma migrate deploy` por:
+
+```bash
+npm run update-db         # copia de seguridad en backend/backups/ y después actualiza la base
+```
+
+Conserva todos los datos y, si no puede hacer la copia (necesita `pg_dump`, que viene con PostgreSQL), se para sin tocar nada.
+No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borrarla entera.
 
 ## Punto de entrada unificado
 
@@ -104,7 +117,7 @@ npm run dev                # http://localhost:3000
 3. Otros jugadores desde `/lobby` → tab "Unirse" → introducen el código con uno de sus personajes
    → entran a la sala de espera.
 4. El máster inicia un encuentro:
-   - Selecciona jugadores y enemigos
+   - Selecciona jugadores, enemigos y, si quiere, NPC aliados
    - (Opcional) Posiciona tácicamente a todos los participantes en el mapa pre-combate
    - Confirma → se calcula iniciativa y se difunde el estado a todas las interfaces
 5. Durante combate:
@@ -113,7 +126,8 @@ npm run dev                # http://localhost:3000
    - Enemigos resuelven sus turnos con IA
    - Todas las pantallas se sincronizan en tiempo real (`combat_state_updated`)
 6. El máster puede:
-   - Narrar eventos y decisiones
+   - Narrar eventos y decisiones (los jugadores los ven en su pantalla y se conservan al recargar)
+   - Hablar por el chat de la campaña; los jugadores también pueden escribirle en privado
    - Dar recompensas (oro, XP, items) con catálogos categorizados
    - Ajustar HP narrativamente fuera de combate
    - Ver el mapa táctico expandido desde su panel
@@ -148,7 +162,7 @@ npm run dev                # http://localhost:3000
 - Confirmación antes de salir si hay cambios pendientes
 
 **Auto-guardado**:
-- Edición de nombres guarda automáticamente al presionar **Enter** o **onBlur**
+- La edición de personajes y campañas guarda automáticamente al presionar **Enter** o al salir del campo
 - Presionar **Escape** cancela sin guardar
 - Hook `useAutoSave` disponible para otros componentes
 
@@ -165,11 +179,7 @@ npm run dev                # http://localhost:3000
 Para permitir que usuarios externos se conecten sin instalar nada:
 
 1. Abre puertos **3000** (frontend) y **3001** (backend) en tu router (TCP)
-2. Configura `frontend/.env.local` con tu IP pública:
-```env
-NEXT_PUBLIC_API_URL=http://TU_IP_PUBLICA:3001/api
-NEXT_PUBLIC_SOCKET_URL=http://TU_IP_PUBLICA:3001
-```
+2. No hace falta configurar tu IP: la web llama a la misma máquina desde la que se abre
 3. Comparte `http://TU_IP_PUBLICA:3000/lobby` con tus jugadores
 
 Ver `CONEXION_EXTERNA.md` para detalles completos.

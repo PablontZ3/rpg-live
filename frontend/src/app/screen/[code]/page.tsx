@@ -13,8 +13,9 @@ import { ScreenView } from '@/lib/types';
  * Usa /player/[code] o /master/[code] con sus vistas de mapa integradas.
  * Mantenida solo por compatibilidad con sesiones antiguas.
  *
- * Sin controles, sin login de usuario: se une con un token de "espectador"
- * de solo lectura (ver AuthService.issueSpectatorToken en el backend).
+ * Sin controles: se une con un token de "espectador" de solo lectura (ver
+ * AuthService.issueSpectatorToken en el backend). Basta el código de sala, salvo
+ * si la campaña tiene contraseña: entonces hace falta la sesión de un participante.
  *
  * Tres modos de vista según el estado de la campaña, porque "mapa de combate
  * vacío + nadie en él" no le sirve a nadie fuera de un combate real:
@@ -27,15 +28,16 @@ import { ScreenView } from '@/lib/types';
 export default function ScreenPage({ params }: { params: { code: string } }) {
   const code = params.code.toUpperCase();
   const [view, setView] = useState<ScreenView | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [spectatorToken, setSpectatorToken] = useState<string | null>(null);
 
   function refresh() {
-    api.getScreenView(code).then(setView as any).catch(() => {});
+    api.getScreenView(code, userToken()).then((v: any) => { setView(v); setError(null); }).catch((err: any) => setError(err.message));
   }
 
   useEffect(() => {
     refresh();
-    api.getSpectatorToken(code).then((r: any) => setSpectatorToken(r.token)).catch(() => {});
+    api.getSpectatorToken(code, userToken()).then((r: any) => setSpectatorToken(r.token)).catch(() => {});
     // Solo de respaldo por si el socket tarda en conectar o se cae un momento
     const interval = setInterval(refresh, 8000);
     return () => clearInterval(interval);
@@ -50,12 +52,12 @@ export default function ScreenPage({ params }: { params: { code: string } }) {
   // inicio de partida, objetos/oro/XP dados por el máster, etc.
   useEffect(() => {
     if (spectatorToken) refresh();
-  }, [presence.length, campaignChangedAt, gameStarted, spectatorToken]);
+  }, [presence, campaignChangedAt, gameStarted, spectatorToken]);
 
   if (!view) {
     return (
       <main className="min-h-screen flex items-center justify-center">
-        <p className="text-parchment-500 font-display text-xl">Buscando la sala {code}…</p>
+        <p className="text-parchment-500 font-display text-xl">{error ?? `Buscando la sala ${code}…`}</p>
       </main>
     );
   }
@@ -70,6 +72,8 @@ export default function ScreenPage({ params }: { params: { code: string } }) {
 
   return <ExplorationScreen code={code} view={view} characterHp={characterHp} events={events} />;
 }
+
+const userToken = () => localStorage.getItem('rpg_token') ?? undefined;
 
 function Header({ view, code, right }: { view: ScreenView; code: string; right?: React.ReactNode }) {
   return (
@@ -119,7 +123,7 @@ function LobbyScreen({ code, view }: { code: string; view: ScreenView }) {
               </span>
             </li>
           ))}
-          {view.players.length === 0 && <li className="text-stone-600 text-center text-sm">Todavía no se ha unido nadie</li>}
+          {view.players.length === 0 && <li className="text-parchment-700 text-center text-sm">Todavía no se ha unido nadie</li>}
         </ul>
       </div>
     </main>
@@ -163,15 +167,15 @@ function CombatScreen({ code, view, combatState, characterHp, events }: any) {
         })}
       </div>
 
-      {last && (
+      {last?.attackRoll !== undefined && (
         <div className="panel px-6 py-3 font-mono text-sm text-parchment-300">
           🎲 {last.actor?.kind === 'character' ? 'Un jugador' : 'Un enemigo'} ataca → {last.hit ? (last.isCritical ? '¡CRÍTICO! ' : 'Impacto — ') : 'Fallo'}
           {last.hit && `${last.damage} de daño`}
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-6 flex-1 min-h-0">
-        <section className="col-span-2 panel p-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 flex-1 min-h-0">
+        <section className="md:col-span-2 panel p-6">
           <h2 className="text-xl text-parchment-300 mb-4">Mapa de Combate</h2>
           <CombatMap view={view} currentActorName={currentActorName} />
         </section>
@@ -186,7 +190,7 @@ function CombatScreen({ code, view, combatState, characterHp, events }: any) {
                 return (
                   <li key={p.name} className={isCurrent ? 'ring-1 ring-ember-500 rounded-sm p-1 -m-1' : ''}>
                     <div className="flex justify-between text-sm font-mono mb-1">
-                      <span className={p.isAlive ? 'text-parchment-100' : 'text-stone-600 line-through'}>{p.name}</span>
+                      <span className={p.isAlive ? 'text-parchment-100' : 'text-parchment-700 line-through'}>{p.name}</span>
                       <span className="text-parchment-700">Nv.{p.level}</span>
                     </div>
                     <StatBar label="" current={hp ?? p.currentHp} max={p.maxHp} color="ember" />
@@ -207,7 +211,7 @@ function CombatScreen({ code, view, combatState, characterHp, events }: any) {
                   </div>
                 </li>
               ))}
-              {view.enemiesAlive.length === 0 && <li className="text-stone-600 text-sm">Ninguno</li>}
+              {view.enemiesAlive.length === 0 && <li className="text-parchment-700 text-sm">Ninguno</li>}
             </ul>
           </div>
         </aside>
@@ -232,7 +236,7 @@ function CombatMap({ view, currentActorName }: { view: ScreenView; currentActorN
             key={i}
             className={`aspect-square rounded-sm bg-stone-800 border flex items-center justify-center text-[10px] font-mono ${isCurrent ? 'border-ember-500' : 'border-stone-700'}`}
           >
-            {player && <span className={player.isAlive ? 'text-gold-500' : 'text-stone-600'} title={player.name}>●</span>}
+            {player && <span className={player.isAlive ? 'text-gold-500' : 'text-parchment-700'} title={player.name}>●</span>}
             {enemy && <span className="text-ember-400" title={enemy.displayName ?? ''}>▲</span>}
           </div>
         );
@@ -250,24 +254,24 @@ function ExplorationScreen({ code, view, characterHp, events }: any) {
     <main className="min-h-screen p-8 flex flex-col gap-6">
       <Header view={view} code={code} />
 
-      <div className="grid grid-cols-3 gap-6 flex-1 min-h-0">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 flex-1 min-h-0">
         <section className="panel p-6">
           <h2 className="text-xl text-parchment-300 mb-4">Aventureros</h2>
           <ul className="space-y-4">
             {view.players.map((p: any) => (
               <li key={p.name}>
                 <div className="flex justify-between text-sm mb-1">
-                  <span className={p.isAlive ? 'text-parchment-100' : 'text-stone-600 line-through'}>{p.name}</span>
+                  <span className={p.isAlive ? 'text-parchment-100' : 'text-parchment-700 line-through'}>{p.name}</span>
                   <span className="text-gold-500 font-mono text-xs">Nv.{p.level}</span>
                 </div>
                 <StatBar label="Vida" current={p.currentHp} max={p.maxHp} color="ember" />
               </li>
             ))}
-            {view.players.length === 0 && <li className="text-stone-600 text-sm">Sin jugadores todavía</li>}
+            {view.players.length === 0 && <li className="text-parchment-700 text-sm">Sin jugadores todavía</li>}
           </ul>
         </section>
 
-        <section className="col-span-2 panel p-6 flex flex-col min-h-0">
+        <section className="md:col-span-2 panel p-6 flex flex-col min-h-0">
           <h2 className="text-xl text-parchment-300 mb-4">La historia hasta ahora</h2>
           <ul className="space-y-3 overflow-y-auto flex-1">
             {feed.slice(0, 12).map((ev: any, i: number) => (
@@ -276,7 +280,7 @@ function ExplorationScreen({ code, view, characterHp, events }: any) {
                 {ev.resolution && <span className="block text-xs text-arcane-400 mt-1">→ {ev.resolution}</span>}
               </li>
             ))}
-            {feed.length === 0 && <li className="text-stone-600 text-sm">La aventura todavía no ha empezado.</li>}
+            {feed.length === 0 && <li className="text-parchment-700 text-sm">La aventura todavía no ha empezado.</li>}
           </ul>
         </section>
       </div>

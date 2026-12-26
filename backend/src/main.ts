@@ -2,8 +2,13 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { useContainer } from 'class-validator';
+import { Request } from 'express';
 import { AppModule } from './app.module';
+import { isAllowedOrigin } from './common/cors';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+
+// El de .env.example: con él, cualquiera podría fabricarse una sesión
+const EXAMPLE_JWT_SECRET = 'cambia-esto-por-un-secreto-largo-y-aleatorio';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -15,26 +20,10 @@ async function bootstrap() {
   // Filtro global de excepciones que registra todos los errores en logs/errors.log
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  // CORS: permitir múltiples orígenes (localhost + IP pública + IP local)
-  const allowedOrigins = [
-    'http://localhost:3000',
-    'http://89.130.195.161:3000',
-    'http://192.168.1.22:3000',
-  ];
-
-  app.enableCors({
-    origin: (origin, callback) => {
-      // Permitir requests sin origin (ej: Postman, curl)
-      if (!origin) return callback(null, true);
-
-      if (allowedOrigins.includes(origin)) {
-        callback(null, true);
-      } else {
-        callback(new Error('Not allowed by CORS'));
-      }
-    },
-    credentials: true,
-  });
+  // CORS: ver common/cors.ts. Los orígenes extra van en FRONTEND_URL (backend/.env)
+  app.enableCors((req: Request, callback: (error: Error | null, options: { origin: boolean }) => void) =>
+    callback(null, { origin: isAllowedOrigin(req.headers.origin, req.headers.host, process.env.FRONTEND_URL) }),
+  );
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.setGlobalPrefix('api');
 
@@ -58,6 +47,9 @@ async function bootstrap() {
   await app.listen(port);
   console.log(`RPG Live backend escuchando en http://localhost:${port}/api`);
   console.log(`Documentación API disponible en http://localhost:${port}/api/docs`);
+  if (process.env.JWT_SECRET === EXAMPLE_JWT_SECRET) {
+    console.warn('AVISO: JWT_SECRET es el valor de ejemplo, que es público. Cámbialo en backend/.env por uno propio.');
+  }
   console.log(`Logs de errores en: backend/logs/errors.log`);
 }
 bootstrap();

@@ -1,13 +1,23 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
+import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
 import { Character } from '@/lib/types';
 import { localizeName } from '@/lib/stats';
+import { STAT_LABELS } from '@/lib/itemStats';
 import { createNamespaceSocket } from '@/lib/socket';
 
 type Tab = 'personajes' | 'mis-campañas' | 'unirse';
+
+// useSearchParams necesita un límite de Suspense para que `next build` pueda prerenderizar la página.
+export default function LobbyPage() {
+  return (
+    <Suspense fallback={null}>
+      <UnifiedHub />
+    </Suspense>
+  );
+}
 
 /**
  * Hub unificado (/lobby)
@@ -16,11 +26,11 @@ type Tab = 'personajes' | 'mis-campañas' | 'unirse';
  * campañas propias (si es máster), y unirse a campañas públicas. Un usuario
  * puede crear campañas Y jugar personajes con la misma cuenta.
  */
-export default function UnifiedHub() {
+function UnifiedHub() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [token, setToken] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('personajes');
+  const [tab, setTab] = useState<Tab>(searchParams.get('tab') === 'mis-campañas' ? 'mis-campañas' : 'personajes');
   const [characters, setCharacters] = useState<Character[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [masteredCampaigns, setMasteredCampaigns] = useState<any[]>([]);
@@ -104,15 +114,15 @@ export default function UnifiedHub() {
 
   return (
     <main className="min-h-screen p-4 max-w-5xl mx-auto">
-      <header className="panel p-4 mb-4 flex items-center justify-between">
+      <header className="panel p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl text-gold-500">RPG Live</h1>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-1 items-center justify-between sm:justify-end gap-4">
           {stats && (
-            <div className="flex gap-4 text-xs font-mono text-parchment-500">
-              <span>{stats.totalCharacters} personajes</span>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-parchment-500">
+              <span>{stats.totalCharacters} {stats.totalCharacters === 1 ? 'personaje' : 'personajes'}</span>
               <span>Nv. máx {stats.highestLevel}</span>
               <span>{stats.totalGold} oro</span>
-              <span>{stats.campaignsPlayed} campañas jugadas</span>
+              <span>{stats.campaignsPlayed} {stats.campaignsPlayed === 1 ? 'campaña jugada' : 'campañas jugadas'}</span>
             </div>
           )}
           <button
@@ -140,11 +150,11 @@ export default function UnifiedHub() {
       {tab === 'personajes' && (
         <section className="space-y-4">
           <button onClick={() => setShowCreateCharacter(true)} className="btn-primary text-sm">+ Crear personaje</button>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {characters.map((c) => (
               <CharacterCard key={c.id} character={c} token={token} races={races} classes={classes} onChanged={() => refresh(token)} />
             ))}
-            {characters.length === 0 && <p className="text-stone-600 text-sm">Todavía no tienes personajes. Crea el primero.</p>}
+            {characters.length === 0 && <p className="col-span-full text-parchment-700 text-sm">Todavía no tienes personajes. Crea el primero.</p>}
           </div>
           {showCreateCharacter && (
             <CreateCharacterModal token={token} onClose={() => setShowCreateCharacter(false)} onCreated={() => { setShowCreateCharacter(false); refresh(token); }} />
@@ -155,7 +165,7 @@ export default function UnifiedHub() {
       {tab === 'mis-campañas' && (
         <section className="space-y-4">
           <button onClick={() => setShowCreateCampaign(true)} className="btn-primary text-sm">+ Crear campaña</button>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {masteredCampaigns.map((c) => (
               <CampaignCard
                 key={c.id}
@@ -167,7 +177,7 @@ export default function UnifiedHub() {
               />
             ))}
             {masteredCampaigns.length === 0 && (
-              <p className="text-stone-600 text-sm">
+              <p className="col-span-full text-parchment-700 text-sm">
                 Todavía no has creado ninguna campaña. Crea una para convertirte en Máster.
               </p>
             )}
@@ -184,7 +194,7 @@ export default function UnifiedHub() {
               token={token}
               initial={editingCampaign}
               onClose={() => setEditingCampaign(null)}
-              onSaved={() => { setEditingCampaign(null); refresh(token); }}
+              onSaved={() => refresh(token)}
             />
           )}
         </section>
@@ -213,7 +223,7 @@ export default function UnifiedHub() {
 
           <div>
             <h2 className="text-parchment-300 mb-3">Campañas disponibles</h2>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {publicCampaigns.map((c) => (
                 <div key={c.id} className="panel p-4">
                   <p className="text-parchment-100 font-display">{c.name}</p>
@@ -224,7 +234,7 @@ export default function UnifiedHub() {
                   <button onClick={() => handleJoin(c.code)} disabled={!joinCharacterId} className="btn-secondary text-sm disabled:opacity-40">Unirse ({c.code})</button>
                 </div>
               ))}
-              {publicCampaigns.length === 0 && <p className="text-stone-600 text-sm">No hay campañas públicas abiertas ahora mismo.</p>}
+              {publicCampaigns.length === 0 && <p className="col-span-full text-parchment-700 text-sm">No hay campañas públicas abiertas ahora mismo.</p>}
             </div>
           </div>
         </section>
@@ -273,7 +283,7 @@ function AuthGate({
     <main className="min-h-screen flex items-center justify-center px-4">
       <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
         <h1 className="text-2xl text-gold-500">RPG Live</h1>
-        <p className="text-sm text-parchment-600">Crea personajes, juega aventuras, o dirige campañas.</p>
+        <p className="text-sm text-parchment-700">Crea personajes, juega aventuras, o dirige campañas.</p>
 
         {/* Selector de modo más visible */}
         <div className="flex gap-2 border-b border-stone-700 pb-3">
@@ -308,13 +318,29 @@ function AuthGate({
 function CharacterCard({ character, token, races, classes, onChanged }: { character: Character; token: string; races: any[]; classes: any[]; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(character.name);
+  const [appearance, setAppearance] = useState(character.appearance ?? '');
+  const [error, setError] = useState<string | null>(null);
+
+  function startEditing() {
+    setName(character.name);
+    setAppearance(character.appearance ?? '');
+    setError(null);
+    setEditing(true);
+  }
 
   async function save() {
-    if (name.trim() && name !== character.name) {
-      await api.updateCharacter(character.id, { name }, token);
+    const changes: { name?: string; appearance?: string } = {};
+    if (name.trim() && name.trim() !== character.name) changes.name = name.trim();
+    if (appearance !== (character.appearance ?? '')) changes.appearance = appearance;
+    try {
+      if (Object.keys(changes).length > 0) {
+        await api.updateCharacter(character.id, changes, token);
+        onChanged();
+      }
+      setEditing(false);
+    } catch (err: any) {
+      setError(err.message);
     }
-    setEditing(false);
-    onChanged();
   }
 
   async function remove() {
@@ -323,14 +349,19 @@ function CharacterCard({ character, token, races, classes, onChanged }: { charac
     onChanged();
   }
 
-  // Auto-guardar al presionar Enter
+  // Enter guarda (en la apariencia, Mayús+Enter salta de línea) y Escape descarta
   function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.shiftKey && !(e.target instanceof HTMLButtonElement)) {
+      e.preventDefault();
       save();
     } else if (e.key === 'Escape') {
-      setName(character.name);
       setEditing(false);
     }
+  }
+
+  // Autoguardado al salir de la tarjeta; pasar de un campo a otro o pulsar "Cancelar" no cuenta como salir
+  function handleBlur(e: React.FocusEvent<HTMLDivElement>) {
+    if (!e.currentTarget.contains(e.relatedTarget)) save();
   }
 
   const race = races.find((r: any) => r.id === character.raceId);
@@ -339,18 +370,25 @@ function CharacterCard({ character, token, races, classes, onChanged }: { charac
   return (
     <div className="panel p-3">
       {editing ? (
-        <div className="space-y-2">
+        <div className="space-y-2" tabIndex={-1} onBlur={handleBlur} onKeyDown={handleKeyDown}>
           <input
+            aria-label="Nombre"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            onKeyDown={handleKeyDown}
-            onBlur={save}
             autoFocus
             className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm"
           />
+          <textarea
+            aria-label="Apariencia"
+            placeholder="Apariencia"
+            value={appearance}
+            onChange={(e) => setAppearance(e.target.value)}
+            className="w-full h-16 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs"
+          />
+          {error && <p className="text-ember-400 text-xs">{error}</p>}
           <div className="flex gap-2">
             <button onClick={save} className="btn-primary text-xs px-2 py-1">Guardar</button>
-            <button onClick={() => { setName(character.name); setEditing(false); }} className="btn-secondary text-xs px-2 py-1">Cancelar</button>
+            <button onClick={() => setEditing(false)} className="btn-secondary text-xs px-2 py-1">Cancelar</button>
           </div>
         </div>
       ) : (
@@ -359,8 +397,9 @@ function CharacterCard({ character, token, races, classes, onChanged }: { charac
           <p className="text-xs text-parchment-700">
             {race?.name ?? character.raceId} {klass?.name ?? character.classId} · Nv.{character.level}
           </p>
+          {character.appearance && <p className="text-xs italic text-parchment-500 mt-1 line-clamp-2" title={character.appearance}>{character.appearance}</p>}
           <div className="flex gap-1 mt-2 text-xs">
-            <button onClick={() => setEditing(true)} className="btn-secondary px-2 py-1">Editar</button>
+            <button onClick={startEditing} className="btn-secondary px-2 py-1">Editar</button>
             <button onClick={remove} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
           </div>
         </>
@@ -368,6 +407,14 @@ function CharacterCard({ character, token, races, classes, onChanged }: { charac
     </div>
   );
 }
+
+const STATUS_NAMES: Record<string, string> = {
+  LOBBY: 'En sala de espera',
+  EXPLORATION: 'En partida',
+  COMBAT: 'En combate',
+  PAUSED: 'En pausa',
+  FINISHED: 'Terminada',
+};
 
 function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
   async function toggleOpen() {
@@ -395,7 +442,7 @@ function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
       </div>
       <p className="text-xs text-parchment-700 my-2">{campaign.description ?? 'Sin descripción'}</p>
       <p className="text-xs font-mono text-parchment-500 mb-3">
-        {campaign._count?.members ?? 0}/{campaign.maxPlayers ?? '∞'} jugadores · {campaign.status} · {campaign.visibility === 'PUBLIC' ? 'Pública' : 'Privada'}
+        {campaign._count?.members ?? 0}/{campaign.maxPlayers ?? '∞'} jugadores · {STATUS_NAMES[campaign.status] ?? campaign.status} · {campaign.visibility === 'PUBLIC' ? 'Pública' : 'Privada'}
       </p>
       <div className="flex gap-2 text-xs flex-wrap">
         <button onClick={onEnter} className="btn-primary px-3 py-1">Entrar</button>
@@ -407,6 +454,7 @@ function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
   );
 }
 
+/** Al crear, se guarda con el botón. Al editar (`initial`), cada campo se guarda solo al salir de él o con Enter. */
 function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
   const [name, setName] = useState(initial?.name ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
@@ -415,24 +463,54 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
   const [maxPlayers, setMaxPlayers] = useState(initial?.maxPlayers ?? 6);
   const [visibility, setVisibility] = useState(initial?.visibility ?? 'PUBLIC');
   const [error, setError] = useState<string | null>(null);
+  const [savedAt, setSavedAt] = useState(0);
+  // Lo último que se sabe guardado, para enviar solo lo que cambia
+  const saved = useRef<any>({
+    name: initial?.name ?? '',
+    description: initial?.description ?? '',
+    imageUrl: initial?.imageUrl ?? '',
+    maxPlayers: initial?.maxPlayers ?? 6,
+    visibility: initial?.visibility ?? 'PUBLIC',
+  });
 
-  async function save() {
+  async function autoSave(change: Record<string, unknown>) {
+    if (!initial) return;
+    const [[key, value]] = Object.entries(change);
+    if (saved.current[key] === value) return;
+    setError(null);
+    try {
+      await api.updateCampaign(initial.id, change, token);
+      saved.current[key] = value;
+      setSavedAt(Date.now());
+      onSaved();
+    } catch (err: any) {
+      setSavedAt(0);
+      setError(err.message);
+    }
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent) {
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement) {
+      if (initial) e.target.blur(); // al salir del campo se guarda
+      else create();
+    } else if (e.key === 'Escape') {
+      onClose(); // descarta lo escrito en el campo actual
+    }
+  }
+
+  async function create() {
     setError(null);
     try {
       const data: any = { name, description, imageUrl, maxPlayers: Number(maxPlayers), visibility };
       if (password) data.password = password;
-      if (initial) {
-        await api.updateCampaign(initial.id, data, token);
-      } else {
-        const result: any = await api.createCampaign(data, token);
-        // Si el usuario fue promocionado a MASTER, actualizar token automáticamente
-        if (result.roleUpgraded && result.newToken) {
-          console.log('[AUTO-UPGRADE] Usuario promocionado a MASTER, actualizando token...');
-          localStorage.setItem('rpg_token', result.newToken);
-          // Recargar para aplicar el nuevo token
-          window.location.reload();
-          return;
-        }
+      const result: any = await api.createCampaign(data, token);
+      // Si el usuario fue promocionado a MASTER, actualizar token automáticamente
+      if (result.roleUpgraded && result.newToken) {
+        console.log('[AUTO-UPGRADE] Usuario promocionado a MASTER, actualizando token...');
+        localStorage.setItem('rpg_token', result.newToken);
+        // Recargar para aplicar el nuevo token, en la pestaña donde está la campaña recién creada
+        window.location.href = '/lobby?tab=mis-campañas';
+        return;
       }
       onSaved();
     } catch (err: any) {
@@ -442,24 +520,31 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-      <div className="panel w-full max-w-lg p-8 space-y-4">
+      <div className="panel w-full max-w-lg p-8 space-y-4" onKeyDown={handleKeyDown}>
         <h2 className="text-xl text-gold-500">{initial ? 'Editar campaña' : 'Nueva campaña'}</h2>
-        <input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-        <textarea placeholder="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-20" />
-        <input placeholder="URL de imagen (opcional)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-        <div className="grid grid-cols-2 gap-3">
-          <input type="number" min={1} max={20} placeholder="Máx. jugadores" value={maxPlayers} onChange={(e) => setMaxPlayers(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-          <select value={visibility} onChange={(e) => setVisibility(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
+        <input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => autoSave({ name: name.trim() })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+        <textarea placeholder="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} onBlur={() => autoSave({ description })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-20" />
+        <input placeholder="URL de imagen (opcional)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} onBlur={() => autoSave({ imageUrl })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input type="number" min={1} max={20} placeholder="Máx. jugadores" value={maxPlayers} onChange={(e) => setMaxPlayers(e.target.value)} onBlur={() => autoSave({ maxPlayers: Number(maxPlayers) })} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+          <select value={visibility} onChange={(e) => { setVisibility(e.target.value); autoSave({ visibility: e.target.value }); }} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
             <option value="PUBLIC">Pública (listada)</option>
             <option value="PRIVATE">Privada (solo por código)</option>
           </select>
         </div>
-        <input type="password" placeholder={initial ? 'Nueva contraseña (dejar vacío para no cambiarla)' : 'Contraseña (opcional)'} value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+        <input type="password" placeholder={initial ? 'Nueva contraseña (dejar vacío para no cambiarla)' : 'Contraseña (opcional)'} value={password} onChange={(e) => setPassword(e.target.value)} onBlur={() => password && autoSave({ password })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         {error && <p className="text-ember-400 text-sm">{error}</p>}
-        <div className="flex gap-2 justify-end pt-2">
-          <button onClick={onClose} className="btn-secondary">Cancelar</button>
-          <button onClick={save} className="btn-primary">Guardar</button>
-        </div>
+        {initial ? (
+          <div className="flex gap-3 justify-end items-center pt-2">
+            <span className="text-xs text-parchment-500">{savedAt ? '✓ Cambios guardados' : 'Los cambios se guardan solos'}</span>
+            <button onClick={onClose} className="btn-primary">Cerrar</button>
+          </div>
+        ) : (
+          <div className="flex gap-2 justify-end pt-2">
+            <button onClick={onClose} className="btn-secondary">Cancelar</button>
+            <button onClick={create} className="btn-primary">Guardar</button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -474,11 +559,13 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
   const [races, setRaces] = useState<any[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [skills, setSkills] = useState<any[]>([]);
   const [showDetailModal, setShowDetailModal] = useState<any>(null);
 
   useEffect(() => {
     api.getContent('races').then(setRaces as any);
     api.getContent('classes').then(setClasses as any);
+    api.getContent('skills').then(setSkills as any);
   }, []);
 
   async function create() {
@@ -501,7 +588,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
   function formatStatMods(mods: Record<string, number>) {
     return Object.entries(mods)
       .filter(([_, val]) => val !== 0)
-      .map(([key, val]) => `${key.toUpperCase()} ${val > 0 ? '+' : ''}${val}`)
+      .map(([key, val]) => `${STAT_LABELS[key] ?? key.toUpperCase()} ${val > 0 ? '+' : ''}${val}`)
       .join(', ');
   }
 
@@ -543,7 +630,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
 
         {step === 'race' && (
           <div className="space-y-4">
-            <p className="text-sm text-parchment-500">Selecciona la raza de tu personaje (haz clic en una tarjeta para ver detalles):</p>
+            <p className="text-sm text-parchment-500">Selecciona la raza de tu personaje (toca una tarjeta para elegirla):</p>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 max-h-96 overflow-y-auto">
               {races.map((race) => (
                 <div
@@ -648,7 +735,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
                 <h3 className="text-xl text-gold-500 font-bold">{showDetailModal.data.name}</h3>
                 <button onClick={() => setShowDetailModal(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">×</button>
               </div>
-              {showDetailModal.data.flavor && <p className="text-sm italic text-parchment-600">&quot;{showDetailModal.data.flavor}&quot;</p>}
+              {showDetailModal.data.flavor && <p className="text-sm italic text-parchment-700">&quot;{showDetailModal.data.flavor}&quot;</p>}
               <p className="text-sm text-parchment-300">{showDetailModal.data.description}</p>
               {showDetailModal.type === 'race' && (
                 <div className="border-t border-stone-700 pt-3 space-y-2">
@@ -664,12 +751,20 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
                     <span className="text-parchment-500">Recurso:</span>
                     <span className="text-gold-400 font-mono">{showDetailModal.data.resourceName} ({showDetailModal.data.resourceBaseAtLevel1} + {showDetailModal.data.resourcePerLevel}/nivel)</span>
                     <span className="text-parchment-500">Stat principal:</span>
-                    <span className="text-gold-400 font-mono">{showDetailModal.data.mainStat.toUpperCase()}</span>
+                    <span className="text-gold-400 font-mono">{STAT_LABELS[showDetailModal.data.mainStat] ?? showDetailModal.data.mainStat}</span>
                     <span className="text-parchment-500">Bonus precisión:</span>
                     <span className="text-gold-400 font-mono">+{showDetailModal.data.accuracyBonus}</span>
                   </div>
                   <p className="text-xs text-parchment-500 mt-2">Modificadores de clase:</p>
                   <p className="text-sm font-mono text-arcane-400">{formatStatMods(showDetailModal.data.statModifiers)}</p>
+                  <p className="text-xs text-parchment-500 mt-2">Habilidades:</p>
+                  <ul className="text-sm text-parchment-300 space-y-1">
+                    {[['Al empezar', showDetailModal.data.startingSkills ?? []] as const,
+                      ...Object.entries(showDetailModal.data.skillTiers ?? {}).map(([tier, ids]) => [`Nivel ${tier}`, ids as string[]] as const),
+                    ].map(([label, ids]) => (
+                      <li key={label}><span className="text-parchment-500">{label}:</span> {ids.map((id: string) => localizeName(skills, id)).join(', ')}</li>
+                    ))}
+                  </ul>
                 </div>
               )}
               <button onClick={() => setShowDetailModal(null)} className="btn-secondary w-full">Cerrar</button>

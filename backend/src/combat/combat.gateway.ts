@@ -7,15 +7,19 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import { UseGuards } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
+import { HttpException, UseGuards } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { CombatService } from './combat.service';
+import { CombatOutcome } from './combat-lifecycle.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
+import { AccessService } from '../access/access.service';
 import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
 import { StartCombatDto, UseSkillDto, MoveDto, EndTurnDto, BasicAttackDto } from './dto/combat-events.dto';
 import { PrismaService } from '../prisma.service';
+import { ItemUsedEvent } from './events/item-used.event';
 import { CharactersService } from '../characters/characters.service';
 
 /**
@@ -27,9 +31,9 @@ import { CharactersService } from '../characters/characters.service';
  * reciban el mismo estado a la vez. `handleConnection` une el socket a esa
  * room automáticamente (ver realtime/socket-auth.util.ts).
  *
- * Eventos que mutan estado global (start_combat, dm_adjust_hp, force_end_combat)
- * están protegidos comprobando `client.data.user.role === 'MASTER'` a mano,
- * porque WsJwtGuard solo valida identidad, no autorización por rol.
+ * WsJwtGuard solo valida identidad: cada evento comprueba con AccessService que
+ * el usuario dirige esa campaña o actúa con su propio personaje, y difunde a la
+ * sala del combate real, nunca a la que diga el cliente.
  */
 @WebSocketGateway({ namespace: '/combat', cors: { origin: '*' } })
 export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
@@ -39,13 +43,25 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(
     private readonly combat: CombatService,
     private readonly rooms: RoomService,
-    private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    private readonly access: AccessService,
     private readonly characters: CharactersService,
+    private readonly prisma: PrismaService,
   ) {}
 
-  handleConnection(client: Socket) {
-    authenticateAndJoinRoom(this.jwt, this.rooms, client);
+  async handleConnection(client: Socket) {
+    await authenticateAndJoinRoom(this.jwt, this.access, this.rooms, client);
+    // Quien recarga o recupera la red se pone al día sin esperar al siguiente evento
+    if (client.data.campaignCode) {
+      await this.run(client, 'combat_sync', async () => {
+        client.emit('combat_sync', await this.activeCombat(client.data.campaignCode));
+      });
+    }
+  }
+
+  private async activeCombat(code: string) {
+    const campaign = await this.prisma.campaign.findUnique({ where: { code }, select: { id: true } });
+    return campaign && this.combat.findActiveByCampaign(campaign.id);
   }
 
   handleDisconnect(client: Socket) {
@@ -56,169 +72,160 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
-  private assertMaster(client: Socket) {
-    if (client.data.user?.role !== 'MASTER') {
-      client.emit('error', { message: 'Esta acción requiere permisos de Máster.' });
-      return false;
+  /**
+   * Ejecuta una acción de combate. Si falla, avisa solo a quien la intentó y no
+   * relanza: Nest mandaría además un "Internal server error" que tapa el mensaje.
+   */
+  private async run<T>(client: Socket, event: string, action: () => Promise<T>): Promise<T | undefined> {
+    try {
+      return await action();
+    } catch (error: any) {
+      const message = error instanceof HttpException ? error.message : 'No se pudo realizar esa acción.';
+      client.emit('exception', { message });
+      console.error(`[${event}] Error:`, error?.message, error?.stack);
+      return undefined;
     }
-    return true;
+  }
+
+  /** La ficha del jugador lee la vida de este evento, no del estado de combate */
+  private emitCharacterHp(code: string, state: { participants: { character: any }[] }) {
+    for (const { character } of state.participants) {
+      if (!character) continue;
+      this.server.to(this.rooms.campaignRoom(code)).emit('character_hp_updated', {
+        characterId: character.id,
+        currentHp: character.currentHp,
+        isAlive: character.isAlive,
+      });
+    }
+  }
+
+  private emitIfFinished(code: string, combatId: string, outcome: CombatOutcome) {
+    if (outcome) this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome, combatId });
+  }
+
+  /** Difunde el resultado de un ataque o habilidad con el estado ya actualizado */
+  private async broadcastAction(code: string, combatId: string, type: string, result: { combatEnded: CombatOutcome; message?: string }) {
+    const state = await this.combat.getCombatState(combatId);
+    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', { ...state, lastAction: { type, result } });
+    this.emitCharacterHp(code, state);
+    this.emitIfFinished(code, combatId, result.combatEnded);
+  }
+
+  /** Un consumible se usa por HTTP: aquí solo se difunde cómo queda el combate */
+  @OnEvent('combat.itemUsed')
+  async handleItemUsed(event: ItemUsedEvent) {
+    const campaign = await this.prisma.campaign.findUnique({ where: { id: event.campaignId } });
+    if (!campaign) return;
+    await this.broadcastAction(campaign.code, event.combatId, 'item', { message: event.message, combatEnded: event.combatEnded });
+  }
+
+  /** Cambios de vida hechos fuera de este gateway: subir de nivel, quitarse equipo, pociones... */
+  @OnEvent('character.hpChanged')
+  async handleCharacterHpChanged(payload: { characterId: string; currentHp: number; isAlive: boolean }) {
+    for (const { code } of await this.access.campaignsOfCharacter(payload.characterId)) {
+      this.server.to(this.rooms.campaignRoom(code)).emit('character_hp_updated', payload);
+    }
   }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('start_combat')
   async startCombat(@ConnectedSocket() client: Socket, @MessageBody() dto: StartCombatDto) {
-    if (!this.assertMaster(client)) return;
-
-    const state = await this.combat.startCombat(dto);
-    const campaign = await this.prisma.campaign.findUnique({ where: { id: dto.campaignId } });
-    this.server.to(this.rooms.campaignRoom(campaign!.code)).emit('combat_started', state);
-    return state;
+    return this.run(client, 'start_combat', async () => {
+      const { id, code } = await this.access.assertMaster({ id: dto.campaignId }, client.data.user.sub);
+      await this.access.assertCombatants(id, dto.characterIds, dto.enemyInstanceIds, dto.npcIds);
+      const state = await this.combat.startCombat(dto);
+      this.server.to(this.rooms.campaignRoom(code)).emit('combat_started', state);
+      this.emitCharacterHp(code, state);
+      this.emitIfFinished(code, state.id, state.combatEnded);
+      return state;
+    });
   }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('use_skill')
   async useSkill(@ConnectedSocket() client: Socket, @MessageBody() dto: UseSkillDto) {
-    const code = client.data.campaignCode as string;
-
-    try {
+    return this.run(client, 'use_skill', async () => {
+      const { code } = await this.access.assertCanAct(dto.combatId, dto.actorParticipantId, client.data.user.sub);
       const result = await this.combat.useSkill(dto);
-
-      // Obtener estado actualizado del combate
-      const updatedState = await this.combat.getCombatState(dto.combatId);
-
-      // Emitir UN SOLO evento con toda la información necesaria
-      this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
-        ...updatedState,
-        lastAction: {
-          type: 'skill',
-          result,
-        },
-      });
-
-      if (result.combatEnded) {
-        this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
-      }
+      await this.broadcastAction(code, dto.combatId, 'skill', result);
       return result;
-    } catch (error: any) {
-      // Enviar el error solo al cliente que intentó la acción, sin bloquear el combate
-      const message = error?.message || 'Error al usar la habilidad.';
-      client.emit('exception', { message });
-      console.error('[use_skill] Error:', message, error?.stack);
-      throw error; // Re-lanzar para que NestJS lo maneje si es necesario
-    }
+    });
   }
 
-  // Reutiliza el mismo canal "skill_resolved" que use_skill (result.isBasicAttack
-  // distingue uno de otro) para que el cliente no necesite un listener aparte.
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('basic_attack')
   async basicAttack(@ConnectedSocket() client: Socket, @MessageBody() dto: BasicAttackDto) {
-    const code = client.data.campaignCode as string;
-
-    try {
+    return this.run(client, 'basic_attack', async () => {
+      const { code } = await this.access.assertCanAct(dto.combatId, dto.actorParticipantId, client.data.user.sub);
       const result = await this.combat.basicAttack(dto);
-
-      // Obtener estado actualizado del combate
-      const updatedState = await this.combat.getCombatState(dto.combatId);
-
-      // Emitir UN SOLO evento con toda la información necesaria
-      this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
-        ...updatedState,
-        lastAction: {
-          type: 'basic_attack',
-          result,
-        },
-      });
-
-      if (result.combatEnded) {
-        this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', { outcome: result.combatEnded, combatId: dto.combatId });
-      }
-    } catch (error: any) {
-      // Enviar el error solo al cliente que intentó la acción, sin bloquear el combate
-      const message = error?.message || 'Error al atacar.';
-      client.emit('exception', { message });
-      console.error('[basic_attack] Error:', message, error?.stack);
-      throw error;
-    }
-    return result;
+      await this.broadcastAction(code, dto.combatId, 'basic_attack', result);
+      return result;
+    });
   }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('move')
   async move(@ConnectedSocket() client: Socket, @MessageBody() dto: MoveDto) {
-    const result = await this.combat.move(dto);
-    const code = client.data.campaignCode as string;
-
-    // Obtener estado actualizado del combate
-    const updatedState = await this.combat.getCombatState(dto.combatId);
-
-    // Emitir UN SOLO evento con toda la información necesaria
-    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
-      ...updatedState,
-      lastAction: {
-        type: 'move',
-        result,
-      },
+    return this.run(client, 'move', async () => {
+      const { code } = await this.access.assertCanAct(dto.combatId, dto.participantId, client.data.user.sub);
+      const { combatEnded, ...result } = await this.combat.move(dto);
+      await this.broadcastAction(code, dto.combatId, 'move', { ...result, combatEnded: null });
+      for (const attack of result.opportunityAttacks ?? []) {
+        this.server.to(this.rooms.campaignRoom(code)).emit('opportunity_attack', attack);
+      }
+      this.emitIfFinished(code, dto.combatId, combatEnded);
+      return result;
     });
-
-    return result;
   }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('end_turn')
   async endTurn(@ConnectedSocket() client: Socket, @MessageBody() dto: EndTurnDto) {
-    const state = await this.combat.endTurn(dto.combatId);
-    const code = client.data.campaignCode as string;
-
-    // Emitir UN SOLO evento con el estado actualizado y el log de turnos
-    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
-      ...state,
-      lastAction: {
-        type: 'end_turn',
-        turnLog: state.turnLog,
-      },
+    return this.run(client, 'end_turn', async () => {
+      const code = await this.assertCanEndTurn(dto.combatId, client.data.user.sub);
+      const state = await this.combat.endTurn(dto.combatId);
+      this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', {
+        ...state,
+        lastAction: { type: 'end_turn', turnLog: state.turnLog },
+      });
+      this.emitCharacterHp(code, state);
+      this.emitIfFinished(code, dto.combatId, state.combatEnded);
+      return state;
     });
+  }
 
-    // Emitir actualizaciones de HP procesadas por el servicio
-    // El servicio ya procesó el turnLog y generó los hpUpdates
-    if (state.hpUpdates && state.hpUpdates.length > 0) {
-      for (const update of state.hpUpdates) {
-        this.server.to(this.rooms.campaignRoom(code)).emit('character_hp_updated', update);
-      }
-    }
-
-    return state;
+  /** Termina el turno el máster o quien lleva al personaje que está jugando ahora */
+  private async assertCanEndTurn(combatId: string, userId: string): Promise<string> {
+    await this.access.assertCombatMember(combatId, userId);
+    const { participants, turnIndex } = await this.combat.getCombatState(combatId);
+    return (await this.access.assertCanAct(combatId, participants[turnIndex]?.id, userId)).code;
   }
 
   // --- Acciones exclusivas del Máster -------------------------------------
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('dm_adjust_hp')
-  async dmAdjustHp(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() body: { participantId: string; combatId: string; delta: number; campaignCode: string },
-  ) {
-    if (!this.assertMaster(client)) return;
-    const { entity, combatEnded } = await this.combat.dmAdjustHp(body.participantId, body.delta);
-    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('hp_updated', {
-      participantId: body.participantId,
-      delta: body.delta,
-      entity,
+  async dmAdjustHp(@ConnectedSocket() client: Socket, @MessageBody() body: { participantId: string; delta: number }) {
+    return this.run(client, 'dm_adjust_hp', async () => {
+      const { combatId, campaign } = await this.access.assertParticipantMaster(body.participantId, client.data.user.sub);
+      const { entity, combatEnded } = await this.combat.dmAdjustHp(body.participantId, body.delta);
+      this.server.to(this.rooms.campaignRoom(campaign.code)).emit('hp_updated', {
+        participantId: body.participantId,
+        delta: body.delta,
+        entity,
+      });
+      this.emitIfFinished(campaign.code, combatId, combatEnded);
     });
-    if (combatEnded) {
-      this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('combat_finished', { outcome: combatEnded, combatId: body.combatId });
-    }
   }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('force_end_combat')
-  async forceEndCombat(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() body: { combatId: string; campaignCode: string },
-  ) {
-    if (!this.assertMaster(client)) return;
-    const combat = await this.combat.finishCombat(body.combatId);
-    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('combat_finished', combat);
+  async forceEndCombat(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string }) {
+    return this.run(client, 'force_end_combat', async () => {
+      const { code } = await this.access.assertCombatMaster(body.combatId, client.data.user.sub);
+      const combat = await this.combat.finishCombat(body.combatId);
+      this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', combat);
+    });
   }
 
   /**
@@ -234,12 +241,15 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() body: { characterId: string; delta: number; campaignCode: string },
   ) {
-    if (!this.assertMaster(client)) return;
-    const character = await this.characters.dmAdjustHp(body.characterId, body.delta);
-    this.server.to(this.rooms.campaignRoom(body.campaignCode)).emit('character_hp_updated', {
-      characterId: character.id,
-      currentHp: character.currentHp,
-      isAlive: character.isAlive,
+    return this.run(client, 'dm_adjust_character_hp', async () => {
+      const { code } = await this.access.assertMaster({ code: body.campaignCode }, client.data.user.sub);
+      await this.access.assertCharacterMaster(body.characterId, client.data.user.sub);
+      const character = await this.characters.dmAdjustHp(body.characterId, body.delta);
+      this.server.to(this.rooms.campaignRoom(code)).emit('character_hp_updated', {
+        characterId: character.id,
+        currentHp: character.currentHp,
+        isAlive: character.isAlive,
+      });
     });
   }
 }

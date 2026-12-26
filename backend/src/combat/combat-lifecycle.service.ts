@@ -1,15 +1,23 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
-import { rollInitiative, sortByInitiative, cumulativeXpForLevel } from './combat.formulas';
+import { CharactersService } from '../characters/characters.service';
+import { placeCombatants } from './combat.grid';
+import { NPC_STATS, combatOutcome } from './combat.sides';
+import { rollInitiative, sortByInitiative } from './combat.formulas';
 
 export interface StartCombatDto {
   campaignId: string;
   characterIds: string[];
   enemyInstanceIds: string[];
+  npcIds?: string[];
   initiativeModifiers?: Record<string, number>;
   initialPositions?: Record<string, { x: number; y: number }>; // id → posición
 }
+
+/** Sin la descripción: son notas del máster y este estado lo reciben todos */
+export const NPC_IN_COMBAT = { id: true, name: true, controlledByMaster: true, currentHp: true, statusEffects: true } as const;
 
 export type CombatOutcome = 'victory' | 'defeat' | null;
 
@@ -18,24 +26,28 @@ export class CombatLifecycleService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
+    private readonly characters: CharactersService,
   ) {}
 
   async startCombat(dto: StartCombatDto) {
     const characters = await this.prisma.character.findMany({ where: { id: { in: dto.characterIds } } });
     const enemies = await this.prisma.enemyInstance.findMany({ where: { id: { in: dto.enemyInstanceIds } } });
+    const npcs = await this.prisma.npcInstance.findMany({
+      where: { id: { in: dto.npcIds ?? [] }, campaignId: dto.campaignId, currentHp: { gt: 0 } },
+    });
     const modifiers = dto.initiativeModifiers ?? {};
     const positions = dto.initialPositions ?? {};
+
+    if (characters.length === 0 || enemies.length === 0) {
+      throw new BadRequestException('Hace falta al menos un personaje y un enemigo.');
+    }
 
     const combat = await this.prisma.combat.create({
       data: { campaignId: dto.campaignId, status: 'ACTIVE' },
     });
 
     // Si no hay posiciones manuales, asignar automáticamente
-    const autoPositions = this.generateAutoPositions(
-      characters.map(c => c.id),
-      enemies.map(e => e.id),
-      positions
-    );
+    const autoPositions = placeCombatants([...characters, ...npcs].map((ally) => ally.id), enemies.map((e) => e.id), positions);
 
     const participantsData = [
       ...characters.map((c, idx) => {
@@ -49,6 +61,15 @@ export class CombatLifecycleService {
           posY: pos.y,
         };
       }),
+      ...npcs.map((npc) => ({
+        combatId: combat.id,
+        npcId: npc.id,
+        initiative: rollInitiative(NPC_STATS.spd) + (modifiers[npc.id] ?? 0),
+        movementLeft: NPC_STATS.spd,
+        posX: autoPositions[npc.id].x,
+        posY: autoPositions[npc.id].y,
+        maxHp: npc.currentHp, // un NPC no tiene vida máxima propia: su tope es la vida con la que entra
+      })),
       ...await Promise.all(
         enemies.map(async (e, idx) => {
           const template = this.content.findById('enemies', e.enemyId);
@@ -71,60 +92,33 @@ export class CombatLifecycleService {
     return this.getCombatState(combat.id);
   }
 
-  /**
-   * Genera posiciones iniciales para todos los participantes.
-   * Usa posiciones manuales si están disponibles, caso contrario asigna automáticamente:
-   * - Jugadores: columna izquierda (x=0-2)
-   * - Enemigos: columna derecha (x=7-9)
-   */
-  private generateAutoPositions(
-    characterIds: string[],
-    enemyIds: string[],
-    manualPositions: Record<string, { x: number; y: number }>
-  ): Record<string, { x: number; y: number }> {
-    const result: Record<string, { x: number; y: number }> = {};
-    const mapWidth = 10;
-    const mapHeight = 10;
-
-    // Aplicar posiciones manuales primero
-    Object.entries(manualPositions).forEach(([id, pos]) => {
-      result[id] = pos;
-    });
-
-    // Auto-asignar jugadores faltantes (columna izquierda)
-    let charY = 0;
-    characterIds.forEach((id) => {
-      if (!result[id]) {
-        result[id] = { x: Math.floor(Math.random() * 3), y: charY % mapHeight };
-        charY++;
-      }
-    });
-
-    // Auto-asignar enemigos faltantes (columna derecha)
-    let enemyY = 0;
-    enemyIds.forEach((id) => {
-      if (!result[id]) {
-        result[id] = { x: 7 + Math.floor(Math.random() * 3), y: enemyY % mapHeight };
-        enemyY++;
-      }
-    });
-
-    return result;
-  }
-
   async getCombatState(combatId: string) {
     const combat = await this.prisma.combat.findUnique({
       where: { id: combatId },
       include: {
         participants: {
-          include: { character: true, enemy: true, npc: true },
+          include: {
+            character: { include: { statusEffects: true } },
+            enemy: { include: { statusEffects: true } },
+            npc: { select: NPC_IN_COMBAT },
+          },
+          orderBy: { id: 'asc' }, // los empates de iniciativa deben ordenarse igual en cada lectura
         },
       },
     });
     if (!combat) throw new NotFoundException('Combate no encontrado.');
 
     const ordered = sortByInitiative(combat.participants);
-    return { ...combat, participants: ordered };
+    const participants = ordered.map((p) => ({
+      ...p,
+      /** Estados activos con su nombre, listos para mostrar */
+      statuses: (p.character?.statusEffects ?? p.enemy?.statusEffects ?? p.npc?.statusEffects ?? []).map((s) => ({
+        id: s.statusId,
+        name: this.content.findById('status_effects', s.statusId).name as string,
+        remainingTurns: s.remainingTurns,
+      })),
+    }));
+    return { ...combat, participants };
   }
 
   async findActiveByCampaign(campaignId: string) {
@@ -142,7 +136,23 @@ export class CombatLifecycleService {
       data: { status: 'FINISHED', finishedAt: new Date() },
     });
     await this.prisma.campaign.update({ where: { id: combat.campaignId }, data: { status: 'EXPLORATION' } });
+    await this.cleanUp(this.prisma, combatId);
     return combat;
+  }
+
+  /** Al terminar un combate se van los estados alterados y las criaturas invocadas */
+  private async cleanUp(db: Prisma.TransactionClient, combatId: string) {
+    const participants = await db.combatParticipant.findMany({ where: { combatId } });
+    const characterIds = participants.flatMap((p) => p.characterId ?? []);
+    const enemyIds = participants.flatMap((p) => p.enemyId ?? []);
+    const npcIds = participants.flatMap((p) => p.npcId ?? []);
+    await db.statusEffectInstance.deleteMany({
+      where: { OR: [{ characterId: { in: characterIds } }, { enemyInstanceId: { in: enemyIds } }, { npcInstanceId: { in: npcIds } }] },
+    });
+
+    const summoned = participants.filter((p) => p.isSummon);
+    await db.combatParticipant.deleteMany({ where: { id: { in: summoned.map((p) => p.id) } } });
+    await db.enemyInstance.deleteMany({ where: { id: { in: summoned.flatMap((p) => p.enemyId ?? []) } } });
   }
 
   /**
@@ -153,84 +163,48 @@ export class CombatLifecycleService {
    * actúan simultáneamente.
    */
   async checkAndFinishCombat(combatId: string): Promise<CombatOutcome> {
+    const { outcome, rewards } = await this.closeIfDecided(combatId);
+    // Mismo camino que la XP del máster: da puntos de atributo y de habilidad
+    for (const { characterId, xp } of rewards) await this.characters.dmAdjustXp(characterId, xp);
+    return outcome;
+  }
+
+  /** Cierra el combate si un bando ha caído y calcula la XP de cada personaje */
+  private closeIfDecided(combatId: string): Promise<{ outcome: CombatOutcome; rewards: { characterId: string; xp: number }[] }> {
+    const undecided = { outcome: null, rewards: [] };
     // Usar transaction para garantizar atomicidad
-    return await this.prisma.$transaction(async (tx) => {
-      // Leer estado del combate con lock
+    return this.prisma.$transaction(async (tx) => {
       const combat = await tx.combat.findUnique({
         where: { id: combatId },
         include: { participants: { include: { character: true, enemy: true, npc: true } } },
       });
 
-      if (!combat || combat.status !== 'ACTIVE') return null;
+      if (!combat || combat.status !== 'ACTIVE') return undecided;
 
       const characterParticipants = combat.participants.filter((p) => p.character);
-      const nonPlayerParticipants = combat.participants.filter((p) => p.enemy || p.npc);
 
-      const allCharactersDown = characterParticipants.length > 0 && characterParticipants.every((p) => (p.character?.currentHp ?? 0) <= 0);
-      const allEnemiesDown = nonPlayerParticipants.length > 0 && nonPlayerParticipants.every((p) => (p.enemy?.currentHp ?? p.npc?.currentHp ?? 0) <= 0);
+      const outcome = combatOutcome(combat.participants);
+      if (!outcome) return undecided;
 
-      if (allCharactersDown) {
-        // Marcar combate como terminado dentro de la transaction
-        await tx.combat.update({
-          where: { id: combatId },
-          data: { status: 'FINISHED' },
-        });
-        await tx.campaign.update({
-          where: { id: combat.campaignId },
-          data: { status: 'EXPLORATION' },
-        });
-        return 'defeat';
-      }
+      // Condicional en la propia escritura: si dos acciones acaban el combate a la vez, solo una reparte XP
+      const { count } = await tx.combat.updateMany({
+        where: { id: combatId, status: 'ACTIVE' },
+        data: { status: 'FINISHED', finishedAt: new Date() },
+      });
+      if (count === 0) return undecided;
+      await tx.campaign.update({
+        where: { id: combat.campaignId },
+        data: { status: 'EXPLORATION' },
+      });
+      await this.cleanUp(tx, combatId);
+      if (outcome === 'defeat') return { outcome, rewards: [] };
 
-      if (allEnemiesDown) {
-        // Marcar combate como terminado dentro de la transaction
-        await tx.combat.update({
-          where: { id: combatId },
-          data: { status: 'FINISHED' },
-        });
-        await tx.campaign.update({
-          where: { id: combat.campaignId },
-          data: { status: 'EXPLORATION' },
-        });
-
-        // Otorgar XP dentro de la transaction
-        const characterIds = combat.participants.filter((p) => p.character).map((p) => p.character!.id);
-        if (characterIds.length > 0) {
-          const totalXp = combat.participants
-            .filter((p) => p.enemy)
-            .reduce((sum, p) => sum + (this.content.findById('enemies', p.enemy!.enemyId).xpReward ?? 0), 0);
-
-          if (totalXp > 0) {
-            const share = Math.max(1, Math.round(totalXp / characterIds.length));
-            for (const characterId of characterIds) {
-              const character = await tx.character.findUnique({ where: { id: characterId } });
-              if (character) {
-                const newXp = character.experience + share;
-                const classData = this.content.findById('classes', character.classId);
-                let newLevel = character.level;
-
-                // Calcular nivel mientras haya XP suficiente
-                while (newXp >= cumulativeXpForLevel(newLevel + 1) && newLevel < 20) {
-                  newLevel++;
-                }
-
-                // Calcular puntos de habilidad ganados (1 cada 2 niveles)
-                const newSkillPoints = character.skillPoints + Math.floor(newLevel / 2) - Math.floor(character.level / 2);
-
-                await tx.character.update({
-                  where: { id: characterId },
-                  data: { experience: newXp, level: newLevel, skillPoints: newSkillPoints },
-                });
-              }
-            }
-          }
-        }
-
-        return 'victory';
-      }
-
-      return null;
+      const totalXp = combat.participants
+        .filter((p) => p.enemy && !p.isSummon)
+        .reduce((sum, p) => sum + (this.content.findById('enemies', p.enemy!.enemyId).xpReward ?? 0), 0);
+      const share = totalXp > 0 ? Math.max(1, Math.round(totalXp / characterParticipants.length)) : 0;
+      const rewards = share > 0 ? characterParticipants.map((p) => ({ characterId: p.character!.id, xp: share })) : [];
+      return { outcome, rewards };
     });
   }
-
 }

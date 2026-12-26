@@ -1,6 +1,7 @@
-import { Injectable, OnModuleInit, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, NotFoundException } from '@nestjs/common';
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { skillProblems } from '../combat/combat.skills';
 
 /**
  * ContentService
@@ -28,6 +29,7 @@ const FILES: Record<ContentType, string> = {
 
 @Injectable()
 export class ContentService implements OnModuleInit {
+  private readonly logger = new Logger(ContentService.name);
   private indexes: Record<ContentType, Map<string, any>> = {
     races: new Map(),
     classes: new Map(),
@@ -40,6 +42,26 @@ export class ContentService implements OnModuleInit {
   onModuleInit() {
     for (const type of Object.keys(FILES) as ContentType[]) {
       this.load(type);
+    }
+    this.warnAboutMistakes();
+  }
+
+  /** Avisa al arrancar de los errores típicos al editar los JSON a mano, sin impedir que arranque */
+  private warnAboutMistakes() {
+    for (const skill of this.findAll('skills')) {
+      for (const problem of skillProblems(skill, (type, id) => this.indexes[type].has(id))) {
+        this.logger.warn(`skills.json, "${skill.id}": ${problem}`);
+      }
+    }
+    const checkSkills = (file: string, owner: string, ids: string[]) => {
+      for (const id of ids) {
+        if (!this.indexes.skills.has(id)) this.logger.warn(`${file}, "${owner}": no existe la habilidad "${id}"`);
+      }
+    };
+    for (const enemy of this.findAll('enemies')) checkSkills('enemies.json', enemy.id, enemy.skills ?? []);
+    for (const klass of this.findAll('classes')) {
+      const tiers = Object.values(klass.skillTiers ?? {}).flat() as string[];
+      checkSkills('classes.json', klass.id, [...(klass.startingSkills ?? []), ...tiers]);
     }
   }
 

@@ -1,6 +1,5 @@
 import { io, Socket } from 'socket.io-client';
-
-const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL ?? 'http://localhost:3001';
+import { SOCKET_URL } from './server';
 
 // Un socket por namespace. Todos comparten el mismo token de auth y el mismo
 // código de campaña en el handshake — cada namespace gateway usa ese código

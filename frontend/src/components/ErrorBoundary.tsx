@@ -39,7 +39,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <div className="min-h-screen flex items-center justify-center p-4 bg-stone-900">
           <div className="panel w-full max-w-md p-8 text-center space-y-4">
             <h1 className="text-2xl text-ember-500">¡Algo salió mal!</h1>
-            <p className="text-parchment-600 text-sm">
+            <p className="text-parchment-700 text-sm">
               Se ha producido un error inesperado. El error ha sido registrado automáticamente.
             </p>
             {this.state.error && (

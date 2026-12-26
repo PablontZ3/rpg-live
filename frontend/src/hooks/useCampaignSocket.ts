@@ -2,8 +2,16 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Socket } from 'socket.io-client';
+import { api } from '@/lib/api';
 import { createNamespaceSocket } from '@/lib/socket';
+import { CombatLogEntry, actionToDiceRolls, describeAction, describeTurnLogs, flattenAction } from '@/lib/combatLog';
 import { ChatMessage, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus } from '@/lib/types';
+
+/** Une por id lo que ya había con lo que llega del historial, sin duplicar lo recibido mientras se cargaba */
+function mergeById<T extends { id: string }>(history: T[], live: T[]): T[] {
+  const liveIds = new Set(live.map((item) => item.id));
+  return [...history.filter((item) => !liveIds.has(item.id)), ...live];
+}
 
 interface UseCampaignSocketOptions {
   token: string | null; // JWT de jugador/máster, o token de espectador para la Pantalla General
@@ -32,12 +40,16 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [diceRolls, setDiceRolls] = useState<DiceRollResult[]>([]);
   const [events, setEvents] = useState<GameEvent[]>([]);
-  const [presence, setPresence] = useState<{ displayName: string; role: string; event: string }[]>([]);
+  const [presence, setPresence] = useState<{ id: string; displayName: string }[]>([]);
   const [lobby, setLobby] = useState<{ status: CampaignStatus; members: CampaignMember[] } | null>(null);
   const [gameStarted, setGameStarted] = useState<{ status: CampaignStatus } | null>(null);
   const [combatOutcome, setCombatOutcome] = useState<'victory' | 'defeat' | 'ended' | null>(null);
+  const [combatLog, setCombatLog] = useState<CombatLogEntry[]>([]);
+  const logId = useRef(0);
+  const participantsRef = useRef<any[] | null>(null); // combatientes del combate en curso, legibles desde los listeners
   const [characterHp, setCharacterHp] = useState<Record<string, { currentHp: number; isAlive: boolean }>>({});
   const [combatError, setCombatError] = useState<string | null>(null);
+  const [chatError, setChatError] = useState<string | null>(null);
   const [campaignChangedAt, setCampaignChangedAt] = useState<number>(0);
   const [resourceUpdate, setResourceUpdate] = useState<any>(null);
   const [itemGranted, setItemGranted] = useState<any>(null);
@@ -57,101 +69,59 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       setConnected(true);
     });
     rootSocket.current.on('disconnect', () => setConnected(false));
-    rootSocket.current.on('presence_update', (p) => setPresence((prev) => [...prev.slice(-19), p]));
+    rootSocket.current.on('presence_update', (p) => setPresence(p.connected));
 
-    combatSocket.current.on('combat_started', setCombatState);
-    combatSocket.current.on('turn_advanced', setCombatState);
-    combatSocket.current.on('combat_state_updated', setCombatState);
+    const appendLog = (entries: Omit<CombatLogEntry, 'id'>[]) => {
+      if (entries.length === 0) return;
+      const numbered = entries.map((e) => ({ ...e, id: ++logId.current }));
+      setCombatLog((prev) => [...prev, ...numbered].slice(-40));
+    };
+    const recordAction = (action: any, participants: any[]) => {
+      const entry = describeAction(action, participants);
+      if (entry) appendLog([entry]);
+      // Las tiradas de combate también se ven en el panel de dados
+      const rolls = actionToDiceRolls(action, participants);
+      if (rolls.length > 0) setDiceRolls((prev) => [...prev, ...rolls].slice(-50));
+    };
+    const showCombat = (state: any) => {
+      participantsRef.current = state.participants;
+      setCombatState(state);
+    };
 
-    combatSocket.current.on('opportunity_attack', (attack: any) => {
-      // Agregar el ataque de oportunidad al estado como última acción
-      setCombatState((prev: any) => {
-        if (!prev) return prev;
-        return {
-          ...prev,
-          lastAction: {
-            type: 'opportunity_attack',
-            ...attack,
-          },
-        };
-      });
+    combatSocket.current.on('combat_started', (state: any) => {
+      setCombatOutcome(null);
+      setCombatLog([]);
+      showCombat(state);
+      appendLog(describeTurnLogs(state));
+    });
+    combatSocket.current.on('combat_state_updated', (state: any) => {
+      const lastAction = flattenAction(state.lastAction);
+      showCombat({ ...state, lastAction });
+      recordAction(lastAction, state.participants);
+      appendLog(describeTurnLogs(state));
+    });
+    // Llega al conectar (recarga o corte de red): estado actual, sin acción nueva que contar
+    combatSocket.current.on('combat_sync', (state: any | null) => {
+      if (state) {
+        setCombatOutcome(null);
+        showCombat(state);
+      } else if (participantsRef.current) {
+        // Terminó mientras estábamos desconectados
+        participantsRef.current = null;
+        setCombatState(null);
+        setCombatOutcome('ended');
+      }
     });
 
-    combatSocket.current.on('skill_resolved', (result) => {
-      setCombatState((prev: any) => {
-        if (!prev) return prev;
-        let next = { ...prev, lastAction: result };
-        next = {
-          ...next,
-          participants: next.participants.map((p: any) => {
-            let updated = p;
-            if (!result.outOfRange && p.id === result.actor?.participantId) {
-              updated = { ...updated, usedMainAction: true };
-            }
-            if (result.hit && p.id === result.target?.participantId) {
-              if (updated.character) updated = { ...updated, character: { ...updated.character, currentHp: result.targetHpAfter } };
-              if (updated.enemy) updated = { ...updated, enemy: { ...updated.enemy, currentHp: result.targetHpAfter } };
-            }
-            return updated;
-          }),
-        };
-        return next;
-      });
-
-      // Si el objetivo dañado es un personaje de jugador, actualizamos
-      // también el mapa general de vida (lo usa "Jugadores" en el máster).
-      if (result.hit && result.target?.kind === 'character') {
-        setCharacterHp((prev) => ({
-          ...prev,
-          [result.target.refId]: { currentHp: result.targetHpAfter, isAlive: result.targetHpAfter > 0 },
-        }));
-      }
-
-      if (result.outOfRange) return; // no hubo tirada — nada que añadir al registro de dados
-
-      // Las tiradas de ataque de los jugadores también deben verse en el
-      // panel de dados del máster, no solo las que él mismo tira a mano.
-      setDiceRolls((prev) => {
-        const next = [...prev];
-        next.push({
-          expression: 'd20 (ataque)',
-          sides: 20,
-          result: `${result.attackRoll} + ${result.attackerModifier} (${result.attackStatAbbr}) = ${result.attackTotal} vs Armadura ${result.targetArmor}`,
-          visibility: 'all',
-          rolledBy: result.hit ? (result.isCritical ? 'Ataque ¡crítico!' : 'Ataque: impacto') : 'Ataque: fallo',
-        } as any);
-        if (result.hit) {
-          if (result.isBasicAttack || result.damageSource === 'weapon') {
-            const parts = [...(result.weaponRolls ?? []).map(String)];
-            if (result.weaponStatModifier) parts.push(`${result.weaponStatModifier.value} (${result.weaponStatModifier.abbr})`);
-            if (result.weaponFlatModifier) parts.push(String(result.weaponFlatModifier));
-            if (result.bonusDamageRoll) parts.push(`${result.bonusDamageRoll} (bono d${result.bonusDamageDie})`);
-            next.push({
-              expression: `Arma (${result.weaponNotation})`,
-              sides: 0,
-              result: parts.join(' + '),
-              visibility: 'all',
-              rolledBy: `→ ${result.damage} de daño total`,
-            } as any);
-          } else {
-            const parts = [String(result.damageRoll)];
-            if (result.mainStatValue) parts.push(`${result.mainStatValue} (${result.mainStatAbbr})`);
-            next.push({
-              expression: `d${result.damageDie} (daño)`,
-              sides: result.damageDie,
-              result: parts.join(' + '),
-              visibility: 'all',
-              rolledBy: `→ ${result.damage} de daño total`,
-            } as any);
-          }
-        }
-        return next.slice(-49);
-      });
+    combatSocket.current.on('opportunity_attack', (attack: any) => {
+      setCombatState((prev: any) => (prev ? { ...prev, lastAction: { type: 'opportunity_attack', ...attack } } : prev));
+      recordAction(attack, participantsRef.current ?? []);
     });
     combatSocket.current.on('exception', (err: any) => {
       setCombatError(typeof err === 'string' ? err : err?.message ?? 'No se pudo realizar esa acción.');
     });
     combatSocket.current.on('combat_finished', (payload: any) => {
+      participantsRef.current = null;
       setCombatState(null);
       setCombatOutcome(payload?.outcome ?? 'ended');
     });
@@ -164,6 +134,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
             if (p.id !== payload.participantId) return p;
             if (p.character) return { ...p, character: { ...p.character, currentHp: payload.entity.currentHp } };
             if (p.enemy) return { ...p, enemy: { ...p.enemy, currentHp: payload.entity.currentHp } };
+            if (p.npc) return { ...p, npc: { ...p.npc, currentHp: payload.entity.currentHp } };
             return p;
           }),
         };
@@ -177,11 +148,25 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     });
     combatSocket.current.on('character_hp_updated', (payload: { characterId: string; currentHp: number; isAlive: boolean }) => {
       setCharacterHp((prev) => ({ ...prev, [payload.characterId]: { currentHp: payload.currentHp, isAlive: payload.isAlive } }));
+      // El máster también puede ajustar la vida desde "Jugadores" en pleno combate
+      setCombatState((prev: any) => prev && {
+        ...prev,
+        participants: prev.participants.map((p: any) =>
+          p.character?.id === payload.characterId
+            ? { ...p, character: { ...p.character, currentHp: payload.currentHp, isAlive: payload.isAlive } }
+            : p,
+        ),
+      });
     });
 
-    chatSocket.current.on('new_message', (msg: ChatMessage) => setMessages((prev) => [...prev.slice(-99), msg]));
+    chatSocket.current.on('exception', (err: any) => setChatError(err?.message ?? 'No se pudo enviar el mensaje.'));
+    chatSocket.current.on('new_message', (msg: ChatMessage) => setMessages((prev) => mergeById(prev, [msg]).slice(-100)));
 
-    diceSocket.current.on('dice_result', (roll: DiceRollResult) => setDiceRolls((prev) => [...prev.slice(-49), roll]));
+    diceSocket.current.on('dice_result', (roll: DiceRollResult) => {
+      setChatError(null);
+      setDiceRolls((prev) => [...prev.slice(-49), roll]);
+    });
+    diceSocket.current.on('exception', (err: any) => setChatError(err?.message ?? 'No se pudo hacer la tirada.'));
 
     narrativeSocket.current.on('narrative_event', (event: GameEvent) => setEvents((prev) => [event, ...prev]));
     narrativeSocket.current.on('narrative_resolved', (event: GameEvent) =>
@@ -219,20 +204,22 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       rootSocket.current?.off('presence_update');
 
       combatSocket.current?.off('combat_started');
-      combatSocket.current?.off('turn_advanced');
       combatSocket.current?.off('combat_state_updated');
       combatSocket.current?.off('opportunity_attack');
-      combatSocket.current?.off('skill_resolved');
+      combatSocket.current?.off('combat_sync');
+      combatSocket.current?.off('exception');
+      combatSocket.current?.off('hp_updated');
+      combatSocket.current?.off('character_hp_updated');
       combatSocket.current?.off('combat_finished');
-      combatSocket.current?.off('combat_error');
 
       chatSocket.current?.off('new_message');
-      diceSocket.current?.off('dice_rolled');
+      chatSocket.current?.off('exception');
+      diceSocket.current?.off('dice_result');
+      diceSocket.current?.off('exception');
       narrativeSocket.current?.off('event_created');
       lobbySocket.current?.off('lobby_updated');
       lobbySocket.current?.off('game_started');
       lobbySocket.current?.off('campaign_changed');
-      lobbySocket.current?.off('character_hp_updated');
       lobbySocket.current?.off('character_resource_updated');
       lobbySocket.current?.off('character_item_granted');
 
@@ -262,6 +249,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
   const useSkill = useCallback(
     (payload: { combatId: string; actorParticipantId: string; skillId: string; targetParticipantId: string }) => {
+      setCombatError(null);
       combatSocket.current?.emit('use_skill', payload);
     },
     [],
@@ -269,6 +257,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
   const basicAttack = useCallback(
     (payload: { combatId: string; actorParticipantId: string; targetParticipantId: string }) => {
+      setCombatError(null);
       combatSocket.current?.emit('basic_attack', payload);
     },
     [],
@@ -276,17 +265,20 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
   const move = useCallback(
     (payload: { combatId: string; participantId: string; toX: number; toY: number }) => {
+      setCombatError(null);
       combatSocket.current?.emit('move', payload);
     },
     [],
   );
 
   const endTurn = useCallback((combatId: string) => {
+    setCombatError(null);
     combatSocket.current?.emit('end_turn', { combatId });
   }, []);
 
   const startCombat = useCallback(
-    (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; initiativeModifiers?: Record<string, number>; initialPositions?: Record<string, { x: number; y: number }> }) => {
+    (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; npcIds?: string[]; initiativeModifiers?: Record<string, number>; initialPositions?: Record<string, { x: number; y: number }> }) => {
+      setCombatError(null);
       combatSocket.current?.emit('start_combat', payload);
     },
     [],
@@ -299,10 +291,31 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     [campaignCode],
   );
 
-  /** Rehidrata el combate activo tras una recarga de página (ver api.getActiveCombat) */
-  const hydrateCombat = useCallback((state: any) => {
-    setCombatState(state);
+  /** La vida recién leída de la API manda sobre la que llegó antes por eventos (subir de nivel, pociones...) */
+  const syncCharacterHp = useCallback((members: CampaignMember[]) => {
+    setCharacterHp((prev) => {
+      const next = { ...prev };
+      for (const { character } of members) {
+        if (character) next[character.id] = { currentHp: character.currentHp, isAlive: character.isAlive };
+      }
+      return next;
+    });
   }, []);
+
+  /** Recupera lo narrado antes de entrar o recargar (del más nuevo al más antiguo) */
+  const hydrateEvents = useCallback((pastEvents: GameEvent[]) => {
+    setEvents((prev) =>
+      [...prev.filter((e) => !pastEvents.some((past) => past.id === e.id)), ...pastEvents].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    );
+  }, []);
+
+  /** Recupera lo hablado antes de entrar o recargar */
+  const hydrateChat = useCallback((campaignId: string) => {
+    if (!token) return;
+    api.getChatHistory(campaignId, token)
+      .then((history) => setMessages((prev) => mergeById(history, prev)))
+      .catch((error) => console.error('No se pudo cargar el chat:', error));
+  }, [token]);
 
   const forceEndCombat = useCallback(
     (combatId: string) => {
@@ -372,6 +385,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     lobby,
     gameStarted,
     combatOutcome,
+    clearCombatOutcome: () => setCombatOutcome(null),
+    combatLog,
     sendMessage,
     rollDice,
     useSkill,
@@ -381,7 +396,10 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     startCombat,
     dmAdjustHp,
     forceEndCombat,
-    hydrateCombat,
+    syncCharacterHp,
+    hydrateEvents,
+    hydrateChat,
+    chatError,
     dmAdjustCharacterHp,
     characterHp,
     combatError,
