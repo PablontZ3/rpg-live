@@ -6,7 +6,7 @@ import { ContentService } from '../content/content.service';
 import { CharacterPreviewDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
-import { CoreStats, abilityModifier, maxHp, maxResource, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
+import { CoreStats, abilityModifier, critChance, maxHp, maxResource, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
 import { startingKit } from './background.rules';
 import { clearStatusEffects } from '../combat/status-effects.util';
@@ -498,7 +498,7 @@ export class CharactersService {
     const maxHitPoints = maxHp(klass.baseHp, klass.hpPerLevel, character.level, abilityModifier(effective.con));
     const resourceStatMod = abilityModifier(effective[klass.resourceStat as keyof CoreStats] ?? 10);
     const maxResourcePoints = maxResource(klass.resourceBaseAtLevel1, klass.resourcePerLevel, character.level, resourceStatMod);
-    return { base, bonus, effective, maxHp: maxHitPoints, maxMp: maxResourcePoints };
+    return { base, bonus, effective, maxHp: maxHitPoints, maxMp: maxResourcePoints, critChance: critChance(effective) };
   }
 
   /** Bonificadores de defensa/arma actualmente equipados (para el motor de combate) */

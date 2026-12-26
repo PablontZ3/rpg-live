@@ -15,7 +15,7 @@ interface ItemActionsProps {
 
 /** Dar un objeto a un compañero de la partida o tirarlo */
 export function ItemActions({ name, owned, isEquipped, companions, busy, onGive, onDiscard }: ItemActionsProps) {
-  const { quantity, input, reset } = useQuantity(owned);
+  const { quantity, error, input, reset } = useQuantity(owned);
   const [chosen, setChosen] = useState('');
   const to = companions.find((c) => c.id === chosen) ?? companions[0];
 
@@ -35,12 +35,12 @@ export function ItemActions({ name, owned, isEquipped, companions, busy, onGive,
           <select aria-label={`A quién dar ${name}`} value={to.id} onChange={(e) => setChosen(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 max-w-[10rem]">
             {companions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <button onClick={() => { onGive(to.id, quantity); reset(); }} disabled={busy} className="btn-secondary px-2 py-1 disabled:opacity-40">Dar</button>
+          <button onClick={() => { onGive(to.id, quantity); reset(); }} disabled={busy || !!error} className="btn-secondary px-2 py-1 disabled:opacity-40">Dar</button>
         </>
       ) : (
         <span className="text-parchment-700">No hay compañeros a quienes dárselo.</span>
       )}
-      <button onClick={discard} disabled={busy} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 disabled:opacity-40 ml-auto">Tirar</button>
+      <button onClick={discard} disabled={busy || !!error} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 disabled:opacity-40 ml-auto">Tirar</button>
     </div>
   );
 }

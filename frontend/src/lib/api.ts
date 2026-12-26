@@ -1,4 +1,4 @@
-import { ChatMessage, NpcInstance, Shop, StartingState } from './types';
+import { ChatMessage, DiceRollResult, NpcInstance, Shop, StartingState } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -215,6 +215,8 @@ export const api = {
     request(`/campaigns/${campaignId}/npcs/${npcId}`, { method: 'DELETE' }, token),
   getChatHistory: (campaignId: string, token: string) =>
     request<ChatMessage[]>(`/chat/${campaignId}/messages`, {}, token),
+  getDiceHistory: (campaignId: string, token: string) =>
+    request<DiceRollResult[]>(`/dice/${campaignId}/rolls`, {}, token),
   createQuest: (campaignId: string, data: { title: string; description: string }, token: string) =>
     request(`/campaigns/${campaignId}/quests`, { method: 'POST', body: JSON.stringify(data) }, token),
   setQuestCompleted: (campaignId: string, questId: string, completed: boolean, token: string) =>

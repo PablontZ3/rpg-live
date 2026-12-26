@@ -7,10 +7,12 @@ import { nextImprovedRank, rankStats } from '@/lib/skills';
 interface SkillTreeProps {
   characterId: string;
   token: string;
+  /** Cambia al subir de nivel o ganar puntos con el árbol abierto: hay que volver a pedirlo */
+  version?: string;
   onSkillChosen: () => void;
 }
 
-export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps) {
+export function SkillTree({ characterId, token, version, onSkillChosen }: SkillTreeProps) {
   const [tree, setTree] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
 
   useEffect(() => {
     loadTree();
-  }, [loadTree]);
+  }, [loadTree, version]);
 
   const chooseSkill = useCallback(async (tier: number, skillId: string) => {
     setLoading(true);
@@ -91,10 +93,10 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
         {tree.tiers.map((tier: any) => (
           <div
             key={tier.tier}
-            className={`panel p-4 ${tier.unlocked ? 'border-gold-600' : 'border-stone-700 opacity-50'}`}
+            className={`panel p-4 ${tier.options.some((o: any) => o.unlocked) ? 'border-gold-600' : 'border-stone-700 opacity-50'}`}
           >
             <div className="flex items-center justify-between mb-3">
-              <h4 className="text-md text-gold-500 font-bold">Nivel {tier.tier}</h4>
+              <h4 className="text-md text-gold-500 font-bold">{tier.tier === 1 ? 'Habilidad inicial' : `Nivel ${tier.tier}`}</h4>
               {!tier.unlocked && (
                 <span className="text-xs text-parchment-700 px-2 py-1 bg-stone-800 rounded-sm">
                   🔒 Requiere nivel {tier.tier}
@@ -105,7 +107,7 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {tier.options.map((skill: any) => {
                 const isLearned = skill.currentRank > 0;
-                const canChoose = tier.unlocked && hasSkillPoints && !loading;
+                const canChoose = skill.unlocked && hasSkillPoints && !loading;
                 const canUpgrade = skill.canUpgrade && !skill.isMaxed;
                 const isBlocked = isLearned && !canUpgrade;
 
@@ -153,7 +155,7 @@ export function SkillTree({ characterId, token, onSkillChosen }: SkillTreeProps)
 
                     {isLearned && (
                       <p className={`text-xs mt-1 ${isBlocked ? 'text-stone-500' : 'text-arcane-400'}`}>
-                        {isBlocked ? '✓ Máximo alcanzado' : '↑ Clic para mejorar'}
+                        {skill.isMaxed ? '✓ Máximo alcanzado' : isBlocked ? '✓ Habilidad única: no se mejora' : canChoose ? '↑ Toca para mejorar' : 'Necesitas un punto para mejorarla'}
                       </p>
                     )}
                   </button>

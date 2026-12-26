@@ -125,6 +125,9 @@ export interface DiceRollResult {
   result: number | string; // texto con el desglose en las tiradas de combate
   visibility: 'all' | 'master_only' | 'player_only';
   rolledBy: string;
+  createdAt: string;
+  id?: string; // las de combate no lo tienen: salen del registro
+  targetName?: string | null; // a qué jugador se la enseñó el máster
 }
 
 export interface ChatMessage {
@@ -134,6 +137,7 @@ export interface ChatMessage {
   authorId: string | null;
   characterId: string | null;
   author?: { displayName: string } | null;
+  recipient?: { displayName: string } | null; // a quién contesta el máster en privado
   character?: { name: string } | null;
   createdAt: string;
 }
@@ -167,27 +171,16 @@ export interface CombatParticipant {
   npc?: NpcInstance;
 }
 
-export interface TurnLogEntry {
-  actorName: string;
-  targetName: string;
-  hit: boolean;
-  damage?: number;
-  isCritical?: boolean;
-  skillName?: string;
-}
-
 export interface CombatState {
   id: string;
   status: CombatStatus;
   round: number;
   turnIndex: number;
   participants: CombatParticipant[];
-  turnLog?: TurnLogEntry[];
-  lastAction?: {
-    type: 'skill' | 'basic_attack' | 'move' | 'end_turn';
-    result?: any;
-    turnLog?: TurnLogEntry[];
-  };
+  // Lo último que ha pasado; lib/combatLog.ts lo convierte en frases
+  lastAction?: any;
+  turnLog?: any[];
+  statusLog?: any[];
 }
 
 // Tipos para templates de contenido
@@ -216,6 +209,10 @@ export interface ItemTemplate {
     equipmentBonus?: number;
     handedness?: 'one' | 'two';
     weaponCategory?: string;
+    range?: number;
+    lifeSteal?: number;
+    regeneration?: number;
+    onWeaponHit?: { statusId: string; duration: number }[];
   };
   usable?: {
     effect: string;

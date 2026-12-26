@@ -25,7 +25,7 @@ export class CombatLogService {
     });
     if (!combat) return null;
     const { log, ...rest } = combat;
-    return { ...rest, events: log.reverse().map((l) => l.entry) };
+    return { ...rest, events: log.reverse().map((l) => ({ ...(l.entry as object), at: l.createdAt })) };
   }
 
   result(combatId: string) {

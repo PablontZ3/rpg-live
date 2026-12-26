@@ -1,0 +1,37 @@
+import { participantEntity } from './combat';
+import { CombatParticipant } from './types';
+
+const MAP_SIZE = 10;
+
+export const cellKey = (x: number, y: number) => `${x},${y}`;
+
+/**
+ * Casillas a las que puede ir un combatiente con el movimiento que le queda.
+ * Réplica deliberada de backend/src/combat/combat.grid.ts: se anda casilla a
+ * casilla, rodeando a quien está en pie; sobre un caído se pasa, pero no se acaba.
+ */
+export function reachableCells(participants: CombatParticipant[], mover: CombatParticipant): Set<string> {
+  const reachable = new Set<string>();
+  if (mover.posX === null || mover.posY === null) return reachable;
+  const others = participants.filter((p) => p.id !== mover.id && p.posX !== null && p.posY !== null);
+  const isUp = (p: CombatParticipant) => (participantEntity(p)?.currentHp ?? 0) > 0;
+  const standing = new Set(others.filter(isUp).map((p) => cellKey(p.posX!, p.posY!)));
+  const occupied = new Set(others.map((p) => cellKey(p.posX!, p.posY!)));
+
+  const seen = new Set([cellKey(mover.posX, mover.posY)]);
+  let edge = [{ x: mover.posX, y: mover.posY }];
+  for (let step = 0; step < mover.movementLeft; step++) {
+    const next: typeof edge = [];
+    for (const { x, y } of edge) {
+      for (const cell of [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }]) {
+        const key = cellKey(cell.x, cell.y);
+        if (cell.x < 0 || cell.y < 0 || cell.x >= MAP_SIZE || cell.y >= MAP_SIZE || seen.has(key) || standing.has(key)) continue;
+        seen.add(key);
+        next.push(cell);
+        if (!occupied.has(key)) reachable.add(key);
+      }
+    }
+    edge = next;
+  }
+  return reachable;
+}

@@ -116,7 +116,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
    */
   private async broadcast(code: string, combatId: string, event: CombatLogEvent, combatEnded: CombatOutcome) {
     const state = await this.combat.getCombatState(combatId);
-    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', { ...state, ...event });
+    this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', { ...state, ...event, at: new Date() });
     this.emitCharacterHp(code, state);
     await this.combat.recordLog(combatId, event);
     await this.emitIfFinished(code, combatId, combatEnded);
@@ -230,7 +230,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         const { combatEnded, ...result } = await this.combat.move(dto);
         const attacks = (result.opportunityAttacks ?? []).map(trimAction);
         for (const attack of attacks) {
-          this.server.to(this.rooms.campaignRoom(code)).emit('opportunity_attack', attack);
+          this.server.to(this.rooms.campaignRoom(code)).emit('opportunity_attack', { ...attack, at: new Date() });
           await this.combat.recordLog(dto.combatId, { lastAction: attack });
         }
         await this.broadcastAction(code, dto.combatId, 'move', { actorName: result.actorName, moved: result.moved, combatEnded });

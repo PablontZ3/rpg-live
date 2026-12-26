@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 /**
  * Acción contra el servidor con su resultado a la vista: el `message` que
@@ -10,9 +10,11 @@ import { useState } from 'react';
 export function useAction(onChanged: () => void) {
   const [result, setResult] = useState<{ text: string; isError: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
+  const running = useRef(false); // `busy` no se ve hasta pintar de nuevo, y un doble toque llega antes
 
   async function run(action: () => Promise<any>) {
-    if (busy) return;
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     setResult(null);
     try {
@@ -22,6 +24,7 @@ export function useAction(onChanged: () => void) {
     } catch (err: any) {
       setResult({ text: err.message || 'No se pudo hacer. Inténtalo de nuevo.', isError: true });
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }

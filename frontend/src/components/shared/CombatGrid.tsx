@@ -4,17 +4,20 @@
  * Grid de combate compartido para visualizar posiciones de participantes
  */
 import { participantEntity, participantName } from '@/lib/combat';
+import { cellKey } from '@/lib/grid';
 
 interface CombatGridProps {
   participants: any[];
   currentTurnParticipantId?: string;
   ownParticipantId?: string;
+  /** Hasta dónde se llega: solo esas casillas se iluminan y se pueden tocar */
+  reachable?: Set<string>;
   onCellClick?: (x: number, y: number) => void;
   width?: number;
   height?: number;
 }
 
-export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, onCellClick, width = 10, height = 10 }: CombatGridProps) {
+export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, width = 10, height = 10 }: CombatGridProps) {
   const cells = Array.from({ length: width * height });
 
   function getParticipantAt(x: number, y: number) {
@@ -42,7 +45,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
         const name = participantName(participant);
         const number = name?.match(/ (\d+)$/)?.[1]; // en el móvil el nombre no cabe: el número distingue a "Goblin 2"
         const isDead = entity && (entity.currentHp ?? 0) <= 0;
-        const isClickable = !!onCellClick && !participant;
+        const isClickable = !!onCellClick && !participant && !!reachable?.has(cellKey(x, y));
 
         return (
           <div
@@ -60,7 +63,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                   ? 'border-parchment-500 bg-stone-800'
                   : 'border-ember-500 bg-ember-900/20'
                 : isClickable
-                ? 'border-stone-700 bg-stone-900 hover:bg-stone-800 cursor-pointer hover:border-arcane-500'
+                ? 'border-arcane-600 bg-arcane-600/20 hover:bg-arcane-600/40 cursor-pointer hover:border-arcane-400'
                 : 'border-stone-800 bg-stone-900'
             }`}
             title={

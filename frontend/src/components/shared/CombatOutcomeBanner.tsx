@@ -9,8 +9,8 @@ const OUTCOME: Record<CombatOutcome, { text: string; className: string }> = {
   ended: { text: 'El combate ha terminado.', className: 'border-stone-600 text-parchment-500' },
 };
 
-/** Cómo acabó el combate, con las últimas acciones: el golpe final llega a la vez que el cierre */
-export function CombatOutcomeBanner({ outcome, entries, onClose }: { outcome: CombatOutcome; entries: CombatLogEntry[]; onClose: () => void }) {
+/** Cómo acabó el combate y quién gana experiencia, con su registro: el golpe final llega a la vez que el cierre */
+export function CombatOutcomeBanner({ outcome, summary, entries, onClose }: { outcome: CombatOutcome; summary?: string | null; entries: CombatLogEntry[]; onClose: () => void }) {
   const { text, className } = OUTCOME[outcome];
   return (
     <div role="status" className={`border rounded-sm bg-stone-900 p-3 space-y-2 ${className}`}>
@@ -18,7 +18,8 @@ export function CombatOutcomeBanner({ outcome, entries, onClose }: { outcome: Co
         <p className="font-display">{text}</p>
         <button onClick={onClose} aria-label="Cerrar aviso" className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
       </div>
-      <CombatFeed entries={entries.slice(-6)} />
+      {summary && <p className="text-sm text-parchment-300">{summary}</p>}
+      <CombatFeed entries={entries} />
     </div>
   );
 }
