@@ -21,6 +21,7 @@ import {
   statAbbr,
   weaponAttackStat,
 } from './combat.formulas';
+import { NPC_STATS } from './combat.sides';
 import { SupportEffect, applySkillRank, dealsDamage, lifeStealRatio, statusOnHit, supportEffect } from './combat.skills';
 
 interface ParticipantSnapshot {
@@ -84,7 +85,7 @@ export class CombatAttackService {
   async snapshot(participantId: string): Promise<ParticipantSnapshot> {
     const p = await this.prisma.combatParticipant.findUnique({
       where: { id: participantId },
-      include: { character: true, enemy: true },
+      include: { character: true, enemy: true, npc: true },
     });
     if (!p) throw new NotFoundException('Participante no encontrado en este combate.');
 
@@ -123,7 +124,21 @@ export class CombatAttackService {
         posY: p.posY,
       };
     }
-    throw new BadRequestException('Tipo de participante no soportado todavía (NPC).');
+    if (p.npc) {
+      return {
+        participantId,
+        kind: 'npc',
+        refId: p.npc.id,
+        stats: NPC_STATS,
+        armor: 0,
+        equipment: 0,
+        hp: p.npc.currentHp ?? 0,
+        classAccuracyBonus: 0,
+        posX: p.posX,
+        posY: p.posY,
+      };
+    }
+    throw new BadRequestException('Este participante ya no existe.');
   }
 
   async assertMainAction(combatId: string, actorParticipantId: string) {
@@ -348,6 +363,7 @@ export class CombatAttackService {
   }
 
   private async applyStatus(target: ParticipantSnapshot, status: { statusId: string; duration: number }) {
+    if (target.kind === 'npc') return; // los NPC no guardan estados alterados
     await this.prisma.statusEffectInstance.create({
       data: {
         statusId: status.statusId,
@@ -515,6 +531,8 @@ export class CombatAttackService {
         where: { id: target.refId },
         data: { currentHp: newHp, isAlive: newHp > 0 },
       });
+    } else {
+      await this.prisma.npcInstance.update({ where: { id: target.refId }, data: { currentHp: newHp } });
     }
     return newHp;
   }
@@ -532,6 +550,10 @@ export class CombatAttackService {
         where: { id: snap.refId },
         data: { currentHp: newHp, isAlive: newHp > 0 },
       });
+    } else if (snap.kind === 'npc') {
+      max = participant?.maxHp ?? snap.hp;
+      const newHp = Math.max(0, Math.min(max, snap.hp + delta));
+      entity = await this.prisma.npcInstance.update({ where: { id: snap.refId }, data: { currentHp: newHp } });
     } else {
       const template = this.content.findById('enemies', (await this.prisma.enemyInstance.findUnique({ where: { id: snap.refId } }))!.enemyId);
       max = template.hp;

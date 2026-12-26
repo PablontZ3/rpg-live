@@ -11,6 +11,8 @@ import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CharactersService } from '../characters/characters.service';
 import { AddEnemyDto, CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
+import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
+import { CampaignMembersChangedEvent } from './events/campaign-members-changed.event';
 import { CampaignListUpdatedEvent } from './events/campaign-list-updated.event';
 
 function randomCode(): string {
@@ -170,6 +172,44 @@ export class CampaignsService {
   }
 
   // ---------------------------------------------------------------------
+  // NPC: personajes del máster. Con vida pueden entrar en combate del lado
+  // del grupo; sin ella (null) solo existen en la historia.
+  // ---------------------------------------------------------------------
+
+  async createNpc(campaignId: string, masterId: string, dto: CreateNpcDto) {
+    await this.assertMaster(campaignId, masterId);
+    return this.prisma.npcInstance.create({ data: { ...dto, campaignId } });
+  }
+
+  async updateNpc(campaignId: string, masterId: string, npcId: string, dto: UpdateNpcDto) {
+    await this.assertMaster(campaignId, masterId);
+    const npc = await this.findNpc(campaignId, npcId);
+    if (dto.currentHp !== undefined && dto.currentHp !== npc.currentHp && (await this.isNpcInCombat(npcId))) {
+      throw new BadRequestException('Está en combate: cambia su vida desde el panel de combate.');
+    }
+    return this.prisma.npcInstance.update({ where: { id: npcId }, data: dto });
+  }
+
+  async removeNpc(campaignId: string, masterId: string, npcId: string) {
+    await this.assertMaster(campaignId, masterId);
+    await this.findNpc(campaignId, npcId);
+    if (await this.isNpcInCombat(npcId)) {
+      throw new BadRequestException('No se puede eliminar un NPC que está en combate.');
+    }
+    return this.prisma.npcInstance.delete({ where: { id: npcId } });
+  }
+
+  private async findNpc(campaignId: string, npcId: string) {
+    const npc = await this.prisma.npcInstance.findFirst({ where: { id: npcId, campaignId } });
+    if (!npc) throw new NotFoundException('NPC no encontrado en esta campaña.');
+    return npc;
+  }
+
+  private async isNpcInCombat(npcId: string) {
+    return (await this.prisma.combatParticipant.count({ where: { npcId, combat: { status: 'ACTIVE' } } })) > 0;
+  }
+
+  // ---------------------------------------------------------------------
   // Misiones: el máster crea objetivos con seguimiento (distinto de un
   // evento narrativo puntual — una misión persiste hasta que se marca
   // completada).
@@ -251,7 +291,7 @@ export class CampaignsService {
           where: { kicked: false },
         },
         enemies: { where: { isAlive: true } },
-        npcs: true,
+        npcs: { orderBy: { name: 'asc' } },
         events: { orderBy: { createdAt: 'desc' }, take: 20 },
         quests: true,
       },
@@ -296,17 +336,22 @@ export class CampaignsService {
 
     const lockedCharacterId = existing?.characterId ?? dto.characterId;
 
-    return this.prisma.campaignMember.upsert({
+    const member = await this.prisma.campaignMember.upsert({
       where: { campaignId_userId: { campaignId: campaign.id, userId } },
       update: { characterId: lockedCharacterId, kicked: false },
       create: { campaignId: campaign.id, userId, characterId: lockedCharacterId },
     });
+    this.eventEmitter.emit('lobby.membersChanged', new CampaignMembersChangedEvent(campaign.id, code));
+    return member;
   }
 
-  leave(campaignId: string, userId: string) {
-    return this.prisma.campaignMember.delete({
+  async leave(campaignId: string, userId: string) {
+    const { campaign, ...member } = await this.prisma.campaignMember.delete({
       where: { campaignId_userId: { campaignId, userId } },
+      include: { campaign: { select: { code: true } } },
     });
+    this.eventEmitter.emit('lobby.membersChanged', new CampaignMembersChangedEvent(campaignId, campaign.code));
+    return member;
   }
 
   /** El máster expulsa a un jugador de la sala de espera / partida */

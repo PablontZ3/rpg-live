@@ -19,12 +19,9 @@ export class HealthController {
   }
 
   @Get('ready')
+  @HealthCheck()
   readiness() {
-    return {
-      status: 'ok',
-      timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
-    };
+    return this.check();
   }
 
   @Get('live')

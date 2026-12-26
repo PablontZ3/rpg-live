@@ -2,12 +2,14 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { placeCombatants } from './combat.grid';
+import { NPC_STATS, combatOutcome } from './combat.sides';
 import { rollInitiative, sortByInitiative, cumulativeXpForLevel } from './combat.formulas';
 
 export interface StartCombatDto {
   campaignId: string;
   characterIds: string[];
   enemyInstanceIds: string[];
+  npcIds?: string[];
   initiativeModifiers?: Record<string, number>;
   initialPositions?: Record<string, { x: number; y: number }>; // id → posición
 }
@@ -24,6 +26,9 @@ export class CombatLifecycleService {
   async startCombat(dto: StartCombatDto) {
     const characters = await this.prisma.character.findMany({ where: { id: { in: dto.characterIds } } });
     const enemies = await this.prisma.enemyInstance.findMany({ where: { id: { in: dto.enemyInstanceIds } } });
+    const npcs = await this.prisma.npcInstance.findMany({
+      where: { id: { in: dto.npcIds ?? [] }, campaignId: dto.campaignId, currentHp: { gt: 0 } },
+    });
     const modifiers = dto.initiativeModifiers ?? {};
     const positions = dto.initialPositions ?? {};
 
@@ -36,7 +41,7 @@ export class CombatLifecycleService {
     });
 
     // Si no hay posiciones manuales, asignar automáticamente
-    const autoPositions = placeCombatants(characters.map((c) => c.id), enemies.map((e) => e.id), positions);
+    const autoPositions = placeCombatants([...characters, ...npcs].map((ally) => ally.id), enemies.map((e) => e.id), positions);
 
     const participantsData = [
       ...characters.map((c, idx) => {
@@ -50,6 +55,15 @@ export class CombatLifecycleService {
           posY: pos.y,
         };
       }),
+      ...npcs.map((npc) => ({
+        combatId: combat.id,
+        npcId: npc.id,
+        initiative: rollInitiative(NPC_STATS.spd) + (modifiers[npc.id] ?? 0),
+        movementLeft: NPC_STATS.spd,
+        posX: autoPositions[npc.id].x,
+        posY: autoPositions[npc.id].y,
+        maxHp: npc.currentHp, // un NPC no tiene vida máxima propia: su tope es la vida con la que entra
+      })),
       ...await Promise.all(
         enemies.map(async (e, idx) => {
           const template = this.content.findById('enemies', e.enemyId);
@@ -124,13 +138,9 @@ export class CombatLifecycleService {
 
       if (!combat || combat.status !== 'ACTIVE') return null;
 
-      const characterParticipants = combat.participants.filter((p) => p.character);
-      const nonPlayerParticipants = combat.participants.filter((p) => p.enemy || p.npc);
+      const outcome = combatOutcome(combat.participants);
 
-      const allCharactersDown = characterParticipants.length > 0 && characterParticipants.every((p) => (p.character?.currentHp ?? 0) <= 0);
-      const allEnemiesDown = nonPlayerParticipants.length > 0 && nonPlayerParticipants.every((p) => (p.enemy?.currentHp ?? p.npc?.currentHp ?? 0) <= 0);
-
-      if (allCharactersDown) {
+      if (outcome === 'defeat') {
         // Marcar combate como terminado dentro de la transaction
         await tx.combat.update({
           where: { id: combatId },
@@ -143,7 +153,7 @@ export class CombatLifecycleService {
         return 'defeat';
       }
 
-      if (allEnemiesDown) {
+      if (outcome === 'victory') {
         // Marcar combate como terminado dentro de la transaction
         await tx.combat.update({
           where: { id: combatId },

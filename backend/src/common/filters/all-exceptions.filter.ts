@@ -19,6 +19,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
   }
 
+  /** ValidationPipe guarda el motivo en la respuesta; su `message` es solo "Bad Request Exception" */
+  private httpMessage(exception: HttpException): string {
+    const detail = (exception.getResponse() as any)?.message;
+    return Array.isArray(detail) ? detail.join(' ') : exception.message;
+  }
+
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
@@ -31,7 +37,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     const message =
       exception instanceof HttpException
-        ? exception.message
+        ? this.httpMessage(exception)
         : exception instanceof Error
         ? exception.message
         : 'Unknown error';

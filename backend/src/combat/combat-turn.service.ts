@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma.service';
 import { CombatLifecycleService, CombatOutcome } from './combat-lifecycle.service';
 import { StatusEffectsService, StatusEffectTick } from './status-effects.service';
 import { EnemyAiService, EnemyTurnSummary } from './enemy-ai.service';
+import { NPC_STATS } from './combat.sides';
 import { ContentService } from '../content/content.service';
 
 @Injectable()
@@ -24,7 +25,7 @@ export class CombatTurnService {
 
   /**
    * Resuelve turnos desde el actual (incluido) hasta que le toque a un
-   * personaje en pie o termine el combate. Se usa al terminar un turno y al
+   * personaje en pie, o a un NPC que lleva el máster, o termine el combate. Se usa al terminar un turno y al
    * empezar el combate, porque puede ganar la iniciativa un enemigo.
    */
   async playUntilCharacterTurn(combatId: string) {
@@ -56,6 +57,15 @@ export class CombatTurnService {
         }
       }
 
+      if (current?.npc && (current.npc.currentHp ?? 0) > 0) {
+        if (current.npc.controlledByMaster) break;
+        const summary = await this.enemyAi.resolveNpcTurn(combatId, current.id);
+        if (summary) {
+          turnLog.push(summary);
+          combatEnded = summary.combatEnded ?? combatEnded;
+        }
+      }
+
       // Un estado alterado también puede derribar al último de un bando
       combatEnded = combatEnded ?? (await this.lifecycle.checkAndFinishCombat(combatId));
       if (combatEnded) break;
@@ -77,7 +87,7 @@ export class CombatTurnService {
 
     if (nextIndex === 0) {
       for (const p of combat.participants) {
-        const speed = p.character?.spd ?? (p.enemy ? this.content.findById('enemies', p.enemy.enemyId).speed : 0);
+        const speed = p.character?.spd ?? (p.enemy ? this.content.findById('enemies', p.enemy.enemyId).speed : NPC_STATS.spd);
         await this.prisma.combatParticipant.update({
           where: { id: p.id },
           data: { usedMainAction: false, usedSecondaryAction: false, movementLeft: speed },

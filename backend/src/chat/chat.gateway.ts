@@ -12,6 +12,7 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
+import { CHAT_AUTHOR } from './chat.service';
 import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
 
 interface SendMessageDto {
@@ -56,6 +57,7 @@ export class ChatGateway implements OnGatewayConnection {
         authorId: client.data.user?.sub,
         characterId: dto.characterId,
       },
+      include: CHAT_AUTHOR,
     });
 
     if (dto.channel === 'MASTER_PRIVATE') {

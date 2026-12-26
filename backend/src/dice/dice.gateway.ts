@@ -6,10 +6,10 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import { UseGuards } from '@nestjs/common';
+import { HttpException, UseGuards } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
-import { DiceService, DiceVisibility } from './dice.service';
+import { DiceRollResult, DiceService, DiceVisibility } from './dice.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
@@ -47,7 +47,15 @@ export class DiceGateway implements OnGatewayConnection {
   @SubscribeMessage('roll')
   handleRoll(@ConnectedSocket() client: Socket, @MessageBody() dto: RollCommandDto) {
     const visibility = dto.visibility ?? 'all';
-    const result = this.dice.roll(dto.command, visibility);
+    let result: DiceRollResult;
+    try {
+      result = this.dice.roll(dto.command, visibility);
+    } catch (error: any) {
+      // Sin esto, Nest respondería "Internal server error" a un simple comando mal escrito
+      const message = error instanceof HttpException ? error.message : 'No se pudo hacer la tirada.';
+      client.emit('exception', { message });
+      return;
+    }
     const payload = { ...result, rolledBy: client.data.user?.displayName ?? 'Jugador' };
 
     if (visibility === 'all') {

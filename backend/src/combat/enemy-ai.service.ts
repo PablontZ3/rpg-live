@@ -4,6 +4,7 @@ import { ContentService } from '../content/content.service';
 import { CombatAttackService } from './combat-attack.service';
 import { CombatMovementService } from './combat-movement.service';
 import { CombatOutcome } from './combat-lifecycle.service';
+import { isPartySide, participantHp } from './combat.sides';
 import { dealsDamage } from './combat.skills';
 import { EnemyTargetCandidate, resolveEnemyBehavior } from './enemy-ai';
 
@@ -51,17 +52,17 @@ export class EnemyAiService {
       where: { id: combatId },
       include: {
         participants: {
-          include: { character: true, enemy: true },
+          include: { character: true, enemy: true, npc: true },
         },
       },
     });
     if (!combat) return null;
 
-    const characterParticipants = combat.participants.filter((p: any) => p.character && p.character.currentHp > 0);
+    const partyParticipants = combat.participants.filter((p) => isPartySide(p) && participantHp(p) > 0);
 
     const candidates: EnemyTargetCandidate[] = [];
     let closest: { participantId: string; distance: number } | null = null;
-    for (const p of characterParticipants) {
+    for (const p of partyParticipants) {
       const targetSnap = await this.attack.snapshot(p.id);
       const distance = this.movement.distanceBetween(enemySnap, targetSnap);
       if (!closest || distance < closest.distance) closest = { participantId: p.id, distance };
@@ -87,7 +88,7 @@ export class EnemyAiService {
       if (result.outOfRange) return null; // el objetivo está rodeado: no ha llegado a atacar
 
       const targetParticipant = combat.participants.find((p) => p.id === chosenId);
-      const targetName = targetParticipant?.character?.name ?? 'Objetivo';
+      const targetName = targetParticipant?.character?.name ?? targetParticipant?.npc?.name ?? 'Objetivo';
 
       return {
         actorName: template.name,
@@ -100,6 +101,40 @@ export class EnemyAiService {
       };
     } catch (error: any) {
       this.logger.error(`Falló el turno de ${template.name}: ${error.message}`, error.stack);
+      return null;
+    }
+  }
+
+  /** Turno de un NPC que no lleva el máster: se acerca al hostil más próximo y lo ataca si llega */
+  async resolveNpcTurn(combatId: string, npcParticipantId: string): Promise<EnemyTurnSummary | null> {
+    const participants = await this.prisma.combatParticipant.findMany({
+      where: { combatId },
+      include: { character: true, enemy: true, npc: true },
+      orderBy: { id: 'asc' },
+    });
+    const self = participants.find((p) => p.id === npcParticipantId);
+    const [target] = participants
+      .filter((p) => !isPartySide(p) && participantHp(p) > 0)
+      .sort((a, b) => this.movement.distanceBetween(self!, a) - this.movement.distanceBetween(self!, b));
+    if (!self?.npc || !target) return null;
+
+    try {
+      const result: any = await this.attack.basicAttack({
+        combatId,
+        actorParticipantId: npcParticipantId,
+        targetParticipantId: target.id,
+      });
+      if (result.outOfRange) return null;
+      return {
+        actorName: self.npc.name,
+        targetName: target.enemy?.displayName ?? 'Enemigo',
+        hit: result.hit,
+        damage: result.damage,
+        isCritical: result.isCritical,
+        combatEnded: result.combatEnded,
+      };
+    } catch (error: any) {
+      this.logger.error(`Falló el turno de ${self.npc.name}: ${error.message}`, error.stack);
       return null;
     }
   }
