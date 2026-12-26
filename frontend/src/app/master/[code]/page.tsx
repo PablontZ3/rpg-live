@@ -784,8 +784,8 @@ function ParticipantHpRow({ participant: p, onAdjustHp }: any) {
   const n = Math.max(0, parseInt(amount, 10) || 0);
 
   return (
-    <li className="flex items-center justify-between font-mono gap-2">
-      <span className="truncate">{entity?.name ?? entity?.displayName}<StatusList statuses={p.statuses} /></span>
+    <li className="flex flex-wrap items-center justify-between font-mono gap-2">
+      <span className="flex-1 min-w-0 truncate">{entity?.name ?? entity?.displayName}</span>
       <span className="flex items-center gap-1 shrink-0">
         <span className="text-parchment-300">{hp} HP</span>
         <input
@@ -798,6 +798,7 @@ function ParticipantHpRow({ participant: p, onAdjustHp }: any) {
         <button onClick={() => onAdjustHp(p.id, -n)} className="px-2 py-0.5 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-xs">Dañar</button>
         <button onClick={() => onAdjustHp(p.id, n)} className="px-2 py-0.5 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-xs">Curar</button>
       </span>
+      {p.statuses?.length > 0 && <div className="basis-full -mt-1"><StatusList statuses={p.statuses} /></div>}
     </li>
   );
 }
