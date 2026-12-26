@@ -713,7 +713,7 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, combatError
   const attackSkills = learnedSkills.filter((s: any) => targetOf(s) === 'enemy');
   const allySkills = learnedSkills.filter((s: any) => targetOf(s) === 'ally');
   const selfSkills = learnedSkills.filter((s: any) => targetOf(s) === 'self');
-  const allies = combatState.participants.filter((p: any) => p.character || p.isAlly);
+  const allies = combatState.participants.filter((p: any) => p.character || (p.isAlly && p.enemy.currentHp > 0));
 
   function renderSkillButton(skill: any, targetId: string) {
     const affordable = (myParticipant?.character?.currentMp ?? character.currentMp) >= (skill.cost ?? 0);
