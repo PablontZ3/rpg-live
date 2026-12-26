@@ -2,6 +2,7 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
 import { Cell, bestCellToward, isInsideMap, isOccupied, manhattan } from './combat.grid';
+import { isPartySide } from './combat.sides';
 import { sortByInitiative } from './combat.formulas';
 import { OpportunityAttackEvent } from './events/opportunity-attack.event';
 
@@ -125,7 +126,7 @@ export class CombatMovementService {
     let currentHp = participant.character.currentHp;
     for (const enemy of participant.combat.participants) {
       const cell = this.cellOf(enemy);
-      if (!enemy.enemy || enemy.enemy.currentHp <= 0 || !cell) continue;
+      if (!enemy.enemy || isPartySide(enemy) || enemy.enemy.currentHp <= 0 || !cell) continue;
       if (manhattan(cell, from) > 1 || manhattan(cell, to) <= 1) continue;
 
       // CombatAttackService escucha el evento y devuelve el ataque ya resuelto

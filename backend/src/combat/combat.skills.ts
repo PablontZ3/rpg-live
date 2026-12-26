@@ -1,20 +1,26 @@
 /**
  * combat.skills.ts — interpretación pura de las habilidades de
- * content/skills.json: rango aprendido y qué hace cada `effect`.
+ * content/skills.json: rango aprendido, a quién apuntan y qué efectos tienen.
+ * El formato completo está en content/README.md.
  */
 
-export type SupportKind = 'heal' | 'revive' | 'status';
+/** A quién afecta un efecto: al objetivo elegido, a quien la usa o a un bando entero */
+export type EffectScope = 'target' | 'self' | 'allies' | 'enemies';
+export type SkillTarget = 'enemy' | 'ally' | 'self';
 
-export interface SupportEffect {
-  kind: SupportKind;
-  maxHpRatio?: number;
-  status?: { statusId: string; duration: number };
-}
+export type SkillEffect = { on?: EffectScope; chance?: number } & (
+  | { type: 'status'; statusId: string; duration: number }
+  | { type: 'heal'; dice?: number | string; stat?: string; multiplier?: number; maxHpRatio?: number }
+  | { type: 'revive'; maxHpRatio: number }
+  | { type: 'lose_hp'; maxHpRatio: number }
+  | { type: 'life_steal'; ratio: number }
+  | { type: 'movement'; amount: number }
+  | { type: 'summon'; enemyId: string; count?: number; duration?: number }
+);
 
-export interface StatusApplication {
-  statusId: string;
-  duration: number;
-}
+export const EFFECT_TYPES = ['status', 'heal', 'revive', 'lose_hp', 'life_steal', 'movement', 'summon'];
+const EFFECT_SCOPES = ['target', 'self', 'allies', 'enemies'];
+const SKILL_TARGETS = ['enemy', 'ally', 'self'];
 
 /** Habilidad con los valores del rango aprendido (el mayor definido que no lo supere) */
 export function applySkillRank<T extends { rankBonuses?: Record<string, any> }>(skill: T, rank: number): T {
@@ -31,37 +37,40 @@ export function dealsDamage(skill: any): boolean {
   return skill.damageSource === 'weapon' || skill.damageSource === 'stat';
 }
 
+export function skillEffects(skill: any): SkillEffect[] {
+  return skill.effects ?? [];
+}
+
+export function skillTarget(skill: any): SkillTarget {
+  return skill.target ?? (dealsDamage(skill) ? 'enemy' : 'self');
+}
+
+/** Hechizos, milagros y magia natural: lo que impide un silencio */
+export function isSpell(skill: any): boolean {
+  return !!skill.school && skill.school !== 'physical';
+}
+
+export function skillRange(skill: any): number {
+  return skill.range ?? (skill.damageSource === 'weapon' ? 1 : 3);
+}
+
 /**
- * Efecto de una habilidad de apoyo sobre un aliado, o null si el motor todavía
- * no sabe resolverla (transformaciones, invocaciones, buffs...).
+ * Errores de una habilidad escrita a mano en el JSON (vacío si es correcta).
+ * `exists` comprueba si un id está en otro archivo de contenido.
  */
-export function supportEffect(skill: any): SupportEffect | null {
-  if (dealsDamage(skill)) return null;
-  if (skill.healMultiplier) return { kind: 'heal' };
-  switch (skill.effect) {
-    case 'heal_massive':
-      return { kind: 'heal', maxHpRatio: 0.8 };
-    case 'revive_ally':
-      return { kind: 'revive', maxHpRatio: 0.5 };
-    case 'heal_over_time':
-      return { kind: 'status', status: { statusId: 'regenerating', duration: 4 } };
-    default:
-      return null;
-  }
-}
+export function skillProblems(skill: any, exists: (type: 'status_effects' | 'enemies', id: string) => boolean): string[] {
+  const problems: string[] = [];
+  const ranks = Object.values(skill.rankBonuses ?? {}) as any[];
+  const allEffects = [skill, ...ranks].flatMap(skillEffects) as any[];
 
-/** Estado alterado que aplica una habilidad de daño al impactar */
-export function statusOnHit(skill: any): StatusApplication | null {
-  if (skill.statusEffect) {
-    return { statusId: skill.statusEffect.statusId, duration: skill.statusEffect.duration ?? 3 };
+  if (skill.damageSource && !dealsDamage(skill)) problems.push(`damageSource "${skill.damageSource}" desconocido`);
+  if (!dealsDamage(skill) && skillEffects(skill).length === 0) problems.push('no hace daño ni tiene "effects"');
+  if (skill.target && !SKILL_TARGETS.includes(skill.target)) problems.push(`target "${skill.target}" desconocido`);
+  for (const effect of allEffects) {
+    if (!EFFECT_TYPES.includes(effect.type)) problems.push(`efecto "${effect.type}" desconocido`);
+    if (effect.on && !EFFECT_SCOPES.includes(effect.on)) problems.push(`"on": "${effect.on}" desconocido`);
+    if (effect.type === 'status' && !exists('status_effects', effect.statusId)) problems.push(`no existe el estado "${effect.statusId}"`);
+    if (effect.type === 'summon' && !exists('enemies', effect.enemyId)) problems.push(`no existe el enemigo "${effect.enemyId}"`);
   }
-  const match = /^(stun|poison)_(\d+)_turns?$/.exec(skill.effect ?? '');
-  if (!match) return null;
-  return { statusId: match[1] === 'stun' ? 'stunned' : 'poisoned', duration: Number(match[2]) };
-}
-
-/** Fracción del daño infligido que recupera el atacante (`life_steal_50` → 0.5) */
-export function lifeStealRatio(skill: any): number {
-  const match = /^life_steal_(\d+)$/.exec(skill.effect ?? '');
-  return match ? Number(match[1]) / 100 : 0;
+  return [...new Set(problems)];
 }

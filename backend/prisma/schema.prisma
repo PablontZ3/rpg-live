@@ -297,6 +297,11 @@ model CombatParticipant {
   usedMainAction      Boolean @default(false)
   usedSecondaryAction Boolean @default(false)
 
+  // Criaturas invocadas por una habilidad
+  isAlly          Boolean @default(false) // un enemigo de enemies.json que lucha con el grupo
+  isSummon        Boolean @default(false) // no da XP y desaparece al acabar el combate
+  summonTurnsLeft Int? // turnos propios que le quedan; null = hasta que caiga
+
   // Posición en el mapa de combate
   posX Int?
   posY Int?

@@ -43,6 +43,19 @@ export function bestCellToward(from: Cell, target: Cell, range: number, movement
   return best;
 }
 
+/** La casilla libre más cercana a `from`, o null si el mapa está lleno */
+export function nearestFreeCell(from: Cell, occupied: Cell[]): Cell | null {
+  let best: Cell | null = null;
+  for (let y = 0; y < MAP_SIZE; y++) {
+    for (let x = 0; x < MAP_SIZE; x++) {
+      const cell = { x, y };
+      if (isOccupied(cell, occupied)) continue;
+      if (!best || manhattan(from, cell) < manhattan(from, best)) best = cell;
+    }
+  }
+  return best;
+}
+
 /**
  * Coloca a los combatientes: respeta las posiciones manuales válidas y reparte
  * al resto en casillas libres (personajes en x=0-2, enemigos en x=7-9).
