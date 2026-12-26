@@ -6,6 +6,7 @@
  *   4. comprueba que la base coincide con schema.prisma
  * Se puede ejecutar las veces que haga falta. Uso: npm run update-db
  */
+import './load-env';
 import { execFileSync, execSync } from 'child_process';
 import { existsSync, mkdirSync, readdirSync } from 'fs';
 import { join } from 'path';
@@ -70,7 +71,7 @@ async function repairHistory() {
 }
 
 async function main() {
-  await prisma.$connect(); // carga backend/.env y avisa pronto si la base no responde
+  await prisma.$connect(); // avisa pronto si la base no responde
 
   let backup: string;
   try {
