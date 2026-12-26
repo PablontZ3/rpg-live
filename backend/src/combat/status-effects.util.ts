@@ -1,8 +1,8 @@
 import type { Prisma } from '@prisma/client';
 import { StatusApplication } from './combat.status';
 
-/** A quién pertenece un estado: a un personaje o a un enemigo */
-export type StatusOwner = { characterId: string } | { enemyInstanceId: string };
+/** A quién pertenece un estado: a un personaje, a un enemigo o a un NPC */
+export type StatusOwner = { characterId: string } | { enemyInstanceId: string } | { npcInstanceId: string };
 
 /**
  * Aplica un estado de content/status_effects.json. Si ya lo tenía, se renueva

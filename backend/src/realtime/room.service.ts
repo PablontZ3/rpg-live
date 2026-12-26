@@ -31,14 +31,8 @@ export class RoomService {
       if (socket.data.campaignCode === code) continue;
       socket.join(this.campaignRoom(code));
       socket.data.campaignCode = code;
-      if (socket.nsp.name === '/') {
-        socket.nsp.to(this.campaignRoom(code)).emit('presence_update', {
-          event: 'joined',
-          displayName: socket.data.user.displayName,
-          role: 'PLAYER',
-        });
-      }
     }
+    this.announcePresence(code);
   }
 
   /** Expulsado o se ha ido: deja de recibir lo que pasa en la partida */
@@ -48,6 +42,22 @@ export class RoomService {
       socket.leave(this.masterPrivateRoom(code));
       socket.data.campaignCode = undefined;
     }
+    this.announcePresence(code);
+  }
+
+  /** Envía a la sala quién está conectado ahora: cada persona una sola vez, aunque recargue o abra varias pestañas */
+  announcePresence(code: string) {
+    if (!this.server) return;
+    const root = this.server.of('/');
+    const room = this.campaignRoom(code);
+    const connected = new Map<string, { id: string; displayName: string }>();
+    for (const socketId of root.adapter.rooms.get(room) ?? []) {
+      const data = root.sockets.get(socketId)?.data;
+      if (!data) continue;
+      const person = data.isSpectator ? { id: 'screen', displayName: 'Pantalla General' } : { id: data.user.sub, displayName: data.user.displayName };
+      connected.set(person.id, person);
+    }
+    root.to(room).emit('presence_update', { connected: [...connected.values()] });
   }
 
   private socketsOf(code: string, userId: string): Socket[] {

@@ -17,7 +17,7 @@ export interface StartCombatDto {
 }
 
 /** Sin la descripción: son notas del máster y este estado lo reciben todos */
-export const NPC_IN_COMBAT = { id: true, name: true, controlledByMaster: true, currentHp: true } as const;
+export const NPC_IN_COMBAT = { id: true, name: true, controlledByMaster: true, currentHp: true, statusEffects: true } as const;
 
 export type CombatOutcome = 'victory' | 'defeat' | null;
 
@@ -112,7 +112,7 @@ export class CombatLifecycleService {
     const participants = ordered.map((p) => ({
       ...p,
       /** Estados activos con su nombre, listos para mostrar */
-      statuses: (p.character?.statusEffects ?? p.enemy?.statusEffects ?? []).map((s) => ({
+      statuses: (p.character?.statusEffects ?? p.enemy?.statusEffects ?? p.npc?.statusEffects ?? []).map((s) => ({
         id: s.statusId,
         name: this.content.findById('status_effects', s.statusId).name as string,
         remainingTurns: s.remainingTurns,
@@ -145,8 +145,9 @@ export class CombatLifecycleService {
     const participants = await db.combatParticipant.findMany({ where: { combatId } });
     const characterIds = participants.flatMap((p) => p.characterId ?? []);
     const enemyIds = participants.flatMap((p) => p.enemyId ?? []);
+    const npcIds = participants.flatMap((p) => p.npcId ?? []);
     await db.statusEffectInstance.deleteMany({
-      where: { OR: [{ characterId: { in: characterIds } }, { enemyInstanceId: { in: enemyIds } }] },
+      where: { OR: [{ characterId: { in: characterIds } }, { enemyInstanceId: { in: enemyIds } }, { npcInstanceId: { in: npcIds } }] },
     });
 
     const summoned = participants.filter((p) => p.isSummon);

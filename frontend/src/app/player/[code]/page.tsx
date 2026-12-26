@@ -7,7 +7,7 @@ import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
 import { formatItemStatsMultiline, getItemStats } from '@/lib/itemStats';
-import { canAffectNpc, participantEntity, participantName } from '@/lib/combat';
+import { participantEntity, participantName } from '@/lib/combat';
 import { ChatPanel } from '@/components/shared/ChatPanel';
 import { StoryPanel } from './story-panel';
 import { StatBar } from '@/components/shared/StatBar';
@@ -838,7 +838,7 @@ function SkillsTab({ myTurn, combatState, character, skillTemplates, onUseSkill,
         {enemies.length === 0 && <p className="text-stone-600 text-sm">No hay enemigos en este combate.</p>}
         {allies.map((p: any) => {
           const isMe = p.character?.id === character.id;
-          const skills = isMe ? [...selfSkills, ...allySkills] : p.npc ? allySkills.filter(canAffectNpc) : allySkills;
+          const skills = isMe ? [...selfSkills, ...allySkills] : allySkills;
           if (skills.length === 0) return null;
           return (
             <div key={p.id} className="border border-arcane-600 rounded-sm p-3">

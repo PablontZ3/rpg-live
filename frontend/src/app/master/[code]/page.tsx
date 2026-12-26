@@ -149,8 +149,9 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         </div>
         <div className="flex items-center gap-3">
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-parchment-500">
-            {presence.slice(-5).map((p, i) => (
-              <span key={i} className="px-2 py-1 bg-stone-800 rounded-sm">{p.displayName} {p.event === 'joined' ? '↩' : '↪'}</span>
+            {presence.length > 0 && <span>Conectados:</span>}
+            {presence.map((p) => (
+              <span key={p.id} className="px-2 py-1 bg-stone-800 rounded-sm">{p.displayName}</span>
             ))}
           </div>
           <button
@@ -1161,6 +1162,8 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
                 <span className="text-gold-400 font-mono">{showDetailModal.damage}</span>
                 <span className="text-parchment-500">Defensa (Armadura):</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.defense}</span>
+                <span className="text-parchment-500">Puntería:</span>
+                <span className="text-gold-400 font-mono">+{showDetailModal.accuracy ?? 0}</span>
                 <span className="text-parchment-500">Velocidad:</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.speed}</span>
                 <span className="text-parchment-500">Recompensa XP:</span>

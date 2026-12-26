@@ -21,7 +21,7 @@ import {
   statAbbr,
   weaponAttackStat,
 } from './combat.formulas';
-import { SkillEffect, applySkillRank, canAffectNpc, dealsDamage, isSpell, skillEffects, skillRange, skillTarget } from './combat.skills';
+import { SkillEffect, applySkillRank, dealsDamage, isSpell, skillEffects, skillRange, skillTarget } from './combat.skills';
 import { StatusApplication, StatusTraits, addStats, combineStatuses } from './combat.status';
 import { NPC_STATS, isPartySide } from './combat.sides';
 import { nearestFreeCell } from './combat.grid';
@@ -33,7 +33,7 @@ export interface ParticipantSnapshot {
   refId: string;
   name: string;
   isParty: boolean;
-  /** Lo que cambian los estados alterados; `stats`, `armor` y `equipment` ya lo incluyen */
+  /** Lo que cambian los estados alterados; `stats` ya lo incluye */
   traits: StatusTraits;
   stats: CoreStats;
   armor: number;
@@ -93,11 +93,11 @@ export class CombatAttackService {
   async snapshot(participantId: string): Promise<ParticipantSnapshot> {
     const p = await this.prisma.combatParticipant.findUnique({
       where: { id: participantId },
-      include: { character: { include: { statusEffects: true } }, enemy: { include: { statusEffects: true } }, npc: true },
+      include: { character: { include: { statusEffects: true } }, enemy: { include: { statusEffects: true } }, npc: { include: { statusEffects: true } } },
     });
     if (!p) throw new NotFoundException('Participante no encontrado en este combate.');
 
-    const statuses = p.character?.statusEffects ?? p.enemy?.statusEffects ?? [];
+    const statuses = p.character?.statusEffects ?? p.enemy?.statusEffects ?? p.npc?.statusEffects ?? [];
     const traits = combineStatuses(statuses.map((s) => this.content.findById('status_effects', s.statusId)));
 
     if (p.character) {
@@ -112,8 +112,8 @@ export class CombatAttackService {
         isParty: true,
         traits,
         stats: addStats(equipped.stats, traits.stats),
-        armor: c.armor + equipped.armorBonus + traits.armor,
-        equipment: c.equipment + equipped.equipmentBonus + traits.magicArmor,
+        armor: c.armor + equipped.armorBonus,
+        equipment: c.equipment + equipped.equipmentBonus,
         hp: c.currentHp,
         mp: c.currentMp,
         classAccuracyBonus: klass.accuracyBonus ?? 0,
@@ -133,10 +133,10 @@ export class CombatAttackService {
         isParty: isPartySide(p),
         traits,
         stats: addStats({ str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, spd: template.speed }, traits.stats),
-        armor: template.defense + traits.armor,
-        equipment: template.defense + traits.magicArmor,
+        armor: template.defense,
+        equipment: template.defense,
         hp: p.enemy.currentHp,
-        classAccuracyBonus: 0,
+        classAccuracyBonus: template.accuracy ?? 0,
         weaponDamage: traits.weaponDamage ?? enemyWeaponDamage(template.damage),
         posX: p.posX,
         posY: p.posY,
@@ -150,11 +150,12 @@ export class CombatAttackService {
         name: p.npc.name,
         isParty: true,
         traits,
-        stats: NPC_STATS,
+        stats: addStats(NPC_STATS, traits.stats),
         armor: 0,
         equipment: 0,
         hp: p.npc.currentHp ?? 0,
         classAccuracyBonus: 0,
+        weaponDamage: traits.weaponDamage,
         posX: p.posX,
         posY: p.posY,
       };
@@ -251,7 +252,6 @@ export class CombatAttackService {
   private assertValidTarget(actor: ParticipantSnapshot, target: ParticipantSnapshot, skill: any) {
     const aim = skillTarget(skill);
     if (aim === 'self') return;
-    if (target.kind === 'npc' && !canAffectNpc(skill)) throw new BadRequestException(`"${skill.name}" no tiene efecto sobre un NPC.`);
     if (aim === 'enemy') {
       if (!this.isFoe(actor, target)) throw new BadRequestException(`"${skill.name}" solo se puede usar sobre un enemigo.`);
       if (target.hp <= 0) throw new BadRequestException('El objetivo ya está fuera de combate.');
@@ -332,8 +332,7 @@ export class CombatAttackService {
       allies: alive.filter((o) => o.isParty === actor.isParty),
       enemies: alive.filter((o) => this.isFoe(actor, o)),
     }[effect.on ?? 'target']
-      .filter((r) => (effect.type === 'revive' ? r.hp <= 0 : r.hp > 0))
-      .filter((r) => r.kind !== 'npc' || effect.type !== 'status'); // los NPC no guardan estados alterados
+      .filter((r) => (effect.type === 'revive' ? r.hp <= 0 : r.hp > 0));
 
     let landed = false;
     for (const recipient of recipients) {
@@ -388,7 +387,7 @@ export class CombatAttackService {
   private overcomesResistance(actor: ParticipantSnapshot, recipient: ParticipantSnapshot, skill: any): boolean {
     const stat: keyof CoreStats = skill.mainStat ?? actor.classMainStat ?? 'int';
     const bonus = (skill.accuracyBonus ?? 0) + actor.classAccuracyBonus + actor.traits.accuracy;
-    return rollAttack(abilityModifier(actor.stats[stat]), bonus, magicalDefense(recipient.stats, recipient.equipment)).hit;
+    return rollAttack(abilityModifier(actor.stats[stat]), bonus, magicalDefense(recipient.stats, recipient.equipment, recipient.traits.magicArmor)).hit;
   }
 
   /** Crea criaturas de enemies.json en el bando de quien las invoca; actúan las últimas de cada ronda */
@@ -434,7 +433,9 @@ export class CombatAttackService {
     // El daño de un enemigo sale siempre de su ficha, también en sus hechizos
     const damageSource: 'weapon' | 'stat' = skill?.damageSource === 'stat' && actor.kind === 'character' ? 'stat' : 'weapon';
     const isMagic = skill?.school === 'magic';
-    const targetArmor = isMagic ? magicalDefense(target.stats, target.equipment) : physicalDefense(target.stats, target.armor);
+    const targetArmor = isMagic
+      ? magicalDefense(target.stats, target.equipment, target.traits.magicArmor)
+      : physicalDefense(target.stats, target.armor, target.traits.armor);
     const attackStatKey: keyof CoreStats =
       damageSource === 'weapon' ? weaponAttackStat(actor.weaponDamage) : ((skill.mainStat ?? (isMagic ? 'int' : 'wis')) as keyof CoreStats);
     const attackerModifier = abilityModifier(actor.stats[attackStatKey]);
@@ -490,7 +491,7 @@ export class CombatAttackService {
     await this.applyDamageToParticipant(target, await this.absorbDamage(target, damage, notes));
 
     if (skill?.damageSource !== 'stat') {
-      for (const status of target.hp > 0 && target.kind !== 'npc' ? actor.traits.onWeaponHit : []) {
+      for (const status of target.hp > 0 ? actor.traits.onWeaponHit : []) {
         await this.applyStatus(target, status);
         notes.push(`${target.name}: ${this.content.findById('status_effects', status.statusId).name}`);
       }
@@ -571,11 +572,11 @@ export class CombatAttackService {
   }
 
   private ownerOf(target: ParticipantSnapshot): StatusOwner {
-    return target.kind === 'character' ? { characterId: target.refId } : { enemyInstanceId: target.refId };
+    if (target.kind === 'character') return { characterId: target.refId };
+    return target.kind === 'npc' ? { npcInstanceId: target.refId } : { enemyInstanceId: target.refId };
   }
 
   private async applyStatus(target: ParticipantSnapshot, status: StatusApplication) {
-    if (target.kind === 'npc') return; // los NPC no guardan estados alterados
     const { absorb } = this.content.findById('status_effects', status.statusId);
     await applyStatusEffect(this.prisma, this.ownerOf(target), { statusId: status.statusId, duration: status.duration, absorb });
   }

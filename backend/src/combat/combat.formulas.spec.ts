@@ -68,7 +68,18 @@ describe('Combat Formulas', () => {
     it('should calculate armor class correctly', () => {
       const stats: CoreStats = { str: 10, dex: 14, con: 10, int: 10, wis: 10, cha: 10, spd: 10 };
       // AC = 10 + DEX_mod(14)=+2 + armor
-      expect(physicalDefense(stats, 5)).toBe(17); // 10 + 2 + 5
+      expect(physicalDefense(stats, 3)).toBe(15); // 10 + 2 + 3
+    });
+
+    it('a partir de 5 puntos solo cuenta uno de cada 4', () => {
+      const stats: CoreStats = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, spd: 10 };
+      expect([5, 8, 9, 16, 35].map((armor) => physicalDefense(stats, armor))).toEqual([15, 15, 16, 17, 22]);
+    });
+
+    it('lo que suma un estado cuenta entero aunque ya haya mucha armadura', () => {
+      const stats: CoreStats = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, spd: 10 };
+      expect(physicalDefense(stats, 16, 4)).toBe(21);
+      expect(physicalDefense(stats, 0, -2)).toBe(8);
     });
   });
 
@@ -76,7 +87,7 @@ describe('Combat Formulas', () => {
     it('should calculate magical defense correctly', () => {
       const stats: CoreStats = { str: 10, dex: 10, con: 10, int: 10, wis: 16, cha: 10, spd: 10 };
       // Magical AC = 10 + WIS_mod(16)=+3 + equipment
-      expect(magicalDefense(stats, 3)).toBe(16); // 10 + 3 + 3
+      expect(magicalDefense(stats, 2)).toBe(15); // 10 + 3 + 2
     });
   });
 

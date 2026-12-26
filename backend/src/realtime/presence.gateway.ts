@@ -63,22 +63,12 @@ export class PresenceGateway implements OnGatewayInit, OnGatewayDisconnect {
     // Aún no participa en la campaña: entrará en la sala cuando se una
     if (!role) return { ok: false };
 
-    this.server.to(this.rooms.campaignRoom(dto.campaignCode)).emit('presence_update', {
-      event: 'joined',
-      displayName: payload.displayName ?? 'Pantalla General',
-      role: role === 'SPECTATOR' ? 'SCREEN' : role,
-    });
-
+    this.rooms.announcePresence(dto.campaignCode);
     return { ok: true };
   }
 
   handleDisconnect(client: Socket) {
     const code = client.data?.campaignCode;
-    if (!code) return;
-    this.server.to(this.rooms.campaignRoom(code)).emit('presence_update', {
-      event: 'left',
-      displayName: client.data.user?.displayName ?? 'Pantalla General',
-      role: client.data.isSpectator ? 'SCREEN' : client.data.user?.role,
-    });
+    if (code) this.rooms.announcePresence(code); // el socket ya ha salido de sus salas
   }
 }

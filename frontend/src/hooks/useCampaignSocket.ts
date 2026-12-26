@@ -40,7 +40,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [diceRolls, setDiceRolls] = useState<DiceRollResult[]>([]);
   const [events, setEvents] = useState<GameEvent[]>([]);
-  const [presence, setPresence] = useState<{ displayName: string; role: string; event: string }[]>([]);
+  const [presence, setPresence] = useState<{ id: string; displayName: string }[]>([]);
   const [lobby, setLobby] = useState<{ status: CampaignStatus; members: CampaignMember[] } | null>(null);
   const [gameStarted, setGameStarted] = useState<{ status: CampaignStatus } | null>(null);
   const [combatOutcome, setCombatOutcome] = useState<'victory' | 'defeat' | 'ended' | null>(null);
@@ -69,7 +69,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       setConnected(true);
     });
     rootSocket.current.on('disconnect', () => setConnected(false));
-    rootSocket.current.on('presence_update', (p) => setPresence((prev) => [...prev.slice(-19), p]));
+    rootSocket.current.on('presence_update', (p) => setPresence(p.connected));
 
     const appendLog = (entries: Omit<CombatLogEntry, 'id'>[]) => {
       if (entries.length === 0) return;

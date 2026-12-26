@@ -64,20 +64,35 @@ export function maxMana(stats: CoreStats): number {
   return 50 + stats.int * 10;
 }
 
+/** Puntos de protección que cuentan enteros; de los siguientes, uno de cada `EXTRA_PROTECTION_STEP` */
+const FULL_PROTECTION = 5;
+const EXTRA_PROTECTION_STEP = 4;
+
 /**
- * Armadura (Clase de Armadura física) = 10 + modificador de DES + armadura equipada.
- * Es el número que la tirada de ataque física debe igualar o superar.
+ * Lo que atributo y equipo suman de verdad a la Armadura. Se tira 1d20: si
+ * sumaran enteros, con placas y escudo solo acertaría un 20 natural y el
+ * combate no acabaría nunca. Más protección nunca es peor, pero cada vez rinde menos.
  */
-export function physicalDefense(stats: CoreStats, armor: number): number {
-  return 10 + abilityModifier(stats.dex) + armor;
+export function effectiveProtection(points: number): number {
+  if (points <= FULL_PROTECTION) return points;
+  return FULL_PROTECTION + Math.floor((points - FULL_PROTECTION) / EXTRA_PROTECTION_STEP);
 }
 
 /**
- * Armadura Mágica = 10 + modificador de SAB + equipo mágico.
+ * Armadura (Clase de Armadura física) = 10 + protección (modificador de DES +
+ * armadura equipada, ver `effectiveProtection`) + lo que sumen los estados.
+ * Es el número que la tirada de ataque física debe igualar o superar.
+ */
+export function physicalDefense(stats: CoreStats, armor: number, statusBonus = 0): number {
+  return 10 + effectiveProtection(abilityModifier(stats.dex) + armor) + statusBonus;
+}
+
+/**
+ * Armadura Mágica = 10 + protección (modificador de SAB + equipo mágico) + estados.
  * Es el número que la tirada de ataque mágica debe igualar o superar.
  */
-export function magicalDefense(stats: CoreStats, equipment: number): number {
-  return 10 + abilityModifier(stats.wis) + equipment;
+export function magicalDefense(stats: CoreStats, equipment: number, statusBonus = 0): number {
+  return 10 + effectiveProtection(abilityModifier(stats.wis) + equipment) + statusBonus;
 }
 
 /**

@@ -52,7 +52,7 @@ export default function ScreenPage({ params }: { params: { code: string } }) {
   // inicio de partida, objetos/oro/XP dados por el máster, etc.
   useEffect(() => {
     if (spectatorToken) refresh();
-  }, [presence.length, campaignChangedAt, gameStarted, spectatorToken]);
+  }, [presence, campaignChangedAt, gameStarted, spectatorToken]);
 
   if (!view) {
     return (

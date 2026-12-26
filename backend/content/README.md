@@ -68,11 +68,11 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 
 ## Enemigos (`enemies.json`)
 
-`skills` son ids de `skills.json`. `skillChance` (opcional, 0.35 por defecto) es la probabilidad de usar una en vez del ataque básico. La IA no repite mejoras activas, se cura solo si está herida e invoca solo si no le quedan invocados.
+`defense` es su protección y `accuracy`, los puntos que suma a cada tirada para acertar (0 si falta). `skills` son ids de `skills.json`. `skillChance` (opcional, 0.35 por defecto) es la probabilidad de usar una en vez del ataque básico. La IA no repite mejoras activas, se cura solo si está herida e invoca solo si no le quedan invocados.
 
 ## Objetos (`items.json`)
 
-`equipable.slot` es la única ranura en la que cabe; los anillos y accesorios valen para sus dos ranuras. `armorBonus` y `equipmentBonus` (defensa mágica) suman en cualquiera; `weaponDamage`, solo en `mainHand`.
+`equipable.slot` es la única ranura en la que cabe; los anillos y accesorios valen para sus dos ranuras. `armorBonus` y `equipmentBonus` (defensa mágica) suman en cualquiera (los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4); `weaponDamage`, solo en `mainHand`.
 
 Un consumible lleva `usable`, con uno de estos efectos:
 
