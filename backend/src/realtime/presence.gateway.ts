@@ -53,7 +53,7 @@ export class PresenceGateway implements OnGatewayInit, OnGatewayDisconnect {
     try {
       payload = this.jwt.verify(dto.token);
     } catch {
-      client.emit('error', { message: 'Token inválido, no se puede unir a la sala.' });
+      client.emit('exception', { message: 'Token inválido, no se puede unir a la sala.' });
       return;
     }
 

@@ -77,7 +77,7 @@ export async function authenticateAndJoinRoom(
   try {
     payload = jwt.verify(token);
   } catch {
-    client.emit('error', { message: 'Token inválido o expirado, no se pudo unir a la sala.' });
+    client.emit('exception', { message: 'Token inválido o expirado, no se pudo unir a la sala.' });
     client.disconnect(true);
     return;
   }
@@ -92,7 +92,7 @@ export async function authenticateAndJoinRoom(
 function emitSocketError(client: Socket, error: unknown) {
   if (!(error instanceof HttpException)) console.error('[Socket] Error:', error);
   const message = error instanceof HttpException ? error.message : 'No se pudo realizar esa acción.';
-  client.emit('error', { message });
+  client.emit('exception', { message });
 }
 
 /** Ejecuta una acción de socket; si falla, avisa solo a quien la intentó con el motivo */

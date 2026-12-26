@@ -132,7 +132,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   async startCombat(@ConnectedSocket() client: Socket, @MessageBody() dto: StartCombatDto) {
     return this.run(client, 'start_combat', async () => {
       const { id, code } = await this.access.assertMaster({ id: dto.campaignId }, client.data.user.sub);
-      await this.access.assertCombatants(id, dto.characterIds, dto.enemyInstanceIds);
+      await this.access.assertCombatants(id, dto.characterIds, dto.enemyInstanceIds, dto.npcIds);
       const state = await this.combat.startCombat(dto);
       this.server.to(this.rooms.campaignRoom(code)).emit('combat_started', state);
       this.emitCharacterHp(code, state);

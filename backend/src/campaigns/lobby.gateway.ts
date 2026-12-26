@@ -16,6 +16,7 @@ import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { AccessService } from '../access/access.service';
 import { authenticateAndJoinRoom, runForClient } from '../realtime/socket-auth.util';
+import { CampaignMembersChangedEvent } from './events/campaign-members-changed.event';
 import { CampaignListUpdatedEvent } from './events/campaign-list-updated.event';
 
 /**
@@ -58,6 +59,12 @@ export class LobbyGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @OnEvent('lobby.campaignListUpdated')
   handleCampaignListUpdated(event: CampaignListUpdatedEvent) {
     this.broadcastCampaignListUpdated();
+  }
+
+  /** Alguien se ha unido o se ha ido por REST: la sala de espera debe verlo sin recargar */
+  @OnEvent('lobby.membersChanged')
+  handleMembersChanged(event: CampaignMembersChangedEvent) {
+    return this.broadcastLobby(event.campaignCode);
   }
 
   /**

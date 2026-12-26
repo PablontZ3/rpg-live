@@ -3,6 +3,7 @@
 /**
  * Grid de combate compartido para visualizar posiciones de participantes
  */
+import { participantEntity, participantName } from '@/lib/combat';
 
 interface CombatGridProps {
   participants: any[];
@@ -11,10 +12,6 @@ interface CombatGridProps {
   onCellClick?: (x: number, y: number) => void;
   width?: number;
   height?: number;
-}
-
-function getEntity(participant: any) {
-  return participant?.character || participant?.enemy || participant?.npc;
 }
 
 export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, onCellClick, width = 10, height = 10 }: CombatGridProps) {
@@ -40,10 +37,11 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
         const isCurrentTurn = participant?.id === currentTurnParticipantId;
         const isCharacter = !!participant?.character;
         const isFriendly = isCharacter || !!participant?.isAlly;
-        const entity = getEntity(participant);
-        const name = entity?.name || entity?.displayName;
+        const isNpc = !!participant?.npc;
+        const entity = participantEntity(participant);
+        const name = participantName(participant);
         const number = name?.match(/ (\d+)$/)?.[1]; // en el móvil el nombre no cabe: el número distingue a "Goblin 2"
-        const isDead = entity && entity.currentHp <= 0;
+        const isDead = entity && (entity.currentHp ?? 0) <= 0;
         const isClickable = !!onCellClick && !participant;
 
         return (
@@ -58,6 +56,8 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                 : participant
                 ? isFriendly
                   ? 'border-arcane-500 bg-arcane-900/20'
+                  : isNpc
+                  ? 'border-parchment-500 bg-stone-800'
                   : 'border-ember-500 bg-ember-900/20'
                 : isClickable
                 ? 'border-stone-700 bg-stone-900 hover:bg-stone-800 cursor-pointer hover:border-arcane-500'
@@ -72,10 +72,10 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
             {participant && (
               <div
                 className={`w-full text-center leading-tight font-bold ${
-                  isDead ? 'text-stone-600' : isFriendly ? 'text-arcane-400' : 'text-ember-400'
+                  isDead ? 'text-stone-600' : isFriendly ? 'text-arcane-400' : isNpc ? 'text-parchment-300' : 'text-ember-400'
                 }`}
               >
-                <span className="block">{isDead ? '✕' : isCharacter ? '●' : isFriendly ? '◆' : '▲'}{number}</span>
+                <span className="block">{isDead ? '✕' : isCharacter ? '●' : isFriendly || isNpc ? '◆' : '▲'}{number}</span>
                 <span className={`block truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
                   {name}
                 </span>

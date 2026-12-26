@@ -1,3 +1,5 @@
+import { ChatMessage, NpcInstance } from './types';
+
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
 
@@ -180,6 +182,14 @@ export const api = {
     request(`/campaigns/${campaignId}/enemies`, { method: 'POST', body: JSON.stringify(data) }, token),
   removeEnemy: (campaignId: string, enemyInstanceId: string, token: string) =>
     request(`/campaigns/${campaignId}/enemies/${enemyInstanceId}`, { method: 'DELETE' }, token),
+  createNpc: (campaignId: string, data: Omit<NpcInstance, 'id'>, token: string) =>
+    request(`/campaigns/${campaignId}/npcs`, { method: 'POST', body: JSON.stringify(data) }, token),
+  updateNpc: (campaignId: string, npcId: string, data: Partial<Omit<NpcInstance, 'id'>>, token: string) =>
+    request(`/campaigns/${campaignId}/npcs/${npcId}`, { method: 'PATCH', body: JSON.stringify(data) }, token),
+  removeNpc: (campaignId: string, npcId: string, token: string) =>
+    request(`/campaigns/${campaignId}/npcs/${npcId}`, { method: 'DELETE' }, token),
+  getChatHistory: (campaignId: string, token: string) =>
+    request<ChatMessage[]>(`/chat/${campaignId}/messages`, {}, token),
   createQuest: (campaignId: string, data: { title: string; description: string }, token: string) =>
     request(`/campaigns/${campaignId}/quests`, { method: 'POST', body: JSON.stringify(data) }, token),
   setQuestCompleted: (campaignId: string, questId: string, completed: boolean, token: string) =>

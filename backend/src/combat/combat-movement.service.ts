@@ -78,7 +78,7 @@ export class CombatMovementService {
   }
 
   /**
-   * Movimiento manual del jugador, solo en su turno y dentro de su movimiento.
+   * Movimiento manual de un personaje (o de un NPC, por el máster), solo en su turno y dentro de su movimiento.
    * Si se aleja de enemigos adyacentes, estos atacan ANTES de que se mueva; si
    * lo derriban, se queda donde estaba.
    */
@@ -92,6 +92,7 @@ export class CombatMovementService {
       where: { id: participantId },
       include: {
         character: true,
+        npc: true,
         combat: {
           include: {
             participants: {
@@ -103,8 +104,10 @@ export class CombatMovementService {
       },
     });
     if (!participant || participant.combatId !== combatId) throw new NotFoundException('Participante no encontrado.');
-    if (!participant.character) throw new NotFoundException('Solo personajes pueden usar movimiento manual.');
-    if (participant.character.currentHp <= 0) {
+    const mover = participant.character ?? participant.npc;
+    if (!mover) throw new NotFoundException('Los enemigos no usan movimiento manual.');
+    let currentHp = mover.currentHp ?? 0;
+    if (currentHp <= 0) {
       throw new BadRequestException('No puedes moverte mientras estás inconsciente (HP ≤ 0).');
     }
 
@@ -123,7 +126,6 @@ export class CombatMovementService {
     }
 
     const opportunityAttacks: any[] = [];
-    let currentHp = participant.character.currentHp;
     for (const enemy of participant.combat.participants) {
       const cell = this.cellOf(enemy);
       if (!enemy.enemy || isPartySide(enemy) || enemy.enemy.currentHp <= 0 || !cell) continue;
@@ -135,7 +137,7 @@ export class CombatMovementService {
         new OpportunityAttackEvent(combatId, enemy.id, participantId),
       );
       if (!attack) continue;
-      opportunityAttacks.push({ ...attack, enemyName: enemy.enemy.displayName, targetName: participant.character.name });
+      opportunityAttacks.push({ ...attack, enemyName: enemy.enemy.displayName, targetName: mover.name });
       currentHp = attack.targetHpAfter ?? currentHp;
       if (currentHp <= 0) break;
     }

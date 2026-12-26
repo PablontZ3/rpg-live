@@ -1,3 +1,4 @@
+import { participantName } from './combat';
 import { DiceRollResult } from './types';
 
 /**
@@ -23,8 +24,7 @@ export function flattenAction(action: any) {
 }
 
 function nameOf(participants: any[], snapshot: any, fallback: string): string {
-  const p = participants?.find((x) => x.id === snapshot?.participantId);
-  return p?.character?.name ?? p?.enemy?.displayName ?? p?.npc?.name ?? fallback;
+  return participantName(participants?.find((x) => x.id === snapshot?.participantId)) || fallback;
 }
 
 /** Lo que ha provocado además del golpe (estados, curas, daño en área), ya redactado por el servidor */

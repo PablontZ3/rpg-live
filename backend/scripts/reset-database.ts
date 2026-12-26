@@ -88,7 +88,8 @@ async function resetDatabase() {
 
 // Confirmación de seguridad
 const args = process.argv.slice(2);
-if (args.includes('--confirm')) {
+// `npm run <script> --confirm` no pasa la opción al script: npm se la queda y la deja en el entorno
+if (args.includes('--confirm') || process.env.npm_config_confirm === 'true') {
   resetDatabase();
 } else {
   console.log('⚠️  ADVERTENCIA: Este script eliminará TODOS los datos de la base de datos.\n');

@@ -122,7 +122,17 @@ export interface ChatMessage {
   text: string;
   authorId: string | null;
   characterId: string | null;
+  author?: { displayName: string } | null;
+  character?: { name: string } | null;
   createdAt: string;
+}
+
+export interface NpcInstance {
+  id: string;
+  name: string;
+  description: string | null;
+  controlledByMaster: boolean; // en combate: true = sus turnos los juega el máster; false = la IA
+  currentHp: number | null; // null = no combate
 }
 
 // Tipos para combate
@@ -132,6 +142,7 @@ export interface CombatParticipant {
   id: string;
   initiative: number;
   movementLeft: number;
+  isAlly?: boolean; // criatura invocada por un jugador
   usedMainAction: boolean;
   usedSecondaryAction: boolean;
   posX: number | null;
@@ -140,7 +151,7 @@ export interface CombatParticipant {
   maxHp?: number;
   character?: Character;
   enemy?: EnemyInstance;
-  npc?: any; // NPCs no están completamente implementados todavía
+  npc?: NpcInstance;
 }
 
 export interface TurnLogEntry {

@@ -4,7 +4,8 @@ import { ContentService } from '../content/content.service';
 import { CombatAttackService, ParticipantSnapshot } from './combat-attack.service';
 import { CombatMovementService } from './combat-movement.service';
 import { CombatOutcome } from './combat-lifecycle.service';
-import { dealsDamage, isSpell, skillEffects, skillRange, skillTarget } from './combat.skills';
+import { participantHp } from './combat.sides';
+import { canAffectNpc, dealsDamage, isSpell, skillEffects, skillRange, skillTarget } from './combat.skills';
 import { EnemyTargetCandidate, resolveEnemyBehavior } from './enemy-ai';
 
 export interface EnemyTurnSummary {
@@ -56,7 +57,7 @@ export class EnemyAiService {
     if (!participant?.enemy) return null;
     const template = this.content.findById('enemies', participant.enemy.enemyId);
 
-    const field = await this.readBattlefield(combatId, enemyParticipantId, template);
+    const field = await this.readBattlefield(combatId, enemyParticipantId, template.hp);
     if (!field || field.foes.length === 0) return null;
     const { self } = field;
 
@@ -69,6 +70,7 @@ export class EnemyAiService {
 
       const reach = participant.movementLeft + (skill ? skillRange(skill) : 1);
       const candidates: EnemyTargetCandidate[] = field.foes
+        .filter((foe) => foe.kind !== 'npc' || !skill || canAffectNpc(skill))
         .map((foe) => ({ participantId: foe.participantId, currentHp: foe.hp, distance: this.movement.distanceBetween(self, foe) }))
         .filter((c) => c.distance <= reach);
 
@@ -84,6 +86,20 @@ export class EnemyAiService {
       return target ? await this.act(combatId, self, target, skill) : null;
     } catch (error: any) {
       this.logger.error(`Falló el turno de ${template.name}: ${error.message}`, error.stack);
+      return null;
+    }
+  }
+
+  /** Turno de un NPC que no lleva el máster: se acerca al hostil más próximo y lo ataca si llega */
+  async resolveNpcTurn(combatId: string, npcParticipantId: string): Promise<EnemyTurnSummary | null> {
+    const field = await this.readBattlefield(combatId, npcParticipantId);
+    if (!field || field.foes.length === 0) return null;
+    const { self } = field;
+    const [closest] = [...field.foes].sort((a, b) => this.movement.distanceBetween(self, a) - this.movement.distanceBetween(self, b));
+    try {
+      return await this.act(combatId, self, closest, null);
+    } catch (error: any) {
+      this.logger.error(`Falló el turno de ${self.name}: ${error.message}`, error.stack);
       return null;
     }
   }
@@ -107,13 +123,13 @@ export class EnemyAiService {
     };
   }
 
-  private async readBattlefield(combatId: string, selfId: string, template: any): Promise<Battlefield | null> {
+  private async readBattlefield(combatId: string, selfId: string, maxHp?: number): Promise<Battlefield | null> {
     const rows = await this.prisma.combatParticipant.findMany({
-      where: { combatId, npcId: null },
-      include: { character: { include: { statusEffects: true } }, enemy: { include: { statusEffects: true } } },
+      where: { combatId },
+      include: { npc: true, character: { include: { statusEffects: true } }, enemy: { include: { statusEffects: true } } },
       orderBy: { id: 'asc' },
     });
-    const alive = rows.filter((p) => (p.character?.currentHp ?? p.enemy?.currentHp ?? 0) > 0);
+    const alive = rows.filter((p) => participantHp(p) > 0);
     const snapshots: ParticipantSnapshot[] = [];
     for (const p of alive) snapshots.push(await this.attack.snapshot(p.id));
 
@@ -125,10 +141,10 @@ export class EnemyAiService {
 
     return {
       self,
-      selfHpRatio: self.hp / template.hp,
+      selfHpRatio: self.hp / (maxHp ?? self.hp),
       allies: self.traits.turnsAgainstAllies ? [self] : sameSide,
       foes,
-      statusIds: new Map(alive.map((p) => [p.id, new Set((p.character ?? p.enemy)!.statusEffects.map((s) => s.statusId))])),
+      statusIds: new Map(alive.map((p) => [p.id, new Set((p.character ?? p.enemy)?.statusEffects.map((s) => s.statusId))])),
       activeSummons: alive.filter((p) => p.isSummon && p.isAlly === self.isParty).length,
     };
   }
@@ -148,7 +164,7 @@ export class EnemyAiService {
     const affected = { self: [field.self], allies: field.allies, enemies: field.foes, target: field.foes }[effect.on ?? 'target'];
     switch (effect.type) {
       case 'status':
-        return affected.some((s) => !field.statusIds.get(s.participantId)?.has(effect.statusId));
+        return affected.some((s) => s.kind !== 'npc' && !field.statusIds.get(s.participantId)?.has(effect.statusId));
       case 'heal':
         return field.selfHpRatio < HEAL_BELOW_RATIO;
       case 'summon':

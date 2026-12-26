@@ -45,6 +45,11 @@ export function skillTarget(skill: any): SkillTarget {
   return skill.target ?? (dealsDamage(skill) ? 'enemy' : 'self');
 }
 
+/** Un NPC no guarda estados alterados: solo le sirve (o le perjudica) lo que toque su vida o a otros */
+export function canAffectNpc(skill: any): boolean {
+  return dealsDamage(skill) || skillEffects(skill).some((e) => e.type !== 'status' || (e.on ?? 'target') !== 'target');
+}
+
 /** Hechizos, milagros y magia natural: lo que impide un silencio */
 export function isSpell(skill: any): boolean {
   return !!skill.school && skill.school !== 'physical';

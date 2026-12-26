@@ -3,6 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { CampaignsService } from './campaigns.service';
 import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto, AddEnemyDto } from './dto/create-campaign.dto';
 import { CreateQuestDto, CompleteQuestDto } from './dto/quest.dto';
+import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
 import { DmGuard } from '../auth/dm.guard';
 import { AuthService } from '../auth/auth.service';
 import { RoomService } from '../realtime/room.service';
@@ -93,6 +94,25 @@ export class CampaignsController {
   @Delete(':id/enemies/:enemyInstanceId')
   removeEnemy(@Req() req, @Param('id') id: string, @Param('enemyInstanceId') enemyInstanceId: string) {
     return this.campaigns.removeEnemy(id, req.user.sub, enemyInstanceId);
+  }
+
+  // NPC de la campaña: el máster los crea, los edita y los mete en combate como aliados
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/npcs')
+  createNpc(@Req() req, @Param('id') id: string, @Body() dto: CreateNpcDto) {
+    return this.campaigns.createNpc(id, req.user.sub, dto);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Patch(':id/npcs/:npcId')
+  updateNpc(@Req() req, @Param('id') id: string, @Param('npcId') npcId: string, @Body() dto: UpdateNpcDto) {
+    return this.campaigns.updateNpc(id, req.user.sub, npcId, dto);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Delete(':id/npcs/:npcId')
+  removeNpc(@Req() req, @Param('id') id: string, @Param('npcId') npcId: string) {
+    return this.campaigns.removeNpc(id, req.user.sub, npcId);
   }
 
   // Misiones: crear, marcar completada/pendiente, eliminar

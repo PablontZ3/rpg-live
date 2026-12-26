@@ -21,9 +21,9 @@ import {
   statAbbr,
   weaponAttackStat,
 } from './combat.formulas';
-import { SkillEffect, applySkillRank, dealsDamage, isSpell, skillEffects, skillRange, skillTarget } from './combat.skills';
+import { SkillEffect, applySkillRank, canAffectNpc, dealsDamage, isSpell, skillEffects, skillRange, skillTarget } from './combat.skills';
 import { StatusApplication, StatusTraits, addStats, combineStatuses } from './combat.status';
-import { isPartySide } from './combat.sides';
+import { NPC_STATS, isPartySide } from './combat.sides';
 import { nearestFreeCell } from './combat.grid';
 import { StatusOwner, applyStatusEffect } from './status-effects.util';
 
@@ -93,7 +93,7 @@ export class CombatAttackService {
   async snapshot(participantId: string): Promise<ParticipantSnapshot> {
     const p = await this.prisma.combatParticipant.findUnique({
       where: { id: participantId },
-      include: { character: { include: { statusEffects: true } }, enemy: { include: { statusEffects: true } } },
+      include: { character: { include: { statusEffects: true } }, enemy: { include: { statusEffects: true } }, npc: true },
     });
     if (!p) throw new NotFoundException('Participante no encontrado en este combate.');
 
@@ -142,7 +142,24 @@ export class CombatAttackService {
         posY: p.posY,
       };
     }
-    throw new BadRequestException('Tipo de participante no soportado todavía (NPC).');
+    if (p.npc) {
+      return {
+        participantId,
+        kind: 'npc',
+        refId: p.npc.id,
+        name: p.npc.name,
+        isParty: true,
+        traits,
+        stats: NPC_STATS,
+        armor: 0,
+        equipment: 0,
+        hp: p.npc.currentHp ?? 0,
+        classAccuracyBonus: 0,
+        posX: p.posX,
+        posY: p.posY,
+      };
+    }
+    throw new BadRequestException('Este participante ya no existe.');
   }
 
   async assertMainAction(combatId: string, actorParticipantId: string) {
@@ -234,6 +251,7 @@ export class CombatAttackService {
   private assertValidTarget(actor: ParticipantSnapshot, target: ParticipantSnapshot, skill: any) {
     const aim = skillTarget(skill);
     if (aim === 'self') return;
+    if (target.kind === 'npc' && !canAffectNpc(skill)) throw new BadRequestException(`"${skill.name}" no tiene efecto sobre un NPC.`);
     if (aim === 'enemy') {
       if (!this.isFoe(actor, target)) throw new BadRequestException(`"${skill.name}" solo se puede usar sobre un enemigo.`);
       if (target.hp <= 0) throw new BadRequestException('El objetivo ya está fuera de combate.');
@@ -247,7 +265,7 @@ export class CombatAttackService {
 
   /** Todos los combatientes, reutilizando las instantáneas ya cargadas para que compartan la vida actual */
   private async combatants(combatId: string, loaded: ParticipantSnapshot[]): Promise<ParticipantSnapshot[]> {
-    const rows = await this.prisma.combatParticipant.findMany({ where: { combatId, npcId: null }, orderBy: { id: 'asc' } });
+    const rows = await this.prisma.combatParticipant.findMany({ where: { combatId }, orderBy: { id: 'asc' } });
     const result: ParticipantSnapshot[] = [];
     for (const row of rows) {
       result.push(loaded.find((s) => s.participantId === row.id) ?? (await this.snapshot(row.id)));
@@ -313,7 +331,9 @@ export class CombatAttackService {
       self: [actor],
       allies: alive.filter((o) => o.isParty === actor.isParty),
       enemies: alive.filter((o) => this.isFoe(actor, o)),
-    }[effect.on ?? 'target'].filter((r) => (effect.type === 'revive' ? r.hp <= 0 : r.hp > 0));
+    }[effect.on ?? 'target']
+      .filter((r) => (effect.type === 'revive' ? r.hp <= 0 : r.hp > 0))
+      .filter((r) => r.kind !== 'npc' || effect.type !== 'status'); // los NPC no guardan estados alterados
 
     let landed = false;
     for (const recipient of recipients) {
@@ -470,7 +490,7 @@ export class CombatAttackService {
     await this.applyDamageToParticipant(target, await this.absorbDamage(target, damage, notes));
 
     if (skill?.damageSource !== 'stat') {
-      for (const status of target.hp > 0 ? actor.traits.onWeaponHit : []) {
+      for (const status of target.hp > 0 && target.kind !== 'npc' ? actor.traits.onWeaponHit : []) {
         await this.applyStatus(target, status);
         notes.push(`${target.name}: ${this.content.findById('status_effects', status.statusId).name}`);
       }
@@ -536,6 +556,10 @@ export class CombatAttackService {
 
   private async maxHpOf(target: ParticipantSnapshot): Promise<number> {
     if (target.kind === 'character') return this.characters.getMaxHp(target.refId);
+    if (target.kind === 'npc') {
+      const participant = await this.prisma.combatParticipant.findUnique({ where: { id: target.participantId } });
+      return participant?.maxHp ?? target.hp;
+    }
     const enemy = await this.prisma.enemyInstance.findUniqueOrThrow({ where: { id: target.refId } });
     return this.content.findById('enemies', enemy.enemyId).hp;
   }
@@ -551,6 +575,7 @@ export class CombatAttackService {
   }
 
   private async applyStatus(target: ParticipantSnapshot, status: StatusApplication) {
+    if (target.kind === 'npc') return; // los NPC no guardan estados alterados
     const { absorb } = this.content.findById('status_effects', status.statusId);
     await applyStatusEffect(this.prisma, this.ownerOf(target), { statusId: status.statusId, duration: status.duration, absorb });
   }
@@ -635,6 +660,7 @@ export class CombatAttackService {
     const data = { currentHp: hp, isAlive: hp > 0 };
     if (target.kind === 'character') await this.prisma.character.update({ where: { id: target.refId }, data });
     else if (target.kind === 'enemy') await this.prisma.enemyInstance.update({ where: { id: target.refId }, data });
+    else await this.prisma.npcInstance.update({ where: { id: target.refId }, data: { currentHp: hp } });
     target.hp = hp;
   }
 
@@ -651,6 +677,10 @@ export class CombatAttackService {
         where: { id: snap.refId },
         data: { currentHp: newHp, isAlive: newHp > 0 },
       });
+    } else if (snap.kind === 'npc') {
+      max = participant?.maxHp ?? snap.hp;
+      const newHp = Math.max(0, Math.min(max, snap.hp + delta));
+      entity = await this.prisma.npcInstance.update({ where: { id: snap.refId }, data: { currentHp: newHp } });
     } else {
       const template = this.content.findById('enemies', (await this.prisma.enemyInstance.findUnique({ where: { id: snap.refId } }))!.enemyId);
       max = template.hp;

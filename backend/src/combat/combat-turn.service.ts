@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma.service';
 import { CombatLifecycleService, CombatOutcome } from './combat-lifecycle.service';
 import { StatusEffectsService, StatusEffectTick } from './status-effects.service';
 import { EnemyAiService, EnemyTurnSummary } from './enemy-ai.service';
+import { NPC_STATS } from './combat.sides';
 import { ContentService } from '../content/content.service';
 import { combineStatuses, turnMovement } from './combat.status';
 
@@ -27,7 +28,7 @@ export class CombatTurnService {
 
   /**
    * Resuelve turnos desde el actual (incluido) hasta que le toque a un
-   * personaje en pie o termine el combate. Se usa al terminar un turno y al
+   * personaje en pie, o a un NPC que lleva el máster, o termine el combate. Se usa al terminar un turno y al
    * empezar el combate, porque puede ganar la iniciativa un enemigo.
    */
   async playUntilCharacterTurn(combatId: string) {
@@ -60,6 +61,15 @@ export class CombatTurnService {
         }
       }
 
+      if (current?.npc && (current.npc.currentHp ?? 0) > 0) {
+        if (current.npc.controlledByMaster) break;
+        const summary = await this.enemyAi.resolveNpcTurn(combatId, current.id);
+        if (summary) {
+          turnLog.push(summary);
+          combatEnded = summary.combatEnded ?? combatEnded;
+        }
+      }
+
       // Un estado alterado también puede derribar al último de un bando
       combatEnded = combatEnded ?? (await this.lifecycle.checkAndFinishCombat(combatId));
       if (combatEnded) break;
@@ -89,7 +99,7 @@ export class CombatTurnService {
   private async startTurn(p: CombatParticipantState) {
     const statuses = p.character?.statusEffects ?? p.enemy?.statusEffects ?? [];
     const traits = combineStatuses(statuses.map((s) => this.content.findById('status_effects', s.statusId)));
-    const speed = p.character?.spd ?? (p.enemy ? this.content.findById('enemies', p.enemy.enemyId).speed : 0);
+    const speed = p.character?.spd ?? (p.enemy ? this.content.findById('enemies', p.enemy.enemyId).speed : NPC_STATS.spd);
     await this.prisma.combatParticipant.update({
       where: { id: p.id },
       data: { usedMainAction: false, usedSecondaryAction: false, movementLeft: turnMovement(speed, traits) },

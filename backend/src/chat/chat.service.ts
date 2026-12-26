@@ -1,0 +1,35 @@
+import { ForbiddenException, Injectable } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
+
+/** Con quién firma cada mensaje: el personaje si lo hay, y si no la cuenta (el máster) */
+export const CHAT_AUTHOR = {
+  author: { select: { displayName: true } },
+  character: { select: { name: true } },
+} as const;
+
+const HISTORY_SIZE = 100;
+
+@Injectable()
+export class ChatService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Últimos mensajes, del más antiguo al más nuevo. Los privados solo los ven el máster y quien los escribió */
+  async history(campaignId: string, userId: string) {
+    const campaign = await this.prisma.campaign.findFirst({
+      where: { id: campaignId, OR: [{ masterId: userId }, { members: { some: { userId, kicked: false } } }] },
+      select: { masterId: true },
+    });
+    if (!campaign) throw new ForbiddenException('No participas en esta campaña.');
+
+    const messages = await this.prisma.chatMessage.findMany({
+      where: {
+        campaignId,
+        ...(campaign.masterId === userId ? {} : { OR: [{ channel: { not: 'MASTER_PRIVATE' } }, { authorId: userId }] }),
+      },
+      include: CHAT_AUTHOR,
+      orderBy: { createdAt: 'desc' },
+      take: HISTORY_SIZE,
+    });
+    return messages.reverse();
+  }
+}

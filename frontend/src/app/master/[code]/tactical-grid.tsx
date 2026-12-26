@@ -2,8 +2,20 @@
 
 import { useState } from 'react';
 
+type ParticipantType = 'character' | 'npc' | 'enemy';
+
+// Color de cada bando en las casillas y en las fichas sin colocar
+const CELL_STYLE: Record<ParticipantType, string> = { character: 'bg-arcane-900/30', npc: 'bg-stone-700', enemy: 'bg-ember-900/30' };
+const TEXT_STYLE: Record<ParticipantType, string> = { character: 'text-arcane-400', npc: 'text-parchment-300', enemy: 'text-ember-400' };
+const TOKEN_STYLE: Record<ParticipantType, { placed: string; free: string }> = {
+  character: { placed: 'border-arcane-500 bg-arcane-900/30 text-arcane-400', free: 'border-arcane-700 text-arcane-500' },
+  npc: { placed: 'border-parchment-500 bg-stone-700 text-parchment-300', free: 'border-parchment-700 text-parchment-500' },
+  enemy: { placed: 'border-ember-500 bg-ember-900/30 text-ember-400', free: 'border-ember-700 text-ember-500' },
+};
+
 interface TacticalGridProps {
   characters: any[];
+  npcs?: any[];
   enemies: any[];
   positions: Record<string, { x: number; y: number }>;
   onPositionChange: (positions: Record<string, { x: number; y: number }>) => void;
@@ -12,15 +24,16 @@ interface TacticalGridProps {
 const MAP_WIDTH = 10;
 const MAP_HEIGHT = 10;
 
-export function TacticalGrid({ characters, enemies, positions, onPositionChange }: TacticalGridProps) {
-  const [dragging, setDragging] = useState<{ id: string; name: string; type: 'character' | 'enemy' } | null>(null);
+export function TacticalGrid({ characters, npcs = [], enemies, positions, onPositionChange }: TacticalGridProps) {
+  const [dragging, setDragging] = useState<{ id: string; name: string; type: ParticipantType } | null>(null);
 
   const allParticipants = [
     ...characters.map(c => ({ id: c.id, name: c.name, type: 'character' as const })),
+    ...npcs.map(n => ({ id: n.id, name: n.name, type: 'npc' as const })),
     ...enemies.map(e => ({ id: e.id, name: e.displayName, type: 'enemy' as const })),
   ];
 
-  function handleDragStart(participant: { id: string; name: string; type: 'character' | 'enemy' }) {
+  function handleDragStart(participant: { id: string; name: string; type: ParticipantType }) {
     setDragging(participant);
   }
 
@@ -57,7 +70,7 @@ export function TacticalGrid({ characters, enemies, positions, onPositionChange 
   return (
     <div className="space-y-3">
       <p className="text-xs text-parchment-500">
-        Arrastra personajes y enemigos al mapa, o toca uno y luego la casilla. Lo que no coloques se posicionará automáticamente.
+        Arrastra personajes, NPC y enemigos al mapa, o toca uno y luego la casilla. Lo que no coloques se posicionará automáticamente.
       </p>
 
       <div className="grid grid-cols-10 gap-0.5 bg-stone-950 p-2 rounded-sm border border-stone-700" style={{ aspectRatio: '1' }}>
@@ -70,7 +83,7 @@ export function TacticalGrid({ characters, enemies, positions, onPositionChange 
             <div
               key={idx}
               className={`relative flex items-center justify-center text-[10px] font-mono border border-stone-800 ${
-                participant?.type === 'character' ? 'bg-arcane-900/30' : participant?.type === 'enemy' ? 'bg-ember-900/30' : 'bg-stone-900 hover:bg-stone-800'
+                participant ? CELL_STYLE[participant.type] : 'bg-stone-900 hover:bg-stone-800'
               }`}
               onDrop={() => handleDrop(x, y)}
               onDragOver={handleDragOver}
@@ -80,7 +93,7 @@ export function TacticalGrid({ characters, enemies, positions, onPositionChange 
               {participant && (
                 <span
                   className={`absolute inset-0 flex items-center justify-center text-center leading-none p-0.5 ${
-                    participant.type === 'character' ? 'text-arcane-400' : 'text-ember-400'
+                    TEXT_STYLE[participant.type]
                   }`}
                   style={{ fontSize: '8px', wordBreak: 'break-word' }}
                 >
@@ -102,9 +115,7 @@ export function TacticalGrid({ characters, enemies, positions, onPositionChange 
               onDragStart={() => handleDragStart(p)}
               onClick={() => setDragging(dragging?.id === p.id ? null : p)}
               className={`px-2 py-1 rounded-sm border text-xs cursor-move ${dragging?.id === p.id ? 'ring-1 ring-gold-500' : ''} ${
-                p.type === 'character'
-                  ? placed ? 'border-arcane-500 bg-arcane-900/30 text-arcane-400' : 'border-arcane-700 text-arcane-500'
-                  : placed ? 'border-ember-500 bg-ember-900/30 text-ember-400' : 'border-ember-700 text-ember-500'
+                placed ? TOKEN_STYLE[p.type].placed : TOKEN_STYLE[p.type].free
               }`}
             >
               {p.name} {placed ? `(${placed.x}, ${placed.y})` : '(sin colocar)'}

@@ -167,18 +167,20 @@ export class AccessService {
     return { combatId: participant.combatId, campaign: await this.assertCombatMaster(participant.combatId, userId) };
   }
 
-  /** Solo entran en combate los personajes y enemigos de esa campaña */
-  async assertCombatants(campaignId: string, characterIds: unknown, enemyInstanceIds: unknown) {
+  /** Solo entran en combate los personajes, enemigos y NPC de esa campaña */
+  async assertCombatants(campaignId: string, characterIds: unknown, enemyInstanceIds: unknown, npcIds: unknown = []) {
     const characters = this.uniqueIds(characterIds);
     const enemies = this.uniqueIds(enemyInstanceIds);
-    const [members, instances] = await Promise.all([
+    const npcs = this.uniqueIds(npcIds);
+    const [members, instances, ownNpcs] = await Promise.all([
       this.prisma.campaignMember.findMany({
         where: { campaignId, kicked: false, characterId: { in: characters } },
         select: { characterId: true },
       }),
       this.prisma.enemyInstance.count({ where: { campaignId, id: { in: enemies } } }),
+      this.prisma.npcInstance.count({ where: { campaignId, id: { in: npcs } } }),
     ]);
-    if (new Set(members.map((m) => m.characterId)).size !== characters.length || instances !== enemies.length) {
+    if (new Set(members.map((m) => m.characterId)).size !== characters.length || instances !== enemies.length || ownNpcs !== npcs.length) {
       throw new ForbiddenException('Alguno de los combatientes no pertenece a esta campaña.');
     }
   }

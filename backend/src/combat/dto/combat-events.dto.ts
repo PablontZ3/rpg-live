@@ -11,6 +11,10 @@ export class StartCombatDto {
   enemyInstanceIds: string[];
 
   @IsOptional()
+  @IsUUID(undefined, { each: true })
+  npcIds?: string[]; // NPC de la campaña que luchan junto al grupo
+
+  @IsOptional()
   initiativeModifiers?: Record<string, number>; // characterId/enemyInstanceId -> bonus/penalización, ej. "ataque sorpresa"
 
   @IsOptional()
