@@ -507,8 +507,8 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
       if (result.roleUpgraded && result.newToken) {
         console.log('[AUTO-UPGRADE] Usuario promocionado a MASTER, actualizando token...');
         localStorage.setItem('rpg_token', result.newToken);
-        // Recargar para aplicar el nuevo token
-        window.location.reload();
+        // Recargar para aplicar el nuevo token, en la pestaña donde está la campaña recién creada
+        window.location.href = '/lobby?tab=mis-campañas';
         return;
       }
       onSaved();

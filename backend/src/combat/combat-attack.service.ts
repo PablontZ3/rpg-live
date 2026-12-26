@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CharactersService } from '../characters/characters.service';
 import { CombatMovementService } from './combat-movement.service';
-import { CombatLifecycleService, CombatOutcome } from './combat-lifecycle.service';
+import { CombatLifecycleService, CombatOutcome, NPC_IN_COMBAT } from './combat-lifecycle.service';
 import { OpportunityAttackEvent } from './events/opportunity-attack.event';
 import {
   CoreStats,
@@ -680,7 +680,7 @@ export class CombatAttackService {
     } else if (snap.kind === 'npc') {
       max = participant?.maxHp ?? snap.hp;
       const newHp = Math.max(0, Math.min(max, snap.hp + delta));
-      entity = await this.prisma.npcInstance.update({ where: { id: snap.refId }, data: { currentHp: newHp } });
+      entity = await this.prisma.npcInstance.update({ where: { id: snap.refId }, data: { currentHp: newHp }, select: NPC_IN_COMBAT });
     } else {
       const template = this.content.findById('enemies', (await this.prisma.enemyInstance.findUnique({ where: { id: snap.refId } }))!.enemyId);
       max = template.hp;

@@ -16,6 +16,9 @@ export interface StartCombatDto {
   initialPositions?: Record<string, { x: number; y: number }>; // id → posición
 }
 
+/** Sin la descripción: son notas del máster y este estado lo reciben todos */
+export const NPC_IN_COMBAT = { id: true, name: true, controlledByMaster: true, currentHp: true } as const;
+
 export type CombatOutcome = 'victory' | 'defeat' | null;
 
 @Injectable()
@@ -97,7 +100,7 @@ export class CombatLifecycleService {
           include: {
             character: { include: { statusEffects: true } },
             enemy: { include: { statusEffects: true } },
-            npc: true,
+            npc: { select: NPC_IN_COMBAT },
           },
           orderBy: { id: 'asc' }, // los empates de iniciativa deben ordenarse igual en cada lectura
         },

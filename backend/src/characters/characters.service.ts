@@ -309,7 +309,8 @@ export class CharactersService {
           const currentRank = learnedSkillsMap.get(id) || 0;
           const nextRank = currentRank + 1;
           const isMaxed = skill.maxRank && currentRank >= skill.maxRank;
-          const canUpgrade = skill.upgradeable !== false && !isMaxed;
+          // Una habilidad única (`upgradeable: false`) se puede aprender, pero no mejorar
+          const canUpgrade = !isMaxed && (currentRank === 0 || skill.upgradeable !== false);
 
           return {
             ...skill,
