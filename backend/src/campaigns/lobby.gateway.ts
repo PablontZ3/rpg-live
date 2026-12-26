@@ -17,6 +17,8 @@ import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { AccessService } from '../access/access.service';
 import { authenticateAndJoinRoom, runForClient } from '../realtime/socket-auth.util';
 import { CampaignMembersChangedEvent } from './events/campaign-members-changed.event';
+import { CampaignDeletedEvent } from './events/campaign-deleted.event';
+import { MembershipEndedEvent } from './events/membership-ended.event';
 import { CampaignListUpdatedEvent } from './events/campaign-list-updated.event';
 
 /**
@@ -65,6 +67,18 @@ export class LobbyGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @OnEvent('lobby.membersChanged')
   handleMembersChanged(event: CampaignMembersChangedEvent) {
     return this.broadcastLobby(event.campaignCode);
+  }
+
+  /** Se avisa antes de sacar sus sockets, para que su propia pantalla también se entere */
+  @OnEvent('lobby.membershipEnded')
+  async handleMembershipEnded(event: MembershipEndedEvent) {
+    await this.broadcastLobby(event.campaignCode);
+    this.rooms.evictUser(event.campaignCode, event.userId);
+  }
+
+  @OnEvent('lobby.campaignDeleted')
+  handleCampaignDeleted(event: CampaignDeletedEvent) {
+    this.server.to(this.rooms.campaignRoom(event.campaignCode)).emit('campaign_deleted');
   }
 
   /**

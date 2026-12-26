@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState, useCallback } from 'react';
-import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { skillAtRank } from '@/lib/skills';
@@ -16,6 +15,9 @@ import { ActionTracker } from '@/components/shared/ActionTracker';
 import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { SkillTooltip } from '@/components/shared/SkillTooltip';
+import { SessionButtons } from '@/components/shared/SessionButtons';
+import { CampaignImage } from '@/components/shared/CampaignImage';
+import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
 import { StatusList } from '@/components/shared/StatusList';
 import { Character } from '@/lib/types';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
@@ -51,6 +53,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   const code = params.code.toUpperCase();
   const [token, setToken] = useState<string | null>(null);
   const [campaign, setCampaign] = useState<any>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [myCharacters, setMyCharacters] = useState<Character[]>([]);
   const [itemTemplates, setItemTemplates] = useState<any[]>([]);
   const [skillTemplates, setSkillTemplates] = useState<any[]>([]);
@@ -66,16 +69,17 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
 
   const refreshCampaign = useCallback((t: string) => {
     api.getCampaign(code, t).then((c: any) => {
+      setLoadError(null);
       setCampaign(c);
       syncCharacterHp(c.members);
     }).catch((error: any) => {
-      // Si el token es inválido, limpiar y volver al login
-      if (error.message?.includes('401') || error.message?.includes('Unauthorized')) {
-        console.warn('Token inválido detectado, limpiando localStorage...');
-        localStorage.removeItem('rpg_token');
+      if (error.status === 401) {
+        localStorage.removeItem('rpg_token'); // la sesión ha caducado: volver al login
         setToken(null);
       } else {
-        setCampaign(null);
+        // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
+        if (error.status === 404) setCampaign(null);
+        setLoadError(error.message);
       }
     });
   }, [code, syncCharacterHp]);
@@ -83,7 +87,6 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   useEffect(() => {
     if (!token) return;
     refreshCampaign(token);
-    api.getMyCharacters(token).then(setMyCharacters as any);
     api.getContent('items').then(setItemTemplates as any);
     api.getContent('skills').then(setSkillTemplates as any);
     api.getContent('races').then(setRaceTemplates as any);
@@ -103,10 +106,17 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
 
   // Solo quien ya es miembro puede leer lo hablado antes
   const campaignId = campaign?.id;
-  const isMember = !!token && !!campaign?.members?.some((m: any) => m.userId === decodeUserId(token));
+  const ownMembership = token ? campaign?.members?.find((m: any) => m.userId === decodeUserId(token)) : null;
+  const isMember = !!ownMembership;
+  const hasCharacter = !!ownMembership?.character;
   useEffect(() => {
     if (campaignId && isMember) hydrateChat(campaignId);
   }, [campaignId, isMember, hydrateChat]);
+
+  // Los personajes propios solo hacen falta para unirse; se piden de nuevo si deja de participar
+  useEffect(() => {
+    if (token && campaignId && !hasCharacter) api.getMyCharacters(token).then(setMyCharacters as any).catch((error) => setLoadError(error.message));
+  }, [token, campaignId, hasCharacter]);
 
   const pastEvents = campaign?.events;
   useEffect(() => {
@@ -142,13 +152,21 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   }, [campaignChangedAt, token, refreshCampaign]);
 
   if (!token) return <AuthGate code={code} onAuth={setToken} />;
-  if (!campaign) return <Loading text={`Cargando sala ${code}…`} />;
+  if (!campaign) {
+    return loadError
+      ? <RoomUnavailable message={loadError} onRetry={() => { setLoadError(null); refreshCampaign(token); }} />
+      : <Loading text={`Cargando sala ${code}…`} />;
+  }
 
-  const userId = decodeUserId(token);
-  const membership = campaign.members?.find((m: any) => m.userId === userId);
+  const membership = ownMembership;
   const status = campaign.status;
 
-  if (!membership) {
+  if (campaign.wasKicked && !membership) {
+    return <RoomUnavailable message="El máster te ha expulsado de esta campaña. Si es un error, pídele que te readmita." />;
+  }
+
+  // También quien ha borrado el personaje que llevaba: puede entrar con otro
+  if (!membership?.character) {
     return <JoinPrompt code={code} token={token} myCharacters={myCharacters} onJoined={() => refreshCampaign(token)} />;
   }
 
@@ -161,10 +179,6 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
         socket={socket}
       />
     );
-  }
-
-  if (!membership.character) {
-    return <Loading text="Esperando a que se confirme tu personaje…" />;
   }
 
   return <PlayerGame code={code} campaign={campaign} character={membership.character} socket={socket} token={token} itemTemplates={itemTemplates} skillTemplates={skillTemplates} raceTemplates={raceTemplates} classTemplates={classTemplates} onCharacterChanged={() => refreshCampaign(token)} />;
@@ -270,38 +284,29 @@ function JoinPrompt({ code, token, myCharacters, onJoined }: any) {
         )}
         <input placeholder="Contraseña (si tiene)" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         {error && <p className="text-ember-400 text-sm">{error}</p>}
-        <button onClick={join} disabled={!characterId} className="btn-primary w-full disabled:opacity-40">Entrar a la sala de espera</button>
+        <button onClick={join} disabled={!characterId} className="btn-primary w-full disabled:opacity-40">Entrar en la campaña</button>
+        <SessionButtons />
       </div>
     </main>
   );
 }
 
 function WaitingRoom({ campaign, membership, members, socket }: any) {
-  const { setReadyLive } = socket;
-  const router = useRouter();
-
-  function handleLogout() {
-    if (confirm('¿Salir de la sala de espera?')) {
-      localStorage.removeItem('rpg_token');
-      router.push('/lobby');
-    }
-  }
+  const { setReadyLive, actionError, clearActionError, connectionLost } = socket;
 
   return (
     <main className="min-h-screen flex flex-col p-4 max-w-3xl mx-auto">
-      <header className="panel p-4 mb-4 flex items-center justify-between">
+      <header className="panel p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
           <p className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Esperando a que el Máster inicie la partida…</p>
         </div>
-        <button
-          onClick={handleLogout}
-          className="text-xs text-parchment-700 hover:text-ember-400 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-ember-600"
-          title="Salir"
-        >
-          Salir
-        </button>
+          <SessionButtons />
       </header>
+
+      <ConnectionNotice lost={connectionLost} />
+      <CampaignImage url={campaign.imageUrl} className="w-full h-40 mb-4" />
+      <div className="mb-4 empty:hidden"><ErrorNotice message={actionError} onClose={clearActionError} /></div>
 
       <div className="panel p-4 mb-4">
         <p className="text-sm text-parchment-500 mb-1">Tu personaje en esta partida</p>
@@ -327,10 +332,9 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
 }
 
 function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, raceTemplates, classTemplates, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; raceTemplates: any[]; classTemplates: any[]; onCharacterChanged: () => void }) {
-  const router = useRouter();
   const [tab, setTab] = useState<Tab>('personaje');
   const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number; maxMp: number } | null>(null);
-  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError, characterHp, combatLog, combatOutcome, clearCombatOutcome, chatError } = socket;
+  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError, characterHp, combatLog, combatOutcome, clearCombatOutcome, chatError, connectionLost } = socket;
   const liveHp = characterHp[character.id]?.currentHp ?? character.currentHp;
 
   const myParticipant = combatState?.participants.find((p: any) => p.character?.id === character.id);
@@ -342,7 +346,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   }, [combatState]);
 
   useEffect(() => {
-    api.getFullStats(character.id, token).then(setFullStats as any);
+    api.getFullStats(character.id, token).then(setFullStats as any).catch((error) => console.error('No se pudieron cargar las estadísticas:', error));
   }, [character]);
 
   const myTurn = useMemo(() => {
@@ -351,16 +355,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     return current?.character?.id === character.id;
   }, [combatState, character]);
 
-  function handleLogout() {
-    if (confirm('¿Salir de la partida? Cualquier cambio no guardado se perderá.')) {
-      localStorage.removeItem('rpg_token');
-      router.push('/lobby');
-    }
-  }
-
   return (
     <main className="min-h-screen flex flex-col">
-      <header className="panel m-4 p-4 flex items-center justify-between">
+      <header className="panel m-4 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl text-gold-500">{character.name}</h1>
           <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)} · <span className="text-gold-500">{character.gold} oro</span></p>
@@ -371,19 +368,16 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round}`}
             </div>
           )}
-          <button
-            onClick={handleLogout}
-            className="text-xs text-parchment-700 hover:text-ember-400 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-ember-600"
-            title="Salir de la partida"
-          >
-            Salir
-          </button>
+          <SessionButtons />
         </div>
       </header>
 
+      <ConnectionNotice lost={connectionLost} />
+      <CampaignStatusNotice status={campaign.status} className="mx-4 mb-4" />
+
       <div className="mx-4 mb-4 grid grid-cols-2 gap-3">
         <StatBar label="Vida" current={liveHp} max={fullStats?.maxHp ?? liveHp} color="ember" />
-        <StatBar label="Recurso" current={liveMp} max={fullStats?.maxMp ?? liveMp} color="arcane" />
+        <StatBar label={classTemplates.find((c) => c.id === character.classId)?.resourceName ?? 'Recurso'} current={liveMp} max={fullStats?.maxMp ?? liveMp} color="arcane" />
       </div>
       <div className="mx-4 mb-4">
         {/* XP acumulada real (nunca se reinicia) frente al umbral del siguiente nivel — ver lib/stats.ts:cumulativeXpForLevel */}
@@ -691,22 +685,25 @@ function StatsTab({ character, fullStats }: { character: Character; fullStats: {
   ];
 
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 font-mono">
-      {rows.map(([label, key]) => {
-        const base = fullStats?.base?.[key] ?? (character as any)[key];
-        const bonus = fullStats?.bonus?.[key] ?? 0;
-        const effective = fullStats?.effective?.[key] ?? base;
-        const mod = abilityModifier(effective);
-        return (
-          <div key={label} className="text-center bg-stone-800 rounded-sm py-3 border border-stone-700">
-            <p className="text-parchment-700 text-xs">{label}</p>
-            <p className="text-2xl text-parchment-100">
-              {base}{bonus !== 0 && <span className="text-arcane-400 text-base"> {formatModifier(bonus)}</span>}
-            </p>
-            <p className="text-[10px] text-parchment-700">mod. {formatModifier(mod)}</p>
-          </div>
-        );
-      })}
+    <div className="space-y-4">
+      {character.appearance && <p className="text-sm italic text-parchment-500 whitespace-pre-line break-words">{character.appearance}</p>}
+      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 font-mono">
+        {rows.map(([label, key]) => {
+          const base = fullStats?.base?.[key] ?? (character as any)[key];
+          const bonus = fullStats?.bonus?.[key] ?? 0;
+          const effective = fullStats?.effective?.[key] ?? base;
+          const mod = abilityModifier(effective);
+          return (
+            <div key={label} className="text-center bg-stone-800 rounded-sm py-3 border border-stone-700">
+              <p className="text-parchment-700 text-xs">{label}</p>
+              <p className="text-2xl text-parchment-100">
+                {base}{bonus !== 0 && <span className="text-arcane-400 text-base"> {formatModifier(bonus)}</span>}
+              </p>
+              <p className="text-[10px] text-parchment-700">mod. {formatModifier(mod)}</p>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

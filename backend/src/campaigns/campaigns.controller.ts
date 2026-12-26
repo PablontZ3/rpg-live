@@ -4,6 +4,7 @@ import { CampaignsService } from './campaigns.service';
 import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto, AddEnemyDto } from './dto/create-campaign.dto';
 import { CreateQuestDto, CompleteQuestDto } from './dto/quest.dto';
 import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
+import { UpdateCampaignStatusDto } from './dto/campaign-status.dto';
 import { DmGuard } from '../auth/dm.guard';
 import { OptionalJwtGuard } from '../auth/optional-jwt.guard';
 import { AuthService } from '../auth/auth.service';
@@ -45,6 +46,13 @@ export class CampaignsController {
     return this.campaigns.findMasteredBy(req.user.sub);
   }
 
+  // Campañas en las que juega el usuario
+  @UseGuards(AuthGuard('jwt'))
+  @Get('playing')
+  findPlaying(@Req() req) {
+    return this.campaigns.findPlayedBy(req.user.sub);
+  }
+
   @UseGuards(AuthGuard('jwt'), DmGuard)
   @Patch(':id')
   update(@Req() req, @Param('id') id: string, @Body() dto: UpdateCampaignDto) {
@@ -73,6 +81,19 @@ export class CampaignsController {
   @Post(':id/start')
   start(@Req() req, @Param('id') id: string) {
     return this.campaigns.startGame(id, req.user.sub);
+  }
+
+  // Pausar, terminar o reanudar la partida
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Patch(':id/status')
+  setStatus(@Req() req, @Param('id') id: string, @Body() dto: UpdateCampaignStatusDto) {
+    return this.campaigns.setStatus(id, req.user.sub, dto);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/readmit/:userId')
+  readmit(@Req() req, @Param('id') id: string, @Param('userId') userId: string) {
+    return this.campaigns.readmit(id, req.user.sub, userId);
   }
 
   @UseGuards(AuthGuard('jwt'), DmGuard)

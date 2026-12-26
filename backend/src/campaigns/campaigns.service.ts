@@ -14,6 +14,8 @@ import { AddEnemyDto, CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto } fr
 import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
 import { CampaignMembersChangedEvent } from './events/campaign-members-changed.event';
 import { CampaignListUpdatedEvent } from './events/campaign-list-updated.event';
+import { CampaignDeletedEvent } from './events/campaign-deleted.event';
+import { UpdateCampaignStatusDto } from './dto/campaign-status.dto';
 import { AccessService } from '../access/access.service';
 import { RoomService } from '../realtime/room.service';
 import { withoutPassword } from './campaign.view';
@@ -99,7 +101,7 @@ export class CampaignsService {
   }
 
   async remove(campaignId: string, masterId: string) {
-    await this.assertMaster(campaignId, masterId);
+    const { code } = await this.assertMaster(campaignId, masterId);
 
     // Eliminar todas las dependencias en cascada dentro de una transacción
     await this.prisma.$transaction(async (tx) => {
@@ -135,6 +137,7 @@ export class CampaignsService {
       await tx.campaign.delete({ where: { id: campaignId } });
     });
 
+    this.eventEmitter.emit('lobby.campaignDeleted', new CampaignDeletedEvent(code));
     // Notificar a todos los clientes del lobby que la lista de campañas cambió
     this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
 
@@ -143,13 +146,31 @@ export class CampaignsService {
 
   async setOpen(campaignId: string, masterId: string, isOpen: boolean) {
     await this.assertMaster(campaignId, masterId);
-    return withoutPassword(await this.prisma.campaign.update({ where: { id: campaignId }, data: { isOpen } }));
+    const campaign = await this.prisma.campaign.update({ where: { id: campaignId }, data: { isOpen } });
+    this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
+    return withoutPassword(campaign);
   }
 
   /** El máster decide cuándo empieza la partida: LOBBY -> EXPLORATION */
   async startGame(campaignId: string, masterId: string) {
     await this.assertMaster(campaignId, masterId);
-    return withoutPassword(await this.prisma.campaign.update({ where: { id: campaignId }, data: { status: 'EXPLORATION' } }));
+    const campaign = await this.prisma.campaign.update({ where: { id: campaignId }, data: { status: 'EXPLORATION' } });
+    this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
+    return withoutPassword(campaign);
+  }
+
+  /** El máster pausa, termina o reanuda la partida. Ni en la sala de espera ni en pleno combate. */
+  async setStatus(campaignId: string, masterId: string, { status }: UpdateCampaignStatusDto) {
+    const { code } = await this.assertMaster(campaignId, masterId);
+    // Condicional en la propia escritura: un combate que empiece a la vez no se queda en pausa
+    const { count } = await this.prisma.campaign.updateMany({
+      where: { id: campaignId, status: { notIn: ['LOBBY', 'COMBAT'] } },
+      data: { status },
+    });
+    if (count === 0) throw new BadRequestException('Solo se puede pausar o terminar una partida empezada y sin un combate en curso.');
+    this.eventEmitter.emit('lobby.membersChanged', new CampaignMembersChangedEvent(code));
+    this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
+    return { status };
   }
 
   /** El máster añade un enemigo nuevo a la campaña desde el catálogo — reutilizable a lo largo de toda la campaña, no solo en el primer combate */
@@ -280,7 +301,7 @@ export class CampaignsService {
   async findPublic() {
     const campaigns = await this.prisma.campaign.findMany({
       where: { visibility: 'PUBLIC', isOpen: true, status: 'LOBBY' },
-      include: { _count: { select: { members: true } }, master: { select: { displayName: true } } },
+      include: { _count: { select: { members: { where: { kicked: false } } } }, master: { select: { displayName: true } } },
       orderBy: { createdAt: 'desc' },
     });
     return campaigns.map(withoutPassword);
@@ -290,10 +311,23 @@ export class CampaignsService {
   async findMasteredBy(masterId: string) {
     const campaigns = await this.prisma.campaign.findMany({
       where: { masterId },
-      include: { _count: { select: { members: true } } },
+      include: { _count: { select: { members: { where: { kicked: false } } } } },
       orderBy: { createdAt: 'desc' },
     });
     return campaigns.map(withoutPassword);
+  }
+
+  /** Campañas en las que juega un usuario, para que pueda volver a ellas desde el lobby */
+  async findPlayedBy(userId: string) {
+    const memberships = await this.prisma.campaignMember.findMany({
+      where: { userId, kicked: false },
+      include: {
+        character: { select: { name: true, level: true } },
+        campaign: { include: { master: { select: { displayName: true } } } },
+      },
+      orderBy: { joinedAt: 'desc' },
+    });
+    return memberships.map(({ campaign, character }) => ({ ...withoutPassword(campaign), character }));
   }
 
   async findByCode(code: string) {
@@ -323,10 +357,17 @@ export class CampaignsService {
    */
   async findForUser(code: string, userId: string) {
     const campaign = await this.findByCode(code);
-    if (campaign.masterId === userId) return campaign;
+    if (campaign.masterId === userId) {
+      const kickedMembers = await this.prisma.campaignMember.findMany({
+        where: { campaignId: campaign.id, kicked: true },
+        select: { userId: true, user: { select: { displayName: true } } },
+      });
+      return { ...campaign, kickedMembers };
+    }
     // La descripción de un NPC son notas del máster
     if (campaign.members.some((m) => m.userId === userId)) return { ...campaign, npcs: campaign.npcs.map((npc) => ({ ...npc, description: null })) };
-    return { ...campaign, location: null, members: [], enemies: [], npcs: [], events: [], quests: [] };
+    const wasKicked = (await this.prisma.campaignMember.count({ where: { campaignId: campaign.id, userId, kicked: true } })) > 0;
+    return { ...campaign, wasKicked, location: null, members: [], enemies: [], npcs: [], events: [], quests: [] };
   }
 
   /**
@@ -340,7 +381,7 @@ export class CampaignsService {
   async join(code: string, userId: string, dto: JoinCampaignDto) {
     const campaign = await this.prisma.campaign.findUnique({
       where: { code },
-      include: { members: { where: { kicked: false } } },
+      include: { members: true },
     });
     if (!campaign) throw new NotFoundException(`No existe ninguna campaña con código "${code}".`);
     if (campaign.masterId === userId) {
@@ -349,11 +390,13 @@ export class CampaignsService {
 
     // Quien ya está dentro vuelve a entrar siempre, con el personaje que eligió
     const existing = campaign.members.find((m) => m.userId === userId);
+    if (existing?.kicked) throw new ForbiddenException('El máster te ha expulsado de esta campaña. Solo él puede readmitirte.');
     if (existing?.characterId) {
       this.rooms.admitUser(campaign.code, userId);
       return existing;
     }
 
+    if (campaign.status === 'FINISHED') throw new ForbiddenException('Esta campaña ya ha terminado.');
     if (!campaign.isOpen) throw new ForbiddenException('Esta campaña no admite nuevos jugadores ahora mismo.');
 
     if (campaign.passwordHash) {
@@ -361,7 +404,8 @@ export class CampaignsService {
       if (!valid) throw new UnauthorizedException('Contraseña de la campaña incorrecta.');
     }
 
-    if (!existing && campaign.maxPlayers && campaign.members.length >= campaign.maxPlayers) {
+    const playing = campaign.members.filter((m) => !m.kicked).length;
+    if (!existing && campaign.maxPlayers && playing >= campaign.maxPlayers) {
       throw new BadRequestException('La campaña ha alcanzado el número máximo de jugadores.');
     }
 
@@ -372,7 +416,7 @@ export class CampaignsService {
 
     const member = await this.prisma.campaignMember.upsert({
       where: { campaignId_userId: { campaignId: campaign.id, userId } },
-      update: { characterId: dto.characterId, kicked: false },
+      update: { characterId: dto.characterId },
       create: { campaignId: campaign.id, userId, characterId: dto.characterId },
     });
     this.rooms.admitUser(campaign.code, userId);
@@ -381,6 +425,9 @@ export class CampaignsService {
   }
 
   async leave(campaignId: string, userId: string) {
+    const { masterId } = await this.access.assertMember({ id: campaignId }, userId);
+    if (masterId === userId) throw new BadRequestException('Eres el Máster: para dejar esta campaña, elimínala.');
+    await this.assertMemberNotInCombat(campaignId, userId, 'No puedes abandonar la campaña en mitad de un combate.');
     const { campaign, ...member } = await this.prisma.campaignMember.delete({
       where: { campaignId_userId: { campaignId, userId } },
       include: { campaign: { select: { code: true } } },
@@ -393,11 +440,25 @@ export class CampaignsService {
   /** El máster expulsa a un jugador de la sala de espera / partida */
   async kick(campaignId: string, masterId: string, memberUserId: string) {
     await this.assertMaster(campaignId, masterId);
+    await this.assertMemberNotInCombat(campaignId, memberUserId, 'Está en combate: finalízalo antes de expulsarlo.');
     return this.prisma.campaignMember.update({
       where: { campaignId_userId: { campaignId, userId: memberUserId } },
-      data: { kicked: true },
+      data: { kicked: true, isReady: false },
       include: { campaign: { select: { code: true } } },
     });
+  }
+
+  /** Levanta una expulsión: el jugador podrá volver a unirse, como cualquiera */
+  async readmit(campaignId: string, masterId: string, memberUserId: string) {
+    await this.assertMaster(campaignId, masterId);
+    await this.prisma.campaignMember.deleteMany({ where: { campaignId, userId: memberUserId, kicked: true } });
+    return { success: true };
+  }
+
+  private async assertMemberNotInCombat(campaignId: string, userId: string, message: string) {
+    const member = await this.prisma.campaignMember.findUnique({ where: { campaignId_userId: { campaignId, userId } } });
+    if (!member) throw new NotFoundException('Ese jugador no está en la campaña.');
+    if (member.characterId) await this.access.assertNotInCombat(member.characterId, message, campaignId);
   }
 
   setReady(campaignId: string, userId: string, isReady: boolean) {
@@ -490,9 +551,5 @@ export class CampaignsService {
         : null,
       recentEvents: campaign.events,
     };
-  }
-
-  updateStatus(campaignId: string, status: 'LOBBY' | 'EXPLORATION' | 'COMBAT' | 'PAUSED' | 'FINISHED') {
-    return this.prisma.campaign.update({ where: { id: campaignId }, data: { status } });
   }
 }

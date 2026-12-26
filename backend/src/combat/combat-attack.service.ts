@@ -154,8 +154,8 @@ export class CombatAttackService {
         armor: 0,
         equipment: 0,
         hp: p.npc.currentHp ?? 0,
-        classAccuracyBonus: 0,
-        weaponDamage: traits.weaponDamage,
+        classAccuracyBonus: p.npc.accuracy,
+        weaponDamage: traits.weaponDamage ?? p.npc.weaponDamage ?? undefined,
         posX: p.posX,
         posY: p.posY,
       };

@@ -119,9 +119,9 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     await this.broadcastAction(campaign.code, event.combatId, 'item', { message: event.message, combatEnded: event.combatEnded });
   }
 
-  /** Cambios de vida hechos fuera de este gateway: subir de nivel, quitarse equipo, pociones... */
-  @OnEvent('character.hpChanged')
-  async handleCharacterHpChanged(payload: { characterId: string; currentHp: number; isAlive: boolean }) {
+  /** Cambios de vida o recurso hechos fuera de este gateway: subir de nivel, quitarse equipo, pociones, el máster... */
+  @OnEvent('character.vitalsChanged')
+  async handleCharacterVitalsChanged(payload: { characterId: string; currentHp: number; currentMp: number; isAlive: boolean }) {
     for (const { code } of await this.access.campaignsOfCharacter(payload.characterId)) {
       this.server.to(this.rooms.campaignRoom(code)).emit('character_hp_updated', payload);
     }

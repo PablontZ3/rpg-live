@@ -35,6 +35,11 @@ export class CombatLifecycleService {
     const npcs = await this.prisma.npcInstance.findMany({
       where: { id: { in: dto.npcIds ?? [] }, campaignId: dto.campaignId, currentHp: { gt: 0 } },
     });
+    const { status } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: dto.campaignId }, select: { status: true } });
+    if (status === 'PAUSED' || status === 'FINISHED') {
+      throw new BadRequestException(`La partida está ${status === 'PAUSED' ? 'en pausa' : 'terminada'}: reanúdala antes de empezar un combate.`);
+    }
+
     const modifiers = dto.initiativeModifiers ?? {};
     const positions = dto.initialPositions ?? {};
 
@@ -50,17 +55,18 @@ export class CombatLifecycleService {
     const autoPositions = placeCombatants([...characters, ...npcs].map((ally) => ally.id), enemies.map((e) => e.id), positions);
 
     const participantsData = [
-      ...characters.map((c, idx) => {
+      ...await Promise.all(characters.map(async (c) => {
         const pos = autoPositions[c.id];
+        const { spd } = await this.characters.getEffectiveStats(c.id); // con el equipo puesto
         return {
           combatId: combat.id,
           characterId: c.id,
-          initiative: rollInitiative(c.spd) + (modifiers[c.id] ?? 0),
-          movementLeft: c.spd,
+          initiative: rollInitiative(spd) + (modifiers[c.id] ?? 0),
+          movementLeft: Math.max(0, spd),
           posX: pos.x,
           posY: pos.y,
         };
-      }),
+      })),
       ...npcs.map((npc) => ({
         combatId: combat.id,
         npcId: npc.id,

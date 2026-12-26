@@ -35,7 +35,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const narrativeSocket = useRef<Socket | null>(null);
   const lobbySocket = useRef<Socket | null>(null);
 
-  const [connected, setConnected] = useState(false);
+  const [connectionLost, setConnectionLost] = useState(false); // la había y se ha cortado
+  const [actionError, setActionError] = useState<string | null>(null); // sala de espera, partida y narración
   const [combatState, setCombatState] = useState<CombatState | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [diceRolls, setDiceRolls] = useState<DiceRollResult[]>([]);
@@ -66,9 +67,9 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
     rootSocket.current.on('connect', () => {
       rootSocket.current!.emit('join_campaign', { token, campaignCode });
-      setConnected(true);
+      setConnectionLost(false);
     });
-    rootSocket.current.on('disconnect', () => setConnected(false));
+    rootSocket.current.on('disconnect', () => setConnectionLost(true));
     rootSocket.current.on('presence_update', (p) => setPresence(p.connected));
 
     const appendLog = (entries: Omit<CombatLogEntry, 'id'>[]) => {
@@ -146,14 +147,14 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
         setCharacterHp((prev) => ({ ...prev, [payload.entity.id]: { currentHp: payload.entity.currentHp, isAlive: payload.entity.isAlive } }));
       }
     });
-    combatSocket.current.on('character_hp_updated', (payload: { characterId: string; currentHp: number; isAlive: boolean }) => {
+    combatSocket.current.on('character_hp_updated', (payload: { characterId: string; currentHp: number; currentMp?: number; isAlive: boolean }) => {
       setCharacterHp((prev) => ({ ...prev, [payload.characterId]: { currentHp: payload.currentHp, isAlive: payload.isAlive } }));
       // El máster también puede ajustar la vida desde "Jugadores" en pleno combate
       setCombatState((prev: any) => prev && {
         ...prev,
         participants: prev.participants.map((p: any) =>
           p.character?.id === payload.characterId
-            ? { ...p, character: { ...p.character, currentHp: payload.currentHp, isAlive: payload.isAlive } }
+            ? { ...p, character: { ...p.character, currentHp: payload.currentHp, currentMp: payload.currentMp ?? p.character.currentMp, isAlive: payload.isAlive } }
             : p,
         ),
       });
@@ -173,7 +174,14 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       setEvents((prev) => prev.map((e) => (e.id === event.id ? event : e))),
     );
 
+    const onActionError = (err: any) => setActionError(err?.message ?? 'No se pudo realizar esa acción.');
+    narrativeSocket.current.on('exception', onActionError);
+    lobbySocket.current.on('exception', onActionError);
+
     lobbySocket.current.on('lobby_updated', setLobby);
+    // Al volver a pedir la campaña, cada pantalla descubre si la han expulsado o si ya no existe
+    lobbySocket.current.on('player_kicked', () => setCampaignChangedAt(Date.now()));
+    lobbySocket.current.on('campaign_deleted', () => setCampaignChangedAt(Date.now()));
     lobbySocket.current.on('campaign_changed', () => setCampaignChangedAt(Date.now()));
     lobbySocket.current.on('game_started', (campaign) => {
       setGameStarted(campaign);
@@ -216,7 +224,12 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       chatSocket.current?.off('exception');
       diceSocket.current?.off('dice_result');
       diceSocket.current?.off('exception');
-      narrativeSocket.current?.off('event_created');
+      narrativeSocket.current?.off('narrative_event');
+      narrativeSocket.current?.off('narrative_resolved');
+      narrativeSocket.current?.off('exception');
+      lobbySocket.current?.off('exception');
+      lobbySocket.current?.off('player_kicked');
+      lobbySocket.current?.off('campaign_deleted');
       lobbySocket.current?.off('lobby_updated');
       lobbySocket.current?.off('game_started');
       lobbySocket.current?.off('campaign_changed');
@@ -333,6 +346,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
   const raiseEvent = useCallback(
     (payload: { campaignId: string; type: GameEvent['type']; text: string; options?: any[] }) => {
+      setActionError(null);
       narrativeSocket.current?.emit('raise_event', { ...payload, campaignCode });
     },
     [campaignCode],
@@ -340,6 +354,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
   const resolveEventLive = useCallback(
     (eventId: string, resolution: string) => {
+      setActionError(null);
       narrativeSocket.current?.emit('resolve_event', { eventId, campaignCode, resolution });
     },
     [campaignCode],
@@ -347,6 +362,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
   const setReadyLive = useCallback(
     (campaignId: string, isReady: boolean) => {
+      setActionError(null);
       lobbySocket.current?.emit('set_ready', { campaignId, campaignCode, isReady });
     },
     [campaignCode],
@@ -354,6 +370,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
   const kickPlayerLive = useCallback(
     (campaignId: string, userId: string) => {
+      setActionError(null);
       lobbySocket.current?.emit('kick_player', { campaignId, campaignCode, userId });
     },
     [campaignCode],
@@ -366,6 +383,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
         campaignCode,
         socketConnected: lobbySocket.current?.connected
       });
+      setActionError(null);
       lobbySocket.current?.emit('start_game', { campaignId, campaignCode });
     },
     [campaignCode],
@@ -376,7 +394,9 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   }, [campaignCode]);
 
   return {
-    connected,
+    connectionLost,
+    actionError,
+    clearActionError: () => setActionError(null),
     combatState,
     messages,
     diceRolls,
