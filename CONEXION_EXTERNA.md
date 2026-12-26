@@ -2,42 +2,36 @@
 
 Este archivo documenta cómo configurar RPG Live para acceso externo (usuarios que se conectan desde fuera de tu red local).
 
-## IP Pública configurada
-**89.130.195.161**
-
 ## Puertos abiertos en el router
 - **3000** (TCP) → Frontend (Next.js)
 - **3001** (TCP) → Backend (NestJS + Socket.IO)
 
 **Nota**: La base de datos PostgreSQL (Neon) está en la nube — no necesitas abrir ningún puerto adicional para ella.
 
-## Configuración aplicada
+## Configuración
 
-### Backend (`backend/.env`)
+No hay que escribir tu IP en ningún archivo. La web llama al puerto 3001 de la misma
+máquina desde la que se abre, y el backend acepta la web que se sirve desde su mismo host.
+Funciona igual con `localhost`, con la IP de tu red local y con tu IP pública, aunque cambie.
+
+- **No crees `frontend/.env.local`** (y si tienes uno con una IP antigua, bórralo).
+- `backend/.env` necesita solo lo de siempre:
+
 ```env
 PORT=3001
 DATABASE_URL="postgresql://..." # Ya está en la nube (Neon)
-JWT_SECRET="..." # Mantén esto secreto
+JWT_SECRET="..." # Una cadena larga y aleatoria, solo tuya
 ```
 
-**Nota**: CORS está configurado en `backend/src/main.ts` para aceptar:
-- `http://localhost:3000` (desarrollo local)
-- `http://89.130.195.161:3000` (acceso externo)
-- `http://192.168.1.22:3000` (LAN local)
-
-Esto es necesario porque las cookies HTTP-only requieren orígenes específicos.
-
-### Frontend (`frontend/.env.local`)
-```env
-NEXT_PUBLIC_API_URL=http://89.130.195.161:3001/api
-NEXT_PUBLIC_SOCKET_URL=http://89.130.195.161:3001
-```
+Solo si la web y el backend están en **dominios distintos** hace falta configurarlo a mano:
+`NEXT_PUBLIC_API_URL` y `NEXT_PUBLIC_SOCKET_URL` en `frontend/.env.local`, y
+`FRONTEND_URL="https://tu-web.com"` en `backend/.env` (admite varias separadas por comas).
 
 ## Cómo acceden los usuarios externos
 
 Los usuarios abren en su navegador:
 ```
-http://89.130.195.161:3000/lobby
+http://TU_IP_PUBLICA:3000/lobby
 ```
 
 Desde ahí pueden:
@@ -48,8 +42,7 @@ Desde ahí pueden:
 
 ## Checklist antes de arrancar
 
-- [x] Frontend configurado con IP pública en `.env.local`
-- [x] Backend con CORS abierto (`FRONTEND_URL="*"`)
+- [x] Sin `frontend/.env.local`, o sin IPs antiguas en él
 - [x] Puerto **3000** abierto en router → tu PC (TCP)
 - [x] Puerto **3001** abierto en router → tu PC (TCP)
 - [x] Firewall de Windows permite entrantes en 3000 y 3001
@@ -73,7 +66,7 @@ npm run dev
 
 Antes de que alguien externo pruebe, verifica tú mismo desde **dentro de tu red**:
 
-1. Abre: `http://89.130.195.161:3000/lobby`
+1. Abre: `http://TU_IP_PUBLICA:3000/lobby`
 2. Regístrate / inicia sesión
 3. Crea un personaje
 4. Crea una campaña de prueba
@@ -101,10 +94,8 @@ netsh advfirewall firewall add rule name="RPG Live Backend" dir=in action=allow 
 - El firewall debe permitir conexiones TCP persistentes (no solo HTTP request/response)
 
 **Problemas de CORS:**
-- Con cookies HTTP-only, CORS no puede usar `origin: '*'`
-- Los orígenes permitidos están en `backend/src/main.ts` (array `allowedOrigins`)
-- Si cambias tu IP pública/local, actualiza el array y reinicia el backend
-- Las cookies solo funcionan con orígenes explícitamente permitidos
+- El backend acepta la web servida desde su mismo host y los orígenes de `FRONTEND_URL` (`backend/.env`)
+- Si usas un dominio distinto para la web, añádelo a `FRONTEND_URL` y reinicia el backend
 
 ## Conexión desde LAN (opcional)
 
@@ -117,7 +108,7 @@ Si quieres que usuarios en tu misma red local se conecten sin usar la IP públic
 ## Seguridad
 
 **Importante**:
-- `FRONTEND_URL="*"` es permisivo — en producción real deberías especificar el dominio exacto
+- No escribas tu IP pública en archivos del repositorio: es público
 - `JWT_SECRET` debe ser una cadena aleatoria larga y secreta
 - Nunca compartas tu `DATABASE_URL` públicamente
 - Los usuarios no necesitan acceso directo a la base de datos — solo al backend en el puerto 3001

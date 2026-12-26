@@ -9,9 +9,9 @@ import { PrismaService } from '../prisma.service';
 @Module({
   imports: [
     PassportModule,
-    JwtModule.register({
-      secret: process.env.JWT_SECRET,
-      signOptions: { expiresIn: '7d' },
+    // En una factoría: al cargar este archivo, backend/.env puede no haberse leído aún
+    JwtModule.registerAsync({
+      useFactory: () => ({ secret: process.env.JWT_SECRET, signOptions: { expiresIn: '7d' } }),
     }),
   ],
   providers: [AuthService, JwtStrategy, PrismaService],

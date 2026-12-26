@@ -3,6 +3,12 @@ import { Request, Response } from 'express';
 import * as fs from 'fs';
 import * as path from 'path';
 
+/** Las contraseñas que se escriben mal también son contraseñas: no van al log */
+function withoutSecrets(body: unknown) {
+  if (!body || typeof body !== 'object') return body;
+  return Object.fromEntries(Object.entries(body).map(([key, value]) => [key, /password|token/i.test(key) ? '[oculto]' : value]));
+}
+
 /**
  * Filtro global de excepciones que captura TODOS los errores del backend
  * y los escribe en un archivo de log sin sobrescribir.
@@ -50,7 +56,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       url: request.url,
       message,
       stack,
-      body: request.body,
+      body: withoutSecrets(request.body),
       user: (request as any).user?.sub || 'anonymous',
     };
 

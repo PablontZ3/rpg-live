@@ -16,12 +16,25 @@ export class LoggingController {
     }
   }
 
+  /** Este endpoint no pide sesión: se guardan solo los campos conocidos, y recortados */
+  private pickFields(errorData: any) {
+    const fields = ['message', 'stack', 'url', 'userAgent', 'componentStack', 'metadata'];
+    return Object.fromEntries(
+      fields
+        .filter((field) => errorData?.[field] !== undefined)
+        .map((field) => {
+          const value = errorData[field];
+          return [field, (typeof value === 'string' ? value : JSON.stringify(value)).slice(0, 4000)];
+        }),
+    );
+  }
+
   @Post('frontend-error')
   logFrontendError(@Body() errorData: any) {
     const logEntry = {
       timestamp: new Date().toISOString(),
       type: 'FRONTEND_ERROR',
-      ...errorData,
+      ...this.pickFields(errorData),
     };
 
     try {

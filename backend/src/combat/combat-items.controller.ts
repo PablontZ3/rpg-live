@@ -1,6 +1,6 @@
 import { Body, Controller, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
-import { CharactersService } from '../characters/characters.service';
+import { AccessService } from '../access/access.service';
 import { CombatItemsService } from './combat-items.service';
 import { UseItemDto } from './dto/use-item.dto';
 
@@ -10,14 +10,14 @@ import { UseItemDto } from './dto/use-item.dto';
 @Controller('characters')
 export class CombatItemsController {
   constructor(
-    private readonly characters: CharactersService,
+    private readonly access: AccessService,
     private readonly items: CombatItemsService,
   ) {}
 
   // El propio jugador (o el máster) usa un objeto consumible de su inventario
   @Post(':id/inventory/:inventoryItemId/use')
   async useItem(@Req() req, @Param('id') id: string, @Param('inventoryItemId') inventoryItemId: string, @Body() dto: UseItemDto) {
-    await this.characters.assertOwnership(id, req.user.sub, req.user.role);
+    await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
     return this.items.useItem(id, inventoryItemId, dto.targetId);
   }
 }

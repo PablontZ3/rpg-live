@@ -168,7 +168,8 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
 
 - **Registro**: Todos los nuevos usuarios se crean como `PLAYER` (sin elegir rol al registrarse)
 - **Auto-upgrade**: Al crear su primera campaña, el usuario se promociona automáticamente a `MASTER` (`campaigns.service.ts:create`)
-- **Permisos**: `DmGuard` y `assertMaster` siguen comprobando `role === 'MASTER'`, pero ahora ese rol se obtiene dinámicamente al convertirse en máster de al menos una campaña
+- **Permisos**: `role === 'MASTER'` (`DmGuard`) solo significa "dirige alguna campaña". Toda acción sobre una campaña, personaje o combate, por REST o por socket, debe comprobar además con `AccessService` (`backend/src/access/access.service.ts`) que es la suya
+- **Datos de campaña**: lo que sale del servidor pasa por `withoutPassword` (`campaigns/campaign.view.ts`); nunca devuelvas el `passwordHash`
 - **Backward compatible**: Usuarios existentes con `MASTER` o `PLAYER` siguen funcionando; no se necesita migración
 
 Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuario con role `PLAYER` puede crear personajes, y si crea una campaña se convierte automáticamente en `MASTER`.
@@ -329,11 +330,7 @@ Antes de considerar un cambio hecho:
 Para permitir acceso externo sin instalación local:
 
 1. Abre puertos **3000** y **3001** en el router (TCP)
-2. Configura `frontend/.env.local`:
-```env
-NEXT_PUBLIC_API_URL=http://TU_IP_PUBLICA:3001/api
-NEXT_PUBLIC_SOCKET_URL=http://TU_IP_PUBLICA:3001
-```
+2. No hace falta configurar la IP: `frontend/src/lib/server.ts` usa la misma máquina desde la que se abre la web, y `backend/src/common/cors.ts` acepta ese origen. Nunca escribas IPs reales en el repositorio (es público)
 3. Comparte `http://TU_IP_PUBLICA:3000/lobby`
 
 Ver `CONEXION_EXTERNA.md` para detalles completos.

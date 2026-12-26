@@ -12,7 +12,8 @@ import { JwtService } from '@nestjs/jwt';
 import { DiceService, DiceVisibility } from './dice.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
-import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
+import { AccessService } from '../access/access.service';
+import { authenticateAndJoinRoom, runForClient } from '../realtime/socket-auth.util';
 
 interface RollCommandDto {
   campaignCode: string;
@@ -37,29 +38,33 @@ export class DiceGateway implements OnGatewayConnection {
     private readonly dice: DiceService,
     private readonly rooms: RoomService,
     private readonly jwt: JwtService,
+    private readonly access: AccessService,
   ) {}
 
   handleConnection(client: Socket) {
-    authenticateAndJoinRoom(this.jwt, this.rooms, client);
+    return authenticateAndJoinRoom(this.jwt, this.access, this.rooms, client, { spectators: false });
   }
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('roll')
-  handleRoll(@ConnectedSocket() client: Socket, @MessageBody() dto: RollCommandDto) {
-    const visibility = dto.visibility ?? 'all';
-    const result = this.dice.roll(dto.command, visibility);
-    const payload = { ...result, rolledBy: client.data.user?.displayName ?? 'Jugador' };
+  async handleRoll(@ConnectedSocket() client: Socket, @MessageBody() dto: RollCommandDto) {
+    return runForClient(client, async () => {
+      const { code } = await this.access.assertMember({ code: dto.campaignCode }, client.data.user.sub);
+      const visibility = dto.visibility ?? 'all';
+      const result = this.dice.roll(dto.command, visibility);
+      const payload = { ...result, rolledBy: client.data.user.displayName ?? 'Jugador' };
 
-    if (visibility === 'all') {
-      this.server.to(this.rooms.campaignRoom(dto.campaignCode)).emit('dice_result', payload);
-    } else if (visibility === 'master_only') {
-      this.server.to(this.rooms.masterPrivateRoom(dto.campaignCode)).emit('dice_result', payload);
-    } else {
-      // player_only: solo de vuelta al que tira + al máster (que siempre ve las tiradas)
-      client.emit('dice_result', payload);
-      this.server.to(this.rooms.masterPrivateRoom(dto.campaignCode)).emit('dice_result', payload);
-    }
+      if (visibility === 'all') {
+        this.server.to(this.rooms.campaignRoom(code)).emit('dice_result', payload);
+      } else if (visibility === 'master_only') {
+        this.server.to(this.rooms.masterPrivateRoom(code)).emit('dice_result', payload);
+      } else {
+        // player_only: solo de vuelta al que tira + al máster (que siempre ve las tiradas)
+        client.emit('dice_result', payload);
+        client.to(this.rooms.masterPrivateRoom(code)).emit('dice_result', payload);
+      }
 
-    return payload;
+      return payload;
+    });
   }
 }

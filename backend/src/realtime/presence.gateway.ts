@@ -2,6 +2,7 @@ import {
   ConnectedSocket,
   MessageBody,
   OnGatewayDisconnect,
+  OnGatewayInit,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
@@ -9,7 +10,8 @@ import {
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { RoomService } from './room.service';
-import { PrismaService } from '../prisma.service';
+import { AccessService } from '../access/access.service';
+import { joinCampaignRooms, runForClient } from './socket-auth.util';
 
 interface JoinCampaignDto {
   token: string; // JWT de jugador/máster, o token de espectador
@@ -31,15 +33,19 @@ interface JoinCampaignDto {
  * es responsabilidad del cliente: vuelve a emitir join_campaign al reconectar).
  */
 @WebSocketGateway({ cors: { origin: '*' } })
-export class PresenceGateway implements OnGatewayDisconnect {
+export class PresenceGateway implements OnGatewayInit, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
 
   constructor(
     private readonly jwt: JwtService,
     private readonly rooms: RoomService,
-    private readonly prisma: PrismaService,
+    private readonly access: AccessService,
   ) {}
+
+  afterInit(server: Server) {
+    this.rooms.attach(server);
+  }
 
   @SubscribeMessage('join_campaign')
   async joinCampaign(@ConnectedSocket() client: Socket, @MessageBody() dto: JoinCampaignDto) {
@@ -51,28 +57,19 @@ export class PresenceGateway implements OnGatewayDisconnect {
       return;
     }
 
-    const campaign = await this.prisma.campaign.findUnique({ where: { code: dto.campaignCode } });
-    if (!campaign) {
-      client.emit('error', { message: `No existe la sala "${dto.campaignCode}".` });
-      return;
-    }
-
-    client.data.user = payload;
-    client.data.campaignCode = dto.campaignCode;
-    client.data.isSpectator = !!payload.spectator;
-
-    await client.join(this.rooms.campaignRoom(dto.campaignCode));
-    if (payload.role === 'MASTER') {
-      await client.join(this.rooms.masterPrivateRoom(dto.campaignCode));
-    }
+    const role = await runForClient(client, () =>
+      joinCampaignRooms(this.access, this.rooms, client, payload, dto.campaignCode),
+    );
+    // Aún no participa en la campaña: entrará en la sala cuando se una
+    if (!role) return { ok: false };
 
     this.server.to(this.rooms.campaignRoom(dto.campaignCode)).emit('presence_update', {
       event: 'joined',
       displayName: payload.displayName ?? 'Pantalla General',
-      role: payload.spectator ? 'SCREEN' : payload.role,
+      role: role === 'SPECTATOR' ? 'SCREEN' : role,
     });
 
-    return { ok: true, campaignId: campaign.id };
+    return { ok: true };
   }
 
   handleDisconnect(client: Socket) {

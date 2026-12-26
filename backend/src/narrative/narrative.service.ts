@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 
 interface RaiseEventInput {
@@ -21,6 +21,12 @@ export class NarrativeService {
         options: input.options ?? undefined,
       },
     });
+  }
+
+  async campaignIdOf(eventId: string): Promise<string> {
+    const event = await this.prisma.gameEvent.findUnique({ where: { id: eventId }, select: { campaignId: true } });
+    if (!event) throw new NotFoundException('Evento no encontrado.');
+    return event.campaignId;
   }
 
   /** El resultado de una decisión lo fija siempre el máster */

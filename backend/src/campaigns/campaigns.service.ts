@@ -12,6 +12,9 @@ import { ContentService } from '../content/content.service';
 import { CharactersService } from '../characters/characters.service';
 import { AddEnemyDto, CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
 import { CampaignListUpdatedEvent } from './events/campaign-list-updated.event';
+import { AccessService } from '../access/access.service';
+import { RoomService } from '../realtime/room.service';
+import { withoutPassword } from './campaign.view';
 
 function randomCode(): string {
   const words = ['DRAGON', 'FOREST', 'CRYPT', 'RIVER', 'PEAK', 'RUINS', 'TOWER', 'CAVE', 'MARSH'];
@@ -27,6 +30,8 @@ export class CampaignsService {
     private readonly content: ContentService,
     private readonly characters: CharactersService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly access: AccessService,
+    private readonly rooms: RoomService,
   ) {}
 
   // ---------------------------------------------------------------------
@@ -67,14 +72,11 @@ export class CampaignsService {
     // Notificar a todos los clientes del lobby que la lista de campañas cambió
     this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
 
-    return { campaign, wasUpgraded, userDisplayName: user?.displayName };
+    return { campaign: withoutPassword(campaign), wasUpgraded, userDisplayName: user?.displayName };
   }
 
-  async assertMaster(campaignId: string, userId: string) {
-    const campaign = await this.prisma.campaign.findUnique({ where: { id: campaignId } });
-    if (!campaign) throw new NotFoundException('Campaña no encontrada.');
-    if (campaign.masterId !== userId) throw new ForbiddenException('Solo el máster de esta campaña puede hacer esto.');
-    return campaign;
+  private assertMaster(campaignId: string, userId: string) {
+    return this.access.assertMaster({ id: campaignId }, userId);
   }
 
   async update(campaignId: string, masterId: string, dto: UpdateCampaignDto) {
@@ -91,7 +93,7 @@ export class CampaignsService {
     // Notificar a todos los clientes del lobby que la lista de campañas cambió
     this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
 
-    return campaign;
+    return withoutPassword(campaign);
   }
 
   async remove(campaignId: string, masterId: string) {
@@ -139,13 +141,13 @@ export class CampaignsService {
 
   async setOpen(campaignId: string, masterId: string, isOpen: boolean) {
     await this.assertMaster(campaignId, masterId);
-    return this.prisma.campaign.update({ where: { id: campaignId }, data: { isOpen } });
+    return withoutPassword(await this.prisma.campaign.update({ where: { id: campaignId }, data: { isOpen } }));
   }
 
   /** El máster decide cuándo empieza la partida: LOBBY -> EXPLORATION */
   async startGame(campaignId: string, masterId: string) {
     await this.assertMaster(campaignId, masterId);
-    return this.prisma.campaign.update({ where: { id: campaignId }, data: { status: 'EXPLORATION' } });
+    return withoutPassword(await this.prisma.campaign.update({ where: { id: campaignId }, data: { status: 'EXPLORATION' } }));
   }
 
   /** El máster añade un enemigo nuevo a la campaña desde el catálogo — reutilizable a lo largo de toda la campaña, no solo en el primer combate */
@@ -166,6 +168,8 @@ export class CampaignsService {
 
   async removeEnemy(campaignId: string, masterId: string, enemyInstanceId: string) {
     await this.assertMaster(campaignId, masterId);
+    const enemy = await this.prisma.enemyInstance.findUnique({ where: { id: enemyInstanceId } });
+    if (enemy?.campaignId !== campaignId) throw new NotFoundException('Enemigo no encontrado en esta campaña.');
     return this.prisma.enemyInstance.delete({ where: { id: enemyInstanceId } });
   }
 
@@ -217,25 +221,29 @@ export class CampaignsService {
 
   async removeQuest(campaignId: string, masterId: string, questId: string) {
     await this.assertMaster(campaignId, masterId);
+    const quest = await this.prisma.quest.findUnique({ where: { id: questId } });
+    if (quest?.campaignId !== campaignId) throw new NotFoundException('Misión no encontrada.');
     return this.prisma.quest.delete({ where: { id: questId } });
   }
 
   /** "Ver campañas disponibles" en la pantalla de stand-by: solo públicas y abiertas */
-  findPublic() {
-    return this.prisma.campaign.findMany({
+  async findPublic() {
+    const campaigns = await this.prisma.campaign.findMany({
       where: { visibility: 'PUBLIC', isOpen: true, status: 'LOBBY' },
       include: { _count: { select: { members: true } }, master: { select: { displayName: true } } },
       orderBy: { createdAt: 'desc' },
     });
+    return campaigns.map(withoutPassword);
   }
 
   /** Campañas de un máster concreto, para su panel de gestión */
-  findMasteredBy(masterId: string) {
-    return this.prisma.campaign.findMany({
+  async findMasteredBy(masterId: string) {
+    const campaigns = await this.prisma.campaign.findMany({
       where: { masterId },
       include: { _count: { select: { members: true } } },
       orderBy: { createdAt: 'desc' },
     });
+    return campaigns.map(withoutPassword);
   }
 
   async findByCode(code: string) {
@@ -256,7 +264,18 @@ export class CampaignsService {
       },
     });
     if (!campaign) throw new NotFoundException(`No existe ninguna campaña con código "${code}".`);
-    return campaign;
+    return withoutPassword(campaign);
+  }
+
+  /**
+   * Lo que ve un usuario al abrir una sala. Quien todavía no participa recibe
+   * solo la portada (para poder unirse): sin miembros, enemigos ni misiones.
+   */
+  async findForUser(code: string, userId: string) {
+    const campaign = await this.findByCode(code);
+    const participates = campaign.masterId === userId || campaign.members.some((m) => m.userId === userId);
+    if (participates) return campaign;
+    return { ...campaign, location: null, members: [], enemies: [], npcs: [], events: [], quests: [] };
   }
 
   /**
@@ -276,6 +295,14 @@ export class CampaignsService {
     if (campaign.masterId === userId) {
       throw new ForbiddenException('Eres el Máster de esta campaña: gestiónala desde /master, no puedes unirte como jugador.');
     }
+
+    // Quien ya está dentro vuelve a entrar siempre, con el personaje que eligió
+    const existing = campaign.members.find((m) => m.userId === userId);
+    if (existing?.characterId) {
+      this.rooms.admitUser(campaign.code, userId);
+      return existing;
+    }
+
     if (!campaign.isOpen) throw new ForbiddenException('Esta campaña no admite nuevos jugadores ahora mismo.');
 
     if (campaign.passwordHash) {
@@ -283,7 +310,6 @@ export class CampaignsService {
       if (!valid) throw new UnauthorizedException('Contraseña de la campaña incorrecta.');
     }
 
-    const existing = campaign.members.find((m) => m.userId === userId);
     if (!existing && campaign.maxPlayers && campaign.members.length >= campaign.maxPlayers) {
       throw new BadRequestException('La campaña ha alcanzado el número máximo de jugadores.');
     }
@@ -293,19 +319,22 @@ export class CampaignsService {
       throw new ForbiddenException('Ese personaje no te pertenece.');
     }
 
-    const lockedCharacterId = existing?.characterId ?? dto.characterId;
-
-    return this.prisma.campaignMember.upsert({
+    const member = await this.prisma.campaignMember.upsert({
       where: { campaignId_userId: { campaignId: campaign.id, userId } },
-      update: { characterId: lockedCharacterId, kicked: false },
-      create: { campaignId: campaign.id, userId, characterId: lockedCharacterId },
+      update: { characterId: dto.characterId, kicked: false },
+      create: { campaignId: campaign.id, userId, characterId: dto.characterId },
     });
+    this.rooms.admitUser(campaign.code, userId);
+    return member;
   }
 
-  leave(campaignId: string, userId: string) {
-    return this.prisma.campaignMember.delete({
+  async leave(campaignId: string, userId: string) {
+    const { campaign, ...member } = await this.prisma.campaignMember.delete({
       where: { campaignId_userId: { campaignId, userId } },
+      include: { campaign: { select: { code: true } } },
     });
+    this.rooms.evictUser(campaign.code, userId);
+    return member;
   }
 
   /** El máster expulsa a un jugador de la sala de espera / partida */
@@ -314,6 +343,7 @@ export class CampaignsService {
     return this.prisma.campaignMember.update({
       where: { campaignId_userId: { campaignId, userId: memberUserId } },
       data: { kicked: true },
+      include: { campaign: { select: { code: true } } },
     });
   }
 
@@ -327,6 +357,7 @@ export class CampaignsService {
   /** Corrección administrativa del máster (el jugador no puede cambiar su propio personaje una vez unido) */
   async masterReassignCharacter(campaignId: string, masterId: string, memberUserId: string, characterId: string) {
     await this.assertMaster(campaignId, masterId);
+    await this.access.assertCharacterOwner(characterId, memberUserId);
     return this.prisma.campaignMember.update({
       where: { campaignId_userId: { campaignId, userId: memberUserId } },
       data: { characterId },

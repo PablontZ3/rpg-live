@@ -1,5 +1,5 @@
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3001/api';
+import { API_URL } from './server';
 
 // Helper para retry con backoff exponencial
 async function retryWithBackoff<T>(
@@ -121,7 +121,7 @@ export const api = {
   getGlobalStats: (token: string) => request('/characters/mine/stats', {}, token),
   createCharacter: (data: { name: string; raceId: string; classId: string; appearance?: string }, token: string) =>
     request('/characters', { method: 'POST', body: JSON.stringify(data) }, token),
-  updateCharacter: (id: string, data: { name?: string; appearance?: string; gold?: number }, token: string) =>
+  updateCharacter: (id: string, data: { name?: string; appearance?: string }, token: string) =>
     request(`/characters/${id}`, { method: 'PATCH', body: JSON.stringify(data) }, token),
   deleteCharacter: (id: string, token: string) =>
     request(`/characters/${id}`, { method: 'DELETE' }, token),

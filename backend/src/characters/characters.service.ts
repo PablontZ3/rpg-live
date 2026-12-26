@@ -1,6 +1,7 @@
-import { Injectable, NotFoundException, ForbiddenException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
+import { AccessService } from '../access/access.service';
 import { ContentService } from '../content/content.service';
 import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
@@ -16,6 +17,7 @@ export class CharactersService {
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly access: AccessService,
   ) {}
 
   /**
@@ -93,27 +95,18 @@ export class CharactersService {
   campaignHistory(characterId: string) {
     return this.prisma.campaignMember.findMany({
       where: { characterId },
-      include: { campaign: true },
+      include: { campaign: { select: { id: true, code: true, name: true, status: true, imageUrl: true } } },
       orderBy: { joinedAt: 'desc' },
     });
   }
 
-  /** Un jugador solo puede editar/eliminar SU propio personaje (el DM edita cualquiera vía updateStats) */
-  async assertOwnership(characterId: string, userId: string, userRole: string) {
-    if (userRole === 'MASTER') return;
-    const character = await this.findById(characterId);
-    if (character.ownerId !== userId) {
-      throw new ForbiddenException('No puedes modificar el personaje de otro jugador.');
-    }
-  }
-
   async update(characterId: string, ownerId: string, dto: UpdateCharacterDto) {
-    await this.assertOwnership(characterId, ownerId, 'PLAYER');
+    await this.access.assertCharacterOwner(characterId, ownerId);
     return this.prisma.character.update({ where: { id: characterId }, data: dto });
   }
 
   async remove(characterId: string, ownerId: string) {
-    await this.assertOwnership(characterId, ownerId, 'PLAYER');
+    await this.access.assertCharacterOwner(characterId, ownerId);
     return this.prisma.character.delete({ where: { id: characterId } });
   }
 
