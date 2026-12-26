@@ -11,7 +11,7 @@ Una habilidad hace daño (`damageSource`), tiene `effects`, o las dos cosas.
 | `damageSource` | `"weapon"` (arma equipada + `bonusDamageDie`) o `"stat"` (`damageDie` + `mainStat`). Un enemigo usa siempre el `damage` de su ficha |
 | `damageMultiplier`, `accuracyBonus`, `critBonus` | Ajustes del golpe. `critBonus` es una fracción: `0.2` es +20 % |
 | `target` | `"enemy"`, `"ally"` o `"self"`. Si falta: enemigo si hace daño, uno mismo si no |
-| `range` | Alcance en casillas. Si falta: 1 con arma, 3 en el resto |
+| `range` | Alcance en casillas. Si falta: con arma, hasta donde llegue el arma equipada; en el resto, 3 |
 | `area` | Casillas alrededor del objetivo que también reciben el golpe, o `"all"` para todos los enemigos |
 | `school` | `"magic"` se compara con la Armadura Mágica. Un silencio impide todas menos las `"physical"` y las que no tienen `school` |
 | `cost` | Recurso que gasta un personaje. Los enemigos no pagan |
@@ -56,7 +56,7 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 
 | Campo | Qué hace |
 | --- | --- |
-| `numericEffect` | `damage_per_turn`, `heal_per_turn`, `skip_turn` o `cannot_use_main_action`, con su `value` |
+| `numericEffect` | `damage_per_turn`, `heal_per_turn`, `skip_turn` (pierde el turno entero) o `cannot_use_main_action` (no puede atacar, pero sí moverse y usar un objeto), con su `value` |
 | `modifiers` | `stats` (`{"str": 4}`), `armor`, `magicArmor`, `accuracy` (puntos de d20), `crit` (puntos de %), `movement`, `damageMultiplier`, `damageTakenMultiplier` y `weaponDamage` (sustituye al arma, para transformaciones). CON no cambia la vida máxima |
 | `absorb` | Daño que absorbe antes de perder vida |
 | `reflectDamage` | Fracción del daño recibido que vuelve al atacante |
@@ -74,6 +74,17 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 
 `equipable.slot` es la única ranura en la que cabe; los anillos y accesorios valen para sus dos ranuras. `armorBonus` y `equipmentBonus` (defensa mágica) suman en cualquiera (los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4); `weaponDamage`, solo en `mainHand`.
 
+Además, `equipable` admite estos efectos, que solo funcionan con el objeto puesto:
+
+| Campo | Efecto |
+|---|---|
+| `range` | Casillas a las que llega el arma. Si falta, 1 |
+| `onWeaponHit` | Lista de `{ "statusId", "duration" }` que aplica al golpear con el arma |
+| `lifeSteal` | Fracción del daño hecho que se recupera como vida (`0.15` = 15 %) |
+| `regeneration` | Vida que recupera al empezar cada turno de combate |
+
+La descripción de un objeto no hace nada por sí sola: si promete un efecto, tiene que estar en sus campos.
+
 Un consumible lleva `usable`, con uno de estos efectos:
 
 | `effect` | Campos | Qué hace |
@@ -85,7 +96,7 @@ Un consumible lleva `usable`, con uno de estos efectos:
 | `teleport` | — | Lleva a la casilla libre más lejana de los enemigos |
 | `damage` | `value`, `target` | Daño fijo a un `enemy` o a los `enemies_in_range` |
 
-Los que apuntan a enemigos admiten `range` (casillas) y `targetCategories` (categorías de `enemies.json`). En combate, usar un objeto es la acción secundaria del propio turno; si no fuera a tener efecto, no se gasta.
+Los que apuntan a enemigos admiten `range` (casillas) y `targetCategories` (categorías de `enemies.json`). En combate, usar un objeto o cambiar de equipo es la acción secundaria del propio turno; si no fuera a tener efecto, no se gasta.
 
 ### Precios
 

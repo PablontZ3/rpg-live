@@ -3,7 +3,9 @@ import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CharactersService } from '../characters/characters.service';
-import { placeCombatants } from './combat.grid';
+import { RoomService } from '../realtime/room.service';
+import { nearestFreeCell, placeCombatants } from './combat.grid';
+import { rewardSummary } from './combat.log';
 import { NPC_STATS, combatOutcome } from './combat.sides';
 import { rollInitiative, sortByInitiative } from './combat.formulas';
 
@@ -27,6 +29,7 @@ export class CombatLifecycleService {
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
     private readonly characters: CharactersService,
+    private readonly rooms: RoomService,
   ) {}
 
   async startCombat(dto: StartCombatDto) {
@@ -40,16 +43,26 @@ export class CombatLifecycleService {
       throw new BadRequestException(`La partida está ${status === 'PAUSED' ? 'en pausa' : 'terminada'}: reanúdala antes de empezar un combate.`);
     }
 
+    if ((await this.prisma.combat.count({ where: { campaignId: dto.campaignId, status: 'ACTIVE' } })) > 0) {
+      throw new BadRequestException('Ya hay un combate en curso en esta partida.');
+    }
+    // El mismo personaje puede jugar en varias campañas, pero su vida es una sola
+    const busy = await this.prisma.combatParticipant.findFirst({
+      where: { characterId: { in: dto.characterIds }, combat: { status: 'ACTIVE' } },
+      select: { character: { select: { name: true } } },
+    });
+    if (busy) throw new BadRequestException(`${busy.character?.name} está en combate en otra partida.`);
+
     const modifiers = dto.initiativeModifiers ?? {};
     const positions = dto.initialPositions ?? {};
 
     if (characters.length === 0 || enemies.length === 0) {
       throw new BadRequestException('Hace falta al menos un personaje y un enemigo.');
     }
-
-    const combat = await this.prisma.combat.create({
-      data: { campaignId: dto.campaignId, status: 'ACTIVE' },
-    });
+    const fallen = [...characters.filter((c) => c.currentHp <= 0).map((c) => c.name), ...enemies.filter((e) => e.currentHp <= 0).map((e) => e.displayName)];
+    if (fallen.length > 0) {
+      throw new BadRequestException(`No pueden entrar en combate estando sin vida: ${fallen.join(', ')}. Cúralos antes o quítalos del encuentro.`);
+    }
 
     // Si no hay posiciones manuales, asignar automáticamente
     const autoPositions = placeCombatants([...characters, ...npcs].map((ally) => ally.id), enemies.map((e) => e.id), positions);
@@ -59,7 +72,6 @@ export class CombatLifecycleService {
         const pos = autoPositions[c.id];
         const { spd } = await this.characters.getEffectiveStats(c.id); // con el equipo puesto
         return {
-          combatId: combat.id,
           characterId: c.id,
           initiative: rollInitiative(spd) + (modifiers[c.id] ?? 0),
           movementLeft: Math.max(0, spd),
@@ -68,7 +80,6 @@ export class CombatLifecycleService {
         };
       })),
       ...npcs.map((npc) => ({
-        combatId: combat.id,
         npcId: npc.id,
         initiative: rollInitiative(NPC_STATS.spd) + (modifiers[npc.id] ?? 0),
         movementLeft: NPC_STATS.spd,
@@ -81,7 +92,6 @@ export class CombatLifecycleService {
           const template = this.content.findById('enemies', e.enemyId);
           const pos = autoPositions[e.id];
           return {
-            combatId: combat.id,
             enemyId: e.id,
             initiative: rollInitiative(template.speed) + (modifiers[e.id] ?? 0),
             movementLeft: template.speed,
@@ -92,10 +102,40 @@ export class CombatLifecycleService {
       ),
     ];
 
-    await this.prisma.combatParticipant.createMany({ data: participantsData });
+    // Todo de una vez: un combate a medias dejaría la partida bloqueada
+    const combat = await this.prisma.combat.create({
+      data: { campaignId: dto.campaignId, status: 'ACTIVE', participants: { createMany: { data: participantsData } } },
+    });
     await this.prisma.campaign.update({ where: { id: dto.campaignId }, data: { status: 'COMBAT' } });
 
     return this.getCombatState(combat.id);
+  }
+
+  /** Alguien llega con el combate empezado: entra el último de la ronda, junto a los suyos */
+  async addCharacter(combatId: string, characterId: string) {
+    const combat = await this.getCombatState(combatId);
+    if (combat.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    const character = await this.prisma.character.findUniqueOrThrow({ where: { id: characterId } });
+    if (character.currentHp <= 0) throw new BadRequestException(`${character.name} está sin vida: cúralo antes de meterlo en el combate.`);
+    const busy = await this.prisma.combatParticipant.count({ where: { characterId, combat: { status: 'ACTIVE' } } });
+    if (busy > 0) throw new BadRequestException(`${character.name} ya está en un combate.`);
+
+    const placed = combat.participants.filter((p) => p.posX !== null && p.posY !== null);
+    const near = placed.find((p) => p.character) ?? placed[0];
+    const cell = near ? nearestFreeCell({ x: near.posX!, y: near.posY! }, placed.map((p) => ({ x: p.posX!, y: p.posY! }))) : null;
+    const { spd } = await this.characters.getEffectiveStats(characterId);
+    await this.prisma.combatParticipant.create({
+      data: {
+        combatId,
+        characterId,
+        // Por debajo de toda iniciativa: así no se desplaza `turnIndex`
+        initiative: Math.min(...combat.participants.map((p) => p.initiative)) - 1,
+        movementLeft: Math.max(0, spd),
+        posX: cell?.x,
+        posY: cell?.y,
+      },
+    });
+    return character;
   }
 
   async getCombatState(combatId: string) {
@@ -136,11 +176,14 @@ export class CombatLifecycleService {
     return this.getCombatState(combat.id);
   }
 
+  /** El máster lo cierra a mano. Devuelve null si ya había terminado: puede haber otro combate empezado después */
   async finishCombat(combatId: string) {
-    const combat = await this.prisma.combat.update({
-      where: { id: combatId },
+    const { count } = await this.prisma.combat.updateMany({
+      where: { id: combatId, status: 'ACTIVE' },
       data: { status: 'FINISHED', finishedAt: new Date() },
     });
+    if (count === 0) return null;
+    const combat = await this.prisma.combat.findUniqueOrThrow({ where: { id: combatId } });
     await this.prisma.campaign.update({ where: { id: combat.campaignId }, data: { status: 'EXPLORATION' } });
     await this.cleanUp(this.prisma, combatId);
     return combat;
@@ -182,7 +225,7 @@ export class CombatLifecycleService {
     return this.prisma.$transaction(async (tx) => {
       const combat = await tx.combat.findUnique({
         where: { id: combatId },
-        include: { participants: { include: { character: true, enemy: true, npc: true } } },
+        include: { campaign: { select: { code: true } }, participants: { include: { character: true, enemy: true, npc: true } } },
       });
 
       if (!combat || combat.status !== 'ACTIVE') return undecided;
@@ -195,7 +238,7 @@ export class CombatLifecycleService {
       // Condicional en la propia escritura: si dos acciones acaban el combate a la vez, solo una reparte XP
       const { count } = await tx.combat.updateMany({
         where: { id: combatId, status: 'ACTIVE' },
-        data: { status: 'FINISHED', finishedAt: new Date() },
+        data: { status: 'FINISHED', finishedAt: new Date(), outcome },
       });
       if (count === 0) return undecided;
       await tx.campaign.update({
@@ -208,8 +251,14 @@ export class CombatLifecycleService {
       const totalXp = combat.participants
         .filter((p) => p.enemy && !p.isSummon)
         .reduce((sum, p) => sum + (this.content.findById('enemies', p.enemy!.enemyId).xpReward ?? 0), 0);
-      const share = totalXp > 0 ? Math.max(1, Math.round(totalXp / characterParticipants.length)) : 0;
-      const rewards = share > 0 ? characterParticipants.map((p) => ({ characterId: p.character!.id, xp: share })) : [];
+      // Solo entre quienes están: un desconectado no recibe experiencia, y un caído sí
+      const members = characterParticipants.map((p) => p.character!);
+      const present = members.filter((c) => this.rooms.isPresent(combat.campaign.code, c.ownerId));
+      const share = totalXp > 0 && present.length > 0 ? Math.max(1, Math.round(totalXp / present.length)) : 0;
+      const rewards = share > 0 ? present.map((c) => ({ characterId: c.id, xp: share })) : [];
+      const absent = members.filter((c) => !present.includes(c));
+      const summary = rewardSummary(share || totalXp, present.map((c) => c.name), absent.map((c) => c.name));
+      await tx.combat.update({ where: { id: combatId }, data: { summary } });
       return { outcome, rewards };
     });
   }

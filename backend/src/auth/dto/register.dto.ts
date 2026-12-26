@@ -15,7 +15,7 @@ export class RegisterDto {
     minLength: 8
   })
   @IsString()
-  @MinLength(8)
+  @MinLength(8, { message: 'La contraseña debe tener al menos 8 caracteres.' })
   password: string;
 
   @ApiProperty({

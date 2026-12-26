@@ -16,7 +16,7 @@ describe('resolveEquippedEffects', () => {
 
   it('ignora lo que va en la mochila', () => {
     const effects = resolveEquippedEffects(base, [item(null, shield), item(null, sword)], {} as any);
-    expect(effects).toEqual({ stats: base, armorBonus: 0, equipmentBonus: 0, weaponDamage: undefined });
+    expect(effects).toMatchObject({ stats: base, armorBonus: 0, equipmentBonus: 0, weaponRange: 1, lifeSteal: 0, regeneration: 0, onWeaponHit: [] });
   });
 });
 

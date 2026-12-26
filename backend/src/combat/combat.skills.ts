@@ -50,8 +50,10 @@ export function isSpell(skill: any): boolean {
   return !!skill.school && skill.school !== 'physical';
 }
 
-export function skillRange(skill: any): number {
-  return skill.range ?? (skill.damageSource === 'weapon' ? 1 : 3);
+/** Con el arma se llega hasta donde llegue el arma, aunque la habilidad marque menos */
+export function skillRange(skill: any, weaponRange = 1): number {
+  if (skill.damageSource === 'weapon') return Math.max(skill.range ?? 1, weaponRange);
+  return skill.range ?? 3;
 }
 
 /**

@@ -10,6 +10,7 @@ import { CampaignImage } from '@/components/shared/CampaignImage';
 import { StartingSummary } from '@/components/shared/StartingSummary';
 import { ErrorNotice } from '@/components/shared/Notices';
 import { createNamespaceSocket } from '@/lib/socket';
+import { useOnce } from '@/hooks/useOnce';
 
 type Tab = 'personajes' | 'mis-campañas' | 'unirse';
 
@@ -570,7 +571,8 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
     }
   }
 
-  async function create() {
+  const once = useOnce();
+  const create = () => once(async () => {
     setError(null);
     try {
       const data: any = { name, description, imageUrl, maxPlayers: Number(maxPlayers), visibility };
@@ -588,7 +590,7 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
     } catch (err: any) {
       setError(err.message);
     }
-  }
+  });
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
@@ -658,7 +660,8 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
     return () => { current = false; };
   }, [step, raceId, classId, backgroundId, token]);
 
-  async function create() {
+  const once = useOnce();
+  const create = () => once(async () => {
     setError(null);
     if (!name || !raceId || !classId || !backgroundId) {
       setError('Completa todos los campos obligatorios.');
@@ -670,7 +673,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
     } catch (err: any) {
       setError(err.message);
     }
-  }
+  });
 
   const selectedRace = races.find((r) => r.id === raceId);
   const selectedClass = classes.find((c) => c.id === classId);

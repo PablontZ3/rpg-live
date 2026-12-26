@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { CombatLifecycleService } from './combat-lifecycle.service';
 import { CombatAttackService } from './combat-attack.service';
 import { CombatMovementService } from './combat-movement.service';
+import { CombatLogService } from './combat-log.service';
+import { CombatLogEvent } from './combat.log';
 import { CombatTurnService } from './combat-turn.service';
 import { StartCombatDto, UseSkillDto, MoveDto, BasicAttackDto } from './dto/combat-events.dto';
 
@@ -21,6 +23,7 @@ export class CombatService {
     private readonly attack: CombatAttackService,
     private readonly movement: CombatMovementService,
     private readonly turn: CombatTurnService,
+    private readonly log: CombatLogService,
   ) {}
 
   async startCombat(dto: StartCombatDto) {
@@ -52,6 +55,30 @@ export class CombatService {
       this.logger.error(`Error al buscar combate activo para campaña ${campaignId}: ${error.message}`, error.stack);
       throw error;
     }
+  }
+
+  addCharacter(combatId: string, characterId: string) {
+    return this.lifecycle.addCharacter(combatId, characterId);
+  }
+
+  passBlockedTurn(combatId: string) {
+    return this.turn.passBlockedTurn(combatId);
+  }
+
+  recordLog(combatId: string, event: CombatLogEvent) {
+    return this.log.record(combatId, event);
+  }
+
+  latestLog(campaignId: string) {
+    return this.log.latest(campaignId);
+  }
+
+  combatResult(combatId: string) {
+    return this.log.result(combatId);
+  }
+
+  checkAndFinishCombat(combatId: string) {
+    return this.lifecycle.checkAndFinishCombat(combatId);
   }
 
   async finishCombat(combatId: string) {

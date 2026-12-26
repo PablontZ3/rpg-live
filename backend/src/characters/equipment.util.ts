@@ -24,6 +24,10 @@ export interface EquippedEffects {
   armorBonus: number; // suma de todos los items equipados con equipable.armorBonus
   equipmentBonus: number; // suma de todos los items equipados con equipable.equipmentBonus
   weaponDamage?: string; // notación del arma equipada, si hay una; si no, ataque desarmado
+  weaponRange: number; // casillas a las que llega el arma; 1 = cuerpo a cuerpo
+  onWeaponHit: { statusId: string; duration: number }[]; // estados que deja el arma al golpear
+  lifeSteal: number; // fracción del daño hecho que vuelve como vida
+  regeneration: number; // vida que recupera al empezar cada turno
 }
 
 /**
@@ -46,14 +50,24 @@ export function resolveEquippedEffects(
   let armorBonus = 0;
   let equipmentBonus = 0;
   let weaponDamage: string | undefined;
+  let weaponRange = 1;
+  let lifeSteal = 0;
+  let regeneration = 0;
+  const onWeaponHit: EquippedEffects['onWeaponHit'] = [];
 
   for (const { slot, definition } of equipped) {
     armorBonus += definition.equipable?.armorBonus ?? 0;
     equipmentBonus += definition.equipable?.equipmentBonus ?? 0;
-    if (slot === 'mainHand') weaponDamage = definition.equipable?.weaponDamage;
+    lifeSteal += definition.equipable?.lifeSteal ?? 0;
+    regeneration += definition.equipable?.regeneration ?? 0;
+    if (slot === 'mainHand') {
+      weaponDamage = definition.equipable?.weaponDamage;
+      weaponRange = definition.equipable?.range ?? 1;
+      if (definition.equipable?.onWeaponHit) onWeaponHit.push(definition.equipable.onWeaponHit);
+    }
   }
 
-  return { stats, armorBonus, equipmentBonus, weaponDamage };
+  return { stats, armorBonus, equipmentBonus, weaponDamage, weaponRange, onWeaponHit, lifeSteal, regeneration };
 }
 
 /**

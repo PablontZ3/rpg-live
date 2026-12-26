@@ -3,7 +3,7 @@ import { IsValidContentId } from '../../common/validators/is-valid-content-id.va
 
 export class ChooseSkillDto {
   @IsInt()
-  @Min(5, { message: 'El tier mínimo es 5' })
+  @Min(1)
   tier: number;
 
   @IsString()

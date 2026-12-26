@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma.service';
 export const CHAT_AUTHOR = {
   author: { select: { displayName: true } },
   character: { select: { name: true } },
+  recipient: { select: { displayName: true } },
 } as const;
 
 const HISTORY_SIZE = 100;
@@ -13,7 +14,7 @@ const HISTORY_SIZE = 100;
 export class ChatService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Últimos mensajes, del más antiguo al más nuevo. Los privados solo los ven el máster y quien los escribió */
+  /** Últimos mensajes, del más antiguo al más nuevo. Los privados solo los ven el máster, quien los escribió y a quien van dirigidos */
   async history(campaignId: string, userId: string) {
     const campaign = await this.prisma.campaign.findFirst({
       where: { id: campaignId, OR: [{ masterId: userId }, { members: { some: { userId, kicked: false } } }] },
@@ -24,7 +25,7 @@ export class ChatService {
     const messages = await this.prisma.chatMessage.findMany({
       where: {
         campaignId,
-        ...(campaign.masterId === userId ? {} : { OR: [{ channel: { not: 'MASTER_PRIVATE' } }, { authorId: userId }] }),
+        ...(campaign.masterId === userId ? {} : { OR: [{ channel: { not: 'MASTER_PRIVATE' } }, { authorId: userId }, { recipientId: userId }] }),
       },
       include: CHAT_AUTHOR,
       orderBy: { createdAt: 'desc' },

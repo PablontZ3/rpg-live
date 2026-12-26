@@ -1,22 +1,24 @@
-import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsName, MAX_TEXT } from '../../common/validators/text';
 import { CampaignVisibility } from '@prisma/client';
 import { IsValidContentId } from '../../common/validators/is-valid-content-id.validator';
 
+const PLAYERS = 'El máximo de jugadores debe estar entre 1 y 20.';
+
 export class CreateCampaignDto {
-  @IsString()
-  @MinLength(3)
+  @IsName(3)
   name: string;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT)
   description?: string;
 
   @IsOptional() @IsString()
   imageUrl?: string;
 
-  @IsOptional() @IsString() @MinLength(4)
+  @IsOptional() @IsString() @MinLength(4, { message: 'La contraseña debe tener al menos 4 caracteres.' })
   password?: string; // se hashea antes de guardar; ausente = sin contraseña
 
-  @IsOptional() @IsInt() @Min(1) @Max(20)
+  @IsOptional() @IsInt({ message: PLAYERS }) @Min(1, { message: PLAYERS }) @Max(20, { message: PLAYERS })
   maxPlayers?: number;
 
   @IsOptional() @IsEnum(CampaignVisibility)
@@ -24,14 +26,14 @@ export class CreateCampaignDto {
 }
 
 export class UpdateCampaignDto {
-  @IsOptional() @IsString() @MinLength(3) name?: string;
-  @IsOptional() @IsString() description?: string;
+  @IsOptional() @IsName(3) name?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) description?: string;
   @IsOptional() @IsString() imageUrl?: string;
-  @IsOptional() @IsString() @MinLength(4) password?: string;
-  @IsOptional() @IsInt() @Min(1) @Max(20) maxPlayers?: number;
+  @IsOptional() @IsString() @MinLength(4, { message: 'La contraseña debe tener al menos 4 caracteres.' }) password?: string;
+  @IsOptional() @IsInt({ message: PLAYERS }) @Min(1, { message: PLAYERS }) @Max(20, { message: PLAYERS }) maxPlayers?: number;
   @IsOptional() @IsEnum(CampaignVisibility) visibility?: CampaignVisibility;
   @IsOptional() @IsBoolean() isOpen?: boolean;
-  @IsOptional() @IsString() location?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) location?: string;
 }
 
 export class JoinCampaignDto {
@@ -47,7 +49,7 @@ export class AddEnemyDto {
   @IsValidContentId('enemies')
   enemyId: string; // referencia a content/enemies.json
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsName(1)
   displayName?: string;
 
   @IsOptional() @IsInt()

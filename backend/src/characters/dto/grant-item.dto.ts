@@ -1,4 +1,5 @@
-import { IsBoolean, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { applyDecorators } from '@nestjs/common';
+import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { IsValidContentId } from '../../common/validators/is-valid-content-id.validator';
 
 /**
@@ -11,12 +12,18 @@ export class GrantItemDto {
   @IsValidContentId('items')
   itemId: string;
 
-  @IsOptional() @IsInt() @Min(1)
+  @IsOptional() @IsInt() @Min(1) @Max(999, { message: 'No se pueden dar más de 999 de una vez.' })
   quantity?: number;
 }
 
+/** Hasta un millón cada vez: con más, la base de datos no puede guardar el total */
+const IsDelta = () => {
+  const message = 'La cantidad debe ser un número entero de un millón como mucho.';
+  return applyDecorators(IsInt({ message }), Min(-1_000_000, { message }), Max(1_000_000, { message }));
+};
+
 export class AdjustHpDto {
-  @IsInt()
+  @IsDelta()
   delta: number; // negativo daña, positivo cura
 }
 
@@ -27,6 +34,6 @@ export class EquipItemDto {
 }
 
 export class AdjustResourceDto {
-  @IsInt()
+  @IsDelta()
   delta: number; // negativo resta, positivo suma
 }

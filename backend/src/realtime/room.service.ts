@@ -1,14 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 
+/** Un corte más corto que esto no cuenta como haberse ido: ni pierde el turno ni la experiencia */
+export const ABSENT_AFTER_MS = Number(process.env.ABSENT_AFTER_SECONDS ?? 60) * 1000;
+
 /** Nombres de room consistentes para toda la app: una fuente de verdad. */
 @Injectable()
 export class RoomService {
   private server?: Server;
+  /** Cuándo se cerró la última pantalla de cada persona en cada campaña */
+  private readonly leftAt = new Map<string, number>();
+  /** Tras arrancar el servidor todos tardan un poco en volver: nadie cuenta aún como ausente */
+  private attachedAt = 0;
 
   /** El gateway raíz entrega aquí el servidor, para poder alcanzar todos los namespaces */
   attach(server: Server) {
     this.server = server;
+    this.attachedAt = Date.now();
   }
 
   campaignRoom(code: string) {
@@ -58,6 +66,28 @@ export class RoomService {
       connected.set(person.id, person);
     }
     root.to(room).emit('presence_update', { connected: [...connected.values()] });
+  }
+
+  /** ¿Tiene abierta la partida ahora mismo, en alguna pestaña? */
+  isConnected(code: string, userId: string): boolean {
+    return this.socketsOf(code, userId).some((s) => s.nsp.name === '/' && s.connected && s.data.campaignCode === code);
+  }
+
+  markLeft(code: string, userId: string) {
+    this.leftAt.set(`${code}:${userId}`, Date.now());
+  }
+
+  /** Conectado, o con un corte tan reciente que aún puede estar volviendo */
+  isPresent(code: string, userId: string): boolean {
+    if (!this.server) return true; // sin sockets (scripts y pruebas) no se puede saber
+    return this.isConnected(code, userId) || Date.now() - (this.leftAt.get(`${code}:${userId}`) ?? this.attachedAt) < ABSENT_AFTER_MS;
+  }
+
+  /** A una sola persona, en todas las pestañas que tenga abiertas en esa partida */
+  emitToUser(code: string, userId: string, namespace: string, event: string, payload: unknown) {
+    for (const socket of this.socketsOf(code, userId)) {
+      if (socket.nsp.name === namespace && socket.data.campaignCode === code) socket.emit(event, payload);
+    }
   }
 
   private socketsOf(code: string, userId: string): Socket[] {

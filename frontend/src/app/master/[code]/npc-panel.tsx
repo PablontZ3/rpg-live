@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useOnce } from '@/hooks/useOnce';
 import { api } from '@/lib/api';
 import { CombatParticipant, CombatState, NpcInstance } from '@/lib/types';
 
@@ -89,8 +90,13 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
   const [accuracy, setAccuracy] = useState(String(npc?.accuracy ?? 0));
   const [error, setError] = useState<string | null>(null);
 
-  async function save(e: React.FormEvent) {
+  const once = useOnce();
+  function submit(e: React.FormEvent) {
     e.preventDefault();
+    once(save);
+  }
+
+  async function save() {
     setError(null);
     const data = {
       name: name.trim(),
@@ -111,7 +117,7 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
   }
 
   return (
-    <form onSubmit={save} className="border border-stone-700 rounded-sm p-3 space-y-2">
+    <form onSubmit={submit} className="border border-stone-700 rounded-sm p-3 space-y-2">
       <input autoFocus required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre del NPC" className={`w-full ${INPUT}`} />
       <textarea maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción (opcional)" className={`w-full h-16 ${INPUT}`} />
       <label className="flex items-center gap-2 text-sm text-parchment-500">

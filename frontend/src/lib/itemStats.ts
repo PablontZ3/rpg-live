@@ -23,7 +23,7 @@ function describeUsable(usable: any, statusTemplates: any[]): { label: string; v
     case 'heal':
       return { label: 'Cura', value: `${usable.value} HP` };
     case 'restore_mana':
-      return { label: 'Restaura', value: `${usable.value} MP` };
+      return { label: 'Restaura', value: `${usable.value} de maná o del recurso de tu clase` };
     case 'cure_status':
       return { label: 'Quita', value: status?.name ?? 'un estado' };
     case 'apply_status': {
@@ -70,6 +70,14 @@ export function getItemStats(item: any, statusTemplates: any[] = []): ItemStat[]
       type: 'damage',
     });
   }
+
+  if (item.equipable?.range) stats.push({ label: 'Alcance', value: `${item.equipable.range} casillas`, type: 'damage' });
+  for (const hit of item.equipable?.onWeaponHit ?? []) {
+    const name = statusTemplates.find((s) => s.id === hit.statusId)?.name ?? 'un estado';
+    stats.push({ label: 'Al golpear', value: `${name} (${hit.duration} ${hit.duration === 1 ? 'turno' : 'turnos'})`, type: 'effect' });
+  }
+  if (item.equipable?.lifeSteal) stats.push({ label: 'Robo de vida', value: `${Math.round(item.equipable.lifeSteal * 100)} %`, type: 'effect' });
+  if (item.equipable?.regeneration) stats.push({ label: 'Regenera', value: `${item.equipable.regeneration} de vida por turno`, type: 'effect' });
 
   // 3. Bonus de armadura (defensa física)
   if (item.equipable?.armorBonus) {

@@ -31,7 +31,7 @@ export class AccessService {
     return value;
   }
 
-  private async findCampaign(ref: { id: unknown } | { code: unknown }): Promise<CampaignRef> {
+  async findCampaign(ref: { id: unknown } | { code: unknown }): Promise<CampaignRef> {
     const where = 'id' in ref ? { id: this.requireId(ref.id) } : { code: this.requireId(ref.code) };
     const campaign = await this.prisma.campaign.findUnique({ where, select: CAMPAIGN_REF });
     if (!campaign) throw new NotFoundException('Campaña no encontrada.');
@@ -58,6 +58,15 @@ export class AccessService {
     const campaign = await this.findCampaign(ref);
     if (!(await this.roleIn(campaign, userId))) throw new ForbiddenException('No participas en esta campaña.');
     return campaign;
+  }
+
+  /** Un jugador de la campaña, con el nombre por el que se le conoce en la mesa */
+  async findPlayer(campaignId: string, userId: string): Promise<{ userId: string; name: string } | null> {
+    const member = await this.prisma.campaignMember.findUnique({
+      where: { campaignId_userId: { campaignId, userId: this.requireId(userId) } },
+      select: { kicked: true, character: { select: { name: true } }, user: { select: { displayName: true } } },
+    });
+    return member && !member.kicked ? { userId, name: member.character?.name ?? member.user.displayName } : null;
   }
 
   async assertMaster(ref: { id: unknown } | { code: unknown }, userId: string): Promise<CampaignRef> {

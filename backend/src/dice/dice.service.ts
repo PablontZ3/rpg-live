@@ -1,4 +1,5 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
+import { PrismaService } from '../prisma.service';
 import { rollDie } from '../combat/combat.formulas';
 
 export type DiceVisibility = 'all' | 'master_only' | 'player_only';
@@ -17,8 +18,43 @@ export interface DiceRollResult {
 
 const DICE_PATTERN = /^\/?d(\d+)$/i;
 
+/** Lo que se guarda y se envía de una tirada */
+export interface RollRequest {
+  campaignId: string;
+  userId: string;
+  rolledBy: string;
+  command: string;
+  visibility: DiceVisibility;
+  /** Con `player_only`, el jugador que también la ve */
+  target?: { userId: string; name: string };
+}
+
+const HISTORY_SIZE = 50;
+
 @Injectable()
 export class DiceService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  async rollInCampaign({ campaignId, userId, rolledBy, command, visibility, target }: RollRequest) {
+    const { expression, sides, result } = this.roll(command, visibility);
+    return this.prisma.diceRoll.create({
+      data: { campaignId, userId, rolledBy, expression, sides, result, visibility, targetUserId: target?.userId, targetName: target?.name },
+    });
+  }
+
+  /** Últimas tiradas, de la más antigua a la más nueva. Cada uno recupera las mismas que vio en su momento */
+  async history(campaignId: string, userId: string, isMaster: boolean) {
+    const rolls = await this.prisma.diceRoll.findMany({
+      where: {
+        campaignId,
+        ...(isMaster ? {} : { OR: [{ visibility: 'all' }, { visibility: 'player_only', userId }, { visibility: 'player_only', targetUserId: userId }] }),
+      },
+      orderBy: { createdAt: 'desc' },
+      take: HISTORY_SIZE,
+    });
+    return rolls.reverse();
+  }
+
   /** Parsea y resuelve un comando de dados simple tipo "/d20" */
   roll(command: string, visibility: DiceVisibility = 'all'): DiceRollResult {
     const trimmed = command.trim();

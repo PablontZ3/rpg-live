@@ -7,9 +7,11 @@ import { NPC_STATS, participantHp } from './combat.sides';
 import { StatusOwner } from './status-effects.util';
 import { CharactersService } from '../characters/characters.service';
 import { ContentService } from '../content/content.service';
+import { RoomService } from '../realtime/room.service';
 import { combineStatuses, turnMovement } from './combat.status';
 
-type CombatParticipantState = Awaited<ReturnType<CombatLifecycleService['getCombatState']>>['participants'][number];
+type CombatState = Awaited<ReturnType<CombatLifecycleService['getCombatState']>>;
+type CombatParticipantState = CombatState['participants'][number];
 
 @Injectable()
 export class CombatTurnService {
@@ -20,6 +22,7 @@ export class CombatTurnService {
     private readonly enemyAi: EnemyAiService,
     private readonly content: ContentService,
     private readonly characters: CharactersService,
+    private readonly rooms: RoomService,
   ) {}
 
   /** Termina el turno actual y juega los de los enemigos hasta que le toque a un jugador */
@@ -37,10 +40,12 @@ export class CombatTurnService {
   async playUntilCharacterTurn(combatId: string) {
     const turnLog: EnemyTurnSummary[] = [];
     const statusLog: StatusEffectTick[] = [];
+    const nextOrder = () => turnLog.length + statusLog.length;
     let combatEnded: CombatOutcome = null;
 
     let combat = await this.lifecycle.getCombatState(combatId);
-    let safety = combat.participants.length * 2;
+    // Sobra para varias rondas de aturdidos y ausentes; solo evita un bucle infinito
+    let safety = combat.participants.length * 20;
     while (combat.status === 'ACTIVE' && safety-- > 0) {
       const current = combat.participants[combat.turnIndex];
 
@@ -49,19 +54,22 @@ export class CombatTurnService {
         const playedByAi = !!current.enemy || current.npc?.controlledByMaster === false;
         const status = await this.statusEffects.processTurnStart(this.ownerOf(current), await this.vitalsOf(current), playedByAi);
         const targetName = current.character?.name ?? current.enemy?.displayName ?? current.npc?.name;
-        statusLog.push(...status.ticks.map((t) => ({ ...t, targetName })));
+        for (const tick of status.ticks) statusLog.push({ ...tick, targetName, order: nextOrder() });
 
         if (!playedByAi) {
-          if (status.skipTurn) {
+          if (status.blocksMainAction) {
             await this.prisma.combatParticipant.update({ where: { id: current.id }, data: { usedMainAction: true } });
           }
-          if (status.hpAfter > 0) break;
+          if (status.hpAfter > 0 && !status.skipTurn) {
+            if (!(await this.shouldSkipAbsent(combat, current))) break;
+            statusLog.push({ ...this.absentNotice(targetName!), order: nextOrder() });
+          }
         } else if (!status.skipTurn && status.hpAfter > 0) {
           const summary = current.enemy
             ? await this.enemyAi.resolveEnemyTurn(combatId, current.id)
             : await this.enemyAi.resolveNpcTurn(combatId, current.id);
           if (summary) {
-            turnLog.push(summary);
+            turnLog.push({ ...summary, order: nextOrder() });
             combatEnded = summary.combatEnded ?? combatEnded;
           }
         }
@@ -76,14 +84,44 @@ export class CombatTurnService {
     return { ...(await this.lifecycle.getCombatState(combatId)), turnLog, statusLog, combatEnded };
   }
 
+  /**
+   * Pasa el turno de quien ya no puede jugarlo: ha caído en su propio turno, o
+   * se ha ido y hay otro jugador esperando. Devuelve null si no hacía falta.
+   */
+  async passBlockedTurn(combatId: string) {
+    const combat = await this.lifecycle.getCombatState(combatId);
+    const current = combat.participants[combat.turnIndex];
+    if (combat.status !== 'ACTIVE' || !current) return null;
+    if (participantHp(current) <= 0) return this.endTurn(combatId);
+    if (!(await this.shouldSkipAbsent(combat, current))) return null;
+
+    const state = await this.endTurn(combatId);
+    return { ...state, statusLog: [{ ...this.absentNotice(current.character!.name), order: -1 }, ...state.statusLog] };
+  }
+
+  /** Un ausente no bloquea a los demás; pero si no queda nadie más en pie y conectado, se le espera */
+  private async shouldSkipAbsent(combat: CombatState, current: CombatParticipantState): Promise<boolean> {
+    if (!current.character) return false;
+    const { code } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: combat.campaignId }, select: { code: true } });
+    const isHere = (p: CombatParticipantState) => !!p.character && this.rooms.isPresent(code, p.character.ownerId);
+    return !isHere(current) && combat.participants.some((p) => p.id !== current.id && participantHp(p) > 0 && isHere(p));
+  }
+
+  private absentNotice(name: string): StatusEffectTick {
+    return { type: 'notice', text: `${name} no está conectado: pasa su turno.`, effectName: '', hpBefore: 0, hpAfter: 0 };
+  }
+
   private ownerOf(p: CombatParticipantState): StatusOwner {
     if (p.characterId) return { characterId: p.characterId };
     return p.npcId ? { npcInstanceId: p.npcId } : { enemyInstanceId: p.enemyId! };
   }
 
-  private async vitalsOf(p: CombatParticipantState): Promise<{ hp: number; maxHp: number }> {
+  private async vitalsOf(p: CombatParticipantState): Promise<{ hp: number; maxHp: number; regeneration?: number }> {
     const hp = participantHp(p);
-    if (p.characterId) return { hp, maxHp: await this.characters.getMaxHp(p.characterId) };
+    if (p.characterId) {
+      const { regeneration } = await this.characters.getEquippedEffects(p.characterId);
+      return { hp, maxHp: await this.characters.getMaxHp(p.characterId), regeneration };
+    }
     return { hp, maxHp: p.enemy ? this.content.findById('enemies', p.enemy.enemyId).hp : (p.maxHp ?? hp) };
   }
 

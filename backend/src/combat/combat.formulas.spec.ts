@@ -16,6 +16,7 @@ import {
   rollWeaponDamage,
   weaponAttackStat,
   CoreStats,
+  isStaleTurn,
 } from './combat.formulas';
 
 describe('Combat Formulas', () => {
@@ -259,5 +260,17 @@ describe('Combat Formulas', () => {
       expect(down.statPointsGained + up.statPointsGained).toBe(0);
       expect(down.skillPointsGained + up.skillPointsGained).toBe(0);
     });
+  });
+});
+
+describe('isStaleTurn', () => {
+  const current = { participantId: 'ana', round: 2 };
+  it('acepta terminar el turno actual, y también sin decir cuál', () => {
+    expect(isStaleTurn({ participantId: 'ana', round: 2 }, current)).toBe(false);
+    expect(isStaleTurn({}, current)).toBe(false);
+  });
+  it('descarta un turno que ya pasó, aunque vuelva a tocarle al mismo', () => {
+    expect(isStaleTurn({ participantId: 'beto', round: 2 }, current)).toBe(true);
+    expect(isStaleTurn({ participantId: 'ana', round: 1 }, current)).toBe(true);
   });
 });

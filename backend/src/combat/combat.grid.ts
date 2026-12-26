@@ -20,27 +20,84 @@ export function isOccupied(cell: Cell, occupied: Cell[]): boolean {
   return occupied.some((o) => o.x === cell.x && o.y === cell.y);
 }
 
+const keyOf = (cell: Cell) => cell.y * MAP_SIZE + cell.x;
+
+interface Route {
+  cell: Cell;
+  steps: number;
+  previous: Route | null;
+}
+
 /**
- * Casilla a la que conviene moverse para tener `target` a `range` o menos:
- * la libre más cercana al origen que lo consiga o, si ninguna llega con el
- * movimiento disponible, la que más acerque. Devuelve `from` si no hay mejora.
+ * Caminos más cortos desde `from` a todo lo alcanzable andando, casilla a
+ * casilla y sin diagonales. No se atraviesa a nadie que esté en `blocked`.
  */
-export function bestCellToward(from: Cell, target: Cell, range: number, movement: number, occupied: Cell[]): Cell {
-  if (manhattan(from, target) <= range) return from;
-
-  let best = from;
-  for (let y = 0; y < MAP_SIZE; y++) {
-    for (let x = 0; x < MAP_SIZE; x++) {
-      const cell = { x, y };
-      if (manhattan(from, cell) > movement || isOccupied(cell, occupied)) continue;
-
-      // Pasarse de cerca no aporta nada: todo lo que esté a alcance empata y decide el menor recorrido
-      const gap = Math.max(range, manhattan(cell, target));
-      const bestGap = Math.max(range, manhattan(best, target));
-      if (gap < bestGap || (gap === bestGap && manhattan(from, cell) < manhattan(from, best))) best = cell;
+function routesFrom(from: Cell, blocked: Cell[]): Route[] {
+  const closed = new Set(blocked.map(keyOf));
+  const routes: Route[] = [{ cell: from, steps: 0, previous: null }];
+  const seen = new Set([keyOf(from)]);
+  for (let i = 0; i < routes.length; i++) {
+    const { cell, steps } = routes[i];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const next = { x: cell.x + dx, y: cell.y + dy };
+      if (!isInsideMap(next) || seen.has(keyOf(next)) || closed.has(keyOf(next))) continue;
+      seen.add(keyOf(next));
+      routes.push({ cell: next, steps: steps + 1, previous: routes[i] });
     }
   }
-  return best;
+  return routes;
+}
+
+/** Quién estorba: a los que están en pie no se les atraviesa; sobre un caído se pasa, pero no se acaba */
+export interface Obstacles {
+  standing: Cell[];
+  fallen: Cell[];
+}
+
+/** Pasos que cuesta ir de una casilla a otra rodeando a los demás, o null si no hay camino */
+export function stepsBetween(from: Cell, to: Cell, standing: Cell[]): number | null {
+  return routesFrom(from, standing).find((r) => keyOf(r.cell) === keyOf(to))?.steps ?? null;
+}
+
+/**
+ * Casilla libre más cercana desde la que `target` queda a `range` o menos, y los
+ * pasos que cuesta (pueden ser más que el movimiento que queda), o null si no hay
+ * camino. `allowed` descarta destinos.
+ */
+export function cellInRange(
+  from: Cell,
+  target: Cell,
+  range: number,
+  { standing, fallen }: Obstacles,
+  allowed: (cell: Cell) => boolean = () => true,
+): { cell: Cell; steps: number } | null {
+  const route = findRoute(routesFrom(from, standing), target, range, fallen, allowed);
+  return route && { cell: route.cell, steps: route.steps };
+}
+
+function findRoute(routes: Route[], target: Cell, range: number, fallen: Cell[], allowed: (cell: Cell) => boolean = () => true): Route | null {
+  return routes.find((r) => manhattan(r.cell, target) <= range && !isOccupied(r.cell, fallen) && allowed(r.cell)) ?? null;
+}
+
+/** Hasta dónde se llega este turno yendo hacia `target`, aunque no baste para tenerlo a `range` */
+export function cellToward(from: Cell, target: Cell, range: number, movement: number, { standing, fallen }: Obstacles): { cell: Cell; steps: number } {
+  const routes = routesFrom(from, standing);
+  const free = (r: Route) => r.steps === 0 || !isOccupied(r.cell, fallen);
+
+  let route = findRoute(routes, target, range, fallen);
+  while (route && (route.steps > movement || !free(route))) route = route.previous;
+  // Rodeado: sin camino hasta él, al menos se acerca
+  route ??= routes.filter((r) => r.steps <= movement && free(r)).sort((a, b) => manhattan(a.cell, target) - manhattan(b.cell, target) || a.steps - b.steps)[0];
+  return { cell: route.cell, steps: route.steps };
+}
+
+/** Casilla alcanzable que deja más lejos a la amenaza más próxima (la propia, si no hay otra mejor) */
+export function cellToFlee(from: Cell, threats: Cell[], movement: number, { standing, fallen }: Obstacles): { cell: Cell; steps: number } {
+  const danger = (cell: Cell) => Math.min(...threats.map((t) => manhattan(cell, t)));
+  const [best] = routesFrom(from, standing)
+    .filter((r) => r.steps <= movement && (r.steps === 0 || !isOccupied(r.cell, fallen)))
+    .sort((a, b) => danger(b.cell) - danger(a.cell) || a.steps - b.steps);
+  return { cell: best.cell, steps: best.steps };
 }
 
 /** La casilla libre más cercana a `from`, o null si el mapa está lleno */

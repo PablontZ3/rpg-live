@@ -56,6 +56,16 @@ export class MoveDto {
 export class EndTurnDto {
   @IsUUID()
   combatId: string;
+
+  // Qué turno se quiere terminar: si ya pasó (doble toque, o el máster y el
+  // jugador a la vez), no se salta el siguiente
+  @IsOptional()
+  @IsUUID()
+  participantId?: string;
+
+  @IsOptional()
+  @IsInt()
+  round?: number;
 }
 
 export class BasicAttackDto {

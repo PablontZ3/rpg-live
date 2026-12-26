@@ -12,6 +12,7 @@ import { CombatAttackService } from './combat-attack.service';
 import { EnemyAiService } from './enemy-ai.service';
 import { CombatItemsService } from './combat-items.service';
 import { CombatItemsController } from './combat-items.controller';
+import { CombatLogService } from './combat-log.service';
 import { CombatTurnService } from './combat-turn.service';
 
 @Module({
@@ -24,6 +25,7 @@ import { CombatTurnService } from './combat-turn.service';
     EnemyAiService,
     CombatTurnService,
     CombatItemsService,
+    CombatLogService,
     CombatService,
     CombatGateway,
     PrismaService,

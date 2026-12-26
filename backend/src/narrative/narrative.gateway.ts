@@ -9,7 +9,7 @@ import {
 import { UseGuards } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
-import { NarrativeService } from './narrative.service';
+import { DecisionOption, NarrativeService } from './narrative.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { AccessService } from '../access/access.service';
@@ -42,7 +42,7 @@ export class NarrativeGateway implements OnGatewayConnection {
   @SubscribeMessage('raise_event')
   async raiseEvent(
     @ConnectedSocket() client: Socket,
-    @MessageBody() body: { campaignId: string; type: 'NARRATION' | 'DECISION' | 'REWARD' | 'SYSTEM'; text: string; options?: string[] },
+    @MessageBody() body: { campaignId: string; type: 'NARRATION' | 'DECISION' | 'REWARD' | 'SYSTEM'; text: string; options?: (string | DecisionOption)[] },
   ) {
     return runForClient(client, async () => {
       const campaign = await this.access.assertMaster({ id: body.campaignId }, client.data.user.sub);

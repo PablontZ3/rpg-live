@@ -2,22 +2,26 @@
 
 import { useState } from 'react';
 
-/** Cantidad escrita por el usuario, siempre entre 1 y `max` */
-export function useQuantity(max = 99) {
-  const [text, setText] = useState('1');
-  const limit = Math.min(99, max);
-  const quantity = Math.min(limit, Math.max(1, parseInt(text, 10) || 1));
-  const input = (label: string) => (
-    <input
-      type="number"
-      aria-label={label}
-      min={1}
-      max={limit}
-      value={text}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={() => setText(String(quantity))}
-      className="w-14 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-center"
-    />
+/** Cantidad escrita por el usuario. Si no vale, `error` lo dice y hay que impedir la acción: nunca se cambia por otra */
+export function useQuantity(max = 99, initial = 1) {
+  const [text, setText] = useState(String(initial));
+  const value = Number(text);
+  const isValid = text.trim() !== '' && Number.isInteger(value) && value >= 1 && value <= max;
+  const error = isValid ? null : `Escribe un número entre 1 y ${max}.`;
+  const input = (label: string, width = 'w-14') => (
+    <span className="inline-flex flex-wrap items-center gap-1">
+      <input
+        type="number"
+        aria-label={label}
+        aria-invalid={!isValid}
+        min={1}
+        max={max}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        className={`${width} bg-stone-800 border rounded-sm px-2 py-1 text-center ${isValid ? 'border-stone-600' : 'border-ember-500'}`}
+      />
+      {error && <span role="alert" className="text-xs text-ember-400">{error}</span>}
+    </span>
   );
-  return { quantity, input, reset: () => setText('1') };
+  return { quantity: isValid ? value : 1, error, input, reset: () => setText(String(initial)) };
 }

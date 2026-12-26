@@ -122,7 +122,7 @@ interface TradeRowProps {
 }
 
 function TradeRow({ def, statusTemplates, unitPrice, gold = Infinity, owned, verb, busy, onTrade }: TradeRowProps) {
-  const { quantity, input, reset } = useQuantity(owned);
+  const { quantity, error, input, reset } = useQuantity(owned);
   const total = unitPrice * quantity;
   const tooExpensive = total > gold;
 
@@ -135,10 +135,10 @@ function TradeRow({ def, statusTemplates, unitPrice, gold = Infinity, owned, ver
       {def.description && <p className="text-xs text-parchment-700">{def.description}</p>}
       <ItemStatsLine def={def} statusTemplates={statusTemplates} />
       <div className="flex items-center justify-end gap-2 text-xs mt-auto">
-        {tooExpensive && <span className="text-ember-400">Te faltan {total - gold} de oro</span>}
+        {!error && tooExpensive && <span className="text-ember-400">Te faltan {total - gold} de oro</span>}
         {owned !== 1 && input(`Cantidad de ${def.name}`)}
-        <button onClick={() => { onTrade(quantity); reset(); }} disabled={busy || tooExpensive} className="btn-primary px-3 py-1 disabled:opacity-40">
-          {verb}{quantity > 1 ? ` por ${total}` : ''}
+        <button onClick={() => { onTrade(quantity); reset(); }} disabled={busy || tooExpensive || !!error} className="btn-primary px-3 py-1 disabled:opacity-40">
+          {verb}{!error && quantity > 1 ? ` por ${total}` : ''}
         </button>
       </div>
     </li>

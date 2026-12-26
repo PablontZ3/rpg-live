@@ -28,7 +28,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
   /** ValidationPipe guarda el motivo en la respuesta; su `message` es solo "Bad Request Exception" */
   private httpMessage(exception: HttpException): string {
     const detail = (exception.getResponse() as any)?.message;
-    return Array.isArray(detail) ? detail.join(' ') : exception.message;
+    return Array.isArray(detail) ? [...new Set(detail)].join(' ') : exception.message;
   }
 
   catch(exception: unknown, host: ArgumentsHost) {
@@ -47,6 +47,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         : exception instanceof Error
         ? exception.message
         : 'Unknown error';
+    // El detalle de un fallo inesperado (rutas, consultas...) se queda en el log
+    const publicMessage = exception instanceof HttpException ? message : 'Algo ha fallado en el servidor. Inténtalo otra vez.';
 
     const stack =
       exception instanceof Error
@@ -79,7 +81,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       statusCode: status,
       timestamp: new Date().toISOString(),
       path: request.url,
-      message,
+      message: publicMessage,
     });
   }
 }
