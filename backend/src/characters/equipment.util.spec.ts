@@ -1,0 +1,34 @@
+import { fitsSlot, resolveEquippedEffects } from './equipment.util';
+
+const base = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, spd: 10 };
+const item = (equippedSlot: string | null, definition: any) => ({ id: 'i', itemId: null, definition, equippedSlot });
+const shield = { name: 'Escudo', equipable: { slot: 'offHand', armorBonus: 5 }, statModifiers: { con: 1 } };
+const sword = { name: 'Espada', equipable: { slot: 'mainHand', weaponDamage: '1d8+FUE' } };
+
+describe('resolveEquippedEffects', () => {
+  it('suma la armadura de cualquier ranura, también escudos y accesorios', () => {
+    const cloak = { name: 'Capa', equipable: { slot: 'accessory1', armorBonus: 3 } };
+    const scales = { name: 'Escamas', equipable: { slot: 'armor', armorBonus: 14, equipmentBonus: 5 } };
+    const effects = resolveEquippedEffects(base, [item('offHand', shield), item('accessory1', cloak), item('armor', scales), item('mainHand', sword)], {} as any);
+    expect(effects).toMatchObject({ armorBonus: 22, equipmentBonus: 5, weaponDamage: '1d8+FUE' });
+    expect(effects.stats.con).toBe(11);
+  });
+
+  it('ignora lo que va en la mochila', () => {
+    const effects = resolveEquippedEffects(base, [item(null, shield), item(null, sword)], {} as any);
+    expect(effects).toEqual({ stats: base, armorBonus: 0, equipmentBonus: 0, weaponDamage: undefined });
+  });
+});
+
+describe('fitsSlot', () => {
+  const ring: any = { name: 'Anillo', equipable: { slot: 'ring1' } };
+  it('un escudo no es un casco', () => {
+    expect(fitsSlot(shield as any, 'helmet')).toBe(false);
+    expect(fitsSlot(shield as any, 'offHand')).toBe(true);
+  });
+  it('un anillo va en cualquiera de las dos ranuras de anillo, y solo ahí', () => {
+    expect(fitsSlot(ring, 'ring2')).toBe(true);
+    expect(fitsSlot(ring, 'ring3')).toBe(false);
+    expect(fitsSlot(ring, 'accessory1')).toBe(false);
+  });
+});

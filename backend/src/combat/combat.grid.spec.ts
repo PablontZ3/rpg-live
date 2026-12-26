@@ -1,4 +1,4 @@
-import { bestCellToward, isInsideMap, manhattan, placeCombatants } from './combat.grid';
+import { bestCellToward, cellFarthestFrom, isInsideMap, manhattan, placeCombatants } from './combat.grid';
 
 describe('bestCellToward', () => {
   it('se queda quieto si ya está a alcance', () => {
@@ -30,5 +30,16 @@ describe('placeCombatants', () => {
     expect(cells.e0).toEqual({ x: 0, y: 0 });
     expect(Object.values(cells).every(isInsideMap)).toBe(true);
     expect(new Set(Object.values(cells).map((c) => `${c.x},${c.y}`)).size).toBe(49);
+  });
+});
+
+describe('cellFarthestFrom', () => {
+  it('escapa a la esquina opuesta', () => {
+    expect(cellFarthestFrom([{ x: 0, y: 0 }], [{ x: 0, y: 0 }])).toEqual({ x: 9, y: 9 });
+  });
+
+  it('elige otra si esa casilla está ocupada', () => {
+    const cell = cellFarthestFrom([{ x: 0, y: 0 }], [{ x: 0, y: 0 }, { x: 9, y: 9 }])!;
+    expect(manhattan(cell, { x: 0, y: 0 })).toBe(17);
   });
 });

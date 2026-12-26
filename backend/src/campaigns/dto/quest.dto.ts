@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsInt, Min, Max, MinLength, MaxLength, IsArray } from 'class-validator';
+import { IsBoolean, IsString, IsOptional, IsInt, Min, Max, MinLength, MaxLength, IsArray } from 'class-validator';
 
 export class CreateQuestDto {
   @IsString()
@@ -23,6 +23,6 @@ export class CreateQuestDto {
 }
 
 export class CompleteQuestDto {
-  @IsString()
-  questId: string;
+  @IsBoolean()
+  completed: boolean;
 }

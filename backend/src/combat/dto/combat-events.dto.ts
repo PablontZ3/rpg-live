@@ -49,17 +49,6 @@ export class MoveDto {
   toY: number;
 }
 
-export class UseItemDto {
-  @IsUUID()
-  combatId: string;
-
-  @IsUUID()
-  actorParticipantId: string;
-
-  @IsString()
-  itemId: string;
-}
-
 export class EndTurnDto {
   @IsUUID()
   combatId: string;

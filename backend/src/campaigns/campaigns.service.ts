@@ -188,32 +188,31 @@ export class CampaignsService {
     });
   }
 
+  /** Marca una misión como completada o la reabre. La XP se entrega una sola vez, aunque se reabra y se vuelva a completar. */
   async setQuestCompleted(campaignId: string, masterId: string, questId: string, completed: boolean) {
     await this.assertMaster(campaignId, masterId);
-    const quest = await this.prisma.quest.findUnique({ where: { id: questId } });
+    const quest = await this.prisma.quest.findFirst({ where: { id: questId, campaignId } });
     if (!quest) throw new NotFoundException('Misión no encontrada.');
 
-    // Si se marca como completada y tiene recompensa de XP, asignarla a los jugadores seleccionados
-    if (completed && !quest.completed && quest.xpReward && quest.xpReward > 0) {
-      const campaign = await this.prisma.campaign.findUnique({
-        where: { id: campaignId },
-        include: { members: { include: { character: true } } },
+    if (completed && quest.xpReward) {
+      // Condicional en la propia escritura: dos clics seguidos no pagan dos veces
+      const { count } = await this.prisma.quest.updateMany({
+        where: { id: questId, rewardGranted: false },
+        data: { rewardGranted: true },
       });
-      if (!campaign) throw new NotFoundException('Campaña no encontrada.');
-
-      const targetCharacters = quest.selectedPlayers.length > 0
-        ? campaign.members.filter(m => m.character && quest.selectedPlayers.includes(m.character.id)).map(m => m.character).filter(Boolean)
-        : campaign.members.filter(m => m.character).map(m => m.character).filter(Boolean);
-
-      // Asignar XP a cada personaje seleccionado
-      for (const char of targetCharacters) {
-        if (char) {
-          await this.characters.dmAdjustXp(char.id, quest.xpReward);
-        }
-      }
+      if (count > 0) await this.grantQuestReward(campaignId, quest.xpReward, quest.selectedPlayers);
     }
 
     return this.prisma.quest.update({ where: { id: questId }, data: { completed } });
+  }
+
+  private async grantQuestReward(campaignId: string, xp: number, selectedCharacterIds: string[]) {
+    const members = await this.prisma.campaignMember.findMany({ where: { campaignId, kicked: false } });
+    for (const { characterId } of members) {
+      if (!characterId) continue;
+      if (selectedCharacterIds.length > 0 && !selectedCharacterIds.includes(characterId)) continue;
+      await this.characters.dmAdjustXp(characterId, xp);
+    }
   }
 
   async removeQuest(campaignId: string, masterId: string, questId: string) {

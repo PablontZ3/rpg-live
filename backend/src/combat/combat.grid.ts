@@ -43,6 +43,24 @@ export function bestCellToward(from: Cell, target: Cell, range: number, movement
   return best;
 }
 
+/** Casilla libre cuya amenaza más cercana queda lo más lejos posible, o null si no hay ninguna libre */
+export function cellFarthestFrom(threats: Cell[], occupied: Cell[]): Cell | null {
+  let best: Cell | null = null;
+  let bestDistance = -1;
+  for (let y = 0; y < MAP_SIZE; y++) {
+    for (let x = 0; x < MAP_SIZE; x++) {
+      const cell = { x, y };
+      if (isOccupied(cell, occupied)) continue;
+      const distance = Math.min(...threats.map((t) => manhattan(cell, t)));
+      if (distance > bestDistance) {
+        best = cell;
+        bestDistance = distance;
+      }
+    }
+  }
+  return best;
+}
+
 /**
  * Coloca a los combatientes: respeta las posiciones manuales válidas y reparte
  * al resto en casillas libres (personajes en x=0-2, enemigos en x=7-9).

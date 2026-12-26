@@ -355,6 +355,7 @@ model Quest {
   description     String
   completed       Boolean  @default(false)
   xpReward        Int?     // Experiencia que se otorga al completar (opcional)
+  rewardGranted   Boolean  @default(false) // la XP ya se entregó: no se repite al reabrir y volver a completar
   selectedPlayers String[] // IDs de personajes que recibirán la recompensa (vacío = todos)
   createdAt       DateTime @default(now())
 

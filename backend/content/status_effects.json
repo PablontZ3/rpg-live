@@ -6,5 +6,10 @@
   { "id": "bleeding", "name": "Sangrado", "visualEffect": "blood_drip", "numericEffect": { "type": "damage_per_turn", "value": 5 }, "defaultDuration": 3 },
   { "id": "blinded", "name": "Cegado", "visualEffect": "dark_vignette", "numericEffect": { "type": "accuracy_penalty", "value": 30 }, "defaultDuration": 2 },
   { "id": "feared", "name": "Miedo", "visualEffect": "shake", "numericEffect": { "type": "cannot_use_main_action", "value": 1 }, "defaultDuration": 2 },
-  { "id": "regenerating", "name": "Regeneración", "visualEffect": "green_glow", "numericEffect": { "type": "heal_per_turn", "value": 8 }, "defaultDuration": 4 }
+  { "id": "regenerating", "name": "Regeneración", "visualEffect": "green_glow", "numericEffect": { "type": "heal_per_turn", "value": 8 }, "defaultDuration": 4 },
+  { "id": "vigorous", "name": "Vigor", "visualEffect": "golden_glow", "modifiers": { "damageTakenMultiplier": 0.75 }, "defaultDuration": 10 },
+  { "id": "strengthened", "name": "Fuerza aumentada", "visualEffect": "red_glow", "modifiers": { "stats": { "str": 4 } }, "defaultDuration": 10 },
+  { "id": "sharp_mind", "name": "Mente aguda", "visualEffect": "blue_glow", "modifiers": { "stats": { "int": 4 } }, "defaultDuration": 10 },
+  { "id": "quick_reflexes", "name": "Reflejos felinos", "visualEffect": "green_glow", "modifiers": { "stats": { "dex": 4 } }, "defaultDuration": 10 },
+  { "id": "poisoned_weapon", "name": "Arma envenenada", "visualEffect": "green_drip", "onWeaponHit": { "statusId": "poisoned", "duration": 3 }, "defaultDuration": 5 }
 ]

@@ -320,3 +320,34 @@ export function levelForXp(totalXp: number): number {
   }
   return level;
 }
+
+/** Puntos de habilidad acumulados al llegar a un nivel: 1 cada 2 niveles */
+export function skillPointsAtLevel(level: number): number {
+  return Math.floor(level / 2);
+}
+
+export interface XpProgress {
+  experience: number;
+  level: number;
+  levelsGained: number; // negativo si baja de nivel
+  statPointsGained: number;
+  skillPointsGained: number;
+}
+
+/**
+ * Qué cambia en un personaje al sumar (o restar) XP. Al bajar de nivel se
+ * retiran los mismos puntos que dio, para que quitar y devolver XP no los
+ * duplique: si ya estaban gastados, el saldo queda en negativo.
+ */
+export function xpProgress(current: { experience: number; level: number }, delta: number): XpProgress {
+  const experience = Math.max(0, current.experience + delta);
+  const level = levelForXp(experience);
+  const levelsGained = level - current.level;
+  return {
+    experience,
+    level,
+    levelsGained,
+    statPointsGained: levelsGained * ATTRIBUTE_POINTS_PER_LEVEL,
+    skillPointsGained: skillPointsAtLevel(level) - skillPointsAtLevel(current.level),
+  };
+}

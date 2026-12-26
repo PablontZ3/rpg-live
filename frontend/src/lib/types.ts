@@ -195,6 +195,11 @@ export interface ItemTemplate {
     effect: string;
     value?: number;
     statusId?: string;
+    duration?: number;
+    hpPercent?: number;
+    target?: 'fallen_ally' | 'enemy' | 'enemies_in_range';
+    range?: number;
+    targetCategories?: string[];
   };
   statModifiers?: Partial<CoreStats>;
 }

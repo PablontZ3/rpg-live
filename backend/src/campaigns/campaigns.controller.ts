@@ -101,8 +101,7 @@ export class CampaignsController {
   @UseGuards(AuthGuard('jwt'), DmGuard)
   @Patch(':id/quests/:questId')
   setQuestCompleted(@Req() req, @Param('id') id: string, @Param('questId') questId: string, @Body() dto: CompleteQuestDto) {
-    // El questId viene en la URL pero también lo validamos en el body
-    return this.campaigns.setQuestCompleted(id, req.user.sub, questId, true);
+    return this.campaigns.setQuestCompleted(id, req.user.sub, questId, dto.completed);
   }
 
   @UseGuards(AuthGuard('jwt'), DmGuard)

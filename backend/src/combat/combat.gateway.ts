@@ -7,6 +7,7 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
+import { OnEvent } from '@nestjs/event-emitter';
 import { HttpException, UseGuards } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
@@ -16,6 +17,7 @@ import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
 import { StartCombatDto, UseSkillDto, MoveDto, EndTurnDto, BasicAttackDto } from './dto/combat-events.dto';
+import { ItemUsedEvent } from './events/item-used.event';
 import { PrismaService } from '../prisma.service';
 import { CharactersService } from '../characters/characters.service';
 
@@ -97,11 +99,31 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   /** Difunde el resultado de un ataque o habilidad con el estado ya actualizado */
-  private async broadcastAction(code: string, combatId: string, type: string, result: { combatEnded: CombatOutcome }) {
+  private async broadcastAction(code: string, combatId: string, type: string, result: { combatEnded: CombatOutcome; message?: string }) {
     const state = await this.combat.getCombatState(combatId);
     this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', { ...state, lastAction: { type, result } });
     this.emitCharacterHp(code, state);
     this.emitIfFinished(code, combatId, result.combatEnded);
+  }
+
+  /** Un consumible se usa por HTTP: aquí solo se difunde cómo queda el combate */
+  @OnEvent('combat.itemUsed')
+  async handleItemUsed(event: ItemUsedEvent) {
+    const campaign = await this.prisma.campaign.findUnique({ where: { id: event.campaignId } });
+    if (!campaign) return;
+    await this.broadcastAction(campaign.code, event.combatId, 'item', { message: event.message, combatEnded: event.combatEnded });
+  }
+
+  /** Cambios de vida hechos fuera de este gateway: subir de nivel, quitarse equipo, pociones... */
+  @OnEvent('character.hpChanged')
+  async handleCharacterHpChanged(payload: { characterId: string; currentHp: number; isAlive: boolean }) {
+    const memberships = await this.prisma.campaignMember.findMany({
+      where: { characterId: payload.characterId, kicked: false },
+      include: { campaign: { select: { code: true } } },
+    });
+    for (const { campaign } of memberships) {
+      this.server.to(this.rooms.campaignRoom(campaign.code)).emit('character_hp_updated', payload);
+    }
   }
 
   @UseGuards(WsJwtGuard)

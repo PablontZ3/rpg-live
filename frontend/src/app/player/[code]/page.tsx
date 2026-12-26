@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
+import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
 import { formatItemStatsMultiline, getItemStats } from '@/lib/itemStats';
 import { StatBar } from '@/components/shared/StatBar';
 import { ActionTracker } from '@/components/shared/ActionTracker';
@@ -362,7 +363,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
       <div className="flex-1 m-4 panel p-6">
         {tab === 'personaje' && <StatsTab character={character} fullStats={fullStats} />}
-        {tab === 'inventario' && <InventoryTab character={character} token={token} itemTemplates={itemTemplates} combatId={combatState?.id} onChanged={onCharacterChanged} />}
+        {tab === 'inventario' && <InventoryTab character={character} token={token} itemTemplates={itemTemplates} combatState={combatState} members={campaign.members ?? []} onChanged={onCharacterChanged} />}
         {tab === 'habilidades' && (
           <SkillsTab
             myTurn={myTurn}
@@ -391,7 +392,13 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         {tab === 'nivel' && <LevelPanel character={character} token={token} onChanged={onCharacterChanged} />}
         {tab === 'misiones' && (
           <ul className="space-y-2 text-sm text-parchment-500">
-            {campaign.quests?.length ? campaign.quests.map((q: any) => <li key={q.id} className={q.completed ? 'line-through text-stone-600' : ''}>{q.title}</li>) : <li className="text-stone-600">Sin misiones activas todavía.</li>}
+            {campaign.quests?.length ? campaign.quests.map((q: any) => (
+              <li key={q.id} className="border border-stone-700 rounded-sm p-3">
+                <p className={q.completed ? 'line-through text-stone-600' : 'text-parchment-100'}>{q.title}</p>
+                {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
+                {q.xpReward && <p className="text-xs text-arcane-400 mt-1">{q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar'}</p>}
+              </li>
+            )) : <li className="text-stone-600">Sin misiones activas todavía.</li>}
           </ul>
         )}
         {tab === 'chat' && (
@@ -414,33 +421,50 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   );
 }
 
-function itemTooltip(def: any): string {
+function itemTooltip(def: any, statusTemplates: any[]): string {
   if (!def) return '';
-  const lines = [def.name, def.description].filter(Boolean);
-
-  // Usar la función helper para obtener todas las stats
-  const statsText = formatItemStatsMultiline(def);
-  if (statsText) {
-    lines.push(statsText);
-  }
-
-  return lines.join('\n');
+  return [def.name, def.description, formatItemStatsMultiline(def, statusTemplates)].filter(Boolean).join('\n');
 }
 
-function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: { character: any; token: string; itemTemplates: any[]; combatId?: string; onChanged: () => void }) {
+function InventoryTab({ character, token, itemTemplates, combatState, members, onChanged }: { character: any; token: string; itemTemplates: any[]; combatState: any; members: any[]; onChanged: () => void }) {
+  const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
+  const [targets, setTargets] = useState<Record<string, string>>({});
+  const [notice, setNotice] = useState<{ text: string; isError: boolean } | null>(null);
   const items = character.inventory ?? [];
   const equippedItems = items.filter((i: any) => i.equippedSlot !== null);
   const restItems = items.filter((i: any) => i.equippedSlot === null);
 
-  async function toggleEquip(item: any, def: any) {
-    // If equipped, unequip (set slot to null). If not equipped, equip to the item's default slot
-    const newSlot = item.equippedSlot ? null : (def?.equipable?.slot ?? 'mainHand');
-    await api.equipItem(character.id, item.id, newSlot, token);
-    onChanged();
+  useEffect(() => {
+    api.getContent('status_effects').then(setStatusTemplates as any);
+  }, []);
+
+  async function run(action: () => Promise<any>) {
+    setNotice(null);
+    try {
+      const result = await action();
+      if (result?.message) setNotice({ text: result.message, isError: false });
+      onChanged();
+    } catch (err: any) {
+      setNotice({ text: err.message || 'No se pudo hacer eso con el objeto.', isError: true });
+    }
   }
-  async function use(item: any) {
-    await api.useItem(character.id, item.id, token, combatId);
-    onChanged();
+
+  const toggleEquip = (item: any, def: any) =>
+    run(() => api.equipItem(character.id, item.id, item.equippedSlot ? null : slotFor(def.equipable.slot, items), token));
+  const use = (item: any, targetId?: string) => run(() => api.useItem(character.id, item.id, token, targetId));
+
+  /** Objetivos posibles de un consumible, o null si no hay que elegir */
+  function targetOptions(def: any): { id: string; name: string }[] | null {
+    if (def?.usable?.target === 'enemy') {
+      return (combatState?.participants ?? [])
+        .filter((p: any) => p.enemy && p.enemy.currentHp > 0)
+        .map((p: any) => ({ id: p.enemy.id, name: p.enemy.displayName ?? 'Enemigo' }));
+    }
+    if (def?.usable?.target === 'fallen_ally') {
+      const allies = combatState ? combatState.participants.map((p: any) => p.character) : members.map((m: any) => m.character);
+      return allies.filter((c: any) => c && c.id !== character.id && c.currentHp <= 0).map((c: any) => ({ id: c.id, name: c.name }));
+    }
+    return null;
   }
 
   function resolveDef(item: any) {
@@ -453,10 +477,12 @@ function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: 
     const equipable = !!(def?.equipable);
     const usable = !!(def?.usable);
     const isEquipped = item.equippedSlot !== null;
-    const stats = def ? getItemStats(def) : [];
+    const stats = def ? getItemStats(def, statusTemplates) : [];
+    const options = usable ? targetOptions(def) : null;
+    const targetId = options?.find((o) => o.id === targets[item.id])?.id ?? options?.[0]?.id;
 
     return (
-      <li key={item.id} className="border border-stone-700 rounded-sm p-3" title={itemTooltip(def)}>
+      <li key={item.id} className="border border-stone-700 rounded-sm p-3" title={itemTooltip(def, statusTemplates)}>
         <div className="flex items-center justify-between">
           <div className="flex-1">
             <p className="text-parchment-100">{name} {item.quantity > 1 ? `×${item.quantity}` : ''}</p>
@@ -471,7 +497,7 @@ function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: 
                 ))}
               </p>
             )}
-            {isEquipped && <p className="text-xs text-gold-500 mt-1">Equipado en: {item.equippedSlot}</p>}
+            {isEquipped && <p className="text-xs text-gold-500 mt-1">Equipado en: {slotName(item.equippedSlot)}</p>}
           </div>
           <div className="flex gap-2 text-xs shrink-0">
             {equipable && (
@@ -479,27 +505,26 @@ function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: 
                 {isEquipped ? 'Desequipar' : 'Equipar'}
               </button>
             )}
+            {options && (
+              <select
+                aria-label={`Objetivo de ${name}`}
+                value={targetId ?? ''}
+                onChange={(e) => setTargets({ ...targets, [item.id]: e.target.value })}
+                disabled={options.length === 0}
+                className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1"
+              >
+                {options.length === 0 && <option value="">Sin objetivo</option>}
+                {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              </select>
+            )}
             {usable && (
-              <button onClick={() => use(item)} className="btn-secondary px-2 py-1">Usar</button>
+              <button onClick={() => use(item, targetId)} disabled={options?.length === 0} className="btn-secondary px-2 py-1 disabled:opacity-40">Usar</button>
             )}
           </div>
         </div>
       </li>
     );
   }
-
-  // Definir los 9 slots de equipamiento con sus nombres en español
-  const EQUIPMENT_SLOTS = [
-    { key: 'helmet', name: 'Casco', icon: '⛑️' },
-    { key: 'armor', name: 'Armadura', icon: '🛡️' },
-    { key: 'mainHand', name: 'Mano Principal', icon: '⚔️' },
-    { key: 'offHand', name: 'Mano Secundaria', icon: '🗡️' },
-    { key: 'ring1', name: 'Anillo 1', icon: '💍' },
-    { key: 'ring2', name: 'Anillo 2', icon: '💍' },
-    { key: 'necklace', name: 'Collar', icon: '📿' },
-    { key: 'accessory1', name: 'Accesorio 1', icon: '✨' },
-    { key: 'accessory2', name: 'Accesorio 2', icon: '✨' },
-  ];
 
   // Función para renderizar un slot (equipado o vacío)
   function EquipmentSlot(slot: typeof EQUIPMENT_SLOTS[0]) {
@@ -525,6 +550,11 @@ function InventoryTab({ character, token, itemTemplates, combatId, onChanged }: 
 
   return (
     <div className="space-y-6">
+      {notice && (
+        <p role="status" onClick={() => setNotice(null)} className={`text-sm rounded-sm px-3 py-2 border cursor-pointer ${notice.isError ? 'text-ember-400 bg-ember-600/10 border-ember-600' : 'text-arcane-400 bg-arcane-500/10 border-arcane-500'}`}>
+          {notice.text}
+        </p>
+      )}
       <div>
         <p className="text-sm text-parchment-500 mb-2">Equipamiento ({equippedItems.length}/9 slots)</p>
         <ul className="space-y-2">
@@ -548,9 +578,16 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
     ['str', 'FUE'], ['dex', 'DES'], ['con', 'CON'], ['int', 'INT'], ['wis', 'SAB'], ['cha', 'CAR'], ['spd', 'VEL'],
   ];
 
+  const [error, setError] = useState<string | null>(null);
+
   async function allocate(stat: string) {
-    await api.allocateStat(character.id, stat, 1, token);
-    onChanged();
+    setError(null);
+    try {
+      await api.allocateStat(character.id, stat, 1, token);
+      onChanged();
+    } catch (err: any) {
+      setError(err.message || 'No se pudo repartir el punto.');
+    }
   }
 
   return (
@@ -562,6 +599,7 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
             ? `Tienes ${character.unspentStatPoints} punto(s) de atributo sin repartir`
             : 'No tienes puntos de atributo pendientes ahora mismo — se ganan al subir de nivel.'}
         </p>
+        {error && <p className="text-ember-400 text-sm mb-3">{error}</p>}
         <div className="grid grid-cols-4 gap-2">
           {stats.map(([key, label]) => (
             <div key={key} className="bg-stone-800 border border-stone-700 rounded-sm p-2 text-center">

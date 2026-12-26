@@ -10,6 +10,8 @@ import { StatusEffectsService } from './status-effects.service';
 import { CombatLifecycleService } from './combat-lifecycle.service';
 import { CombatAttackService } from './combat-attack.service';
 import { EnemyAiService } from './enemy-ai.service';
+import { CombatItemsService } from './combat-items.service';
+import { CombatItemsController } from './combat-items.controller';
 import { CombatTurnService } from './combat-turn.service';
 
 @Module({
@@ -21,11 +23,12 @@ import { CombatTurnService } from './combat-turn.service';
     CombatAttackService,
     EnemyAiService,
     CombatTurnService,
+    CombatItemsService,
     CombatService,
     CombatGateway,
     PrismaService,
   ],
-  controllers: [CombatController],
+  controllers: [CombatController, CombatItemsController],
   exports: [CombatService],
 })
 export class CombatModule {}

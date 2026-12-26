@@ -100,18 +100,6 @@ export class CharactersController {
     return this.characters.equipItem(id, inventoryItemId, dto.slot ?? null);
   }
 
-  // El propio jugador (o el máster) usa un objeto consumible de su inventario
-  @Post(':id/inventory/:inventoryItemId/use')
-  async useItem(
-    @Req() req,
-    @Param('id') id: string,
-    @Param('inventoryItemId') inventoryItemId: string,
-    @Body('combatId') combatId?: string,
-  ) {
-    await this.characters.assertOwnership(id, req.user.sub, req.user.role);
-    return this.characters.useItem(id, inventoryItemId, combatId);
-  }
-
   // El propio jugador reparte un punto de atributo pendiente de subir de nivel
   @Post(':id/allocate-stat')
   async allocateStat(@Req() req, @Param('id') id: string, @Body() dto: AllocateStatDto) {

@@ -11,6 +11,7 @@ import {
   rollInitiative,
   cumulativeXpForLevel,
   levelForXp,
+  xpProgress,
   rollAttack,
   rollWeaponDamage,
   weaponAttackStat,
@@ -227,6 +228,25 @@ describe('Combat Formulas', () => {
       expect(weaponAttackStat('1d8+DES')).toBe('dex');
       expect(weaponAttackStat('1d10+INT')).toBe('int');
       expect(weaponAttackStat(undefined)).toBe('str'); // Default
+    });
+  });
+
+  describe('xpProgress', () => {
+    it('da puntos de atributo y de habilidad por cada nivel ganado', () => {
+      expect(xpProgress({ experience: 0, level: 1 }, 900)).toEqual({
+        experience: 900, level: 4, levelsGained: 3, statPointsGained: 6, skillPointsGained: 2,
+      });
+    });
+
+    it('no da nada si no se cruza un nivel', () => {
+      expect(xpProgress({ experience: 100, level: 2 }, 50)).toMatchObject({ level: 2, statPointsGained: 0, skillPointsGained: 0 });
+    });
+
+    it('quitar y devolver la misma XP deja los puntos como estaban', () => {
+      const down = xpProgress({ experience: 900, level: 4 }, -900);
+      const up = xpProgress(down, 900);
+      expect(down.statPointsGained + up.statPointsGained).toBe(0);
+      expect(down.skillPointsGained + up.skillPointsGained).toBe(0);
     });
   });
 });

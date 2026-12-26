@@ -18,17 +18,27 @@ import { CoreStats } from '../../combat/combat.formulas';
  */
 export type StatKey = 'str' | 'dex' | 'con' | 'int' | 'wis' | 'cha' | 'spd';
 
+/** Sobre los objetivos enemigos: `range` en casillas y `targetCategories` de content/enemies.json son opcionales */
+interface EnemyTargeting {
+  range?: number;
+  targetCategories?: string[];
+}
+
 export type UsableEffect =
   | { effect: 'heal'; value: number }
   | { effect: 'restore_mana'; value: number }
   | { effect: 'cure_status'; statusId: string }
-  | { effect: 'buff'; buffStat: StatKey; buffAmount: number; buffDuration: number };
+  // Estado de content/status_effects.json; sin `target`, sobre quien usa el objeto
+  | ({ effect: 'apply_status'; statusId: string; duration?: number; target?: 'enemy' | 'enemies_in_range' } & EnemyTargeting)
+  | { effect: 'revive'; hpPercent: number; target: 'fallen_ally' }
+  | { effect: 'teleport' } // a la casilla libre más lejana de los enemigos
+  | ({ effect: 'damage'; value: number; target: 'enemy' | 'enemies_in_range' } & EnemyTargeting);
 
 export interface EquipableDefinition {
   slot: 'helmet' | 'armor' | 'accessory1' | 'accessory2' | 'ring1' | 'ring2' | 'necklace' | 'mainHand' | 'offHand';
-  armorBonus?: number; // suma a Defensa Física (helmet, armor)
-  equipmentBonus?: number; // suma a Defensa Mágica (accessory, ring, necklace)
-  weaponDamage?: string; // notación de dados, ej. "1d8+FUE" (mainHand, offHand)
+  armorBonus?: number; // suma a Defensa Física, en cualquier ranura
+  equipmentBonus?: number; // suma a Defensa Mágica, en cualquier ranura
+  weaponDamage?: string; // notación de dados, ej. "1d8+FUE" (solo cuenta en mainHand)
   handedness?: 'one' | 'two'; // para armas: a una o dos manos
   weaponCategory?: string; // sword, dagger, bow, staff, shield, etc.
 }

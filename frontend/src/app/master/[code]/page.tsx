@@ -6,6 +6,7 @@ import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { localizeName } from '@/lib/stats';
+import { slotName } from '@/lib/equipment';
 import { getItemStats } from '@/lib/itemStats';
 
 // Lazy load componentes de combate (solo se usan durante combate)
@@ -591,7 +592,7 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
               return (
                 <li key={it.id} className="text-parchment-300 flex items-center gap-1">
                   <span>{def?.name ?? it.itemId}{it.quantity > 1 ? ` ×${it.quantity}` : ''}</span>
-                  {it.equippedSlot && <span className="text-[10px] text-arcane-400 border border-arcane-500 rounded-sm px-1">{it.equippedSlot}</span>}
+                  {it.equippedSlot && <span className="text-[10px] text-arcane-400 border border-arcane-500 rounded-sm px-1">{slotName(it.equippedSlot)}</span>}
                 </li>
               );
             }) : <li className="text-stone-600">Sin objetos todavía.</li>}
@@ -613,6 +614,7 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
   const [xpReward, setXpReward] = useState('');
   const [selectedPlayers, setSelectedPlayers] = useState<string[]>([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const quests = campaign.quests ?? [];
   const playerCharacters = campaign.members?.filter((m: any) => m.character).map((m: any) => m.character) ?? [];
 
@@ -623,22 +625,26 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
       data.xpReward = parseInt(xpReward, 10);
       data.selectedPlayers = selectedPlayers;
     }
-    await api.createQuest(campaign.id, data, token);
-    setTitle('');
-    setDescription('');
-    setXpReward('');
-    setSelectedPlayers([]);
-    setShowAdvanced(false);
-    onChanged();
+    await run(async () => {
+      await api.createQuest(campaign.id, data, token);
+      setTitle('');
+      setDescription('');
+      setXpReward('');
+      setSelectedPlayers([]);
+      setShowAdvanced(false);
+    });
   }
-  async function toggle(quest: any) {
-    await api.setQuestCompleted(campaign.id, quest.id, !quest.completed, token);
-    onChanged();
+  async function run(action: () => Promise<any>) {
+    setError(null);
+    try {
+      await action();
+      onChanged();
+    } catch (err: any) {
+      setError(err.message || 'No se pudo actualizar la misión.');
+    }
   }
-  async function remove(quest: any) {
-    await api.removeQuest(campaign.id, quest.id, token);
-    onChanged();
-  }
+  const toggle = (quest: any) => run(() => api.setQuestCompleted(campaign.id, quest.id, !quest.completed, token));
+  const remove = (quest: any) => run(() => api.removeQuest(campaign.id, quest.id, token));
 
   function togglePlayer(characterId: string) {
     setSelectedPlayers(prev =>
@@ -680,6 +686,7 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
           </div>
         )}
 
+        {error && <p className="text-ember-400 text-xs">{error}</p>}
         <button onClick={create} className="btn-primary text-sm">Añadir misión</button>
       </div>
 
@@ -689,7 +696,7 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
             <div className="flex-1">
               <p className={q.completed ? 'line-through text-stone-600' : 'text-parchment-100'}>{q.title}</p>
               {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
-              {q.xpReward && <p className="text-xs text-arcane-400 mt-1">🎯 {q.xpReward} XP al completar{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} jugadores)` : ' (todos)'}</p>}
+              {q.xpReward && <p className="text-xs text-arcane-400 mt-1">🎯 {q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} jugadores)` : ' (todos)'}</p>}
             </div>
             <div className="flex gap-2 text-xs shrink-0">
               <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>
@@ -1113,6 +1120,10 @@ function EnemyCatalog({ enemyTemplates, selectedId, onSelect }: { enemyTemplates
 
 
 function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: any[]; selectedId: string; onSelect: (id: string) => void }) {
+  const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
+  useEffect(() => {
+    api.getContent('status_effects').then(setStatusTemplates as any);
+  }, []);
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [showDetailModal, setShowDetailModal] = useState<any>(null);
 
@@ -1159,7 +1170,7 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
                   </div>
                   {item.description && <p className="text-parchment-600 text-xs mt-1 line-clamp-2">{item.description}</p>}
                   {(() => {
-                    const stats = getItemStats(item);
+                    const stats = getItemStats(item, statusTemplates);
                     if (stats.length === 0) return null;
                     return (
                       <p className="text-arcane-400 font-mono text-xs mt-1">
@@ -1190,7 +1201,7 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
             <p className="text-sm text-parchment-300">{showDetailModal.description}</p>
 
             {(() => {
-              const stats = getItemStats(showDetailModal);
+              const stats = getItemStats(showDetailModal, statusTemplates);
               if (stats.length === 0) return null;
               return (
                 <div className="border-t border-stone-700 pt-3 space-y-2">
@@ -1201,7 +1212,7 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
                     {showDetailModal.equipable && (
                       <>
                         <span className="text-parchment-500">Slot:</span>
-                        <span className="text-gold-400 font-mono">{showDetailModal.equipable.slot}</span>
+                        <span className="text-gold-400 font-mono">{slotName(showDetailModal.equipable.slot)}</span>
                       </>
                     )}
                     {stats.map((stat, idx) => (
