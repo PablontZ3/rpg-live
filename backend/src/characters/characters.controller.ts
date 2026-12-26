@@ -1,7 +1,7 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { CharactersService } from './characters.service';
-import { CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
+import { CharacterPreviewDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto, AdjustHpDto, EquipItemDto, AdjustResourceDto } from './dto/grant-item.dto';
 import { AllocateStatDto } from './dto/allocate-stat.dto';
@@ -32,6 +32,12 @@ export class CharactersController {
   @Get('mine/stats')
   globalStats(@Req() req) {
     return this.characters.globalStats(req.user.sub);
+  }
+
+  // Con qué empezaría un personaje, para enseñarlo antes de crearlo
+  @Get('preview')
+  preview(@Query() dto: CharacterPreviewDto) {
+    return this.characters.startingState(dto);
   }
 
   @Get(':id')

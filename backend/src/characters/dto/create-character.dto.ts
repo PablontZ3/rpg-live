@@ -1,3 +1,4 @@
+import { PickType } from '@nestjs/swagger';
 import { IsOptional, IsString, MinLength } from 'class-validator';
 import { IsValidContentId } from '../../common/validators/is-valid-content-id.validator';
 
@@ -17,10 +18,17 @@ export class CreateCharacterDto {
   @IsValidContentId('classes')
   classId: string; // content/classes.json
 
+  @IsString()
+  @IsValidContentId('backgrounds')
+  backgroundId: string; // content/backgrounds.json
+
   @IsOptional()
   @IsString()
   appearance?: string;
 }
+
+// Lo que decide con qué empieza un personaje
+export class CharacterPreviewDto extends PickType(CreateCharacterDto, ['raceId', 'classId', 'backgroundId'] as const) {}
 
 // Lo que el dueño puede cambiar por su cuenta. El oro, la experiencia y las
 // estadísticas los da el máster (ver CharactersController).

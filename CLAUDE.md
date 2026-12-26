@@ -28,6 +28,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 ### Contenido actual
 
 - **13 clases** con árboles de habilidades completos (`content/classes.json`)
+- **16 trasfondos** que suman atributos y cambian el equipo inicial (`content/backgrounds.json`)
 - **11 razas** con flavor text y modificadores (`content/races.json`)
 - **30 enemigos** en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) (`content/enemies.json`), más las criaturas que invocan los jugadores (categoría Invocaciones)
 - **151 items** en 7 categorías (`content/items.json`):
@@ -290,12 +291,15 @@ El modelo de items ha evolucionado desde un booleano `equipped` a **9 slots espe
 
 ## Creación de personaje mejorada
 
-La creación de personaje en `/lobby` ahora usa un wizard de 4 pasos:
+La creación de personaje en `/lobby` ahora usa un wizard de 5 pasos:
 
 1. **Nombre**: Input con validación y autoenfoque
 2. **Raza**: Tarjetas visuales de 11 razas con preview de stats, flavor text y modal de detalles
 3. **Clase**: Tarjetas visuales de 13 clases con HP, recurso, stats y modal de detalles
-4. **Apariencia**: Textarea opcional con resumen visual
+4. **Trasfondo**: Tarjetas de `content/backgrounds.json` con los atributos, objetos y oro que cambia sobre la clase elegida
+5. **Apariencia**: Textarea opcional y resumen de con qué empezará (`GET /characters/preview`)
+
+`characters.service.ts:startingState` calcula el personaje inicial y lo usan tanto ese resumen como la creación: no repitas esas cuentas en el frontend. Las reglas puras del trasfondo están en `characters/background.rules.ts` y el formato, en `backend/content/README.md`. `Character.backgroundId` es `null` en los personajes anteriores a los trasfondos.
 
 El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raza y clase tiene un botón "Ver detalles" que abre un modal completo con toda la información.
 

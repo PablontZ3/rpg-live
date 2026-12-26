@@ -3,10 +3,11 @@
 import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { api } from '@/lib/api';
-import { Character } from '@/lib/types';
+import { Character, StartingState } from '@/lib/types';
 import { localizeName } from '@/lib/stats';
 import { STAT_LABELS } from '@/lib/itemStats';
 import { CampaignImage } from '@/components/shared/CampaignImage';
+import { StartingSummary } from '@/components/shared/StartingSummary';
 import { ErrorNotice } from '@/components/shared/Notices';
 import { createNamespaceSocket } from '@/lib/socket';
 
@@ -41,6 +42,7 @@ function UnifiedHub() {
   const [publicCampaigns, setPublicCampaigns] = useState<any[]>([]);
   const [races, setRaces] = useState<any[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
+  const [backgrounds, setBackgrounds] = useState<any[]>([]);
   const [showCreateCharacter, setShowCreateCharacter] = useState(false);
   const [showCreateCampaign, setShowCreateCampaign] = useState(false);
   const [editingCampaign, setEditingCampaign] = useState<any | null>(null);
@@ -62,6 +64,7 @@ function UnifiedHub() {
       api.getPublicCampaigns().then(setPublicCampaigns as any);
       api.getContent('races').then(setRaces as any);
       api.getContent('classes').then(setClasses as any);
+      api.getContent('backgrounds').then(setBackgrounds as any);
     } catch (error: any) {
       // Si el token es inválido (401), limpiar localStorage automáticamente
       if (error.status === 401) {
@@ -172,7 +175,7 @@ function UnifiedHub() {
           <button onClick={() => setShowCreateCharacter(true)} className="btn-primary text-sm">+ Crear personaje</button>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {characters.map((c) => (
-              <CharacterCard key={c.id} character={c} token={token} races={races} classes={classes} onChanged={() => refresh(token)} />
+              <CharacterCard key={c.id} character={c} token={token} races={races} classes={classes} backgrounds={backgrounds} onChanged={() => refresh(token)} />
             ))}
             {characters.length === 0 && <p className="col-span-full text-parchment-700 text-sm">Todavía no tienes personajes. Crea el primero.</p>}
           </div>
@@ -336,7 +339,7 @@ function AuthGate({
   );
 }
 
-function CharacterCard({ character, token, races, classes, onChanged }: { character: Character; token: string; races: any[]; classes: any[]; onChanged: () => void }) {
+function CharacterCard({ character, token, races, classes, backgrounds, onChanged }: { character: Character; token: string; races: any[]; classes: any[]; backgrounds: any[]; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(character.name);
   const [appearance, setAppearance] = useState(character.appearance ?? '');
@@ -421,7 +424,8 @@ function CharacterCard({ character, token, races, classes, onChanged }: { charac
         <>
           <p className="text-parchment-100 font-display">{character.name}</p>
           <p className="text-xs text-parchment-700">
-            {race?.name ?? character.raceId} {klass?.name ?? character.classId} · Nv.{character.level}
+            {race?.name ?? character.raceId} {klass?.name ?? character.classId}
+            {character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · Nv.{character.level}
           </p>
           {character.appearance && <p className="text-xs italic text-parchment-500 mt-1 line-clamp-2" title={character.appearance}>{character.appearance}</p>}
           <div className="flex gap-1 mt-2 text-xs">
@@ -619,13 +623,16 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
 }
 
 function CreateCharacterModal({ token, onClose, onCreated }: any) {
-  const [step, setStep] = useState<'name' | 'race' | 'class' | 'appearance'>('name');
+  const [step, setStep] = useState<'name' | 'race' | 'class' | 'background' | 'appearance'>('name');
   const [name, setName] = useState('');
   const [raceId, setRaceId] = useState('');
   const [classId, setClassId] = useState('');
+  const [backgroundId, setBackgroundId] = useState('');
+  const [start, setStart] = useState<StartingState | null>(null);
   const [appearance, setAppearance] = useState('');
   const [races, setRaces] = useState<any[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
+  const [backgrounds, setBackgrounds] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [skills, setSkills] = useState<any[]>([]);
   const [items, setItems] = useState<any[]>([]);
@@ -634,18 +641,31 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
   useEffect(() => {
     api.getContent('races').then(setRaces as any);
     api.getContent('classes').then(setClasses as any);
+    api.getContent('backgrounds').then(setBackgrounds as any);
     api.getContent('skills').then(setSkills as any);
     api.getContent('items').then(setItems as any);
   }, []);
 
+  // El último paso enseña con qué empezará el personaje, antes de confirmar
+  useEffect(() => {
+    if (step !== 'appearance') return;
+    let current = true;
+    setStart(null);
+    setError(null);
+    api.previewCharacter({ raceId, classId, backgroundId }, token)
+      .then((result) => current && setStart(result))
+      .catch((err: any) => current && setError(err.message));
+    return () => { current = false; };
+  }, [step, raceId, classId, backgroundId, token]);
+
   async function create() {
     setError(null);
-    if (!name || !raceId || !classId) {
+    if (!name || !raceId || !classId || !backgroundId) {
       setError('Completa todos los campos obligatorios.');
       return;
     }
     try {
-      await api.createCharacter({ name, raceId, classId, appearance }, token);
+      await api.createCharacter({ name, raceId, classId, backgroundId, appearance }, token);
       onCreated();
     } catch (err: any) {
       setError(err.message);
@@ -654,6 +674,19 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
 
   const selectedRace = races.find((r) => r.id === raceId);
   const selectedClass = classes.find((c) => c.id === classId);
+  const selectedBackground = backgrounds.find((b) => b.id === backgroundId);
+
+  /** Lo que un trasfondo cambia en el equipo de la clase elegida */
+  function backgroundGear(background: any): string[] {
+    const fromClass = (selectedClass?.startingItems ?? []).map((i: any) => i.itemId);
+    return [
+      ...(background.items ?? []).map((i: any) => `+ ${localizeName(items, i.itemId)}${i.quantity > 1 ? ` ×${i.quantity}` : ''}`),
+      ...(background.replaceItems ?? [])
+        .filter((r: any) => fromClass.includes(r.itemId))
+        .map((r: any) => `${localizeName(items, r.with)} en vez de ${localizeName(items, r.itemId)}`),
+      ...(background.gold ? [`+ ${background.gold} de oro`] : []),
+    ];
+  }
 
   function formatStatMods(mods: Record<string, number>) {
     return Object.entries(mods)
@@ -663,22 +696,25 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
   }
 
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50 overflow-y-auto">
-      <div className="panel w-full max-w-4xl p-6 my-8 space-y-4">
+    // `my-auto` centra sin dejar el principio fuera de alcance cuando no cabe en la pantalla
+    <div className="fixed inset-0 !mt-0 bg-black/70 flex items-start justify-center p-4 z-50 overflow-y-auto">
+      <div className="panel w-full max-w-4xl p-6 my-auto space-y-4">
         <div className="flex justify-between items-center">
           <h2 className="text-2xl text-gold-500">Crear Personaje</h2>
           <button onClick={onClose} className="text-parchment-500 hover:text-parchment-300 text-3xl leading-none">×</button>
         </div>
 
         {/* Progress indicator */}
-        <div className="flex gap-2 text-xs font-mono text-parchment-700 pb-4 border-b border-stone-700">
+        <div className="flex flex-wrap gap-2 text-xs font-mono text-parchment-700 pb-4 border-b border-stone-700">
           <span className={step === 'name' ? 'text-gold-500' : name ? 'text-arcane-500' : ''}>1. Nombre</span>
           <span>→</span>
           <span className={step === 'race' ? 'text-gold-500' : raceId ? 'text-arcane-500' : ''}>2. Raza</span>
           <span>→</span>
           <span className={step === 'class' ? 'text-gold-500' : classId ? 'text-arcane-500' : ''}>3. Clase</span>
           <span>→</span>
-          <span className={step === 'appearance' ? 'text-gold-500' : ''}>4. Apariencia</span>
+          <span className={step === 'background' ? 'text-gold-500' : backgroundId ? 'text-arcane-500' : ''}>4. Trasfondo</span>
+          <span>→</span>
+          <span className={step === 'appearance' ? 'text-gold-500' : ''}>5. Apariencia</span>
         </div>
 
         {step === 'name' && (
@@ -762,7 +798,35 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
             </div>
             <div className="flex gap-2">
               <button onClick={() => setStep('race')} className="btn-secondary flex-1">← Volver</button>
-              <button onClick={() => classId && setStep('appearance')} disabled={!classId} className="btn-primary flex-1 disabled:opacity-40">
+              <button onClick={() => classId && setStep('background')} disabled={!classId} className="btn-primary flex-1 disabled:opacity-40">
+                Siguiente: Elige Trasfondo
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 'background' && (
+          <div className="space-y-4">
+            <p className="text-sm text-parchment-500">¿Qué hacía {name} antes de la aventura? El trasfondo suma atributos y cambia el equipo inicial de {selectedClass?.name}:</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-[45vh] sm:max-h-96 overflow-y-auto">
+              {backgrounds.map((background) => (
+                <button
+                  key={background.id}
+                  type="button"
+                  aria-pressed={backgroundId === background.id}
+                  onClick={() => setBackgroundId(background.id)}
+                  className={`panel p-4 text-left flex flex-col items-start transition-all hover:border-gold-500 ${backgroundId === background.id ? 'border-gold-500 bg-gold-900/10' : 'border-stone-700'}`}
+                >
+                  <span className="text-lg text-gold-500 mb-1 font-display">{background.name}</span>
+                  <span className="text-xs text-parchment-500 mb-2">{background.description}</span>
+                  <span className="text-xs font-mono text-arcane-400 mb-1">{formatStatMods(background.statModifiers ?? {})}</span>
+                  {backgroundGear(background).map((line) => <span key={line} className="text-xs text-parchment-300">{line}</span>)}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <button onClick={() => setStep('class')} className="btn-secondary flex-1">← Volver</button>
+              <button onClick={() => backgroundId && setStep('appearance')} disabled={!backgroundId} className="btn-primary flex-1 disabled:opacity-40">
                 Siguiente: Apariencia
               </button>
             </div>
@@ -780,7 +844,14 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
                 <span className="text-parchment-300">{selectedRace?.name}</span>
                 <span className="text-parchment-500">Clase:</span>
                 <span className="text-parchment-300">{selectedClass?.name}</span>
+                <span className="text-parchment-500">Trasfondo:</span>
+                <span className="text-parchment-300">{selectedBackground?.name}</span>
               </div>
+              {start && (
+                <div className="border-t border-stone-700 mt-3 pt-3">
+                  <StartingSummary start={start} resourceName={selectedClass?.resourceName ?? 'Recurso'} items={items} />
+                </div>
+              )}
             </div>
             <p className="text-sm text-parchment-500">Describe la apariencia de tu personaje (opcional):</p>
             <textarea
@@ -791,7 +862,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
             />
             {error && <p className="text-ember-400 text-sm">{error}</p>}
             <div className="flex gap-2">
-              <button onClick={() => setStep('class')} className="btn-secondary flex-1">← Volver</button>
+              <button onClick={() => setStep('background')} className="btn-secondary flex-1">← Volver</button>
               <button onClick={create} className="btn-primary flex-1">✓ Crear Personaje</button>
             </div>
           </div>

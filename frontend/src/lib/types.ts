@@ -18,6 +18,7 @@ export interface Character extends CoreStats {
   name: string;
   raceId: string;
   classId: string;
+  backgroundId: string | null; // null = creado antes de que hubiera trasfondos
   appearance: string | null;
   level: number;
   experience: number;
@@ -31,6 +32,15 @@ export interface Character extends CoreStats {
   equipment: number;
   isAlive: boolean;
   ownerId?: string;
+}
+
+/** Con qué empezaría un personaje (GET /characters/preview) */
+export interface StartingState {
+  stats: CoreStats;
+  hp: number;
+  mp: number;
+  gold: number;
+  inventory: { itemId: string; quantity: number; equippedSlot: string | null }[];
 }
 
 export interface CampaignMember {

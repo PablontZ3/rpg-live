@@ -65,6 +65,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   const [skillTemplates, setSkillTemplates] = useState<any[]>([]);
   const [raceTemplates, setRaceTemplates] = useState<any[]>([]);
   const [classTemplates, setClassTemplates] = useState<any[]>([]);
+  const [backgrounds, setBackgrounds] = useState<any[]>([]);
 
   useEffect(() => {
     setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
@@ -97,6 +98,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     api.getContent('skills').then(setSkillTemplates as any);
     api.getContent('races').then(setRaceTemplates as any);
     api.getContent('classes').then(setClassTemplates as any);
+    api.getContent('backgrounds').then(setBackgrounds as any);
   }, [code, token, refreshCampaign]);
 
   // Al acabar un combate cambian la experiencia, el nivel y el maná
@@ -187,7 +189,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     );
   }
 
-  return <PlayerGame code={code} campaign={campaign} character={membership.character} socket={socket} token={token} itemTemplates={itemTemplates} skillTemplates={skillTemplates} raceTemplates={raceTemplates} classTemplates={classTemplates} onCharacterChanged={() => refreshCampaign(token)} />;
+  return <PlayerGame code={code} campaign={campaign} character={membership.character} socket={socket} token={token} itemTemplates={itemTemplates} skillTemplates={skillTemplates} raceTemplates={raceTemplates} classTemplates={classTemplates} backgrounds={backgrounds} onCharacterChanged={() => refreshCampaign(token)} />;
 }
 
 function Loading({ text }: { text: string }) {
@@ -337,7 +339,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
   );
 }
 
-function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, raceTemplates, classTemplates, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; raceTemplates: any[]; classTemplates: any[]; onCharacterChanged: () => void }) {
+function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, raceTemplates, classTemplates, backgrounds, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; raceTemplates: any[]; classTemplates: any[]; backgrounds: any[]; onCharacterChanged: () => void }) {
   const [tab, setTab] = useState<Tab>('personaje');
   const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number; maxMp: number } | null>(null);
   const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError, characterHp, combatLog, combatOutcome, clearCombatOutcome, chatError, connectionLost, itemGranted } = socket;
@@ -385,7 +387,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       <header className="panel m-4 p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl text-gold-500">{character.name}</h1>
-          <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)} · <span className="text-gold-500">{character.gold} oro</span></p>
+          <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)}{character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · <span className="text-gold-500">{character.gold} oro</span></p>
         </div>
         <div className="flex items-center gap-3">
           {combatState && (
@@ -452,7 +454,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             <CombatFeed entries={combatLog} />
           </div>
         )}
-        {tab === 'personaje' && <StatsTab character={character} fullStats={fullStats} />}
+        {tab === 'personaje' && <StatsTab character={character} fullStats={fullStats} background={backgrounds.find((b) => b.id === character.backgroundId)} />}
         {tab === 'inventario' && <InventoryTab campaignId={campaign.id} canTrade={canTrade} character={character} token={token} itemTemplates={itemTemplates} combatState={combatState} members={campaign.members ?? []} onChanged={onCharacterChanged} />}
         {tab === 'tienda' && shop && <ShopPanel shop={shop} campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
         {tab === 'fabricar' && canTrade && <CraftingPanel campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
@@ -704,7 +706,7 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
   );
 }
 
-function StatsTab({ character, fullStats }: { character: Character; fullStats: { base: any; bonus: any; effective: any; maxHp?: number } | null }) {
+function StatsTab({ character, fullStats, background }: { character: Character; background?: { name: string; description?: string }; fullStats: { base: any; bonus: any; effective: any; maxHp?: number } | null }) {
   const rows: [string, keyof typeof character][] = [
     ['FUE', 'str'], ['DES', 'dex'], ['CON', 'con'],
     ['INT', 'int'], ['SAB', 'wis'], ['CAR', 'cha'], ['VEL', 'spd'],
@@ -713,6 +715,7 @@ function StatsTab({ character, fullStats }: { character: Character; fullStats: {
   return (
     <div className="space-y-4">
       {character.appearance && <p className="text-sm italic text-parchment-500 whitespace-pre-line break-words">{character.appearance}</p>}
+      {background && <p className="text-sm text-parchment-500"><span className="text-gold-500">{background.name}.</span> {background.description}</p>}
       <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 font-mono">
         {rows.map(([label, key]) => {
           const base = fullStats?.base?.[key] ?? (character as any)[key];

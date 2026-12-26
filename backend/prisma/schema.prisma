@@ -136,6 +136,7 @@ model Character {
   name       String
   raceId     String // referencia a content/races.json
   classId    String // referencia a content/classes.json
+  backgroundId String? // referencia a content/backgrounds.json (null = creado antes de que existieran)
   appearance String? // descripción libre / seed de avatar
 
   level      Int @default(1)

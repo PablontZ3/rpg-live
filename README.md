@@ -139,7 +139,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
 ## Mejoras de UX implementadas
 
 **Creación de personaje mejorada**:
-- Wizard de 4 pasos: Nombre → Raza → Clase → Apariencia
+- Wizard de 5 pasos: Nombre → Raza → Clase → Trasfondo → Apariencia
 - Tarjetas visuales para razas y clases con preview de stats
 - Modales de detalles completos con flavor text y estadísticas
 - Progress indicator visual
