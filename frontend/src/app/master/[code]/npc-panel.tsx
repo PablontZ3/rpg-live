@@ -150,7 +150,7 @@ export function NpcTurnControls({ combatState, participant, onAttack, onEndTurn 
     <div className="border border-gold-500 rounded-sm p-3 space-y-2">
       <p className="text-gold-500">Turno de {participant.npc?.name}: lo juegas tú</p>
       <p className="text-xs text-parchment-500">
-        {participant.usedMainAction ? 'Ya ha atacado.' : 'Elige a quién ataca; se acerca solo si puede llegar.'} Movimiento: {participant.movementLeft}. Para moverlo, abre el mapa y haz clic en una casilla.
+        {participant.usedMainAction ? 'Ya no puede atacar en este turno.' : 'Elige a quién ataca; se acerca solo si puede llegar.'} Movimiento: {participant.movementLeft}. Para moverlo, abre el mapa y haz clic en una casilla.
       </p>
       <div className="flex gap-2 flex-wrap">
         {targets.map((t) => (
