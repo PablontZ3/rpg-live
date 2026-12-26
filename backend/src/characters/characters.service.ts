@@ -6,13 +6,18 @@ import { ContentService } from '../content/content.service';
 import { CharacterPreviewDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
-import { CoreStats, abilityModifier, maxHp, maxResource, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
+import { CoreStats, abilityModifier, maxHp, maxResource, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
 import { startingKit } from './background.rules';
+import { clearStatusEffects } from '../combat/status-effects.util';
 import { addItem, lockCharacters, startingInventory } from './inventory.util';
 import { fitsSlot, resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
 
 const BASE_STAT = 10;
+/** Tope de oro y experiencia: holgado para jugar y dentro de lo que cabe en la base de datos */
+const MAX_TOTAL = 999_999_999;
+/** "Tramo" de las habilidades con las que se empieza, que se pueden mejorar desde el primer punto */
+const STARTING_TIER = 1;
 
 @Injectable()
 export class CharactersService {
@@ -156,6 +161,7 @@ export class CharactersService {
   /** Guarda vida y/o recurso y avisa a las pantallas */
   async setVitals(characterId: string, vitals: { currentHp?: number; currentMp?: number }) {
     const { currentHp, currentMp } = vitals;
+    if (currentHp !== undefined && currentHp <= 0) await clearStatusEffects(this.prisma, { characterId });
     const character = await this.prisma.character.update({
       where: { id: characterId },
       data: { currentMp, ...(currentHp === undefined ? {} : { currentHp, isAlive: currentHp > 0 }) },
@@ -252,7 +258,7 @@ export class CharactersService {
       await lockCharacters(tx, characterId); // puede estar comprando a la vez
       const character = await tx.character.findUnique({ where: { id: characterId }, select: { gold: true } });
       if (!character) throw new NotFoundException('Personaje no encontrado.');
-      return tx.character.update({ where: { id: characterId }, data: { gold: Math.max(0, character.gold + delta) } });
+      return tx.character.update({ where: { id: characterId }, data: { gold: Math.min(MAX_TOTAL, Math.max(0, character.gold + delta)) } });
     });
 
     // Emitir evento para sincronizar con el jugador
@@ -273,7 +279,7 @@ export class CharactersService {
    */
   async dmAdjustXp(characterId: string, delta: number) {
     const character = await this.findById(characterId);
-    const progress = xpProgress(character, delta);
+    const progress = xpProgress(character, Math.min(delta, MAX_TOTAL - character.experience));
 
     await this.prisma.character.update({
       where: { id: characterId },
@@ -336,8 +342,8 @@ export class CharactersService {
     const learnedSkillsMap = new Map(character.learnedSkills.map((s) => [s.skillId, s.rank]));
     const tiers: { tier: number; options: any[]; unlocked: boolean }[] = [];
 
-    for (const tier of SKILL_CHOICE_TIERS) {
-      const optionIds: string[] = klass.skillTiers?.[String(tier)] ?? [];
+    for (const tier of [STARTING_TIER, ...SKILL_CHOICE_TIERS]) {
+      const optionIds = this.skillsOfTier(klass, tier);
       if (optionIds.length === 0) continue;
 
       tiers.push({
@@ -356,6 +362,8 @@ export class CharactersService {
             nextRank,
             isMaxed,
             canUpgrade,
+            // Lo que ya se sabe se puede mejorar aunque su tramo no se haya alcanzado
+            unlocked: character.level >= tier || currentRank > 0,
             displayName: currentRank > 0 ? `${skill.name} ${this.romanNumeral(currentRank)}` : skill.name,
             nextRankName: `${skill.name} ${this.romanNumeral(nextRank)}`,
             // Incluir bonuses del siguiente rank si existe
@@ -372,6 +380,13 @@ export class CharactersService {
       maxSkillPoints: Math.floor(character.level / 2), // 1 punto cada 2 niveles
       tiers
     };
+  }
+
+  /** Las iniciales que además están en un tramo del árbol se mejoran desde allí, para no salir dos veces */
+  private skillsOfTier(klass: any, tier: number): string[] {
+    const inTree = klass.skillTiers ?? {};
+    if (tier !== STARTING_TIER) return inTree[String(tier)] ?? [];
+    return (klass.startingSkills ?? []).filter((id: string) => !Object.values(inTree).flat().includes(id));
   }
 
   private romanNumeral(num: number): string {
@@ -400,13 +415,14 @@ export class CharactersService {
     }
 
     // Verificar que el tier esté desbloqueado
-    if (character.level < tier) {
+    const known = character.learnedSkills.some((s) => s.skillId === skillId);
+    if (character.level < tier && !known) {
       throw new BadRequestException(`Necesitas nivel ${tier} para desbloquear este tramo de habilidades.`);
     }
 
     // Verificar que la habilidad pertenece al tier de la clase
     const klass = this.content.findById('classes', character.classId);
-    const optionIds: string[] = klass.skillTiers?.[String(tier)] ?? [];
+    const optionIds = this.skillsOfTier(klass, tier);
     if (!optionIds.includes(skillId)) {
       throw new BadRequestException('Esa habilidad no pertenece a este tramo de tu clase.');
     }
@@ -526,7 +542,7 @@ export class CharactersService {
    * además la otra mano.
    */
   async equipItem(characterId: string, inventoryItemId: string, slot: string | null) {
-    const { inventory } = await this.findById(characterId);
+    const { name, inventory, currentHp, currentMp } = await this.findById(characterId);
     const item = inventory.find((i) => i.id === inventoryItemId);
     if (!item) throw new NotFoundException('Objeto no encontrado en el inventario de este personaje.');
 
@@ -548,11 +564,39 @@ export class CharactersService {
       displaced.push(...others.filter((i) => i.equippedSlot && freed.includes(i.equippedSlot)).map((i) => i.id));
     }
 
+    const fight = await this.spendSecondaryAction(characterId);
+    const before = { hp: await this.getMaxHp(characterId), mp: await this.getMaxResource(characterId) };
     const [, updated] = await this.prisma.$transaction([
       this.prisma.inventoryItem.updateMany({ where: { id: { in: displaced } }, data: { equippedSlot: null } }),
       this.prisma.inventoryItem.update({ where: { id: item.id }, data: { equippedSlot: slot } }),
     ]);
-    await this.clampVitals(characterId);
+
+    // Quien estaba al máximo lo sigue estando: quitarse algo y volver a ponérselo no cuesta vida ni recurso
+    const wasFull = { hp: currentHp >= before.hp, mp: currentMp >= before.mp };
+    const max = { hp: await this.getMaxHp(characterId), mp: await this.getMaxResource(characterId) };
+    await this.setVitals(characterId, {
+      currentHp: wasFull.hp ? max.hp : Math.min(max.hp, currentHp),
+      currentMp: wasFull.mp ? max.mp : Math.min(max.mp, currentMp),
+    });
+    if (fight) {
+      const message = `${name} ${slot === null ? 'se quita' : 'se equipa'} ${definition.name}.`;
+      await this.eventEmitter.emitAsync('combat.itemUsed', { ...fight, message, combatEnded: null });
+    }
     return updated;
+  }
+
+  /** En combate, cambiarse de equipo es la acción secundaria del turno propio. Fuera de él no cuesta nada (null) */
+  private async spendSecondaryAction(characterId: string): Promise<{ combatId: string; campaignId: string } | null> {
+    const combat = await this.prisma.combat.findFirst({
+      where: { status: 'ACTIVE', participants: { some: { characterId } } },
+      include: { participants: { orderBy: { id: 'asc' } } },
+    });
+    if (!combat) return null;
+
+    const current = sortByInitiative(combat.participants)[combat.turnIndex];
+    if (current?.characterId !== characterId) throw new BadRequestException('En combate solo puedes cambiar de equipo en tu turno.');
+    if (current.usedSecondaryAction) throw new BadRequestException('Ya has usado tu acción secundaria este turno.');
+    await this.prisma.combatParticipant.update({ where: { id: current.id }, data: { usedSecondaryAction: true } });
+    return { combatId: combat.id, campaignId: combat.campaignId };
   }
 }

@@ -14,6 +14,7 @@ function build() {
       return { ...combat, turnLog: [], combatEnded: null };
     }),
   };
+  Object.assign(service, { passBlockedTurn: jest.fn(async () => null), recordLog: jest.fn(), combatResult: jest.fn() });
   const access = { assertCombatMember: jest.fn(async () => ({ id: 'c', code: 'X-1' })), assertCanAct: jest.fn(async () => ({})) };
   const lock = new KeyLock();
   const gateway = new CombatGateway(

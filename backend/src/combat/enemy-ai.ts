@@ -9,8 +9,7 @@
  *
  * Cada comportamiento recibe la lista de objetivos POTENCIALMENTE alcanzables
  * (ya filtrados por movimiento+alcance) y devuelve a cuál atacar, o `null` si
- * decide no actuar (por ahora eso nunca pasa con el comportamiento por
- * defecto, pero un "cobarde" que huye en vez de atacar sí podría devolver null).
+ * prefiere huir, como un cobarde malherido.
  */
 
 export interface EnemyTargetCandidate {
@@ -43,9 +42,12 @@ const tank: EnemyBehaviorFn = (candidates) => {
   return closest.participantId;
 };
 
-const coward: EnemyBehaviorFn = (candidates, context?: { selfHpRatio: number }) => {
+/** Un cobarde con menos de esta fracción de vida huye en vez de atacar */
+export const COWARD_FLEES_BELOW = 0.3;
+
+const coward: EnemyBehaviorFn = (candidates, context) => {
   if (candidates.length === 0) return null;
-  if (context && context.selfHpRatio < 0.3) return null;
+  if ((context?.selfHpRatio ?? 1) < COWARD_FLEES_BELOW) return null;
   const weakest = [...candidates].sort((a, b) => a.currentHp - b.currentHp)[0];
   return weakest.participantId;
 };

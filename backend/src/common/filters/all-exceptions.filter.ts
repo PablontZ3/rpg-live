@@ -47,6 +47,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
         : exception instanceof Error
         ? exception.message
         : 'Unknown error';
+    // El detalle de un fallo inesperado (rutas, consultas...) se queda en el log
+    const publicMessage = exception instanceof HttpException ? message : 'Algo ha fallado en el servidor. Inténtalo otra vez.';
 
     const stack =
       exception instanceof Error
@@ -79,7 +81,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       statusCode: status,
       timestamp: new Date().toISOString(),
       path: request.url,
-      message,
+      message: publicMessage,
     });
   }
 }

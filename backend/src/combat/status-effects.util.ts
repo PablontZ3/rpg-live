@@ -31,3 +31,22 @@ export async function applyStatusEffect(
     },
   });
 }
+
+/** Los escudos (`absorb` en status_effects.json) se gastan antes que la vida; devuelve el daño que pasa */
+export async function absorbWithShields(prisma: Pick<Prisma.TransactionClient, 'statusEffectInstance'>, owner: StatusOwner, damage: number): Promise<number> {
+  if (damage <= 0) return 0;
+  const shields = await prisma.statusEffectInstance.findMany({ where: { ...owner, magnitude: { gt: 0 } } });
+  let remaining = damage;
+  for (const shield of shields) {
+    const absorbed = Math.min(shield.magnitude, remaining);
+    if (absorbed <= 0) break;
+    await prisma.statusEffectInstance.update({ where: { id: shield.id }, data: { magnitude: { decrement: absorbed } } });
+    remaining -= absorbed;
+  }
+  return remaining;
+}
+
+/** Quien cae pierde sus estados: si lo reaniman, no vuelve con el veneno de antes */
+export function clearStatusEffects(prisma: Pick<Prisma.TransactionClient, 'statusEffectInstance'>, owner: StatusOwner) {
+  return prisma.statusEffectInstance.deleteMany({ where: owner });
+}

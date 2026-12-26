@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CharactersService } from './characters.service';
 import { CharacterPreviewDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
@@ -17,6 +18,7 @@ export class CharactersController {
     private readonly characters: CharactersService,
     private readonly access: AccessService,
     private readonly lock: GameLockService,
+    private readonly events: EventEmitter2,
   ) {}
 
   @Post()
@@ -95,7 +97,11 @@ export class CharactersController {
   @Patch(':id/hp')
   async adjustHp(@Req() req, @Param('id') id: string, @Body() dto: AdjustHpDto) {
     await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.lock.characters([id], () => this.characters.dmAdjustHp(id, dto.delta));
+    return this.lock.characters([id], async () => {
+      const character = await this.characters.dmAdjustHp(id, dto.delta);
+      await this.events.emitAsync('character.hpAdjusted', { character, delta: dto.delta }); // puede acabar un combate
+      return character;
+    });
   }
 
   // Solo el Máster: devolver/quitar recurso (maná, furia...), ej. tras un descanso

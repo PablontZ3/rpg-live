@@ -9,7 +9,7 @@ const definitions = [
 const setup = (statusIds: string[]) => {
   const update = jest.fn();
   const prisma = {
-    statusEffectInstance: { findMany: async () => statusIds.map((statusId) => ({ id: statusId, statusId })), update: jest.fn() },
+    statusEffectInstance: { findMany: async ({ where }: any) => where.magnitude ? [] : statusIds.map((statusId) => ({ id: statusId, statusId })), update: jest.fn() },
     npcInstance: { update },
   };
   const content = { findById: (_type: string, id: string) => definitions.find((d) => d.id === id) };

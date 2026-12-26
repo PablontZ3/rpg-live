@@ -42,7 +42,8 @@ model User {
   characters        Character[]
   masteredCampaigns Campaign[]       @relation("CampaignMaster")
   campaignMembers   CampaignMember[]
-  chatMessages      ChatMessage[]
+  chatMessages      ChatMessage[]    @relation("ChatAuthor")
+  receivedMessages  ChatMessage[]    @relation("ChatRecipient")
 
   @@map("users")
 }
@@ -99,6 +100,7 @@ model Campaign {
   events       GameEvent[]
   chatMessages ChatMessage[]
   quests       Quest[]
+  diceRolls    DiceRoll[]
 
   @@index([masterId])
   @@index([status])
@@ -275,12 +277,28 @@ model Combat {
   turnIndex  Int          @default(0) // índice dentro de `participants` ordenados por iniciativa
 
   participants CombatParticipant[]
+  log          CombatLogEntry[]
 
+  outcome    String? // "victory" | "defeat"; null mientras dura o si lo cierra el máster
+  summary    String? // reparto de la experiencia, ya redactado
   createdAt  DateTime  @default(now())
   finishedAt DateTime?
 
   @@index([campaignId, status])
   @@map("combats")
+}
+
+// Lo que ha pasado en un combate, para recuperarlo al recargar. `entry` es el
+// mismo resumen que se difunde en directo (ver combat.log.ts).
+model CombatLogEntry {
+  id        Int      @id @default(autoincrement())
+  combatId  String
+  combat    Combat   @relation(fields: [combatId], references: [id], onDelete: Cascade)
+  entry     Json
+  createdAt DateTime @default(now())
+
+  @@index([combatId, id])
+  @@map("combat_log_entries")
 }
 
 // Une un combatiente (personaje, enemigo o NPC) a un combate concreto,
@@ -391,11 +409,32 @@ model ChatMessage {
   campaign    Campaign    @relation(fields: [campaignId], references: [id])
   channel     ChatChannel
   authorId    String?
-  author      User?       @relation(fields: [authorId], references: [id])
+  author      User?       @relation("ChatAuthor", fields: [authorId], references: [id])
+  recipientId String? // privado del máster a un jugador; null en los demás
+  recipient   User?       @relation("ChatRecipient", fields: [recipientId], references: [id])
   characterId String?
   character   Character?  @relation(fields: [characterId], references: [id])
   text        String
   createdAt   DateTime    @default(now())
 
   @@map("chat_messages")
+}
+
+// Tiradas de dados hechas a mano (las de combate están en CombatLogEntry)
+model DiceRoll {
+  id           String   @id @default(uuid())
+  campaignId   String
+  campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId       String // quien tira
+  rolledBy     String // su nombre en ese momento
+  targetUserId String? // a qué jugador se la enseña el máster ("player_only")
+  targetName   String?
+  expression   String
+  sides        Int
+  result       Int
+  visibility   String // "all" | "master_only" | "player_only"
+  createdAt    DateTime @default(now())
+
+  @@index([campaignId, createdAt])
+  @@map("dice_rolls")
 }

@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
-import { StatusOwner } from './status-effects.util';
+import { StatusOwner, absorbWithShields, clearStatusEffects } from './status-effects.util';
+import { combineStatuses, damageTaken } from './combat.status';
 
 export interface StatusEffectTick {
   targetName?: string; // lo rellena CombatTurnService, que conoce al combatiente
@@ -10,11 +11,18 @@ export interface StatusEffectTick {
   value?: number;
   hpBefore: number;
   hpAfter: number;
+  /** Aviso ya redactado (`type: 'notice'`), como el turno que pasa un ausente */
+  text?: string;
+  /** Posición entre los turnos y estados resueltos a la vez, para contarlos en su orden */
+  order?: number;
 }
 
 export interface ProcessTurnStartResult {
   ticks: StatusEffectTick[];
+  /** Pierde el turno entero */
   skipTurn: boolean;
+  /** Conserva el movimiento y la acción secundaria */
+  blocksMainAction: boolean;
   hpAfter: number;
 }
 
@@ -34,28 +42,34 @@ export class StatusEffectsService {
    *
    * `playedByAi`: un encantado que juega la IA no pierde el turno, ataca a los suyos.
    */
-  async processTurnStart(owner: StatusOwner, vitals: { hp: number; maxHp: number }, playedByAi: boolean): Promise<ProcessTurnStartResult> {
+  async processTurnStart(owner: StatusOwner, vitals: { hp: number; maxHp: number; regeneration?: number }, playedByAi: boolean): Promise<ProcessTurnStartResult> {
     const activeEffects = await this.prisma.statusEffectInstance.findMany({ where: { ...owner, remainingTurns: { gt: 0 } } });
 
     const ticks: StatusEffectTick[] = [];
+    const definitions = activeEffects.map((e) => this.content.findById('status_effects', e.statusId));
+    const traits = combineStatuses(definitions);
     let skipTurn = false;
+    let blocksMainAction = false;
     let currentHp = vitals.hp;
 
-    for (const instance of activeEffects) {
-      const effectDef = this.content.findById('status_effects', instance.statusId);
+    for (const [i, instance] of activeEffects.entries()) {
+      if (currentHp <= 0) break; // ya ha caído: los demás estados no tienen a quién afectar
+      const effectDef = definitions[i];
       const hpBefore = currentHp;
 
       if (effectDef.numericEffect) {
         const { type, value } = effectDef.numericEffect;
 
         if (type === 'damage_per_turn' && value) {
-          currentHp = Math.max(0, currentHp - value);
+          currentHp = Math.max(0, currentHp - (await absorbWithShields(this.prisma, owner, damageTaken(value, traits))));
           ticks.push({ effectName: effectDef.name, type, value, hpBefore, hpAfter: currentHp });
         } else if (type === 'heal_per_turn' && value && currentHp > 0) {
           currentHp = Math.max(currentHp, Math.min(vitals.maxHp, currentHp + value));
           ticks.push({ effectName: effectDef.name, type, value, hpBefore, hpAfter: currentHp });
         } else if ((type === 'skip_turn' || type === 'cannot_use_main_action') && !(playedByAi && effectDef.turnsAgainstAllies)) {
-          skipTurn = true;
+          // La IA no tiene nada útil que hacer sin su acción principal
+          if (type === 'skip_turn' || playedByAi) skipTurn = true;
+          else blocksMainAction = true;
           ticks.push({ effectName: effectDef.name, type, hpBefore, hpAfter: currentHp });
         }
       }
@@ -66,8 +80,14 @@ export class StatusEffectsService {
       });
     }
 
+    const regenerated = currentHp > 0 ? Math.min(vitals.maxHp - currentHp, vitals.regeneration ?? 0) : 0;
+    if (regenerated > 0) {
+      ticks.push({ effectName: 'su equipo', type: 'heal_per_turn', value: regenerated, hpBefore: currentHp, hpAfter: currentHp + regenerated });
+      currentHp += regenerated;
+    }
+
     if (currentHp !== vitals.hp) await this.saveHp(owner, currentHp);
-    return { ticks, skipTurn, hpAfter: currentHp };
+    return { ticks, skipTurn, blocksMainAction, hpAfter: currentHp };
   }
 
   /** Al acabar el turno de un combatiente, elimina los estados que se le han agotado */
@@ -76,6 +96,7 @@ export class StatusEffectsService {
   }
 
   private async saveHp(owner: StatusOwner, currentHp: number) {
+    if (currentHp <= 0) await clearStatusEffects(this.prisma, owner);
     const data = { currentHp, isAlive: currentHp > 0 };
     if ('characterId' in owner) await this.prisma.character.update({ where: { id: owner.characterId }, data });
     else if ('enemyInstanceId' in owner) await this.prisma.enemyInstance.update({ where: { id: owner.enemyInstanceId }, data });

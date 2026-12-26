@@ -1,14 +1,14 @@
-import { IsInt, IsOptional } from 'class-validator';
+import { IsInt, IsOptional, Max, Min } from 'class-validator';
 
 /** Usado por el DM para editar estadísticas de cualquier personaje */
 export class UpdateStatsDto {
-  @IsOptional() @IsInt() str?: number;
-  @IsOptional() @IsInt() dex?: number;
-  @IsOptional() @IsInt() con?: number;
-  @IsOptional() @IsInt() int?: number;
-  @IsOptional() @IsInt() wis?: number;
-  @IsOptional() @IsInt() cha?: number;
-  @IsOptional() @IsInt() spd?: number;
-  @IsOptional() @IsInt() currentHp?: number;
-  @IsOptional() @IsInt() currentMp?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(100) str?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(100) dex?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(100) con?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(100) int?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(100) wis?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(100) cha?: number;
+  @IsOptional() @IsInt() @Min(1) @Max(100) spd?: number;
+  @IsOptional() @IsInt() @Min(0) currentHp?: number;
+  @IsOptional() @IsInt() @Min(0) currentMp?: number;
 }

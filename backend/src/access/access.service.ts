@@ -60,6 +60,15 @@ export class AccessService {
     return campaign;
   }
 
+  /** Un jugador de la campaña, con el nombre por el que se le conoce en la mesa */
+  async findPlayer(campaignId: string, userId: string): Promise<{ userId: string; name: string } | null> {
+    const member = await this.prisma.campaignMember.findUnique({
+      where: { campaignId_userId: { campaignId, userId: this.requireId(userId) } },
+      select: { kicked: true, character: { select: { name: true } }, user: { select: { displayName: true } } },
+    });
+    return member && !member.kicked ? { userId, name: member.character?.name ?? member.user.displayName } : null;
+  }
+
   async assertMaster(ref: { id: unknown } | { code: unknown }, userId: string): Promise<CampaignRef> {
     const campaign = await this.findCampaign(ref);
     if (campaign.masterId !== userId) throw new ForbiddenException('Solo el máster de esta campaña puede hacer esto.');

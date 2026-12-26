@@ -9,6 +9,7 @@ import {
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { RoomService } from './room.service';
 import { AccessService } from '../access/access.service';
 import { joinCampaignRooms, runForClient } from './socket-auth.util';
@@ -41,6 +42,7 @@ export class PresenceGateway implements OnGatewayInit, OnGatewayDisconnect {
     private readonly jwt: JwtService,
     private readonly rooms: RoomService,
     private readonly access: AccessService,
+    private readonly events: EventEmitter2,
   ) {}
 
   afterInit(server: Server) {
@@ -64,11 +66,17 @@ export class PresenceGateway implements OnGatewayInit, OnGatewayDisconnect {
     if (!role) return { ok: false };
 
     this.rooms.announcePresence(dto.campaignCode);
+    this.events.emit('presence.changed', { campaignCode: dto.campaignCode });
     return { ok: true };
   }
 
   handleDisconnect(client: Socket) {
     const code = client.data?.campaignCode;
-    if (code) this.rooms.announcePresence(code); // el socket ya ha salido de sus salas
+    if (!code) return;
+    this.rooms.announcePresence(code); // el socket ya ha salido de sus salas
+    const userId = client.data.user?.sub;
+    if (client.data.isSpectator || this.rooms.isConnected(code, userId)) return; // le queda otra pestaña
+    this.rooms.markLeft(code, userId);
+    this.events.emit('presence.changed', { campaignCode: code, left: true });
   }
 }

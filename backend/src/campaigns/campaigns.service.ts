@@ -285,24 +285,28 @@ export class CampaignsService {
     const quest = await this.prisma.quest.findFirst({ where: { id: questId, campaignId } });
     if (!quest) throw new NotFoundException('Misión no encontrada.');
 
-    if (completed && quest.xpReward) {
-      // Condicional en la propia escritura: dos clics seguidos no pagan dos veces
-      const { count } = await this.prisma.quest.updateMany({
-        where: { id: questId, rewardGranted: false },
-        data: { rewardGranted: true },
-      });
-      if (count > 0) await this.grantQuestReward(campaignId, quest.xpReward, quest.selectedPlayers);
-    }
-
-    return this.prisma.quest.update({ where: { id: questId }, data: { completed } });
+    const { code } = await this.access.findCampaign({ id: campaignId });
+    const reward = completed && quest.xpReward ? await this.grantQuestReward(campaignId, code, quest) : null;
+    return { ...(await this.prisma.quest.update({ where: { id: questId }, data: { completed } })), reward };
   }
 
-  private async grantQuestReward(campaignId: string, xp: number, selectedCharacterIds: string[]) {
-    const members = await this.prisma.campaignMember.findMany({ where: { campaignId, kicked: false } });
-    const rewarded = members
-      .flatMap((m) => m.characterId ?? [])
-      .filter((id) => selectedCharacterIds.length === 0 || selectedCharacterIds.includes(id));
-    for (const id of rewarded) await this.lock.characters([id], () => this.characters.dmAdjustXp(id, xp));
+  /** La reciben solo quienes están conectados. Devuelve el reparto, para contárselo al máster; null si ya se entregó */
+  private async grantQuestReward(campaignId: string, code: string, quest: { id: string; xpReward: number | null; selectedPlayers: string[] }) {
+    const members = await this.prisma.campaignMember.findMany({
+      where: { campaignId, kicked: false, characterId: quest.selectedPlayers.length > 0 ? { in: quest.selectedPlayers } : { not: null } },
+      include: { character: { select: { id: true, name: true } } },
+    });
+    const present = members.filter((m) => this.rooms.isPresent(code, m.userId));
+    const names = (list: typeof members) => list.map((m) => m.character!.name);
+    const absent = names(members.filter((m) => !present.includes(m)));
+    // Sin nadie delante no se da por entregada: al reabrirla y completarla con ellos, la recibirán
+    if (present.length === 0) return { xp: quest.xpReward!, rewarded: [], absent };
+
+    // Condicional en la propia escritura: dos clics seguidos no pagan dos veces
+    const { count } = await this.prisma.quest.updateMany({ where: { id: quest.id, rewardGranted: false }, data: { rewardGranted: true } });
+    if (count === 0) return null;
+    for (const { characterId } of present) await this.lock.characters([characterId!], () => this.characters.dmAdjustXp(characterId!, quest.xpReward!));
+    return { xp: quest.xpReward!, rewarded: names(present), absent };
   }
 
   async removeQuest(campaignId: string, masterId: string, questId: string) {

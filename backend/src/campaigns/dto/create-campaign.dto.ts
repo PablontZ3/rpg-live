@@ -1,13 +1,13 @@
-import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsName, MAX_TEXT } from '../../common/validators/text';
 import { CampaignVisibility } from '@prisma/client';
 import { IsValidContentId } from '../../common/validators/is-valid-content-id.validator';
 
 export class CreateCampaignDto {
-  @IsString()
-  @MinLength(3)
+  @IsName(3)
   name: string;
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT)
   description?: string;
 
   @IsOptional() @IsString()
@@ -24,14 +24,14 @@ export class CreateCampaignDto {
 }
 
 export class UpdateCampaignDto {
-  @IsOptional() @IsString() @MinLength(3) name?: string;
-  @IsOptional() @IsString() description?: string;
+  @IsOptional() @IsName(3) name?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) description?: string;
   @IsOptional() @IsString() imageUrl?: string;
   @IsOptional() @IsString() @MinLength(4) password?: string;
   @IsOptional() @IsInt() @Min(1) @Max(20) maxPlayers?: number;
   @IsOptional() @IsEnum(CampaignVisibility) visibility?: CampaignVisibility;
   @IsOptional() @IsBoolean() isOpen?: boolean;
-  @IsOptional() @IsString() location?: string;
+  @IsOptional() @IsString() @MaxLength(MAX_TEXT) location?: string;
 }
 
 export class JoinCampaignDto {
@@ -47,7 +47,7 @@ export class AddEnemyDto {
   @IsValidContentId('enemies')
   enemyId: string; // referencia a content/enemies.json
 
-  @IsOptional() @IsString()
+  @IsOptional() @IsName(1)
   displayName?: string;
 
   @IsOptional() @IsInt()

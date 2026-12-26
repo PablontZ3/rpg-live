@@ -115,7 +115,7 @@
     "category": "Armas",
     "price": 45,
     "description": "Arco de tejo pulido. Dispara flechas a gran distancia.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+DES", "handedness": "two", "weaponCategory": "bow" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+DES", "range": 6, "handedness": "two", "weaponCategory": "bow" },
     "statModifiers": { "dex": 1 }
   },
   {
@@ -388,7 +388,7 @@
     "category": "Armas",
     "price": 125,
     "description": "Hoja envenenada. Silenciosa y mortal.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+DES", "handedness": "one", "weaponCategory": "dagger" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+DES", "onWeaponHit": { "statusId": "poisoned", "duration": 2 }, "handedness": "one", "weaponCategory": "dagger" },
     "statModifiers": { "dex": 3 }
   },
   {
@@ -406,7 +406,7 @@
     "category": "Armas",
     "price": 70,
     "description": "Set de cuchillos balanceados para lanzar.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d4+DES", "handedness": "one", "weaponCategory": "dagger" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d4+DES", "range": 4, "handedness": "one", "weaponCategory": "dagger" },
     "statModifiers": { "dex": 1, "spd": 1 }
   },
   {
@@ -433,7 +433,7 @@
     "category": "Armas",
     "price": 45,
     "description": "Hacha pequeña diseñada para ser lanzada.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "handedness": "one", "weaponCategory": "axe" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "range": 3, "handedness": "one", "weaponCategory": "axe" },
     "statModifiers": { "str": 1 }
   },
   {
@@ -469,7 +469,7 @@
     "category": "Armas",
     "price": 35,
     "description": "Arma de asta versátil. Alcance medio.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "handedness": "one", "weaponCategory": "spear" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "range": 2, "handedness": "one", "weaponCategory": "spear" },
     "statModifiers": { "str": 1 }
   },
   {
@@ -478,7 +478,7 @@
     "category": "Armas",
     "price": 90,
     "description": "Lanza larga de dos manos. Mantén enemigos a distancia.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d10+FUE", "handedness": "two", "weaponCategory": "spear" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d10+FUE", "range": 2, "handedness": "two", "weaponCategory": "spear" },
     "statModifiers": { "str": 2 }
   },
   {
@@ -487,7 +487,7 @@
     "category": "Armas",
     "price": 60,
     "description": "Hacha y lanza combinadas. Arma de elite.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d12+FUE", "handedness": "two", "weaponCategory": "spear" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d12+FUE", "range": 2, "handedness": "two", "weaponCategory": "spear" },
     "statModifiers": { "str": 2, "spd": -1 }
   },
   {
@@ -496,7 +496,7 @@
     "category": "Armas",
     "price": 85,
     "description": "Lanza de tres puntas. Arma de gladiador.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "handedness": "one", "weaponCategory": "spear" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "range": 2, "handedness": "one", "weaponCategory": "spear" },
     "statModifiers": { "str": 1, "dex": 1 }
   },
   {
@@ -505,7 +505,7 @@
     "category": "Armas",
     "price": 55,
     "description": "Arco mecánico. Poder sobre velocidad.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d10+DES", "handedness": "two", "weaponCategory": "bow" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d10+DES", "range": 6, "handedness": "two", "weaponCategory": "bow" },
     "statModifiers": { "dex": 1 }
   },
   {
@@ -514,7 +514,7 @@
     "category": "Armas",
     "price": 90,
     "description": "Ballesta de asedio. Penetra todo.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "2d8+DES", "handedness": "two", "weaponCategory": "bow" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "2d8+DES", "range": 7, "handedness": "two", "weaponCategory": "bow" },
     "statModifiers": { "dex": 1, "spd": -1 }
   },
   {
@@ -523,7 +523,7 @@
     "category": "Armas",
     "price": 135,
     "description": "Arco reforzado. Combina fuerza y precisión.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d10+DES", "handedness": "two", "weaponCategory": "bow" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d10+DES", "range": 6, "handedness": "two", "weaponCategory": "bow" },
     "statModifiers": { "dex": 2, "str": 1 }
   },
   {
@@ -532,7 +532,7 @@
     "category": "Armas",
     "price": 50,
     "description": "Arco ligero y rápido. Ideal para caballería.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+DES", "handedness": "two", "weaponCategory": "bow" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+DES", "range": 6, "handedness": "two", "weaponCategory": "bow" },
     "statModifiers": { "dex": 1, "spd": 2 }
   },
   {
@@ -594,7 +594,7 @@
     "name": "Varita de Curación",
     "category": "Armas",
     "price": 45,
-    "description": "Rama de sauce blanco. Restaura vida.",
+    "description": "Rama de sauce blanco que afina la Sabiduría de quienes curan.",
     "equipable": { "slot": "mainHand", "weaponDamage": "1d4+SAB", "handedness": "one", "weaponCategory": "wand" },
     "statModifiers": { "wis": 2 }
   },
@@ -604,7 +604,7 @@
     "category": "Armas",
     "price": 80,
     "description": "Flagelo de cuero trenzado. Alcance sorprendente.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+DES", "handedness": "one", "weaponCategory": "exotic" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+DES", "range": 2, "handedness": "one", "weaponCategory": "exotic" },
     "statModifiers": { "dex": 2 }
   },
   {
@@ -622,7 +622,7 @@
     "category": "Armas",
     "price": 130,
     "description": "Disco afilado arrojadizo. Vuelve a la mano.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+DES", "handedness": "one", "weaponCategory": "exotic" },
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+DES", "range": 4, "handedness": "one", "weaponCategory": "exotic" },
     "statModifiers": { "dex": 2, "spd": 1 }
   },
   {
@@ -751,7 +751,7 @@
   },
   {
     "id": "robe_of_the_archmage",
-    "name": "Túnica del Archiمago",
+    "name": "Túnica del Archimago",
     "category": "Armaduras",
     "price": 625,
     "description": "Vestidura tejida con hechizos. Protección mágica suprema.",
@@ -826,7 +826,7 @@
     "category": "Accesorios",
     "price": 105,
     "description": "Anillo que restaura salud gradualmente.",
-    "equipable": { "slot": "ring1" },
+    "equipable": { "slot": "ring1", "regeneration": 3 },
     "statModifiers": { "con": 3 }
   },
   {
@@ -997,7 +997,7 @@
     "category": "Accesorios",
     "price": 60,
     "description": "Manto carmesí que absorbe vida.",
-    "equipable": { "slot": "accessory1" },
+    "equipable": { "slot": "accessory1", "lifeSteal": 0.15 },
     "statModifiers": { "con": 2, "wis": -1 }
   },
   {

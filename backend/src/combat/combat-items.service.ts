@@ -28,6 +28,7 @@ interface UseContext {
 /** Lo que hará el objeto, ya validado: `apply` no debería fallar */
 interface ItemPlan {
   message: string;
+  /** Si devuelve frases, se añaden al mensaje: lo que solo se sabe al hacerlo */
   apply: () => Promise<unknown>;
 }
 
@@ -63,9 +64,9 @@ export class CombatItemsService {
 
     if (self) await this.spendSecondaryAction(self.id);
     await this.spendItem(inventoryItemId);
-    await plan.apply();
+    const notes = await plan.apply();
 
-    const message = `${character.name} usa ${itemName}: ${plan.message}`;
+    const message = [`${character.name} usa ${itemName}: ${plan.message}`, ...(Array.isArray(notes) ? notes.map((n) => `${n}.`) : [])].join(' ').trim();
     if (combat) {
       const combatEnded: CombatOutcome = await this.lifecycle.checkAndFinishCombat(combat.id);
       await this.eventEmitter.emitAsync('combat.itemUsed', new ItemUsedEvent(combat.id, combat.campaignId, message, combatEnded));
@@ -157,11 +158,15 @@ export class CombatItemsService {
       case 'damage': {
         const enemies = this.enemyTargets(ctx);
         return {
-          message: `${usable.value} de daño a ${this.names(enemies)}.`,
+          message: '',
           apply: async () => {
+            const notes: string[] = [];
             for (const enemy of enemies) {
-              await this.attack.applyDamageToParticipant(await this.attack.snapshot(enemy.id), usable.value);
+              const target = await this.attack.snapshot(enemy.id);
+              const lost = await this.attack.dealFlatDamage(target, usable.value, notes);
+              if (lost > 0) notes.push(`${target.name} recibe ${lost} de daño${target.hp <= 0 ? ' y cae' : ''}`);
             }
+            return notes;
           },
         };
       }

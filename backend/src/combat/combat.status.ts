@@ -29,6 +29,8 @@ export interface StatusTraits {
   blocksMagic: boolean;
   /** Un combatiente de la IA ataca a su propio bando */
   turnsAgainstAllies: boolean;
+  /** Aturdido, congelado, asustado...: tampoco reacciona fuera de su turno */
+  cannotReact: boolean;
   /** Estados que se gastan al esquivar un ataque o al repetir un hechizo */
   evadeStatusIds: string[];
   repeatSpellStatusIds: string[];
@@ -48,6 +50,7 @@ export function combineStatuses(definitions: any[]): StatusTraits {
     onWeaponHit: [],
     blocksMagic: false,
     turnsAgainstAllies: false,
+    cannotReact: false,
     evadeStatusIds: [],
     repeatSpellStatusIds: [],
   };
@@ -69,6 +72,7 @@ export function combineStatuses(definitions: any[]): StatusTraits {
     if (def.onWeaponHit) traits.onWeaponHit.push(def.onWeaponHit);
     if (def.blocksMagic) traits.blocksMagic = true;
     if (def.turnsAgainstAllies) traits.turnsAgainstAllies = true;
+    if (['skip_turn', 'cannot_use_main_action'].includes(def.numericEffect?.type)) traits.cannotReact = true;
     if (def.evadeNextAttack) traits.evadeStatusIds.push(def.id);
     if (def.repeatNextSpell) traits.repeatSpellStatusIds.push(def.id);
   }
@@ -79,6 +83,12 @@ export function addStats(base: CoreStats, bonus: Partial<CoreStats>): CoreStats 
   const result = { ...base };
   for (const key of Object.keys(bonus) as (keyof CoreStats)[]) result[key] += bonus[key] ?? 0;
   return result;
+}
+
+/** Lo que duele un golpe con los estados de quien lo recibe: 0 si es inmune y, si no, al menos 1 */
+export function damageTaken(amount: number, traits: Pick<StatusTraits, 'damageTakenMultiplier'>): number {
+  if (amount <= 0 || traits.damageTakenMultiplier <= 0) return 0;
+  return Math.max(1, Math.round(amount * traits.damageTakenMultiplier));
 }
 
 /** Casillas que puede recorrer un combatiente en su turno */

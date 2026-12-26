@@ -1,13 +1,12 @@
 import { PartialType } from '@nestjs/swagger';
-import { IsBoolean, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import { IsName } from '../../common/validators/text';
 
 /** De 1 a 10 dados de 2 a 100 caras, con un extra fijo opcional: "1d8", "2d6+3" */
 export const NPC_DAMAGE_PATTERN = /^(10|[1-9])d([2-9]|[1-9]\d|100)(\+\d{1,2})?$/;
 
 export class CreateNpcDto {
-  @IsString()
-  @IsNotEmpty({ message: 'El NPC necesita un nombre.' })
-  @MaxLength(60, { message: 'El nombre no puede exceder 60 caracteres.' })
+  @IsName(1)
   name: string;
 
   @IsOptional() @IsString() @MaxLength(500, { message: 'La descripción no puede exceder 500 caracteres.' })
