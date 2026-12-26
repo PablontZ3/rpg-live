@@ -13,9 +13,9 @@ export class CreateQuestDto {
   description: string;
 
   @IsOptional()
-  @IsInt()
-  @Min(0)
-  @Max(10000)
+  @IsInt({ message: 'La experiencia debe ser un número entero.' })
+  @Min(0, { message: 'La experiencia no puede ser negativa.' })
+  @Max(10000, { message: 'Una misión puede dar 10.000 de experiencia como mucho.' })
   xpReward?: number;
 
   @IsOptional()

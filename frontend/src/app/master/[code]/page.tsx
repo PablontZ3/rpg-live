@@ -1331,7 +1331,7 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
                     aria-pressed={selectedId === enemy.id}
                     className={`w-full h-full text-left p-2 pr-8 rounded-sm border text-xs transition-all ${selectedId === enemy.id ? 'border-gold-500 bg-stone-800' : 'border-stone-700 hover:border-gold-600'}`}
                   >
-  
+                    <p className="text-parchment-100 mb-1">{enemy.name}</p>
                     {enemy.description && <p className="text-parchment-700 text-xs mb-1 line-clamp-1">{enemy.description}</p>}
                     <p className="text-parchment-700 font-mono text-xs">HP {enemy.hp} · Atk {enemy.damage} · Def {enemy.defense} · Vel {enemy.speed}</p>
                     <p className="text-arcane-400 font-mono text-xs">XP: {enemy.xpReward}</p>
@@ -1430,9 +1430,7 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
                     aria-pressed={selectedId === item.id}
                     className={`w-full h-full text-left p-2 pr-8 rounded-sm border text-xs transition-all ${selectedId === item.id ? "border-gold-500 bg-stone-800" : "border-stone-700 hover:border-gold-600"}`}
                   >
-                    <div className="flex justify-between items-start">
-                      <span className="text-parchment-100 font-bold">{item.name}</span>
-                    </div>
+                    <p className="text-parchment-100 font-bold">{item.name}</p>
                     {item.description && <p className="text-parchment-700 text-xs mt-1 line-clamp-2">{item.description}</p>}
                     {(() => {
                       const stats = getItemStats(item, statusTemplates);

@@ -73,8 +73,11 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Todo se resuelve con d20 + modificador de atributo vs Armadura** (estilo D&D clásico), no con un sistema de porcentajes. `Armadura = 10 + protección + estados`, donde protección es modificador de defensa + armadura equipada: los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4 (`effectiveProtection`). Sin ese recorte, con armadura pesada solo se acierta con un 20 natural.
 - **La Armadura SOLO decide si el ataque impacta.** Una vez que impacta, el daño es el total completo de la tirada — no se resta nada más.
 - **Dos tipos de habilidad**: `damageSource: "weapon"` (usa el arma equipada + dado extra propio) y `damageSource: "stat"` (solo característica + dado propio, ej. hechizos). Ver cualquier entrada de `content/skills.json` para el patrón exacto.
+- **Un crítico tiene dos causas**: el 20 natural y una probabilidad que sale de la Destreza (`critChance`). El registro dice cuál ha sido (`critReason`), con todos los multiplicadores
+- **El arma decide el alcance** (`equipable.range` en `items.json`): un arco dispara a 6 casillas sin acercarse
 - **El movimiento en combate tiene dos modalidades**:
-  - **Automático**: Al atacar, el sistema acerca al atacante si puede llegar; si no llega, informa "fuera de alcance" y NO gasta el turno.
+  - **Automático**: Al atacar, el sistema acerca al atacante si puede llegar; si no llega, informa "fuera de alcance", no se mueve y NO gasta el turno. Si para llegar tuviera que alejarse de un enemigo adyacente, se rechaza y se le explica
+  - **Se anda casilla a casilla rodeando a quien está en pie** (`combat.grid.ts`); por encima de un caído se pasa, pero no se acaba. `frontend/src/lib/grid.ts` replica ese cálculo para iluminar las casillas alcanzables: si cambia uno, cambia el otro
   - **Manual**: Durante tu turno, puedes hacer clic en una celda del mapa para moverte manualmente (solo en celdas vacías, dentro de tu rango de movimiento).
 - **Ataques de oportunidad**: Cuando un personaje se mueve alejándose de un enemigo adyacente (distancia Manhattan ≤1 antes, >1 después), el enemigo ejecuta un ataque gratuito (sin gastar su turno). El jugador recibe un diálogo de confirmación antes de provocarlo.
 - **La puntería de un enemigo es `accuracy`** en `enemies.json`: se suma a sus tiradas y crece con su peligro (goblin 1, dragón ancestral 9).
@@ -103,6 +106,8 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 - La difusión por socket va dentro de la misma cola, para que nadie reciba un estado viejo después de uno nuevo
 - La cola vive en memoria: vale con un solo proceso de backend, igual que las salas de Socket.IO
 - `end_turn` lleva `participantId` y `round`: si ese turno ya pasó, se ignora (`isStaleTurn`)
+- **Quién está presente lo decide `RoomService.isPresent`**: conectado, o ido hace menos de `ABSENT_AFTER_SECONDS` (60 si no se define). Un ausente no recibe la XP de batallas ni misiones, que se reparte entre los presentes, y su turno pasa solo si hay otro jugador en pie y conectado
+- El máster mete en un combate en curso a quien llega tarde con `add_to_combat`
 - Un combate activo por campaña, y un personaje en un solo combate aunque juegue en varias
 - Frontend: `useOnce` evita que un doble toque cree dos veces lo mismo. En `useCampaignSocket` los envíos usan `send`, que no guarda nada para después si no hay conexión. Al volver de un corte se piden otra vez la campaña y el chat
 
@@ -124,6 +129,9 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 
 ## Chat y narración
 
+- Las tiradas a mano (`DiceRoll`) y lo que pasa en cada combate (`CombatLogEntry`) se guardan: al entrar o recargar llegan por `GET /dice/:campaignId/rolls` y por el evento `combat_log`
+- El máster contesta en privado con `recipientId` y enseña una tirada a un solo jugador con `player_only` y `targetUserId`
+- Una decisión lleva al menos dos opciones distintas y se resuelve una sola vez, con una de ellas
 - `ChatPanel` es el chat compartido por jugador y máster. `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
 - El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateEvents` y `hydrateChat` recuperan lo anterior
 
@@ -135,6 +143,7 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
 - **4 tiers**: niveles 5, 10, 15, 20
 - **3 opciones únicas por tier** (sin repeticiones de habilidades entre tiers)
 - **Puntos de habilidad**: Ganas 1 punto cada 2 niveles (máximo 10 puntos a nivel 20)
+- **La habilidad inicial se mejora desde el nivel 2**: si no está en el árbol, sale en el tramo 1 (`STARTING_TIER`). Lo ya aprendido se puede mejorar aunque su tramo siga cerrado
 - **Schema**: `Character.skillPoints: Int @default(0)` + `CharacterSkill.rank: Int @default(1)`
 
 ### Mejora progresiva (Rangos I-X)
@@ -239,7 +248,8 @@ El sistema emite eventos de Socket.IO para mantener todas las pantallas sincroni
 - **`lobby_updated`**: Cambios en miembros de una campaña específica
 - **`campaign_list_updated`**: Emitido globalmente a todos los clientes del lobby cuando se crea, edita o elimina una campaña — permite sincronización instantánea de las listas sin recargar
 - **`combat_sync`**: El combate activo (o `null`), enviado a cada cliente al conectar — así se recupera tras recargar o perder la red
-- **`combat_finished`**: Fin del combate con `outcome` (`victory` | `defeat`); sin `outcome` si lo cierra el máster
+- **`combat_log`**: Justo después de `combat_sync`, el registro del combate en curso o, si no hay, del último, con su `outcome` y `summary`
+- **`combat_finished`**: Fin del combate con `outcome` (`victory` | `defeat`) y `summary` (quién recibe la XP); sin `outcome` si lo cierra el máster
 - **`player_kicked`** / **`campaign_deleted`**: cada pantalla vuelve a pedir la campaña y descubre si ya no puede estar en ella
 - **`character_hp_updated`**: Actualización de HP de un personaje (incluye `characterId`, `currentHp`, `isAlive` y, fuera de los golpes, `currentMp`) — permite que los jugadores vean su HP actualizado en tiempo real cuando reciben daño de enemigos
 
@@ -283,6 +293,7 @@ El modelo de items ha evolucionado desde un booleano `equipped` a **9 slots espe
 
 - Un objeto solo cabe en su slot. Los numerados son intercambiables: un anillo `ring1` también va en `ring2`
 - `armorBonus`/`equipmentBonus` suman en cualquier slot, escudos incluidos; `weaponDamage` solo en `mainHand`
+- En combate, cambiar de equipo es la acción secundaria del turno propio
 - Al cambiar de equipo, vida y recurso se recortan a su nuevo máximo (`characters.service.ts:clampVitals`)
 
 ## Economía: tienda, intercambio y fabricación
@@ -350,9 +361,9 @@ Ver `backend/scripts/README.md` para detalles completos de cada script.
 
 ## Health checks y monitoreo
 
-- **Endpoint `/health`** — Health check para monitoreo (no requiere autenticación)
-- **Endpoint `/health/live`** — Liveness probe (verifica que el servidor responde)
-- **Endpoint `/health/ready`** — Readiness probe (verifica conexión a DB)
+- **Endpoint `/api/health`** — Health check para monitoreo (no requiere autenticación)
+- **Endpoint `/api/health/live`** — Liveness probe (verifica que el servidor responde)
+- **Endpoint `/api/health/ready`** — Readiness probe (verifica conexión a DB)
 
 Implementado en `backend/src/health/health.module.ts` para integración con Docker/Kubernetes.
 

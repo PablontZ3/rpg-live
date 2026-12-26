@@ -376,7 +376,7 @@ export class CharactersService {
 
     return {
       level: character.level,
-      skillPoints: character.skillPoints || 0,
+      skillPoints: Math.max(0, character.skillPoints), // al bajar de nivel queda una deuda que no hace falta enseñar
       maxSkillPoints: Math.floor(character.level / 2), // 1 punto cada 2 niveles
       tiers
     };
