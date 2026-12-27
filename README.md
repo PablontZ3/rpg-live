@@ -30,7 +30,7 @@ de combate.
 - **30 enemigos**, cada uno con su nivel, en 7 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones; y 3 criaturas que invocan los jugadores
 - **160 objetos** en 7 categorías: 54 armas, 24 armaduras, 45 accesorios, 16 consumibles, 8 materiales, 7 objetos de misión y 6 tesoros
 - **216 habilidades**: 153 de las clases y 63 solo de enemigos
-- **36 estados alterados**, **5 tiendas** y **17 recetas**
+- **37 estados alterados**, **5 tiendas** y **17 recetas**
 
 **Núcleo de combate** (`combat/`): El motor está dividido en servicios especializados:
 - `combat.formulas.ts` — Funciones puras (d20, daño, XP, maxHp, maxResource)
@@ -145,6 +145,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Narrar eventos y decisiones (los jugadores los ven en su pantalla y se conservan al recargar)
    - Hablar por el chat de la campaña; los jugadores también pueden escribirle en privado
    - Dar recompensas (oro, XP, objetos) con catálogos por categoría
+   - Pedir una tirada de atributo contra una dificultad, a la vista o secreta
    - Repartir el botín de cada victoria (oro y objetos, según `backend/content/loot.json`)
    - Crear misiones con XP, oro y objetos, y abrir tiendas
    - Dar un descanso corto o largo a todo el grupo
@@ -297,6 +298,8 @@ rpg-live/
 - **Dos tipos de habilidad**: `damageSource: "weapon"` (arma + dado extra) y `damageSource: "stat"` (solo stat + dado)
 - **Objetivo**: se elige en un desplegable, con el enemigo más cercano por defecto. También se puede atacar a un aliado, con confirmación; las áreas solo alcanzan a los enemigos
 - **Movimiento táctico**: Automático al atacar, manual por clic en mapa
+- **Defenderse o proteger**: en vez de atacar, recibe la mitad de daño o colócate junto a un aliado y llévate sus golpes hasta tu próximo turno
+- **Caer a 0**: cada turno tiras 1d20; tres éxitos (10 o más) te levantan y tres fallos te dejan a la espera de un compañero
 - **Ataques de oportunidad**: Ejecutados cuando te alejas de enemigos adyacentes
 - **Turno**: una acción principal, una secundaria y el movimiento, que sale de la Velocidad
 - **Vida máxima por clase**: `baseHp` + CON a nivel 1, y `hpPerLevel` + CON más por cada nivel siguiente (CON es el modificador)

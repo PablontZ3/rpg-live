@@ -5,6 +5,7 @@ import { useOnce } from '@/hooks/useOnce';
 import { api } from '@/lib/api';
 import { isStanding, participantName, sameSide } from '@/lib/combat';
 import { TargetSelect, sortTargets } from '@/components/shared/TargetSelect';
+import { GuardControls } from '@/components/shared/GuardControls';
 import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFireDialog';
 import { CombatParticipant, CombatState, NpcInstance } from '@/lib/types';
 
@@ -166,11 +167,12 @@ interface NpcTurnControlsProps {
   combatState: CombatState;
   participant: CombatParticipant;
   onAttack: (targetParticipantId: string) => void;
+  onGuard: (allyParticipantId?: string) => void;
   onEndTurn: () => void;
 }
 
 /** Turno de un NPC que lleva el máster: atacar desde aquí y moverse haciendo clic en el mapa. */
-export function NpcTurnControls({ combatState, participant, onAttack, onEndTurn }: NpcTurnControlsProps) {
+export function NpcTurnControls({ combatState, participant, onAttack, onGuard, onEndTurn }: NpcTurnControlsProps) {
   const [targetId, setTargetId] = useState('');
   const [friendlyFire, setFriendlyFire] = useState<FriendlyFire | null>(null);
   const targets = sortTargets(participant, combatState.participants).filter(isStanding);
@@ -197,6 +199,7 @@ export function NpcTurnControls({ combatState, participant, onAttack, onEndTurn 
         )}
         <button onClick={onEndTurn} className="btn-primary text-xs">Terminar turno</button>
       </div>
+      <GuardControls actor={participant} participants={combatState.participants} onGuard={onGuard} />
       <FriendlyFireDialog pending={friendlyFire} onClose={() => setFriendlyFire(null)} />
     </div>
   );

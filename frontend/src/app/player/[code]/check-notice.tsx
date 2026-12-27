@@ -1,0 +1,42 @@
+'use client';
+
+import { useState } from 'react';
+import { CheckResults, checkTitle } from '@/components/shared/CheckResults';
+import { ErrorNotice } from '@/components/shared/Notices';
+import { AbilityCheck } from '@/lib/types';
+
+interface CheckNoticeProps {
+  checks: AbilityCheck[];
+  characterId: string;
+  error: string | null;
+  onClearError: () => void;
+  onRoll: (checkId: string) => void;
+}
+
+/** Las tiradas que el máster pide a este personaje, en todas las pestañas. El modificador lo suma el servidor */
+export function CheckNotice({ checks, characterId, error, onClearError, onRoll }: CheckNoticeProps) {
+  const [closed, setClosed] = useState<string[]>([]);
+  const mine = checks.filter((c) => c.characterIds.includes(characterId) && !closed.includes(c.id));
+  if (mine.length === 0) return null;
+
+  return (
+    <div className="mx-4 mb-4 space-y-3">
+      {mine.map((c) => {
+        const rolled = c.rolls.some((r) => r.characterId === characterId);
+        const canRoll = c.isOpen && !rolled;
+        return (
+          <section key={c.id} aria-label={`Tirada: ${c.label}`} className={`panel p-4 space-y-3 ${canRoll ? 'border-gold-500' : ''}`}>
+            <div className="flex justify-between gap-3">
+              <p className="break-words min-w-0">{c.label} <span className="font-mono text-xs text-parchment-500">{checkTitle(c)}</span></p>
+              {!canRoll && <button onClick={() => setClosed([...closed, c.id])} aria-label="Cerrar" className="text-parchment-500 hover:text-parchment-300 text-xl leading-none">×</button>}
+            </div>
+            {canRoll && <button onClick={() => onRoll(c.id)} className="btn-primary">🎲 Tirar</button>}
+            {!c.isOpen && !rolled && <p className="text-sm text-parchment-500">El máster la ha cerrado sin tu tirada.</p>}
+            <CheckResults check={c} />
+          </section>
+        );
+      })}
+      <ErrorNotice message={error} onClose={onClearError} />
+    </div>
+  );
+}

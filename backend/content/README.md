@@ -100,6 +100,7 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 | `thenImmune` | `{ "statusId", "turns" }`: al aplicarlo pone también ese otro estado, que dura `turns` turnos más. Mientras lo lleve, no se le puede repetir. Lo usan los que quitan el turno |
 | `modifiers` | `stats` (`{"str": 4}`), `armor`, `magicArmor`, `accuracy` (puntos de d20), `crit` (puntos de %), `movement`, `damageMultiplier`, `damageTakenMultiplier` y `weaponDamage` (sustituye al arma, para transformaciones). CON no cambia la vida máxima |
 | `absorb` | Daño que absorbe antes de perder vida |
+| `defendAction` | Es el estado que pone la acción «Defenderse». Solo uno lo lleva |
 | `reflectDamage` | Fracción del daño recibido que vuelve al atacante |
 | `onWeaponHit` | `{ "statusId", "duration" }` que aplica al golpear con el arma |
 | `evadeNextAttack` | Esquiva el próximo ataque y se gasta |

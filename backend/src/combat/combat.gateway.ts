@@ -19,7 +19,7 @@ import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { AccessService } from '../access/access.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
-import { StartCombatDto, UseSkillDto, MoveDto, EndTurnDto, BasicAttackDto } from './dto/combat-events.dto';
+import { StartCombatDto, UseSkillDto, MoveDto, EndTurnDto, BasicAttackDto, GuardDto } from './dto/combat-events.dto';
 import { PrismaService } from '../prisma.service';
 import { ItemUsedEvent } from './events/item-used.event';
 import { CharactersService } from '../characters/characters.service';
@@ -236,6 +236,16 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         await this.broadcastAction(code, dto.combatId, 'basic_attack', result);
         return result;
       });
+    });
+  }
+
+  /** Defenderse, o proteger a un aliado si llega `targetParticipantId` */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('guard')
+  async guard(@ConnectedSocket() client: Socket, @MessageBody() dto: GuardDto) {
+    return this.run(client, 'guard', async () => {
+      const { id, code } = await this.access.assertCanAct(dto.combatId, dto.actorParticipantId, client.data.user.sub);
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, dto.combatId, await this.combat.guard(dto)));
     });
   }
 
