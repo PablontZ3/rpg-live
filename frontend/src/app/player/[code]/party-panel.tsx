@@ -1,0 +1,41 @@
+import { StatBar } from '@/components/shared/StatBar';
+import { localizeName } from '@/lib/stats';
+import { CampaignMember } from '@/lib/types';
+
+interface PartyPanelProps {
+  members: CampaignMember[];
+  ownCharacterId: string;
+  characterHp: Record<string, { currentHp: number }>;
+  presence: { id: string }[];
+  classTemplates: any[];
+}
+
+/** Cómo están los compañeros, también fuera de combate */
+export function PartyPanel({ members, ownCharacterId, characterHp, presence, classTemplates }: PartyPanelProps) {
+  const companions = members.filter((m) => m.character && m.character.id !== ownCharacterId);
+  if (companions.length === 0) return null;
+
+  return (
+    <section aria-label="Tu grupo">
+      <h2 className="text-sm text-parchment-500 mb-2">Tu grupo</h2>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {companions.map(({ id, userId, character }) => {
+          const { name, level, classId, currentHp, maxHp = 0 } = character!;
+          const hp = characterHp[character!.id]?.currentHp ?? currentHp;
+          const away = presence.length > 0 && !presence.some((p) => p.id === userId);
+          return (
+            <li key={id} className="bg-stone-800 border border-stone-700 rounded-sm p-3 min-w-0">
+              <p className="text-parchment-100 break-words">
+                {name}
+                {hp <= 0 && <span className="text-xs text-ember-400"> · caído</span>}
+                {away && <span className="text-xs text-parchment-700"> · sin conexión</span>}
+              </p>
+              <p className="text-xs font-mono text-parchment-700 mb-2">Nv.{level} · {localizeName(classTemplates, classId)}</p>
+              <StatBar label="Vida" current={hp} max={Math.max(maxHp, hp)} color="ember" />
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

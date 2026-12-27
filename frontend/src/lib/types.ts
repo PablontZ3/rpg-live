@@ -32,6 +32,8 @@ export interface Character extends CoreStats {
   equipment: number;
   isAlive: boolean;
   ownerId?: string;
+  maxHp?: number; // solo en los miembros de una campaña
+  maxMp?: number;
 }
 
 /** Con qué empezaría un personaje (GET /characters/preview) */

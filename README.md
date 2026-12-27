@@ -144,7 +144,9 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Hablar por el chat de la campaña; los jugadores también pueden escribirle en privado
    - Dar recompensas (oro, XP, objetos) con catálogos por categoría
    - Crear misiones con XP y abrir tiendas
-   - Ajustar vida y maná (o furia, energía...) fuera de combate, por ejemplo tras un descanso
+   - Dar un descanso corto o largo a todo el grupo
+   - Ajustar vida y maná (o furia, energía...) de cada uno fuera de combate
+   - Poner y quitar estados a mano en combate
    - Cambiar el personaje de un jugador por otro de los suyos
    - Pausar, terminar o reabrir la campaña. Terminada, solo se consulta hasta que la reabra
    - Expulsar a un jugador, que no puede volver hasta que lo readmita

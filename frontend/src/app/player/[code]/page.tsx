@@ -20,8 +20,11 @@ import { ChatPanel } from '@/components/shared/ChatPanel';
 import { StoryPanel } from './story-panel';
 import { ShopPanel } from './shop-panel';
 import { CraftingPanel } from './crafting-panel';
+import { PartyPanel } from './party-panel';
 import { ItemActions } from './item-actions';
 import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
+import { useTurnAlert } from '@/hooks/useTurnAlert';
+import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
 import { itemDefinition } from '@/lib/economy';
 import { StatBar } from '@/components/shared/StatBar';
@@ -436,6 +439,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     const current = combatState.participants?.[combatState.turnIndex];
     return current?.character?.id === character.id;
   }, [combatState, character]);
+  const { muted, toggleMuted } = useTurnAlert(myTurn);
 
   return (
     <main className="min-h-screen flex flex-col">
@@ -450,6 +454,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round} · ${participantName(combatState.participants[combatState.turnIndex])}${isOffline(combatState.participants[combatState.turnIndex], presence, campaign.masterId) ? ' (sin conexión)' : ''}`}
             </div>
           )}
+          <TurnSoundButton muted={muted} onToggle={toggleMuted} />
           <SessionButtons />
         </div>
       </header>
@@ -531,7 +536,12 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             <CombatFeed entries={combatLog} />
           </div>
         )}
-        {tab === 'personaje' && <StatsTab character={character} fullStats={fullStats} background={backgrounds.find((b) => b.id === character.backgroundId)} />}
+        {tab === 'personaje' && (
+          <div className="space-y-6">
+            <StatsTab character={character} fullStats={fullStats} background={backgrounds.find((b) => b.id === character.backgroundId)} />
+            <PartyPanel members={campaign.members} ownCharacterId={character.id} characterHp={characterHp} presence={presence} classTemplates={classTemplates} />
+          </div>
+        )}
         {tab === 'inventario' && <InventoryTab campaignId={campaign.id} canTrade={canTrade} character={character} token={token} itemTemplates={itemTemplates} combatState={combatState} members={campaign.members ?? []} onChanged={onCharacterChanged} />}
         {tab === 'tienda' && shop && <ShopPanel shop={shop} campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
         {tab === 'fabricar' && canTrade && <CraftingPanel campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
@@ -761,6 +771,12 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
   ];
 
   const [error, setError] = useState<string | null>(null);
+  const { run, busy, notice } = useAction(onChanged);
+
+  function resetPoints() {
+    if (!confirm('¿Reiniciar tus puntos? Tus atributos y habilidades vuelven a como estaban sin gastar ninguno, y podrás repartirlos otra vez.')) return;
+    run(() => api.resetPoints(character.id, token));
+  }
 
   async function allocate(stat: string) {
     setError(null);
@@ -801,6 +817,13 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
         <p className="text-parchment-300 mb-1">Qué elegiste en cada nivel</p>
         <p className="text-xs text-parchment-700 mb-3">Se gastan primero los puntos del nivel más bajo. Si bajas de nivel, pierdes solo lo de los niveles perdidos.</p>
         <PointHistory characterId={character.id} token={token} version={`${character.level}-${character.unspentStatPoints}-${character.skillPoints}`} />
+        {character.level > 1 && (
+          <div className="mt-4 space-y-2">
+            <button onClick={resetPoints} disabled={inCombat || busy} className="btn-secondary text-sm disabled:opacity-40">Reiniciar mis puntos</button>
+            <p className="text-xs text-parchment-700">Recuperas todos los puntos gastados para repartirlos de nuevo. Hace falta tener la vida y el recurso al máximo y estar fuera de combate.</p>
+            {notice}
+          </div>
+        )}
       </div>
 
       <div className="bg-stone-800 border border-stone-700 rounded-sm p-4">

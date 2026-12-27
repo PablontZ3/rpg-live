@@ -5,6 +5,7 @@ import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto, AddEnemyDto } fr
 import { CreateQuestDto, CompleteQuestDto } from './dto/quest.dto';
 import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
 import { UpdateCampaignStatusDto } from './dto/campaign-status.dto';
+import { RestDto } from './dto/rest.dto';
 import { DmGuard } from '../auth/dm.guard';
 import { OptionalJwtGuard } from '../auth/optional-jwt.guard';
 import { AuthService } from '../auth/auth.service';
@@ -88,6 +89,13 @@ export class CampaignsController {
   @Patch(':id/status')
   setStatus(@Req() req, @Param('id') id: string, @Body() dto: UpdateCampaignStatusDto) {
     return this.campaigns.setStatus(id, req.user.sub, dto);
+  }
+
+  // Todo el grupo recupera vida y recurso
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/rest')
+  rest(@Req() req, @Param('id') id: string, @Body() dto: RestDto) {
+    return this.campaigns.rest(id, req.user.sub, dto.type);
   }
 
   @UseGuards(AuthGuard('jwt'), DmGuard)
