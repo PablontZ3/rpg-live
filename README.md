@@ -133,6 +133,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
 4. El máster inicia un encuentro:
    - Puede poner nombre propio a un enemigo, quitarlos todos y guardar un grupo para usarlo en cualquiera de sus campañas
    - Selecciona jugadores, enemigos y, si quiere, NPC aliados, o elige un [combate entre jugadores](#combates-entre-jugadores)
+   - Ve la dificultad estimada para los jugadores marcados, y puede pedir que le propongan enemigos a su medida
    - (Opcional) Coloca en el mapa a todos los participantes antes de empezar
    - Confirma → se calcula iniciativa y se difunde el estado a todas las interfaces
 5. Durante combate:

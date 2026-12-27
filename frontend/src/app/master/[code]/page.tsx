@@ -30,7 +30,9 @@ import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
 import { CombatParticipant, CombatState, DiceRollResult } from '@/lib/types';
 import { CheckPanel } from './check-panel';
+import { encounterDifficulty } from '@/lib/encounters';
 import { EncounterEnemies } from './encounter-enemies';
+import { EncounterProposal } from './encounter-proposal';
 import { ItemReward, ItemRewards } from './item-rewards';
 import { LootPanel } from './loot-panel';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
@@ -534,6 +536,10 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
   const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
 
+  const fighters = playerCharacters.filter((c: any) => selectedChars.includes(c.id));
+  const foes = (campaign.enemies ?? []).filter((e: any) => selectedEnemies.includes(e.id));
+  const difficulty = !isPvp && fighters.length > 0 && foes.length > 0 && encounterDifficulty(foes.map((e: any) => e.enemyId), fighters.map((c: any) => c.level), enemyTemplates);
+
   const pvpProblem = isPvp ? pvpMissing(pvp, selectedChars) : null;
   const ready = isPvp ? !pvpProblem : selectedChars.length > 0 && selectedEnemies.length > 0;
 
@@ -614,7 +620,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           )}
         </div>
 
-        {isPvp && <PvpSetup fighters={playerCharacters.filter((c: any) => selectedChars.includes(c.id))} choice={pvp} onChange={setPvp} />}
+        {isPvp && <PvpSetup fighters={fighters} choice={pvp} onChange={setPvp} />}
 
         {!isPvp && availableNpcs.length > 0 && (
           <div>
@@ -636,6 +642,9 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
         {!isPvp && <div>
           <div className="mb-3">
             <EncounterEnemies campaignId={campaign.id} enemies={campaign.enemies ?? []} enemyTemplates={enemyTemplates} selected={selectedEnemies} onSelect={setSelectedEnemies} token={token} onChanged={onCampaignChanged} />
+          </div>
+          <div className="mb-3">
+            <EncounterProposal campaignId={campaign.id} characters={fighters} enemyTemplates={enemyTemplates} token={token} onPlaced={(ids) => { setSelectedEnemies((prev) => [...prev, ...ids]); onCampaignChanged(); }} />
           </div>
           {selectedEnemies.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-3">
@@ -670,15 +679,21 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
 
           {showPositioning && ready && (
             <TacticalGrid
-              characters={playerCharacters.filter((c: any) => selectedChars.includes(c.id))}
+              characters={fighters}
               npcs={isPvp ? [] : availableNpcs.filter((n: any) => selectedNpcs.includes(n.id))}
-              enemies={isPvp ? [] : campaign.enemies.filter((e: any) => selectedEnemies.includes(e.id))}
+              enemies={isPvp ? [] : foes}
               positions={positions}
               onPositionChange={setPositions}
             />
           )}
         </div>
 
+        {difficulty && (
+          <p className="text-sm text-parchment-500">
+            Dificultad estimada: <span className={difficulty.color}>{difficulty.label}</span>
+            <span className="block text-xs text-parchment-700">Cuenta con el grupo descansado y sin ayuda de NPC.</span>
+          </p>
+        )}
         {pvpProblem && <p className="text-sm text-parchment-500">{pvpProblem}</p>}
         <ErrorNotice message={startError} onClose={onClearStartError} />
         <div className="flex gap-2 justify-end pt-2 border-t border-stone-700 mt-4">
