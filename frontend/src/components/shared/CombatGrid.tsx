@@ -25,68 +25,71 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
   }
 
   return (
-    <div
-      className="grid gap-0.5 sm:gap-1 bg-stone-950 p-1 sm:p-2 rounded-sm border border-stone-700 mx-auto"
-      style={{
-        gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))`,
-        maxWidth: '500px',
-        aspectRatio: `${width} / ${height}`
-      }}
-    >
-      {cells.map((_, idx) => {
-        const x = idx % width;
-        const y = Math.floor(idx / width);
-        const participant = getParticipantAt(x, y);
-        const isCurrentTurn = participant?.id === currentTurnParticipantId;
-        const isCharacter = !!participant?.character;
-        const isFriendly = isCharacter || !!participant?.isAlly;
-        const isNpc = !!participant?.npc;
-        const entity = participantEntity(participant);
-        const name = participantName(participant);
-        const number = name?.match(/ (\d+)$/)?.[1]; // en el móvil el nombre no cabe: el número distingue a "Goblin 2"
-        const isDead = entity && (entity.currentHp ?? 0) <= 0;
-        const isClickable = !!onCellClick && !participant && !!reachable?.has(cellKey(x, y));
+    <div>
+      <div
+        className="grid gap-0.5 sm:gap-1 bg-stone-950 p-1 sm:p-2 rounded-sm border border-stone-700 mx-auto"
+        style={{
+          gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))`,
+          maxWidth: '500px',
+          aspectRatio: `${width} / ${height}`
+        }}
+      >
+        {cells.map((_, idx) => {
+          const x = idx % width;
+          const y = Math.floor(idx / width);
+          const participant = getParticipantAt(x, y);
+          const isCurrentTurn = participant?.id === currentTurnParticipantId;
+          const isCharacter = !!participant?.character;
+          const isFriendly = isCharacter || !!participant?.isAlly;
+          const isNpc = !!participant?.npc;
+          const entity = participantEntity(participant);
+          const name = participantName(participant);
+          const number = name?.match(/ (\d+)$/)?.[1]; // en el móvil el nombre no cabe: el número distingue a "Goblin 2"
+          const isDead = entity && (entity.currentHp ?? 0) <= 0;
+          const isClickable = !!onCellClick && !participant && !!reachable?.has(cellKey(x, y));
 
-        return (
-          <div
-            key={idx}
-            onClick={isClickable ? () => onCellClick(x, y) : undefined}
-            className={`relative aspect-square min-w-0 overflow-hidden rounded-sm flex flex-col items-center justify-center text-xs font-mono border ${
-              isCurrentTurn
-                ? 'border-gold-500 bg-gold-900/30'
-                : isDead
-                ? 'border-stone-700 bg-stone-950'
-                : participant
-                ? isFriendly
-                  ? 'border-arcane-500 bg-arcane-900/20'
-                  : isNpc
-                  ? 'border-parchment-500 bg-stone-800'
-                  : 'border-ember-500 bg-ember-900/20'
-                : isClickable
-                ? 'border-arcane-600 bg-arcane-600/20 hover:bg-arcane-600/40 cursor-pointer hover:border-arcane-400'
-                : 'border-stone-800 bg-stone-900'
-            }`}
-            title={
-              participant
-                ? `${name} (${entity?.currentHp} HP) en (${x}, ${y})`
-                : `(${x}, ${y})`
-            }
-          >
-            {participant && (
-              <div
-                className={`w-full text-center leading-tight font-bold ${
-                  isDead ? 'text-parchment-700' : isFriendly ? 'text-arcane-400' : isNpc ? 'text-parchment-300' : 'text-ember-400'
-                }`}
-              >
-                <span className="block">{isDead ? '✕' : isCharacter ? '●' : isFriendly || isNpc ? '◆' : '▲'}{number}</span>
-                <span className={`block truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
-                  {name}
-                </span>
-              </div>
-            )}
-          </div>
-        );
-      })}
+          return (
+            <div
+              key={idx}
+              onClick={isClickable ? () => onCellClick(x, y) : undefined}
+              className={`relative aspect-square min-w-0 overflow-hidden rounded-sm flex flex-col items-center justify-center text-xs font-mono border ${
+                isCurrentTurn
+                  ? 'border-gold-500 bg-gold-900/30'
+                  : isDead
+                  ? 'border-stone-700 bg-stone-950'
+                  : participant
+                  ? isFriendly
+                    ? 'border-arcane-500 bg-arcane-900/20'
+                    : isNpc
+                    ? 'border-parchment-500 bg-stone-800'
+                    : 'border-ember-500 bg-ember-900/20'
+                  : isClickable
+                  ? 'border-arcane-600 bg-arcane-600/20 hover:bg-arcane-600/40 cursor-pointer hover:border-arcane-400'
+                  : 'border-stone-800 bg-stone-900'
+              }`}
+              title={
+                participant
+                  ? `${name} (${entity?.currentHp} HP) en (${x}, ${y})`
+                  : `(${x}, ${y})`
+              }
+            >
+              {participant && (
+                <div
+                  className={`w-full text-center leading-tight font-bold ${
+                    isDead ? 'text-parchment-700' : isFriendly ? 'text-arcane-400' : isNpc ? 'text-parchment-300' : 'text-ember-400'
+                  }`}
+                >
+                  <span className="block">{isDead ? '✕' : isCharacter ? '●' : isFriendly || isNpc ? '◆' : '▲'}{number}</span>
+                  <span className={`block truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
+                    {name}
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-xs text-parchment-500 text-center mt-2">Las casillas se cuentan en horizontal y vertical: en diagonal son 2, tanto para moverse como para atacar y para las áreas.</p>
     </div>
   );
 }

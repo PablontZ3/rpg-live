@@ -12,6 +12,7 @@ import {
   abilityModifier,
   critChance,
   enemyWeaponDamage,
+  DefenseType,
   magicalDefense,
   physicalDefense,
   resolveCritical,
@@ -462,6 +463,7 @@ export class CombatAttackService {
       attackerModifier,
       attackStatAbbr: statAbbr(attackStatKey),
       targetArmor,
+      defenseType: (isMagic ? 'magical' : 'physical') as DefenseType, // qué defensa es `targetArmor`, para nombrarla en el registro
     };
 
     if (target.traits.evadeStatusIds.length > 0) {
