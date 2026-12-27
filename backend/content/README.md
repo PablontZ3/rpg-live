@@ -13,6 +13,7 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `skills.json` | [Habilidades](#habilidades-skillsjson) |
 | `status_effects.json` | [Estados](#estados-status_effectsjson) |
 | `enemies.json` | [Enemigos](#enemigos-enemiesjson) |
+| `icons.json` | [Iconos](#iconos-iconsjson) |
 | `items.json` | [Objetos](#objetos-itemsjson) |
 | `shops.json` | [Tiendas](#tiendas-shopsjson) |
 | `recipes.json` | [Recetas](#recetas-recipesjson) |
@@ -113,6 +114,7 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 
 | Campo | Qué hace |
 | --- | --- |
+| `icon` | Su dibujo en el mapa y en las listas: un id de [`icons.json`](#iconos-iconsjson). Si falta, sale una calavera |
 | `category` | Sección del catálogo del máster. Una nueva aparece sola |
 | `level` | Nivel del grupo para el que está pensado. Lo ve el máster |
 | `hp` | Vida |
@@ -147,6 +149,16 @@ Un combate equilibrado suma, entre todos los enemigos, unos `jugadores × 100 ×
 El constructor de encuentros hace esta cuenta y la enseña como dificultad: fácil, equilibrado, difícil (desde 1,15 veces) o muy peligroso (desde 1,4). También propone enemigos, de una sola categoría y hasta dos niveles por encima del grupo, así que basta con poner bien `level`, `category` y `xpReward`.
 
 La IA no repite mejoras activas, se cura solo si está herida e invoca solo si no le quedan invocados.
+
+## Iconos (`icons.json`)
+
+Los dibujos de enemigos e invocaciones. Cada uno lleva `id` y `path`, el atributo `d` de un SVG de 512×512 de un solo trazado. El color lo pone la pantalla según el bando. `default` es el de quien no tiene `icon`: no lo borres.
+
+Para un enemigo nuevo, reutiliza un id o copia otro dibujo de [game-icons.net](https://game-icons.net), de donde salen todos (licencia CC BY 3.0, como los [retratos](#personalización-customizationjson)). `npm test` comprueba que cada enemigo tenga el suyo, sin repetir.
+
+```json
+{ "id": "wolf_head", "path": "M..." }
+```
 
 ## Objetos (`items.json`)
 
@@ -257,7 +269,7 @@ Lo que el jugador elige para dar carácter a su personaje, al crearlo o después
 
 | `type` | Campos propios |
 | --- | --- |
-| `portrait` | `category` agrupa en pantalla. `path` es el atributo `d` de un SVG de 512×512 de un solo trazado, que se pinta con el color del personaje. `suggestedFor` (opcional) son ids de clase o de raza: salen los primeros, y el primero que tenga la clase es el retrato de quien no ha elegido ninguno |
+| `portrait` | `category` agrupa en pantalla. `path` es el atributo `d` de un SVG de 512×512 de un solo trazado, que se pinta con el color del personaje. `suggestedFor` (opcional) son ids de clase o de raza: salen los primeros, y el primero que tenga la clase es el retrato de quien no ha elegido ninguno. `"npc"` marca el de los NPC a los que el máster no les ha puesto otro |
 | `color` | `hex`, claro para que se lea sobre fondo oscuro |
 | `title` | `minLevel` (opcional): desde qué nivel se puede elegir. Quien ya lo lleva no lo pierde si baja de nivel. Mejor sin género: "Voluntad de Hierro" |
 | `trait` | `category` y `description`. Cada personaje elige hasta 3 |

@@ -22,7 +22,7 @@ export interface StartCombatDto {
 }
 
 /** Sin la descripción: son notas del máster y este estado lo reciben todos */
-export const NPC_IN_COMBAT = { id: true, name: true, controlledByMaster: true, currentHp: true, statusEffects: true } as const;
+export const NPC_IN_COMBAT = { id: true, name: true, portraitId: true, controlledByMaster: true, currentHp: true, statusEffects: true } as const;
 
 export type CombatOutcome = 'victory' | 'defeat' | 'pvp' | null;
 

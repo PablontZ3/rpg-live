@@ -4,7 +4,7 @@
  * Grid de combate compartido para visualizar posiciones de participantes
  */
 import { participantEntity, participantName, sameSide } from '@/lib/combat';
-import { PortraitIcon } from './CharacterPortrait';
+import { ParticipantIcon } from './ParticipantIcon';
 import { teamStyle } from '@/lib/teams';
 import { cellKey } from '@/lib/grid';
 
@@ -88,9 +88,10 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                     isDead ? 'text-parchment-700' : team ? team.text : isFriendly ? 'text-arcane-400' : isNpc ? 'text-parchment-300' : 'text-ember-400'
                   }`}
                 >
-                  {isCharacter && !isDead
-                    ? <PortraitIcon character={participant.character} className="block mx-auto w-[62%] aspect-square" />
-                    : <span className="block">{isDead ? '✕' : participant.isAlly || isNpc ? '◆' : '▲'}{number}</span>}
+                  <ParticipantIcon participant={participant} className={`block mx-auto w-[62%] aspect-square ${isDead ? 'grayscale opacity-30' : ''}`} />
+                  {isDead && <span className="absolute inset-0 flex items-center justify-center pb-2 text-lg sm:text-2xl text-parchment-500">✕</span>}
+                  {/* El símbolo del bando, para no depender solo del color */}
+                  {!isCharacter && !isDead && <span className="absolute top-0 right-0 text-[8px] sm:text-[10px] leading-none p-px bg-stone-950/80 rounded-bl-sm">{participant.isAlly || isNpc ? '◆' : '▲'}{number}</span>}
                   <span className={`block truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
                     {name}
                   </span>

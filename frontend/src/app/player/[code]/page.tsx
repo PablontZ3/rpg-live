@@ -20,6 +20,7 @@ import { CharacterSwitchNotice } from '@/components/shared/CharacterSwitchNotice
 import { ChatPanel } from '@/components/shared/ChatPanel';
 import { StoryPanel } from './story-panel';
 import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
+import { ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
 import { CharacterEditModal } from '@/components/shared/CharacterEditModal';
 import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPortrait';
 import { ShopPanel } from './shop-panel';
@@ -968,6 +969,7 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
       {target && (
         <div className={`border rounded-sm p-3 space-y-3 ${isMate ? 'border-arcane-600' : 'border-stone-700'}`}>
           <p className="text-sm text-parchment-300">
+            <ParticipantIcon participant={target} className={`inline w-6 h-6 mr-2 align-text-bottom ${sideColor(target)}`} />
             {participantName(target)}{isOffline(target, presence) && ' (sin conexión)'} ({participantEntity(target)?.currentHp} HP)
             <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}</span>
             <StatusList statuses={target.statuses} />
@@ -1111,7 +1113,7 @@ function MapTab({ combatState, characterId, presence, masterId, moveParticipant 
       )}
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>{combatState.pvp ? 'Retrato: personajes · ◆ Invocaciones · ✕ Caídos · En rojo, tus rivales' : 'Retrato: personajes · ◆ NPC e invocaciones aliadas · ▲ Enemigos · ✕ Caídos'} · Tu nombre va subrayado</p>
+        <p>{combatState.pvp ? '◆ Invocaciones · Sin símbolo: personajes · ✕ Caídos · En rojo, tus rivales' : '▲ Enemigos · ◆ NPC e invocaciones aliadas · Sin símbolo: personajes · ✕ Caídos'} · Tu nombre va subrayado</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>

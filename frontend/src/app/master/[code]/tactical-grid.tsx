@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { PortraitIcon } from '@/components/shared/CharacterPortrait';
+import { EnemyIcon, NpcIcon } from '@/components/shared/ParticipantIcon';
 
 type ParticipantType = 'character' | 'npc' | 'enemy';
 
@@ -28,9 +30,9 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
   const [dragging, setDragging] = useState<{ id: string; name: string; type: ParticipantType } | null>(null);
 
   const allParticipants = [
-    ...characters.map(c => ({ id: c.id, name: c.name, type: 'character' as const })),
-    ...npcs.map(n => ({ id: n.id, name: n.name, type: 'npc' as const })),
-    ...enemies.map(e => ({ id: e.id, name: e.displayName, type: 'enemy' as const })),
+    ...characters.map(c => ({ id: c.id, name: c.name, type: 'character' as const, icon: (className: string) => <PortraitIcon character={c} className={className} /> })),
+    ...npcs.map(n => ({ id: n.id, name: n.name, type: 'npc' as const, icon: (className: string) => <NpcIcon npc={n} className={className} /> })),
+    ...enemies.map(e => ({ id: e.id, name: e.displayName, type: 'enemy' as const, icon: (className: string) => <EnemyIcon enemyId={e.enemyId} className={className} /> })),
   ];
 
   function handleDragStart(participant: { id: string; name: string; type: ParticipantType }) {
@@ -92,11 +94,12 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
             >
               {participant && (
                 <span
-                  className={`absolute inset-0 flex items-center justify-center text-center leading-none p-0.5 ${
+                  className={`absolute inset-0 flex flex-col items-center justify-center text-center leading-none p-0.5 ${
                     TEXT_STYLE[participant.type]
                   }`}
                   style={{ fontSize: '8px', wordBreak: 'break-word' }}
                 >
+                  {participant.icon('w-[62%] aspect-square')}
                   {participant.name.slice(0, 4)}{participant.name.match(/ \d+$/)?.[0]}
                 </span>
               )}
@@ -118,6 +121,7 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
                 placed ? TOKEN_STYLE[p.type].placed : TOKEN_STYLE[p.type].free
               }`}
             >
+              {p.icon('inline w-4 h-4 mr-1 align-text-bottom')}
               {p.name} {placed ? `(${placed.x}, ${placed.y})` : '(sin colocar)'}
               {placed && (
                 <button

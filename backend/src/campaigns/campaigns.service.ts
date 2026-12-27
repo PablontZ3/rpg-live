@@ -8,6 +8,7 @@ import type { Quest } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma.service';
+import { styleError } from '../characters/customization.rules';
 import { ContentService } from '../content/content.service';
 import { CharactersService, XpGrant } from '../characters/characters.service';
 import { AddEnemyDto, CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
@@ -304,10 +305,12 @@ export class CampaignsService {
   // ---------------------------------------------------------------------
 
   async createNpc(campaignId: string, masterId: string, dto: CreateNpcDto) {
+    this.assertPortrait(dto.portraitId);
     return this.change(campaignId, masterId, () => this.prisma.npcInstance.create({ data: { ...dto, campaignId } }));
   }
 
   async updateNpc(campaignId: string, masterId: string, npcId: string, dto: UpdateNpcDto) {
+    this.assertPortrait(dto.portraitId);
     return this.change(campaignId, masterId, async () => {
       const npc = await this.findNpc(campaignId, npcId);
       if (dto.currentHp !== undefined && dto.currentHp !== npc.currentHp && (await this.isNpcInCombat(npcId))) {
@@ -325,6 +328,11 @@ export class CampaignsService {
       }
       return this.prisma.npcInstance.delete({ where: { id: npcId } });
     });
+  }
+
+  private assertPortrait(id?: string | null) {
+    const error = id ? styleError('portrait', this.content.findAll('customization').find((o) => o.id === id), 1) : null;
+    if (error) throw new BadRequestException(error);
   }
 
   private async findNpc(campaignId: string, npcId: string) {

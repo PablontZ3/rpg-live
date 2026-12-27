@@ -34,7 +34,8 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `classes.json` | 17 | Clases, con equipo inicial y árbol de habilidades |
 | `races.json` | 14 | Razas |
 | `backgrounds.json` | 20 | Trasfondos: suman atributos y cambian el equipo inicial |
-| `customization.json` | 123 | 64 retratos, 13 colores, 22 títulos y 24 rasgos: solo narrativos |
+| `customization.json` | 136 | 77 retratos, 13 colores, 22 títulos y 24 rasgos: solo narrativos |
+| `icons.json` | 74 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
 | `enemies.json` | 73 | 64 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
 | `items.json` | 247 | 81 armas (con 13 escudos y otros objetos de mano secundaria), 38 armaduras (con 15 yelmos), 54 accesorios, 33 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros |
 | `skills.json` | 296 | 205 de las clases (166 mejorables y 39 únicas) y 91 solo de enemigos |
@@ -109,7 +110,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?) son la ÚNICA posición en combate; las de `Character`, `EnemyInstance` y `NpcInstance` no intervienen (la geometría pura está en `combat.grid.ts`)
 - **Movimiento manual**: Click en celda vacía durante tu turno (valida distancia vs `movementLeft`)
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
-- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (el retrato de cada personaje en su color, ◆ NPC y criaturas aliadas, ▲ enemigos, ✕ caídos)
+- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con el dibujo de cada uno (`ParticipantIcon`) y, en la esquina, el símbolo de su bando: ◆ NPC y criaturas aliadas, ▲ enemigos, nada en los personajes. Los caídos salen en gris con ✕
 
 ## Varios jugadores a la vez
 
@@ -235,6 +236,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 ## Patrones de frontend
 
 - Cada página de interfaz (`player`, `master`) usa el hook compartido `useCampaignSocket` (`frontend/src/hooks/useCampaignSocket.ts`) para todos los namespaces de Socket.IO (`/`, `/combat`, `/chat`, `/dice`, `/narrative`, `/lobby`). No crear sockets sueltos fuera de ese hook.
+- `useCatalog(tipo)` descarga un catálogo una sola vez para todos los componentes que lo pidan; lo usan los iconos y la personalización.
 - Los catálogos (razas, clases, objetos, habilidades) se cargan vía `api.getContent(tipo)` y se resuelven por id→nombre en el cliente con `localizeName()` de `frontend/src/lib/stats.ts` — nunca mostrar el id interno (`"warrior"`) al usuario, siempre el nombre localizado (`"Guerrero"`).
 - **Componentes compartidos reutilizables** en `frontend/src/components/shared/`:
   - `StatBar` — Barras de vida/maná con colores
@@ -245,6 +247,8 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `SkillTree` — Árbol de habilidades interactivo
   - `CombatFeed` y `CombatOutcomeBanner` — Registro y final del combate
   - `CharacterPortrait` y `PortraitIcon` — Retrato de un personaje, con y sin recuadro
+  - `ParticipantIcon`, `EnemyIcon` y `NpcIcon` — Dibujo de cualquiera que participe en un combate, de un enemigo o de un NPC (`NpcInstance.portraitId`)
+  - `PortraitPicker` — Elegir un retrato, para personajes y NPC
   - `CharacterBio` y `CharacterTitle` — Rasgos, apariencia, historia y título
   - `CharacterEditModal` — Cambiar nombre, aspecto y personalidad, desde el lobby o la ficha
   - `StartingSummary` — Con qué empieza un personaje

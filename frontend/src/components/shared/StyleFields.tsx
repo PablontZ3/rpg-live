@@ -1,5 +1,6 @@
 import { CharacterPortrait } from './CharacterPortrait';
-import { CustomizationOption, MAX_TRAITS, byCategory, colorOf, titleOf, useCustomization } from '@/lib/customization';
+import { PortraitPicker } from './PortraitPicker';
+import { MAX_TRAITS, byCategory, colorOf, titleOf, useCustomization } from '@/lib/customization';
 import { CharacterStyle } from '@/lib/types';
 
 interface StyleFieldsProps {
@@ -14,25 +15,9 @@ const FIELD = 'w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 
 /** Retrato, color, título y apariencia */
 export function LookFields({ character, style, onChange }: StyleFieldsProps) {
   const options = useCustomization();
-  const portraits = options.filter((o) => o.type === 'portrait');
-  const suggested = portraits.filter((o) => o.suggestedFor?.some((id) => id === character.classId || id === character.raceId));
   const color = colorOf(options, style);
   const title = titleOf(options, style);
   const set = (change: Partial<CharacterStyle>) => onChange({ ...style, ...change });
-
-  const portraitButton = (portrait: CustomizationOption) => (
-    <button
-      key={portrait.id}
-      type="button"
-      title={portrait.name}
-      aria-label={portrait.name}
-      aria-pressed={style.portraitId === portrait.id}
-      onClick={() => set({ portraitId: style.portraitId === portrait.id ? null : portrait.id })}
-      className={`w-11 h-11 p-1 rounded-sm border bg-stone-950 ${style.portraitId === portrait.id ? 'border-gold-500 ring-1 ring-gold-500' : 'border-stone-700 hover:border-gold-600'}`}
-    >
-      <svg viewBox="0 0 512 512" aria-hidden className="w-full h-full" fill={style.portraitId === portrait.id ? color : '#a89774'}><path d={portrait.path} /></svg>
-    </button>
-  );
 
   return (
     <div className="space-y-4">
@@ -44,20 +29,7 @@ export function LookFields({ character, style, onChange }: StyleFieldsProps) {
         </div>
       </div>
 
-      <fieldset>
-        <legend className="text-sm text-parchment-300 mb-2">Retrato</legend>
-        <div className="max-h-52 overflow-y-auto space-y-3 pr-1">
-          {[...(suggested.length > 0 ? [['Sugeridos para ti', suggested] as const] : []), ...byCategory(portraits)].map(([category, group]) => (
-            <div key={category}>
-              <p className="text-xs text-parchment-700 mb-1">{category}</p>
-              <div className="flex flex-wrap gap-1.5 p-px">{group.map(portraitButton)}</div>
-            </div>
-          ))}
-        </div>
-        <p className="text-[10px] text-parchment-700 mt-1">
-          Iconos de <a href="https://game-icons.net" target="_blank" rel="noreferrer" className="underline">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer" className="underline">CC BY 3.0</a>)
-        </p>
-      </fieldset>
+      <PortraitPicker value={style.portraitId} onChange={(portraitId) => set({ portraitId })} color={color} suggestedFor={[character.classId, character.raceId]} />
 
       <fieldset>
         <legend className="text-sm text-parchment-300 mb-2">Color <span className="text-xs text-parchment-700">(también en el mapa y en el chat)</span></legend>
