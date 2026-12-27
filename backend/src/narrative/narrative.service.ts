@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { requireText } from '../common/validators/text';
+import { olderThan } from '../common/history';
 import { PrismaService } from '../prisma.service';
 
 /** Una opción de una decisión, con la recompensa que da si el máster la elige */
@@ -53,6 +54,11 @@ export class NarrativeService {
         options: options.length > 0 ? (options as unknown as Prisma.InputJsonValue) : undefined,
       },
     });
+  }
+
+  /** Lo narrado, del más nuevo al más antiguo: lo último, o lo anterior a `before` */
+  history(campaignId: string, before?: string) {
+    return this.prisma.gameEvent.findMany({ where: { campaignId }, ...olderThan(before) });
   }
 
   async campaignIdOf(eventId: string): Promise<string> {

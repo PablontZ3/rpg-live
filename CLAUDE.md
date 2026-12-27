@@ -25,7 +25,7 @@ La app está publicada en internet y **lo que entra en `main` puede publicarse s
 
 ## Convenciones de contenido
 
-Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alterados) vive como JSON en `backend/content/*.json`, cargado por `ContentService` (`backend/src/content/content.service.ts`). **Nunca hardcodees datos de juego en el código** — si hace falta un enemigo/habilidad/objeto nuevo, se añade al JSON correspondiente. El motor de combate consulta siempre por `id`, nunca por nombre ni por ifs de tipo.
+Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alterados) vive como JSON en `backend/content/*.json`, cargado por `ContentService` (`backend/src/content/content.service.ts`). **Nunca hardcodees datos de juego en el código** — si hace falta un enemigo/habilidad/objeto nuevo, se añade al JSON correspondiente. El motor de combate consulta siempre por `id`, nunca por nombre ni por ifs de tipo. **Un `id` no se repite dentro de su archivo**, ni entre una clase y un enemigo: valdría solo el último (lo comprueban `npm test` y el arranque).
 
 ### Contenido actual
 
@@ -112,7 +112,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?) son la ÚNICA posición en combate; las de `Character`, `EnemyInstance` y `NpcInstance` no intervienen (la geometría pura está en `combat.grid.ts`)
 - **Movimiento manual**: Click en celda vacía durante tu turno (valida distancia vs `movementLeft`)
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
-- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con el dibujo de cada uno (`ParticipantIcon`) y, en la esquina, el símbolo de su bando: ◆ NPC y criaturas aliadas, ▲ enemigos, nada en los personajes. Los caídos salen en gris con ✕
+- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con el dibujo de cada uno (`ParticipantIcon`) y, en la esquina, el símbolo de su bando: ◆ NPC y criaturas aliadas, ▲ enemigos, nada en los personajes. Los caídos salen en gris con ✕. Como solo caben unas letras, `lib/combat.ts:mapNames` quita lo que comparten dos nombres («Eco de Lúcia» y «Eco de Kesh»)
 
 ## Varios jugadores a la vez
 
@@ -171,7 +171,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - El chat mezcla mensajes y tiradas; cada uno elige en su navegador si ve todas, solo las hechas a mano o ninguna (`ChatPanel`)
 - Una decisión lleva al menos dos opciones distintas y se resuelve una sola vez, con una de ellas
 - `ChatPanel` es el chat compartido por jugador y máster. `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
-- El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateEvents` y `hydrateChat` recuperan lo anterior
+- El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateEvents` y `hydrateChat` recuperan lo último (20 textos, 100 mensajes); `OlderButton` pide lo anterior por tandas (`common/history.ts`) hasta el principio, también con la campaña terminada
 
 ## Sistema de habilidades con puntos y mejoras progresivas
 

@@ -1,4 +1,4 @@
-import { Account, CharacterStyle, AuthPayload, ChatMessage, DiceRollResult, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState } from './types';
+import { Account, CharacterStyle, AuthPayload, ChatMessage, DiceRollResult, GameEvent, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -145,6 +145,9 @@ type AuthResult = AuthPayload & { recoveryCode?: string };
 /** Con la cookie que recuerda la entrada con otra plataforma (backend/src/auth/oauth.controller.ts) */
 const oauth = <T>(path: string, data: object = {}, token?: string) =>
   request<T>(`/auth/oauth/${path}`, { method: 'POST', body: JSON.stringify(data), credentials: 'include' }, token);
+
+/** Lo que devuelven como mucho `getChatHistory` y `getEventHistory`: con menos, no queda nada anterior. Réplica de backend/src/common/history.ts */
+export const HISTORY_PAGE = 100;
 
 export const api = {
   // --- Auth ---------------------------------------------------------------
@@ -293,8 +296,11 @@ export const api = {
     request(`/campaigns/${campaignId}/npcs/${npcId}`, { method: 'PATCH', body: JSON.stringify(data) }, token),
   removeNpc: (campaignId: string, npcId: string, token: string) =>
     request(`/campaigns/${campaignId}/npcs/${npcId}`, { method: 'DELETE' }, token),
-  getChatHistory: (campaignId: string, token: string) =>
-    request<ChatMessage[]>(`/chat/${campaignId}/messages`, {}, token),
+  /** Lo último hablado o narrado o, con `before`, lo que va justo antes de ese id */
+  getChatHistory: (campaignId: string, token: string, before?: string) =>
+    request<ChatMessage[]>(`/chat/${campaignId}/messages${before ? `?before=${before}` : ''}`, {}, token),
+  getEventHistory: (campaignId: string, token: string, before: string) =>
+    request<GameEvent[]>(`/narrative/${campaignId}/events?before=${before}`, {}, token),
   getDiceHistory: (campaignId: string, token: string) =>
     request<DiceRollResult[]>(`/dice/${campaignId}/rolls`, {}, token),
   createQuest: (campaignId: string, data: { title: string; description: string }, token: string) =>

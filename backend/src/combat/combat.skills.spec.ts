@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { applySkillRank, dealsDamage, skillEffects, skillProblems, skillRequiredLevel, skillTarget } from './combat.skills';
 import { combineStatuses, turnMovement } from './combat.status';
@@ -54,6 +54,21 @@ describe('contenido', () => {
   const statuses: any[] = load('status_effects.json');
   const enemies: any[] = load('enemies.json');
   const exists = (type: string, id: string) => (type === 'enemies' ? enemies : statuses).some((x) => x.id === id);
+
+  it('ningún id se repite: el segundo taparía al primero', () => {
+    for (const file of readdirSync(join(__dirname, '../../content')).filter((f) => f.endsWith('.json'))) {
+      const ids: string[] = load(file).map((x: any) => x.id);
+      expect({ file, repeated: ids.filter((id, i) => ids.indexOf(id) !== i) }).toEqual({ file, repeated: [] });
+    }
+  });
+
+  it('ninguna clase recibe una habilidad de monstruo', () => {
+    for (const klass of load('classes.json')) {
+      for (const id of [...klass.startingSkills, ...(Object.values(klass.skillTiers).flat() as string[])]) {
+        expect({ id, owner: byId(id).owner }).toEqual({ id, owner: expect.stringMatching(/^class:/) });
+      }
+    }
+  });
 
   it('todas las habilidades hacen algo y sus referencias existen', () => {
     expect(skills.flatMap((s) => skillProblems(s, exists).map((p) => `${s.id}: ${p}`))).toEqual([]);

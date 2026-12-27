@@ -4629,7 +4629,7 @@
     "maxRank": 1
   },
   {
-    "id": "aimed_shot",
+    "id": "bleeding_shot",
     "name": "Tiro Certero",
     "owner": "skeleton_archer",
     "type": "main",
@@ -4656,7 +4656,7 @@
     "maxRank": 1
   },
   {
-    "id": "entangling_roots",
+    "id": "gripping_roots",
     "name": "Raíces Prensiles",
     "owner": "bramble",
     "type": "secondary",

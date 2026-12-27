@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useScrollToLatest } from '@/hooks/useScrollToLatest';
+import { OlderButton } from './OlderButton';
 import { PortraitIcon } from './CharacterPortrait';
 import { colorOf, useCustomization } from '@/lib/customization';
 import { ChatMessage, DiceRollResult } from '@/lib/types';
@@ -29,12 +30,14 @@ interface ChatPanelProps {
   fill?: boolean;
   error?: string | null; // p. ej. un comando de dados mal escrito
   // `false` si no se ha podido enviar: el texto se queda escrito
+  /** Si queda algo anterior, cómo pedirlo */
+  onLoadOlder?: () => Promise<void>;
   onSend: (channel: Channel, text: string, recipientId?: string) => boolean;
   onRoll: (command: string) => boolean;
 }
 
 /** Chat de la campaña, compartido por jugador y máster. "/d20" tira un dado en vez de enviar texto. */
-export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = false, error, onSend, onRoll }: ChatPanelProps) {
+export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = false, error, onLoadOlder, onSend, onRoll }: ChatPanelProps) {
   const [draft, setDraft] = useState('');
   const [channel, setChannel] = useState<Channel>('GROUP');
   const [recipientId, setRecipientId] = useState('');
@@ -81,6 +84,7 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = fa
         </label>
       )}
       <div {...scroll} aria-label="Mensajes" className={`overflow-y-auto mb-3 max-h-72 space-y-2 ${fill ? 'lg:max-h-none lg:basis-72 lg:grow lg:min-h-0' : ''}`}>
+        {onLoadOlder && <OlderButton label="▲ Ver mensajes anteriores" onLoad={onLoadOlder} />}
         {entries.map((e) => e.node)}
         {entries.length === 0 && <p className="text-sm text-parchment-700">Todavía no hay mensajes.</p>}
       </div>

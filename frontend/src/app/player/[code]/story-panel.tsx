@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { OlderButton } from '@/components/shared/OlderButton';
 import { GameEvent } from '@/lib/types';
 
 /** Lo que narra el máster: el último evento siempre a la vista y los anteriores plegados. */
-export function StoryPanel({ events }: { events: GameEvent[] }) {
+export function StoryPanel({ events, onLoadOlder }: { events: GameEvent[]; onLoadOlder?: () => Promise<void> }) {
   const [showAll, setShowAll] = useState(false);
   if (events.length === 0) return null;
   const visible = showAll ? events : events.slice(0, 1);
@@ -13,10 +14,11 @@ export function StoryPanel({ events }: { events: GameEvent[] }) {
     <section aria-label="Historia" className="panel mx-4 mb-4 p-4 border-gold-500">
       <ul className="space-y-3 max-h-72 overflow-y-auto">
         {visible.map((event) => <StoryEvent key={event.id} event={event} />)}
+        {showAll && onLoadOlder && <li><OlderButton label="Ver lo anterior a esto" onLoad={onLoadOlder} /></li>}
       </ul>
       {events.length > 1 && (
         <button onClick={() => setShowAll(!showAll)} className="text-xs text-parchment-700 hover:text-parchment-300 mt-2">
-          {showAll ? '▼ Ver solo lo último' : `▶ Ver lo anterior (${events.length - 1})`}
+          {showAll ? '▼ Ver solo lo último' : onLoadOlder ? '▶ Ver toda la historia' : `▶ Ver lo anterior (${events.length - 1})`}
         </button>
       )}
     </section>
