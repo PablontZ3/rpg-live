@@ -1,10 +1,10 @@
 /**
- * Modificador de atributo, estilo D&D — réplica deliberada (es una sola
- * línea) de backend/src/combat/combat.formulas.ts:abilityModifier, para no
+ * Modificador de atributo, estilo D&D — réplica deliberada de backend/src/combat/combat.formulas.ts:abilityModifier, para no
  * montar una llamada de red solo para calcular esto en pantalla.
  */
 export function abilityModifier(score: number): number {
-  return Math.floor((score - 10) / 2);
+  // Por encima de 20, cada +1 cuesta 4 puntos en vez de 2
+  return score <= 20 ? Math.floor((score - 10) / 2) : 5 + Math.floor((score - 20) / 4);
 }
 
 export function formatModifier(n: number): string {
@@ -19,6 +19,9 @@ export function cumulativeXpForLevel(level: number): number {
   if (level <= 1) return 0;
   return 100 * (level - 1) * (level - 1);
 }
+
+/** Réplica de combat.formulas.ts:MAX_XP_AWARD: lo más que se da o se quita de una vez */
+export const MAX_XP_AWARD = 50_000;
 
 /** Resuelve un id de catálogo (raza, clase...) a su nombre localizado; conserva el id como respaldo */
 export function localizeName(catalog: { id: string; name: string }[], id: string): string {

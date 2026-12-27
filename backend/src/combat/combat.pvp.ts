@@ -2,6 +2,7 @@
  * combat.pvp.ts — reglas puras de los combates entre jugadores (sin NestJS ni
  * Prisma): qué puede elegir el máster, quién va con quién y quién gana.
  */
+import { MAX_XP_AWARD } from './combat.formulas';
 import { rewardSummary } from './combat.log';
 
 export interface PvpRules {
@@ -20,15 +21,14 @@ export interface PvpSetup extends PvpRules {
   teams?: Record<string, number>;
 }
 
-const MAX_XP_PRIZE = 1_000_000;
 const isTeamNumber = (n: unknown) => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 100;
 
 /** Por qué no se puede empezar con lo que ha elegido el máster, o null si está bien */
 export function pvpProblem(setup: PvpSetup, characterIds: string[]): string | null {
   if (setup.mode !== 'ffa' && setup.mode !== 'teams') return 'Elige si es todos contra todos o por equipos.';
   if (typeof setup.lethal !== 'boolean' || typeof setup.allowItems !== 'boolean') return 'Faltan reglas por elegir.';
-  if (!Number.isSafeInteger(setup.xpPrize) || setup.xpPrize < 0 || setup.xpPrize > MAX_XP_PRIZE) {
-    return `El premio de experiencia debe ser un número entero entre 0 y ${MAX_XP_PRIZE}.`;
+  if (!Number.isSafeInteger(setup.xpPrize) || setup.xpPrize < 0 || setup.xpPrize > MAX_XP_AWARD) {
+    return `El premio de experiencia debe ser un número entero entre 0 y ${MAX_XP_AWARD}.`;
   }
   if (characterIds.length < 2) return 'Hacen falta al menos dos jugadores.';
   if (setup.mode === 'teams') {

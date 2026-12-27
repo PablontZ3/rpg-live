@@ -1,5 +1,6 @@
 import {
   abilityModifier,
+  enemyWeaponDamage,
   maxHp,
   maxResource,
   physicalDefense,
@@ -33,11 +34,19 @@ describe('Combat Formulas', () => {
       expect(abilityModifier(20)).toBe(5);
     });
 
+    it('por encima de 20, hacen falta 4 puntos para cada +1', () => {
+      expect([22, 23, 24, 28, 40].map(abilityModifier)).toEqual([5, 5, 6, 7, 10]);
+    });
+
     it('should return negative modifiers for low scores', () => {
       expect(abilityModifier(8)).toBe(-1);
       expect(abilityModifier(6)).toBe(-2);
       expect(abilityModifier(3)).toBe(-4); // floor((3-10)/2) = floor(-3.5) = -4
     });
+  });
+
+  it('un enemigo reparte su golpe máximo en dos dados', () => {
+    expect([1, 3, 4, 14].map(enemyWeaponDamage)).toEqual(['1d1', '1d3', '2d2', '2d7']);
   });
 
   describe('maxHp', () => {
@@ -61,7 +70,7 @@ describe('Combat Formulas', () => {
   describe('maxResource', () => {
     it('should calculate resource correctly', () => {
       expect(maxResource(50, 8, 1, 4)).toBe(54); // Mago nivel 1: 50 + 4 (INT)
-      expect(maxResource(50, 8, 5, 4)).toBe(102); // Nivel 5: 50 + 4 + 4*(8+4) = 54 + 48
+      expect(maxResource(50, 8, 5, 4)).toBe(86); // Nivel 5: 50 + 4 + 4*8, con el modificador una sola vez
     });
   });
 

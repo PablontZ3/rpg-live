@@ -1,6 +1,7 @@
 import { Transform, Type } from 'class-transformer';
 import { ArrayMaxSize, IsBoolean, IsString, IsOptional, IsInt, Min, Max, MinLength, MaxLength, IsArray, ValidateNested } from 'class-validator';
 import { ItemAmountDto } from '../../economy/economy.dto';
+import { MAX_XP_AWARD } from '../../combat/combat.formulas';
 
 export class CreateQuestDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
@@ -16,7 +17,7 @@ export class CreateQuestDto {
   @IsOptional()
   @IsInt({ message: 'La experiencia debe ser un número entero.' })
   @Min(0, { message: 'La experiencia no puede ser negativa.' })
-  @Max(10000, { message: 'Una misión puede dar 10.000 de experiencia como mucho.' })
+  @Max(MAX_XP_AWARD, { message: `Una misión puede dar ${MAX_XP_AWARD.toLocaleString('es-ES')} de experiencia como mucho.` })
   xpReward?: number;
 
   @IsOptional()

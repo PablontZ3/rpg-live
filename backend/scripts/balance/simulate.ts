@@ -1,0 +1,135 @@
+/**
+ * Simulador de equilibrio: miles de combates con las reglas reales del juego, en
+ * memoria. No toca ninguna base de datos. Uso, desde backend/:
+ *   npm run balance                 (300 combates por encuentro)
+ *   npm run balance -- 1000 5,10    (1000 por encuentro, solo niveles 5 y 10)
+ *   npm run balance -- 300 5 novatos (peor equipo y decisiones a medias)
+ */
+import { fork } from 'child_process';
+import { readFileSync } from 'fs';
+import { cpus } from 'os';
+import { join } from 'path';
+import { Logger } from '@nestjs/common';
+import { ContentService } from '../../src/content/content.service';
+import { playTurn } from './brain';
+import { Game, createGame, createHero, pick, rest } from './game';
+
+interface Encounter { name: string; level: number; players: number; enemies: string[]; party?: string[] }
+interface Result {
+  encounter: string; level: number; players: number; won: boolean; stalled: boolean; rounds: number; downs: number;
+  heroes: { classId: string; damage: number; healing: number; down: boolean; turns: number; maxHp: number; mpUsed: number }[];
+}
+
+const MAX_ROUNDS = 60;
+const encounters: Encounter[] = JSON.parse(readFileSync(join(__dirname, 'encounters.json'), 'utf-8'));
+
+/** Personajes ya hechos, para no crearlos en cada combate */
+async function heroPool(content: ContentService, level: number, perClass: number, casual: boolean) {
+  const pool: { classId: string; character: any; inventory: any[]; skills: any[] }[] = [];
+  for (const { id: classId } of content.findAll('classes')) {
+    for (let i = 0; i < perClass; i++) {
+      const game = createGame(content);
+      const id = await createHero(game, classId, level, casual);
+      await rest(game, id, level);
+      pool.push({ classId, character: game.db.rows('character')[0], inventory: game.db.rows('inventoryItem'), skills: game.db.rows('characterSkill') });
+    }
+  }
+  return pool;
+}
+
+async function fight(content: ContentService, encounter: Encounter, pool: Awaited<ReturnType<typeof heroPool>>, casual: boolean): Promise<Result> {
+  const game: Game = createGame(content);
+  // Sin repetir clase, como suele ser un grupo de verdad
+  const classes = encounter.party ?? [...new Set(pool.map((h) => h.classId))].sort(() => Math.random() - 0.5).slice(0, encounter.players);
+  const heroes = classes.map((classId, i) => {
+    const hero = pick(pool.filter((h) => h.classId === classId));
+    const id = `hero${i}`;
+    game.db.insert('character', { ...hero.character, id, name: `${classId}${i}`, ownerId: id });
+    hero.inventory.forEach((item, n) => game.db.insert('inventoryItem', { ...item, id: `${id}-item${n}`, characterId: id }));
+    hero.skills.forEach((skill, n) => game.db.insert('characterSkill', { ...skill, id: `${id}-skill${n}`, characterId: id }));
+    return { id, classId, damage: 0, healing: 0, spent: 0, turns: 0, maxHp: hero.character.currentHp, mp: hero.character.currentMp };
+  });
+  encounter.enemies.forEach((enemyId, i) => {
+    game.db.insert('enemyInstance', { id: `enemy${i}`, enemyId, displayName: `${enemyId}${i}`, currentHp: content.findById('enemies', enemyId).hp, isAlive: true, campaignId: 'campaign' });
+  });
+
+  const { id: combatId } = await game.lifecycle.startCombat({ campaignId: 'campaign', characterIds: heroes.map((h) => h.id), enemyInstanceIds: encounter.enemies.map((_, i) => `enemy${i}`) });
+  let state: any = await game.turns.playUntilCharacterTurn(combatId);
+  while (state.status === 'ACTIVE' && state.round <= MAX_ROUNDS) {
+    const hero = heroes.find((h) => h.id === state.participants[state.turnIndex].characterId)!;
+    hero.turns++;
+    await playTurn(game, combatId, () => hero, casual);
+    state = await game.turns.endTurn(combatId);
+  }
+  const down = (id: string) => game.db.rows('character').find((c) => c.id === id)!.currentHp <= 0;
+  return {
+    encounter: encounter.name, level: encounter.level, players: heroes.length, won: state.outcome === 'victory', stalled: state.status === 'ACTIVE',
+    rounds: state.round, downs: heroes.filter((h) => down(h.id)).length,
+    heroes: heroes.map((h) => ({ classId: h.classId, damage: h.damage, healing: h.healing, down: down(h.id), turns: h.turns, maxHp: h.maxHp, mpUsed: h.spent / h.mp })),
+  };
+}
+
+async function worker(repeats: number, levels: number[], casual: boolean) {
+  const content = new ContentService();
+  content.onModuleInit();
+  const results: Result[] = [];
+  for (const level of levels) {
+    const pool = await heroPool(content, level, 8, casual);
+    for (const encounter of encounters.filter((e) => e.level === level)) {
+      for (let i = 0; i < repeats; i++) results.push(await fight(content, encounter, pool, casual));
+    }
+  }
+  process.send!(results, () => process.exit(0));
+}
+
+const mean = (list: number[]) => list.reduce((a, b) => a + b, 0) / Math.max(1, list.length);
+const percent = (n: number) => `${Math.round(n * 100)}%`.padStart(4);
+const cell = (n: number, digits = 1) => n.toFixed(digits).padStart(6);
+
+function report(results: Result[]) {
+  const levels = [...new Set(results.map((r) => r.level))].sort((a, b) => a - b);
+  console.log(`${results.length} combates\n\nEncuentro                                               gana  rondas  caídos`);
+  for (const { name, players } of encounters) {
+    const own = results.filter((r) => r.encounter === name);
+    if (own.length === 0) continue;
+    const stalled = own.filter((r) => r.stalled).length;
+    console.log(`${name.padEnd(54)} ${percent(mean(own.map((r) => +r.won)))} ${cell(mean(own.map((r) => r.rounds)))}  ${cell(mean(own.map((r) => r.downs)))} de ${players}${stalled ? `  (${stalled} sin acabar)` : ''}`);
+  }
+
+  // Cuánto gana un grupo con la clase, comparado con la media de los mismos encuentros
+  const classes = [...new Set(results.flatMap((r) => r.heroes.map((h) => h.classId)))];
+  const table = (title: string, value: (own: Result[], id: string) => string) => {
+    console.log(`\n${title.padEnd(34)}${levels.map((l) => `n${l}`.padStart(7)).join('')}`);
+    for (const id of classes) console.log(`${id.padEnd(34)}${levels.map((l) => value(results.filter((r) => r.level === l && r.heroes.some((h) => h.classId === id)), id).padStart(7)).join('')}`);
+  };
+  const mine = (own: Result[], id: string) => own.map((r) => r.heroes.find((h) => h.classId === id)!);
+  table('Victorias con ella (dif. en puntos)', (own, id) => {
+    const all = results.filter((r) => r.level === own[0]?.level && !encounters.find((e) => e.name === r.encounter)?.party);
+    const free = own.filter((r) => all.includes(r));
+    return (100 * (mean(free.map((r) => +r.won)) - mean(all.map((r) => +r.won)))).toFixed(1);
+  });
+  table('Daño por turno', (own, id) => mean(mine(own, id).map((h) => h.damage / Math.max(1, h.turns))).toFixed(1));
+  table('Curación por turno', (own, id) => mean(mine(own, id).map((h) => h.healing / Math.max(1, h.turns))).toFixed(1));
+  table('Veces que cae', (own, id) => percent(mean(mine(own, id).map((h) => +h.down))));
+  table('Vida máxima', (own, id) => mean(mine(own, id).map((h) => h.maxHp)).toFixed(0));
+  table('Recurso gastado', (own, id) => percent(mean(mine(own, id).map((h) => h.mpUsed))));
+}
+
+async function main() {
+  const repeats = Number(process.argv[2] ?? 300);
+  const levels = process.argv[3]?.split(',').map(Number) ?? [...new Set(encounters.map((e) => e.level))];
+  const casual = process.argv[4] === 'novatos';
+  const shards = cpus().length;
+  const parts = await Promise.all(
+    Array.from({ length: shards }, () => new Promise<Result[]>((resolve, reject) => {
+      const child = fork(__filename, ['--worker', String(Math.ceil(repeats / shards)), levels.join(','), casual ? 'novatos' : ''], { execArgv: ['-r', 'ts-node/register/transpile-only'] });
+      child.on('message', (message) => resolve(message as Result[]));
+      child.on('exit', (code) => code && reject(new Error(`Una parte de la simulación ha fallado (${code})`)));
+    })),
+  );
+  report(parts.flat());
+}
+
+Logger.overrideLogger(['error', 'warn']);
+if (process.argv[2] === '--worker') void worker(Number(process.argv[3]), process.argv[4].split(',').map(Number), process.argv[5] === 'novatos');
+else void main();

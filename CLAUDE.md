@@ -34,10 +34,10 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `classes.json` | 13 | Clases, con equipo inicial y árbol de habilidades |
 | `races.json` | 11 | Razas |
 | `backgrounds.json` | 16 | Trasfondos: suman atributos y cambian el equipo inicial |
-| `enemies.json` | 31 | 30 enemigos en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) y una criatura que invocan los jugadores (categoría Invocaciones) |
-| `items.json` | 151 | 49 armas (con 5 escudos), 24 armaduras (con 9 yelmos), 41 accesorios, 16 consumibles, 8 materiales, 7 objetos de misión y 6 tesoros |
-| `skills.json` | 195 | 132 de las clases (116 mejorables y 16 únicas) y 63 solo de enemigos |
-| `status_effects.json` | 35 | Estados alterados |
+| `enemies.json` | 33 | 30 enemigos en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) y 3 criaturas que invocan los jugadores (categoría Invocaciones) |
+| `items.json` | 160 | 54 armas (con 5 escudos), 24 armaduras (con 9 yelmos), 45 accesorios, 16 consumibles, 8 materiales, 7 objetos de misión y 6 tesoros |
+| `skills.json` | 216 | 153 de las clases (130 mejorables y 23 únicas) y 63 solo de enemigos |
+| `status_effects.json` | 36 | Estados alterados |
 | `shops.json` | 5 | Tiendas que abre el máster |
 | `recipes.json` | 17 | Recetas de fabricación |
 | `loot.json` | 14 | Botín: 7 categorías y 7 enemigos con ficha propia |
@@ -77,8 +77,8 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
   - **Se anda casilla a casilla rodeando a quien está en pie** (`combat.grid.ts`); por encima de un caído se pasa, pero no se acaba. `frontend/src/lib/grid.ts` replica ese cálculo para iluminar las casillas alcanzables: si cambia uno, cambia el otro
   - **Manual**: Durante tu turno, puedes hacer clic en una celda del mapa para moverte manualmente (solo en celdas vacías, dentro de tu rango de movimiento).
 - **Ataques de oportunidad**: Cuando un personaje se mueve alejándose de un enemigo adyacente (distancia Manhattan ≤1 antes, >1 después), el enemigo ejecuta un ataque gratuito (sin gastar su turno). El jugador recibe un diálogo de confirmación antes de provocarlo.
-- **La puntería de un enemigo es `accuracy`** en `enemies.json`: se suma a sus tiradas y crece con su peligro (goblin 1, dragón ancestral 9).
-- **El `damage` de un enemigo es su golpe máximo**: tira `1d{damage}` (un goblin con 12 tira 1d12). Con una probabilidad del 35 % (`skillChance` en `enemies.json` la cambia) usa una habilidad de su ficha que en ese momento sirva de algo; el resto de veces, ataque básico.
+- **La puntería de un enemigo es `accuracy`** en `enemies.json`: se suma a sus tiradas y crece con su nivel.
+- **El `damage` de un enemigo es su golpe máximo**: tira `2d{damage/2}` (con 12, 2d6). Con una probabilidad del 35 % (`skillChance` en `enemies.json` la cambia) usa una habilidad de su ficha que en ese momento sirva de algo; el resto de veces, ataque básico.
 - **Todo lo que hace una habilidad está en `skills.json`**: `target`, `area` y la lista `effects` (estados, curas, invocaciones...). Lo que hace un estado está en `status_effects.json`. El formato completo está en `backend/content/README.md`. El backend avisa al arrancar de las habilidades mal escritas. No añadas ids de contenido en el código: si falta un tipo de efecto, añádelo de forma genérica en `combat.skills.ts` y `combat-attack.service.ts`.
 - **Los estados duran N turnos de quien los lleva**, se renuevan en vez de acumularse y se borran al acabar el combate. Para aplicarlos desde otro módulo, usa `applyStatusEffect` (`status-effects.util.ts`).
 - **El máster pone y quita estados** con `dm_set_status` (turnos justos; 0 lo quita). En pantalla, `StatusEditor`
@@ -92,6 +92,10 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Reiniciar puntos** (`resetPoints`): el jugador recupera todos los gastados. Solo fuera de combate y con vida y recurso al máximo; si no, serviría para curarse
 - **Descanso del grupo** (`POST /campaigns/:id/rest`, reglas en `characters/rest.rules.ts`): el corto devuelve la mitad y no levanta a los caídos; el largo lo devuelve todo y los levanta. No se puede en combate
 - **Los atributos no se reparten en pleno combate** (`allocateStatPoint`): subir Constitución curaría
+- **El modificador de atributo se frena por encima de 20** (+1 cada 4 puntos): los atributos no tienen tope y sin eso, a nivel 20, el principal acertaría siempre
+- **Los estados que quitan el turno no se encadenan** (`thenImmune` en `status_effects.json`), y el veneno y similares crecen con la vida máxima, con tope
+- **La fuerza de los enemigos sale de su `level`**, y su `xpReward`, de cuánto aportan a un combate de ese nivel. La cuenta para repartir enemigos está en `backend/content/README.md`
+- **Para medir el equilibrio**, `npm run balance` juega miles de combates con el motor real en memoria. Junta muchos cambios antes de medir; no lo ejecutes por cada uno
 - **La XP es acumulativa de verdad** (nunca se resetea a 0 al subir de nivel): `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`.
 
 ## Sistema de combate táctico (mapa 10×10)
@@ -167,7 +171,7 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
 
 ### Mecánica de puntos
 - **4 tramos** (`skillTiers`): niveles 5, 10, 15 y 20, con 3 opciones cada uno
-- **Seis clases tienen 12 habilidades distintas en el árbol y siete solo 9**, porque repiten tres en dos tramos (Paladín, Bárbaro, Brujo, Hechicero, Druida, Bardo y Nigromante). Está pendiente de la fase de equilibrio
+- **Cada clase tiene 12 habilidades distintas en el árbol**, y cada rango cambia alguna cifra. Lo comprueba `npm test`
 - **Puntos de habilidad**: 1 cada 2 niveles (10 a nivel 20). Aprender una habilidad o subirle un rango cuesta uno
 - **La habilidad inicial se mejora desde el nivel 2**: si no está en el árbol, sale en el tramo 1 (`STARTING_TIER`). Lo ya aprendido se puede mejorar aunque su tramo siga cerrado
 - **Quien baja de nivel pierde los rangos comprados con puntos de los niveles perdidos.** Lo que conserva de un tramo superior a su nivel no puede usarlo ni mejorarlo hasta recuperarlo (`combat.skills.ts:skillRequiredLevel`, replicada en `frontend/src/lib/skills.ts`)
@@ -176,7 +180,7 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
 ### Rangos I a X
 - `upgradeable: true` → se mejora hasta `maxRank` (10). `upgradeable: false` → se aprende y no se mejora
 - `rankBonuses` da los valores de cada rango, que **sustituyen** a los de la habilidad: daño, multiplicador, precisión, crítico, coste o `effects`
-- **No se interpola**: si falta el rango, vale el mayor definido por debajo (`combat.skills.ts:applySkillRank`, replicada en `frontend/src/lib/skills.ts:skillAtRank`). 31 habilidades solo definen 1, 3, 5, 7 y 10; el árbol avisa de que los demás son un paso intermedio
+- **No se interpola**: si falta el rango, vale el mayor definido por debajo (`combat.skills.ts:applySkillRank`, replicada en `frontend/src/lib/skills.ts:skillAtRank`). Las del juego definen los 10; si una nueva se salta alguno, el árbol avisa de que es un paso intermedio
 
 ```json
 {
@@ -189,8 +193,8 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
   "damageMultiplier": 1,
   "rankBonuses": {
     "1": { "bonusDamageDie": "1d6", "damageMultiplier": 1 },
-    "2": { "bonusDamageDie": "1d6", "damageMultiplier": 1.1 },
-    "3": { "bonusDamageDie": "2d6", "damageMultiplier": 1.2 }
+    "2": { "bonusDamageDie": "1d6", "damageMultiplier": 1.05 },
+    "3": { "bonusDamageDie": "2d6", "damageMultiplier": 1.1 }
   }
 }
 ```
@@ -368,6 +372,7 @@ El proyecto incluye scripts útiles en `backend/scripts/` (ejecutar desde `backe
 - **`npm run reset-db -- --confirm`** — Borra TODOS los datos (usuarios, personajes, campañas, combates)
 - **`npm run reset-game -- --confirm`** — Borra datos de juego pero mantiene usuarios (personajes, campañas, combates se eliminan)
 - **`npm run check-users`** — Lista todos los usuarios con su rol y fecha de creación
+- **`npm run balance`** — Simula combates para medir el equilibrio, sin base de datos
 - **`npm run prisma:seed`** — Crea la sala `DEMO-01` con dos cuentas de contraseña pública. Solo en una base de pruebas
 
 Ver `backend/scripts/README.md` para detalles completos de cada script.

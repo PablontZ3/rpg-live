@@ -91,6 +91,14 @@ export function damageTaken(amount: number, traits: Pick<StatusTraits, 'damageTa
   return Math.max(1, Math.round(amount * traits.damageTakenMultiplier));
 }
 
+/**
+ * Vida que quita o da un estado cada turno. `maxHpRatio` hace que siga contando
+ * contra quien tiene mucha vida, y `maxValue` que no arrase a un jefe.
+ */
+export function perTurnAmount({ value = 0, maxHpRatio = 0, maxValue = Infinity }: { value?: number; maxHpRatio?: number; maxValue?: number }, maxHp: number): number {
+  return Math.max(value, Math.min(maxValue, Math.round(maxHp * maxHpRatio)));
+}
+
 /** Casillas que puede recorrer un combatiente en su turno */
 export function turnMovement(speed: number, traits: StatusTraits): number {
   return Math.max(0, speed + (traits.stats.spd ?? 0) + traits.movement);
