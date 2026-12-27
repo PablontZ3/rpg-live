@@ -11,6 +11,7 @@ import { CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxResource,
 import { skillRequiredLevel } from '../combat/combat.skills';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
 import { startingKit } from './background.rules';
+import { RestType, restedVitals } from './rest.rules';
 import { PointKind, guessStatOrder, levelsOfNextPoints, missingSkillPoints } from './points.rules';
 import { clearStatusEffects } from '../combat/status-effects.util';
 import { addItem, lockCharacters, startingInventory } from './inventory.util';
@@ -302,7 +303,7 @@ export class CharactersService implements OnApplicationBootstrap {
   }
 
   /** Vida y recurso máximos: dependen de su clase y nivel, no solo de las estadísticas */
-  private maxVitals(character: Character & { inventory: InventoryItem[] }): { hp: number; mp: number } {
+  maxVitals(character: Character & { inventory: InventoryItem[] }): { hp: number; mp: number } {
     const klass = this.content.findById('classes', character.classId);
     const { str, dex, con, int, wis, cha, spd } = character;
     const { stats } = resolveEquippedEffects({ str, dex, con, int, wis, cha, spd }, character.inventory, this.content);
@@ -315,25 +316,6 @@ export class CharactersService implements OnApplicationBootstrap {
 
   async getMaxHp(characterId: string): Promise<number> {
     return this.maxVitals(await this.findById(characterId)).hp;
-  }
-
-  /**
-   * Versión optimizada de getMaxHp para múltiples personajes.
-   * Carga todos los personajes con inventario en una sola query y calcula en memoria.
-   * Evita N+1 queries cuando se necesita maxHp de múltiples personajes.
-   */
-  async getMaxHpBatch(characterIds: string[]): Promise<Map<string, number>> {
-    if (characterIds.length === 0) {
-      return new Map();
-    }
-
-    // Cargar todos los personajes con inventario en una sola query
-    const characters = await this.prisma.character.findMany({
-      where: { id: { in: characterIds } },
-      include: { inventory: true },
-    });
-
-    return new Map(characters.map((character) => [character.id, this.maxVitals(character).hp]));
   }
 
   /** Recurso máximo (Maná/Furia/etc.) de un personaje */
@@ -353,6 +335,13 @@ export class CharactersService implements OnApplicationBootstrap {
     const character = await this.findById(characterId);
     const updated = await this.setVitals(characterId, { currentHp: Math.max(0, Math.min(max, character.currentHp + delta)) });
     return { character: updated, applied: updated.currentHp - character.currentHp };
+  }
+
+  /** Descanso del grupo: lo que se recupera está en `rest.rules.ts` */
+  async rest(characterId: string, type: RestType) {
+    const character = await this.findById(characterId);
+    const { hp, mp } = restedVitals(type, { hp: character.currentHp, mp: character.currentMp }, this.maxVitals(character));
+    return this.setVitals(characterId, { currentHp: hp, currentMp: mp });
   }
 
   /** Reservado al DM: devolver o quitar recurso (maná, furia...), ej. tras un descanso */
@@ -471,6 +460,43 @@ export class CharactersService implements OnApplicationBootstrap {
     ]);
     await this.announceVitals(updated);
     return updated;
+  }
+
+  /**
+   * El jugador recupera todos los puntos gastados para repartirlos de nuevo.
+   * Se pide estar al máximo porque, al volver a subir Constitución, se gana la
+   * vida que da: si no, reiniciar sería curarse sin descansar.
+   */
+  async resetPoints(characterId: string) {
+    await this.access.assertNotInCombat(characterId, 'No puedes reiniciar tus puntos en pleno combate: espera a que acabe.');
+    const character = await this.findById(characterId);
+    const before = this.maxVitals(character);
+    if (character.currentHp < before.hp || character.currentMp < before.mp) {
+      throw new BadRequestException('Para reiniciar los puntos necesitas la vida y el recurso al máximo. Descansad antes.');
+    }
+    const spends = await this.prisma.pointSpend.findMany({ where: { characterId } });
+    if (spends.length === 0) throw new BadRequestException('Todavía no has gastado ningún punto.');
+
+    const targets = (kind: PointKind) => spends.filter((s) => s.kind === kind).map((s) => s.target);
+    const [attributes, skills] = [targets('ATTRIBUTE'), targets('SKILL')];
+    const stats = this.withoutPoints(character, attributes);
+    const max = this.maxVitals({ ...character, ...stats });
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.pointSpend.deleteMany({ where: { characterId } });
+      await this.undoSkillRanks(tx, characterId, skills);
+      return tx.character.update({
+        where: { id: characterId },
+        data: {
+          ...stats,
+          unspentStatPoints: { increment: attributes.length },
+          skillPoints: { increment: skills.length },
+          currentHp: max.hp,
+          currentMp: max.mp,
+        },
+      });
+    });
+    await this.announceVitals(updated);
+    return { message: `Recuperas ${attributes.length} puntos de atributo y ${skills.length} de habilidad.` };
   }
 
   /**

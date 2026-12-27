@@ -296,6 +296,18 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_set_status')
+  async dmSetStatus(@ConnectedSocket() client: Socket, @MessageBody() body: { participantId: string; statusId: string; duration: number }) {
+    return this.run(client, 'dm_set_status', async () => {
+      const { combatId, campaign } = await this.access.assertParticipantMaster(body.participantId, client.data.user.sub);
+      await this.lock.campaign(campaign.id, async () => {
+        const message = await this.combat.dmSetStatus(body.participantId, body.statusId, body.duration);
+        await this.broadcastNotice(campaign.code, combatId, message);
+      });
+    });
+  }
+
+  @UseGuards(WsJwtGuard)
   @SubscribeMessage('force_end_combat')
   async forceEndCombat(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string }) {
     return this.run(client, 'force_end_combat', async () => {

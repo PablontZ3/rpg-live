@@ -11,6 +11,8 @@ import { DEFAULT_PVP, PvpChoice, PvpSetup, pvpMissing, teamsFor } from './pvp-se
 import { teamStyle } from '@/lib/teams';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
+import { useTurnAlert } from '@/hooks/useTurnAlert';
+import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
 import { useOnce } from '@/hooks/useOnce';
 import { useScrollToLatest } from '@/hooks/useScrollToLatest';
@@ -27,6 +29,8 @@ import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
 import { CombatParticipant, CombatState, DiceRollResult } from '@/lib/types';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
+import { RestControl } from './rest-control';
+import { StatusEditor } from './status-editor';
 import { ShopControl } from './shop-control';
 import { getItemStats } from '@/lib/itemStats';
 
@@ -62,6 +66,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [classTemplates, setClassTemplates] = useState<any[]>([]);
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
   const [skillTemplates, setSkillTemplates] = useState<any[]>([]);
+  const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   const [showEncounterModal, setShowEncounterModal] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [showNarrativeModal, setShowNarrativeModal] = useState(false);
@@ -71,13 +76,16 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const socket = useCampaignSocket({ token: isMaster ? token : null, campaignCode: code });
   const {
     combatState, events, presence, diceRolls, lobby, gameStarted, combatOutcome,
-    startCombat, addToCombat, combatSummary, dmAdjustHp, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
+    startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
     combatLog, clearCombatOutcome, combatError, clearCombatError,
     basicAttack, move, messages, sendMessage, chatError, hydrateEvents, hydrateChat,
     actionError, clearActionError, connectionLost,
   } = socket;
+
+  // El máster solo juega los turnos de los NPC que lleva él
+  const { muted, toggleMuted } = useTurnAlert(!!combatState?.participants[combatState.turnIndex]?.npc?.controlledByMaster);
 
   // Con varios jugadores se piden muchas veces seguidas: solo vale la última, aunque una anterior tarde más
   const latestRequest = useRef(0);
@@ -106,6 +114,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     api.getContent('classes').then(setClassTemplates as any);
     api.getContent('backgrounds').then(setBackgrounds as any);
     api.getContent('skills').then(setSkillTemplates as any);
+    api.getContent('status_effects').then(setStatusTemplates as any);
   }, [code, token, refresh]);
 
   // Al acabar un combate cambian la experiencia, los niveles y los enemigos en pie
@@ -242,6 +251,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
               <span key={p.id} className="px-2 py-1 bg-stone-800 rounded-sm">{p.displayName}</span>
             ))}
           </div>
+          <TurnSoundButton muted={muted} onToggle={toggleMuted} />
           <SessionButtons />
         </div>
       </header>
@@ -279,6 +289,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             latecomers={combatState.pvp ? [] : members.map((m: any) => m.character).filter((c: any) => c && c.currentHp > 0 && !combatState.participants.some((p) => p.character?.id === c.id))}
             onAddCharacter={(characterId: string) => addToCombat(combatState.id, characterId)}
             onAdjustHp={(participantId: string, delta: number) => dmAdjustHp(participantId, combatState.id, delta)}
+            statusTemplates={statusTemplates}
+            onSetStatus={dmSetStatus}
             onEndTurn={() => endTurn(combatState)}
             onFinish={() => confirm('¿Finalizar el combate ahora? Termina sin vencedor y nadie gana experiencia.') && forceEndCombat(combatState.id)}
             onNpcAttack={(actorParticipantId: string, targetParticipantId: string) => {
@@ -312,18 +324,19 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <h2 className="text-parchment-300 mb-3">Jugadores</h2>
         <ul className="space-y-2 text-sm font-mono">
           {members.filter((m: any) => m.character).map((m: any) => {
-            const { currentHp: hp, isAlive: alive } = m.character;
+            const { currentHp: hp, maxHp = 0, isAlive: alive } = m.character;
             return (
               <li key={m.id}>
                 <button onClick={() => setSelectedMemberId(m.id)} className="w-full flex justify-between hover:text-gold-500 text-left">
                   <span className={alive ? '' : 'text-parchment-700 line-through'}>{m.character.name}{!isHere(m.userId) && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
-                  <span className={hp <= 0 ? 'text-ember-500' : 'text-parchment-500'}>{hp} HP</span>
+                  <span className={hp <= 0 ? 'text-ember-500' : 'text-parchment-500'}>{hp}/{Math.max(maxHp, hp)} HP</span>
                 </button>
               </li>
             );
           })}
           {members.filter((m: any) => m.character).length === 0 && <li className="text-parchment-700">Nadie con personaje asignado todavía.</li>}
         </ul>
+        <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
         <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
       </section>
 
@@ -1054,7 +1067,7 @@ function describeReward({ xp, rewarded, absent }: { xp: number; rewarded: string
   return `${xp} de experiencia para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
-function CombatControl({ combatState, combatLog, presence, latecomers, onAddCharacter, onAdjustHp, onEndTurn, onFinish, onNpcAttack, onNpcMove }: any) {
+function CombatControl({ combatState, combatLog, presence, latecomers, statusTemplates, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcMove }: any) {
   const [showMap, setShowMap] = useState(false);
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const npcTurn = currentParticipant?.npc?.controlledByMaster && currentParticipant.npc.currentHp > 0 ? currentParticipant : null;
@@ -1093,7 +1106,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, onAddChar
 
       <ul className="space-y-2 max-h-64 overflow-y-auto">
         {combatState.participants.map((p: any) => (
-          <ParticipantHpRow key={p.id} participant={p} showTeam={combatState.pvp?.mode === 'teams'} offline={isOffline(p, presence)} onAdjustHp={onAdjustHp} />
+          <ParticipantHpRow key={p.id} participant={p} showTeam={combatState.pvp?.mode === 'teams'} offline={isOffline(p, presence)} statusTemplates={statusTemplates} onAdjustHp={onAdjustHp} onSetStatus={onSetStatus} />
         ))}
       </ul>
       {latecomers.length > 0 && (
@@ -1110,7 +1123,8 @@ function CombatControl({ combatState, combatLog, presence, latecomers, onAddChar
   );
 }
 
-function ParticipantHpRow({ participant: p, showTeam, offline, onAdjustHp }: any) {
+function ParticipantHpRow({ participant: p, showTeam, offline, statusTemplates, onAdjustHp, onSetStatus }: any) {
+  const [editing, setEditing] = useState(false);
   const { quantity: n, error, input } = useQuantity(1_000_000, 10);
   const hp = participantEntity(p)?.currentHp ?? 0;
 
@@ -1122,8 +1136,11 @@ function ParticipantHpRow({ participant: p, showTeam, offline, onAdjustHp }: any
         {input(`Vida para ${participantName(p)}`)}
         <button disabled={!!error} onClick={() => onAdjustHp(p.id, -n)} className="px-2 py-0.5 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-xs">Dañar</button>
         <button disabled={!!error} onClick={() => onAdjustHp(p.id, n)} className="px-2 py-0.5 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-xs">Curar</button>
+        {hp > 0 && <button onClick={() => setEditing(!editing)} aria-expanded={editing} aria-label={`Estados de ${participantName(p)}`} className="px-2 py-0.5 rounded-sm border border-stone-600 text-parchment-500 hover:border-gold-500 hover:text-gold-500 text-xs">Estados</button>}
       </span>
-      {p.statuses?.length > 0 && <div className="basis-full -mt-1"><StatusList statuses={p.statuses} /></div>}
+      {editing && hp > 0
+        ? <StatusEditor participant={p} name={participantName(p)} statusTemplates={statusTemplates} onSetStatus={onSetStatus} />
+        : p.statuses?.length > 0 && <div className="basis-full -mt-1"><StatusList statuses={p.statuses} /></div>}
     </li>
   );
 }

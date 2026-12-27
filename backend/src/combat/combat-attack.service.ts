@@ -68,6 +68,9 @@ export interface BasicAttackDto {
   targetParticipantId: string;
 }
 
+/** Tope de los estados que pone el máster a mano */
+const MAX_STATUS_TURNS = 50;
+
 @Injectable()
 export class CombatAttackService {
   constructor(
@@ -705,6 +708,23 @@ export class CombatAttackService {
     else await this.prisma.npcInstance.update({ where: { id: target.refId }, data: { currentHp: hp } });
     if (hp <= 0) await clearStatusEffects(this.prisma, this.ownerOf(target));
     target.hp = hp;
+  }
+
+  /** El máster pone un estado con los turnos justos que elige, o lo quita con 0. Devuelve la frase para el registro */
+  async dmSetStatus(participantId: string, statusId: string, duration: number): Promise<string> {
+    if (!Number.isInteger(duration) || duration < 0 || duration > MAX_STATUS_TURNS) {
+      throw new BadRequestException(`Los turnos deben ser un número entre 1 y ${MAX_STATUS_TURNS}.`);
+    }
+    const { name } = this.content.findById('status_effects', String(statusId));
+    const { combat } = await this.prisma.combatParticipant.findUniqueOrThrow({ where: { id: participantId }, select: { combat: { select: { status: true } } } });
+    if (combat.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    const target = await this.snapshot(participantId);
+    if (target.hp <= 0) throw new BadRequestException(`${target.name} está fuera de combate: los estados no le afectan.`);
+
+    await this.removeStatuses(target, [statusId]); // sin esto se quedaría la duración mayor, y no la elegida
+    if (duration === 0) return `El máster le quita ${name} a ${target.name}.`;
+    await this.applyStatus(target, { statusId, duration });
+    return `El máster le pone ${name} a ${target.name} (${duration} ${duration === 1 ? 'turno' : 'turnos'}).`;
   }
 
   /** El máster sube o baja la vida de un combatiente, también para levantar a un caído */

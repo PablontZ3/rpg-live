@@ -7,6 +7,8 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import { UseGuards } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
+import type { GameEvent } from '@prisma/client';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { DecisionOption, NarrativeService } from './narrative.service';
@@ -38,6 +40,12 @@ export class NarrativeGateway implements OnGatewayConnection {
 
   handleConnection(client: Socket) {
     return authenticateAndJoinRoom(this.jwt, this.access, this.rooms, client);
+  }
+
+  /** Algo que narra el propio juego, como un descanso: ya está guardado */
+  @OnEvent('narrative.raised')
+  handleRaised({ campaignCode, event }: { campaignCode: string; event: GameEvent }) {
+    this.server.to(this.rooms.campaignRoom(campaignCode)).emit('narrative_event', event);
   }
 
   @UseGuards(WsJwtGuard)
