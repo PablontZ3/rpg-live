@@ -715,13 +715,14 @@ export class CombatAttackService {
     if (!Number.isInteger(duration) || duration < 0 || duration > MAX_STATUS_TURNS) {
       throw new BadRequestException(`Los turnos deben ser un número entre 1 y ${MAX_STATUS_TURNS}.`);
     }
-    const { name } = this.content.findById('status_effects', String(statusId));
+    const { name, thenImmune } = this.content.findById('status_effects', String(statusId));
     const { combat } = await this.prisma.combatParticipant.findUniqueOrThrow({ where: { id: participantId }, select: { combat: { select: { status: true } } } });
     if (combat.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
     const target = await this.snapshot(participantId);
     if (target.hp <= 0) throw new BadRequestException(`${target.name} está fuera de combate: los estados no le afectan.`);
 
-    await this.removeStatuses(target, [statusId]); // sin esto se quedaría la duración mayor, y no la elegida
+    // Sin esto se quedaría la duración mayor, y no la elegida, o no le afectaría por estar prevenido
+    await this.removeStatuses(target, thenImmune ? [statusId, thenImmune.statusId] : [statusId]);
     if (duration === 0) return `El máster le quita ${name} a ${target.name}.`;
     await this.applyStatus(target, { statusId, duration });
     return `El máster le pone ${name} a ${target.name} (${duration} ${duration === 1 ? 'turno' : 'turnos'}).`;
