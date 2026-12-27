@@ -1,5 +1,6 @@
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsString } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsOptional, IsString } from 'class-validator';
 import { IsName } from '../../common/validators/text';
+import { DIFFICULTIES, Difficulty } from '../encounter.rules';
 
 export const MAX_ENCOUNTER_ENEMIES = 30;
 
@@ -20,6 +21,35 @@ export class SaveEncounterDto {
 export class LoadEncounterDto {
   @IsString()
   campaignId: string;
+}
+
+export class ProposeEncounterDto {
+  @IsString()
+  campaignId: string;
+
+  @IsArray()
+  @ArrayMinSize(1, { message: 'Marca al menos un jugador.' })
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  characterIds: string[];
+
+  @IsIn(DIFFICULTIES, { message: 'Esa dificultad no existe.' })
+  difficulty: Difficulty;
+
+  @IsOptional()
+  @IsString()
+  category?: string;
+}
+
+export class PlaceEnemiesDto {
+  @IsString()
+  campaignId: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_ENCOUNTER_ENEMIES, { message: `Un encuentro no puede tener más de ${MAX_ENCOUNTER_ENEMIES} enemigos.` })
+  @IsString({ each: true })
+  enemyIds: string[];
 }
 
 export class RenameEnemyDto {

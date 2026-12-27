@@ -32,6 +32,19 @@ export function distanceBetween(a: CombatParticipant, b: CombatParticipant): num
   return Math.abs(a.posX - b.posX) + Math.abs(a.posY - b.posY);
 }
 
+/** Quién se lleva los golpes que le dirijan, si sigue en pie y a su lado */
+export function guardianOf(p: CombatParticipant, participants: CombatParticipant[]): CombatParticipant | undefined {
+  return participants.find((g) => g.id === p.guardedById && isStanding(g) && distanceBetween(g, p) <= 1);
+}
+
+/** Cómo va la tirada de salvación de un personaje caído. Las reglas están en backend/src/combat/combat.death.ts */
+export function deathSaveText(p: CombatParticipant): string | null {
+  if (!p.character || isStanding(p) || p.team != null) return null;
+  const { deathSuccesses: won = 0, deathFailures: lost = 0 } = p;
+  if (lost >= 3) return 'Tres fallos: solo puede levantarlo un compañero.';
+  return `Salvación: ${won} de 3 éxitos, ${lost} de 3 fallos.`;
+}
+
 /** Quien lo lleva no está conectado: su jugador o, si es un NPC del máster, el máster */
 export function isOffline(p: CombatParticipant | null | undefined, presence: { id: string }[], masterId?: string): boolean {
   if (presence.length === 0) return false; // aún no ha llegado la lista: quien la mira siempre está en ella

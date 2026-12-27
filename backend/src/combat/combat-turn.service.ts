@@ -8,6 +8,7 @@ import { StatusOwner } from './status-effects.util';
 import { CharactersService } from '../characters/characters.service';
 import { ContentService } from '../content/content.service';
 import { RoomService } from '../realtime/room.service';
+import { canStillSave, describeDeathSave, rollDeathSave, standUpHp } from './combat.death';
 import { combineStatuses, turnMovement } from './combat.status';
 
 type CombatState = Awaited<ReturnType<CombatLifecycleService['getCombatState']>>;
@@ -62,7 +63,7 @@ export class CombatTurnService {
         const playedByAi = this.isPlayedByAi(combat, current, table);
         const { hp, canPlay, ticks } = combat.turnStarted
           ? { hp: participantHp(current), canPlay: !(playedByAi && current.usedMainAction), ticks: [] }
-          : await this.beginTurn(combatId, current, playedByAi);
+          : await this.beginTurn(combat, current, playedByAi);
         for (const tick of ticks) statusLog.push({ ...tick, order: nextOrder() });
 
         if (hp > 0 && !playedByAi && canPlay) {
@@ -93,7 +94,7 @@ export class CombatTurnService {
   }
 
   /** Repone sus acciones y aplica sus estados. `canPlay` es false si pierde el turno */
-  private async beginTurn(combatId: string, current: CombatParticipantState, playedByAi: boolean) {
+  private async beginTurn({ id: combatId, pvp }: CombatState, current: CombatParticipantState, playedByAi: boolean) {
     await this.startTurn(current);
     let hp = participantHp(current);
     let canPlay = hp > 0;
@@ -107,9 +108,23 @@ export class CombatTurnService {
       if (status.blocksMainAction || status.skipTurn) {
         await this.prisma.combatParticipant.update({ where: { id: current.id }, data: { usedMainAction: true } });
       }
+    } else if (current.character && !pvp && canStillSave(current)) {
+      const save = await this.rollDeathSave(current);
+      hp = save.hp; // si se levanta, actúa a partir de su próximo turno
+      ticks = [save.tick];
     }
     await this.prisma.combat.update({ where: { id: combatId }, data: { turnStarted: true } });
     return { hp, canPlay, ticks };
+  }
+
+  /** Un caído tira para levantarse. Entre jugadores no: su combate se decide por quién cae */
+  private async rollDeathSave(p: CombatParticipantState): Promise<{ hp: number; tick: StatusEffectTick }> {
+    const save = rollDeathSave(p);
+    const hp = save.standsUp ? standUpHp(await this.characters.getMaxHp(p.characterId!)) : 0;
+    const { deathSuccesses, deathFailures } = save.standsUp ? { deathSuccesses: 0, deathFailures: 0 } : save;
+    await this.prisma.combatParticipant.update({ where: { id: p.id }, data: { deathSuccesses, deathFailures } });
+    if (save.standsUp) await this.prisma.character.update({ where: { id: p.characterId! }, data: { currentHp: hp, isAlive: true } });
+    return { hp, tick: this.notice(describeDeathSave(p.character!.name, save, hp)) };
   }
 
   /**
@@ -206,8 +221,16 @@ export class CombatTurnService {
         : NPC_STATS.spd;
     await this.prisma.combatParticipant.update({
       where: { id: p.id },
-      data: { usedMainAction: false, usedSecondaryAction: false, movementLeft: turnMovement(speed, traits) },
+      data: {
+        usedMainAction: false,
+        usedSecondaryAction: false,
+        movementLeft: turnMovement(speed, traits),
+        // En pie otra vez: si vuelve a caer, empieza la cuenta de cero
+        ...(participantHp(p) > 0 ? { deathSuccesses: 0, deathFailures: 0 } : {}),
+      },
     });
+    // Deja de proteger a quien protegía desde su turno anterior
+    await this.prisma.combatParticipant.updateMany({ where: { combatId: p.combatId, guardedById: p.id }, data: { guardedById: null } });
   }
 
   /** Caducan los estados agotados y se va la criatura invocada que ha cumplido su tiempo */

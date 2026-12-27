@@ -71,6 +71,13 @@ export interface BasicAttackDto {
 /** Tope de los estados que pone el máster a mano */
 const MAX_STATUS_TURNS = 50;
 
+export interface GuardDto {
+  combatId: string;
+  actorParticipantId: string;
+  /** El aliado al que protege; sin él, se defiende */
+  targetParticipantId?: string;
+}
+
 @Injectable()
 export class CombatAttackService {
   constructor(
@@ -225,12 +232,15 @@ export class CombatAttackService {
     this.assertCanPay(actor, skill);
 
     const onSelf = skillTarget(skill) === 'self' || dto.targetParticipantId === dto.actorParticipantId;
-    const target = onSelf ? actor : await this.snapshot(dto.targetParticipantId);
-    this.assertValidTarget(actor, target, skill);
+    const aimed = onSelf ? actor : await this.snapshot(dto.targetParticipantId);
+    this.assertValidTarget(actor, aimed, skill);
 
     const movement = onSelf
       ? { inRange: true, moved: 0, distanceRemaining: 0 }
       : await this.movement.moveIntoRange(dto.actorParticipantId, dto.targetParticipantId, skillRange(skill, actor.weaponRange));
+    const effects: string[] = [];
+    // Un área alcanza igual a los dos: contra ella no vale ponerse delante
+    const target = movement.inRange && dealsDamage(skill) && !skill.area ? await this.interceptedBy(actor, aimed, effects) : aimed;
     const base = {
       isSupport: !dealsDamage(skill),
       hit: false,
@@ -240,7 +250,7 @@ export class CombatAttackService {
       skill,
       damage: 0,
       /** Frases en español con todo lo que ha pasado además del daño al objetivo */
-      effects: [] as string[],
+      effects,
       combatEnded: null as CombatOutcome,
     };
     if (!movement.inRange) {
@@ -634,10 +644,10 @@ export class CombatAttackService {
    */
   async opportunityAttack(dto: BasicAttackDto) {
     const actor = await this.snapshot(dto.actorParticipantId);
-    const target = await this.snapshot(dto.targetParticipantId);
+    const effects: string[] = [];
+    const target = await this.interceptedBy(actor, await this.snapshot(dto.targetParticipantId), effects);
 
     // No se mueve ni se verifica alcance (el ataque se ejecuta desde la posición actual)
-    const effects: string[] = [];
     const result = await this.strike(actor, target, null, effects);
     return {
       ...result,
@@ -684,16 +694,57 @@ export class CombatAttackService {
     await this.consumeMainAction(dto.actorParticipantId);
 
     const effects: string[] = [];
-    const result = await this.strike(actor, target, null, effects);
+    const struck = await this.interceptedBy(actor, target, effects);
+    const result = await this.strike(actor, struck, null, effects);
     return {
       ...result,
       isBasicAttack: true,
       moved: movement.moved,
       actor,
-      target,
+      target: struck,
       effects,
       combatEnded: await this.lifecycle.checkAndFinishCombat(dto.combatId),
     };
+  }
+
+  /** Quien se ha puesto delante del objetivo se lleva el golpe, si sigue a su lado y puede reaccionar */
+  private async interceptedBy(actor: ParticipantSnapshot, target: ParticipantSnapshot, notes: string[]): Promise<ParticipantSnapshot> {
+    const row = await this.prisma.combatParticipant.findUnique({ where: { id: target.participantId }, select: { guardedById: true } });
+    if (!row?.guardedById || row.guardedById === actor.participantId) return target;
+    const guard = await this.snapshot(row.guardedById);
+    if (guard.hp <= 0 || guard.traits.cannotReact || !sameSide(guard, target) || this.movement.distanceBetween(guard, target) > 1) return target;
+    notes.push(`${guard.name} protege a ${target.name} y recibe el golpe`);
+    return guard;
+  }
+
+  /**
+   * Acción principal sin atacar. Sin objetivo se defiende: se pone el estado
+   * marcado con `defendAction` en status_effects.json. Con un aliado, se coloca
+   * a su lado y recibe los golpes que le dirijan. Los dos, hasta su próximo turno.
+   */
+  async guard({ combatId, actorParticipantId, targetParticipantId }: GuardDto): Promise<string> {
+    await this.assertMainAction(combatId, actorParticipantId);
+    const actor = await this.snapshot(actorParticipantId);
+    if (actor.hp <= 0) throw new BadRequestException('No puedes actuar mientras estás inconsciente (HP ≤ 0).');
+
+    if (!targetParticipantId || targetParticipantId === actorParticipantId) {
+      const defend = this.content.findAll('status_effects').find((s) => s.defendAction);
+      if (!defend) throw new BadRequestException('En este juego no hay ninguna defensa definida.');
+      await this.consumeMainAction(actorParticipantId);
+      await this.applyStatus(actor, { statusId: defend.id, duration: defend.defaultDuration ?? 1 });
+      return `${actor.name} se defiende.`;
+    }
+
+    const row = await this.prisma.combatParticipant.findUnique({ where: { id: targetParticipantId }, select: { combatId: true } });
+    if (row?.combatId !== combatId) throw new BadRequestException('Ese combatiente no está en este combate.');
+    const ally = await this.snapshot(targetParticipantId);
+    if (!sameSide(actor, ally)) throw new BadRequestException('Solo puedes proteger a alguien de tu bando.');
+    if (ally.hp <= 0) throw new BadRequestException(`${ally.name} ha caído: hay que reanimarlo.`);
+    const { inRange } = await this.movement.moveIntoRange(actorParticipantId, targetParticipantId, 1);
+    if (!inRange) throw new BadRequestException(`No llegas junto a ${ally.name} para protegerlo.`);
+    await this.consumeMainAction(actorParticipantId);
+    await this.prisma.combatParticipant.update({ where: { id: targetParticipantId }, data: { guardedById: actorParticipantId } });
+    return `${actor.name} protege a ${ally.name}: recibirá los golpes que le dirijan mientras siga a su lado.`;
   }
 
   async applyDamageToParticipant(target: ParticipantSnapshot, damage: number): Promise<number> {
@@ -707,6 +758,10 @@ export class CombatAttackService {
     else if (target.kind === 'enemy') await this.prisma.enemyInstance.update({ where: { id: target.refId }, data });
     else await this.prisma.npcInstance.update({ where: { id: target.refId }, data: { currentHp: hp } });
     if (hp <= 0) await clearStatusEffects(this.prisma, this.ownerOf(target));
+    // Al caer o levantarse, la cuenta de la salvación empieza de cero
+    if (target.kind === 'character' && hp > 0 !== target.hp > 0) {
+      await this.prisma.combatParticipant.update({ where: { id: target.participantId }, data: { deathSuccesses: 0, deathFailures: 0 } });
+    }
     target.hp = hp;
   }
 

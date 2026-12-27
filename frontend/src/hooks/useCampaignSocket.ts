@@ -7,7 +7,7 @@ import { createNamespaceSocket } from '@/lib/socket';
 import { reportExpiredSession } from '@/lib/session';
 import { decodeUserId } from '@/lib/token';
 import { CombatEvent, CombatLogEntry, actionToDiceRolls, describeEvent, flattenAction } from '@/lib/combatLog';
-import { ChatMessage, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus, CombatOutcome, PvpRules } from '@/lib/types';
+import { AbilityCheck, ChatMessage, CheckRequest, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus, CombatOutcome, PvpRules } from '@/lib/types';
 
 /** Une por id lo que ya había con lo que llega del historial, sin duplicar lo recibido mientras se cargaba y en su orden */
 function mergeById<T extends { id: string; createdAt: string }>(history: T[], live: T[]): T[] {
@@ -77,6 +77,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [combatState, setCombatState] = useState<CombatState | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [diceRolls, setDiceRolls] = useState<DiceRollResult[]>([]);
+  const [checks, setChecks] = useState<AbilityCheck[]>([]);
   const [events, setEvents] = useState<GameEvent[]>([]);
   const [presence, setPresence] = useState<{ id: string; displayName: string }[]>([]);
   const [lobby, setLobby] = useState<{ status: CampaignStatus; members: CampaignMember[] } | null>(null);
@@ -91,6 +92,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [characterHp, setCharacterHp] = useState<Record<string, { currentHp: number; isAlive: boolean }>>({});
   const [combatError, setCombatError] = useState<string | null>(null);
   const [chatError, setChatError] = useState<string | null>(null);
+  const [checkError, setCheckError] = useState<string | null>(null);
   const [campaignChangedAt, setCampaignChangedAt] = useState<number>(0);
   const [resourceUpdate, setResourceUpdate] = useState<any>(null);
   const [itemGranted, setItemGranted] = useState<any>(null);
@@ -238,7 +240,16 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       setChatError(null);
       setDiceRolls((prev) => mergeRolls(prev, [roll]));
     });
-    diceSocket.current.on('exception', (err: any) => setChatError(err?.message ?? 'No se pudo hacer la tirada.'));
+    diceSocket.current.on('checks', setChecks);
+    diceSocket.current.on('check_updated', (check: AbilityCheck) => {
+      setCheckError(null);
+      setChecks((prev) => (prev.some((c) => c.id === check.id) ? prev.map((c) => (c.id === check.id ? check : c)) : [...prev, check].slice(-20)));
+    });
+    diceSocket.current.on('exception', (err: any) => {
+      const message = err?.message ?? 'No se pudo hacer la tirada.';
+      setChatError(message);
+      setCheckError(message);
+    });
 
     narrativeSocket.current.on('narrative_event', (event: GameEvent) => setEvents((prev) => [event, ...prev]));
     narrativeSocket.current.on('narrative_resolved', (event: GameEvent) =>
@@ -296,6 +307,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       chatSocket.current?.off('new_message');
       chatSocket.current?.off('exception');
       diceSocket.current?.off('dice_result');
+      diceSocket.current?.off('checks');
+      diceSocket.current?.off('check_updated');
       diceSocket.current?.off('exception');
       narrativeSocket.current?.off('narrative_event');
       narrativeSocket.current?.off('narrative_resolved');
@@ -335,6 +348,14 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     [campaignCode],
   );
 
+  const sendCheck = useCallback(
+    (event: 'request_check' | 'roll_check' | 'close_check', payload: CheckRequest | { checkId: string }) => {
+      setCheckError(null);
+      return send(diceSocket.current, event, { ...payload, campaignCode }, setCheckError);
+    },
+    [campaignCode],
+  );
+
   /** Una acción de combate cada vez: un doble toque no ataca ni termina el turno dos veces */
   const act = useCallback((event: string, payload: unknown) => {
     if (Date.now() < actingUntil.current) return;
@@ -352,6 +373,14 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const basicAttack = useCallback(
     (payload: { combatId: string; actorParticipantId: string; targetParticipantId: string }) => {
       act('basic_attack', payload);
+    },
+    [act],
+  );
+
+  /** Sin objetivo se defiende; con un aliado, lo protege */
+  const guard = useCallback(
+    (payload: { combatId: string; actorParticipantId: string; targetParticipantId?: string }) => {
+      act('guard', payload);
     },
     [act],
   );
@@ -488,6 +517,10 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     combatState,
     messages,
     diceRolls,
+    checks,
+    checkError,
+    clearCheckError: () => setCheckError(null),
+    sendCheck,
     events,
     presence,
     lobby,
@@ -499,6 +532,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     sendMessage,
     rollDice,
     useSkill,
+    guard,
     basicAttack,
     move,
     endTurn,

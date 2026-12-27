@@ -101,6 +101,7 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 | `thenImmune` | `{ "statusId", "turns" }`: al aplicarlo pone también ese otro estado, que dura `turns` turnos más. Mientras lo lleve, no se le puede repetir. Lo usan los que quitan el turno |
 | `modifiers` | `stats` (`{"str": 4}`), `armor`, `magicArmor`, `accuracy` (puntos de d20), `crit` (puntos de %), `movement`, `damageMultiplier`, `damageTakenMultiplier` y `weaponDamage` (sustituye al arma, para transformaciones). CON no cambia la vida máxima |
 | `absorb` | Daño que absorbe antes de perder vida |
+| `defendAction` | Es el estado que pone la acción «Defenderse». Solo uno lo lleva |
 | `reflectDamage` | Fracción del daño recibido que vuelve al atacante |
 | `onWeaponHit` | `{ "statusId", "duration" }` que aplica al golpear con el arma |
 | `evadeNextAttack` | Esquiva el próximo ataque y se gasta |
@@ -133,7 +134,9 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 
 ### Cuántos poner en un combate
 
-Un combate equilibrado suma, entre todos los enemigos, unos `jugadores × 100 × (2 × nivel − 1) ÷ 6` de `xpReward`, y con unos seis así se sube de nivel. Por ejemplo, para 5 jugadores: 750 a nivel 5, 1.580 a nivel 10 y 3.250 a nivel 20. Con la mitad más, un grupo con poco equipo suele perder. Un jefe da la experiencia de varios enemigos de su nivel y vale por ellos.
+Un combate equilibrado suma, entre todos los enemigos, unos `jugadores × 100 × (2 × nivel − 1) ÷ 6` de `xpReward`, y con unos seis así se sube de nivel. Por ejemplo, para 5 jugadores: 750 a nivel 5, 1.580 a nivel 10 y 3.250 a nivel 20. A nivel 1 el grupo aguanta el doble de esa cuenta: unos 170 para 5. Con la mitad más, un grupo con poco equipo suele perder. Un jefe da la experiencia de varios enemigos de su nivel y vale por ellos.
+
+El constructor de encuentros hace esta cuenta y la enseña como dificultad: fácil, equilibrado, difícil (desde 1,15 veces) o muy peligroso (desde 1,4). También propone enemigos, de una sola categoría y hasta dos niveles por encima del grupo, así que basta con poner bien `level`, `category` y `xpReward`.
 
 La IA no repite mejoras activas, se cura solo si está herida e invoca solo si no le quedan invocados.
 

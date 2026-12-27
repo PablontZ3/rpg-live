@@ -38,7 +38,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `enemies.json` | 33 | 30 enemigos en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) y 3 criaturas que invocan los jugadores (categoría Invocaciones) |
 | `items.json` | 160 | 54 armas (con 5 escudos), 24 armaduras (con 9 yelmos), 45 accesorios, 16 consumibles, 8 materiales, 7 objetos de misión y 6 tesoros |
 | `skills.json` | 216 | 153 de las clases (130 mejorables y 23 únicas) y 63 solo de enemigos |
-| `status_effects.json` | 36 | Estados alterados |
+| `status_effects.json` | 37 | Estados alterados |
 | `shops.json` | 5 | Tiendas que abre el máster |
 | `recipes.json` | 17 | Recetas de fabricación |
 | `loot.json` | 14 | Botín: 7 categorías y 7 enemigos con ficha propia |
@@ -83,6 +83,8 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Todo lo que hace una habilidad está en `skills.json`**: `target`, `area` y la lista `effects` (estados, curas, invocaciones...). Lo que hace un estado está en `status_effects.json`. El formato completo está en `backend/content/README.md`. El backend avisa al arrancar de las habilidades mal escritas. No añadas ids de contenido en el código: si falta un tipo de efecto, añádelo de forma genérica en `combat.skills.ts` y `combat-attack.service.ts`.
 - **Los estados duran N turnos de quien los lleva**, se renuevan en vez de acumularse y se borran al acabar el combate. Para aplicarlos desde otro módulo, usa `applyStatusEffect` (`status-effects.util.ts`).
 - **El máster pone y quita estados** con `dm_set_status` (turnos justos; 0 lo quita). En pantalla, `StatusEditor`
+- **Defenderse y proteger** (`guard`, acción principal): defenderse pone el estado marcado con `defendAction` en `status_effects.json`; proteger coloca al actor junto a un aliado (`CombatParticipant.guardedById`) y se lleva los golpes que le dirijan, salvo los de área (`combat-attack.service.ts:interceptedBy`). Los dos duran hasta su próximo turno. La IA no los usa
+- **Tirada de salvación** (`combat.death.ts`): un personaje a 0 tira 1d20 solo, al llegar su turno. Tres éxitos o un 20 lo levantan con el 10 % de la vida y actúa a partir del turno siguiente; tres fallos y solo lo levanta otro. No hay en los combates entre jugadores, y si caen todos sigue siendo derrota
 - **Bandos**: `isPartySide` (`combat.sides.ts`). Las criaturas invocadas por un jugador son `EnemyInstance` con `isAlly`; las invocadas no dan XP y desaparecen al acabar el combate.
 - **Se puede atacar a cualquiera menos a uno mismo**, también a un aliado (`combat.sides.ts:canStrike`), y la pantalla pide confirmación (`FriendlyFireDialog`). Un aliado solo recibe si es el objetivo elegido: las áreas, la IA y los ataques de oportunidad siguen yendo contra el enemigo (`isFoe`)
 - **El objetivo se elige en un desplegable** (`TargetSelect`), con el enemigo más cercano por defecto
@@ -129,6 +131,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `SavedEncounter` es del máster, no de la campaña: guarda `enemyId` y, solo si se lo puso él, el nombre (`campaigns/encounters.service.ts`, `/encounters`). Al colocarlo salen con toda la vida y marcados para el combate
 - A un enemigo que está luchando no se le cambia el nombre ni se le quita; "Quitar todos" lo respeta
 - Los números de los repetidos (Goblin 2) salen de `campaigns/enemy-names.ts`. En pantalla, `encounter-enemies.tsx`
+- **Dificultad según el grupo** (`campaigns/encounter.rules.ts`): compara lo que suma el `xpReward` de los enemigos con `jugadores × 100 × (2 × nivel − 1) ÷ 6` (el doble a nivel 1). `/encounters/propose` busca enemigos para esa cuenta sin colocarlos y `/encounters/place` los coloca. `frontend/src/lib/encounters.ts` replica la estimación: si cambia uno, cambia el otro. En pantalla, `encounter-proposal.tsx`
 
 ## Combates entre jugadores
 
@@ -161,6 +164,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 
 - Las tiradas a mano (`DiceRoll`) y lo que pasa en cada combate (`CombatLogEntry`) se guardan: al entrar o recargar llegan por `GET /dice/:campaignId/rolls` y por el evento `combat_log`
 - El máster contesta en privado con `recipientId` y enseña una tirada a un solo jugador con `player_only` y `targetUserId`
+- **Tirada contra una dificultad** (`AbilityCheck`): el máster la pide a uno o a varios (`request_check`, en `/dice`), cada jugador tira una vez con su atributo ya con el equipo (`roll_check`, reglas en `dice/check.rules.ts`) y se cierra sola cuando han tirado todos. Con `hidden`, los jugadores no reciben la dificultad (`publicCheck`). En pantalla, `check-panel.tsx` y `check-notice.tsx`
 - El chat mezcla mensajes y tiradas; cada uno elige en su navegador si ve todas, solo las hechas a mano o ninguna (`ChatPanel`)
 - Una decisión lleva al menos dos opciones distintas y se resuelve una sola vez, con una de ellas
 - `ChatPanel` es el chat compartido por jugador y máster. `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
@@ -275,6 +279,7 @@ El sistema emite eventos de Socket.IO para mantener todas las pantallas sincroni
 - **`game_started`**: El máster empieza la partida
 - **`narrative_event`** también llega de lo que narra el propio juego, como un descanso (evento interno `narrative.raised`)
 - **`new_message`**, **`dice_result`**, **`narrative_event`**, **`narrative_resolved`**: Chat, dados y narración
+- **`checks`** / **`check_updated`**: Tiradas pedidas por el máster: las abiertas al conectar, y cada cambio
 - **`campaign_list_updated`**: Emitido globalmente a todos los clientes del lobby cuando se crea, edita o elimina una campaña — permite sincronización instantánea de las listas sin recargar
 - **`combat_sync`**: El combate activo (o `null`), enviado a cada cliente al conectar — así se recupera tras recargar o perder la red
 - **`combat_log`**: Justo después de `combat_sync`, el registro del combate en curso o, si no hay, del último, con su `outcome` y `summary`

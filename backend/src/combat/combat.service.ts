@@ -5,7 +5,7 @@ import { CombatMovementService } from './combat-movement.service';
 import { CombatLogService } from './combat-log.service';
 import { CombatLogEvent } from './combat.log';
 import { CombatTurnService } from './combat-turn.service';
-import { StartCombatDto, UseSkillDto, MoveDto, BasicAttackDto } from './dto/combat-events.dto';
+import { StartCombatDto, UseSkillDto, MoveDto, BasicAttackDto, GuardDto } from './dto/combat-events.dto';
 
 /**
  * CombatService (fachada)
@@ -121,6 +121,10 @@ export class CombatService {
       this.logger.error(`Error al ajustar HP: ${error.message}`, error.stack);
       throw error;
     }
+  }
+
+  guard(dto: GuardDto) {
+    return this.attack.guard(dto);
   }
 
   dmSetStatus(participantId: string, statusId: string, duration: number) {
