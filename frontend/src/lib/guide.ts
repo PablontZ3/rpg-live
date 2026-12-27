@@ -302,7 +302,7 @@ export const GUIDE: GuideChapter[] = [
     sections: [
       {
         title: 'La narración',
-        text: ['Lo que cuenta el máster sale en grande encima de las pestañas de los jugadores. Si plantea una decisión, habladlo: el resultado lo marca el máster en su panel. «Ver lo anterior» enseña todo lo que ha pasado.'],
+        text: ['Lo que cuenta el máster sale en grande encima de las pestañas de los jugadores. Si plantea una decisión, habladlo: el resultado lo marca el máster en su panel. Debajo puedes desplegar lo anterior y leer la historia desde el principio, también cuando la campaña ha terminado.'],
       },
       {
         title: 'Tiradas contra una dificultad',
@@ -318,6 +318,7 @@ export const GUIDE: GuideChapter[] = [
           '«Privado al máster» solo lo leéis tú y el máster, que puede contestarte también en privado.',
           'Escribe /d20 para tirar un dado. Valen d4, d6, d8, d10, d12, d20 y d100, de uno en uno.',
           'Con el desplegable «Tiradas» eliges cuáles se mezclan con los mensajes.',
+          '«Ver mensajes anteriores», arriba del todo, recupera los más antiguos.',
         ],
       },
       {

@@ -3,7 +3,7 @@
 /**
  * Grid de combate compartido para visualizar posiciones de participantes
  */
-import { participantEntity, participantName, sameSide } from '@/lib/combat';
+import { mapNames, participantEntity, participantName, sameSide } from '@/lib/combat';
 import { ParticipantIcon } from './ParticipantIcon';
 import { teamStyle } from '@/lib/teams';
 import { cellKey } from '@/lib/grid';
@@ -21,6 +21,7 @@ interface CombatGridProps {
 
 export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, width = 10, height = 10 }: CombatGridProps) {
   const own = participants.find((p) => p.id === ownParticipantId);
+  const shortNames = mapNames(participants.map(participantName));
   const cells = Array.from({ length: width * height });
 
   function getParticipantAt(x: number, y: number) {
@@ -94,7 +95,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                   {/* El símbolo del bando, para no depender solo del color */}
                   {!isCharacter && !isDead && <span className="absolute top-0 right-0 text-[8px] sm:text-[10px] leading-none p-px bg-stone-950/80 rounded-bl-sm">{participant.isAlly || isNpc ? '◆' : '▲'}{number}</span>}
                   <span className={`block truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
-                    {name}
+                    {shortNames[participants.indexOf(participant)]}
                   </span>
                 </div>
               )}

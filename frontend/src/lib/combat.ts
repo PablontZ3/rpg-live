@@ -9,6 +9,30 @@ export function participantName(p?: CombatParticipant | null): string {
   return p?.character?.name ?? p?.enemy?.displayName ?? p?.npc?.name ?? '';
 }
 
+const NAME_LETTERS = 5; // las que caben en una casilla
+
+/**
+ * Los nombres para el mapa, donde solo caben unas letras. A los que empiezan igual
+ * se les quitan las palabras repetidas: de "Eco de Lúcia" y "Eco de Kesh" quedan
+ * "Lúcia" y "Kesh". El número de "Goblin 2" va aparte.
+ */
+export function mapNames(names: string[]): string[] {
+  const bases = names.map((name) => name.replace(/ \d+$/, ''));
+  const start = (name: string) => name.slice(0, NAME_LETTERS).toLowerCase();
+  return bases.map((name) => {
+    const alike = bases.filter((other) => other !== name && start(other) === start(name));
+    if (alike.length === 0) return name;
+    const words = name.split(' ');
+    const shared = Math.max(...alike.map((other) => {
+      const theirs = other.split(' ');
+      const i = words.findIndex((word, at) => word !== theirs[at]);
+      return i < 0 ? words.length : i;
+    }));
+    if (shared === 0) return `${name.slice(0, 2)}…${name.slice(-2)}`; // Hechicero y Hechicera
+    return words.slice(shared).join(' ') || name;
+  });
+}
+
 export const isStanding = (p: CombatParticipant) => (participantEntity(p)?.currentHp ?? 0) > 0;
 
 /** Del bando de los jugadores. Réplica de backend/src/combat/combat.sides.ts:isPartySide */

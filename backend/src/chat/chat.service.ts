@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import { olderThan } from '../common/history';
 import { PrismaService } from '../prisma.service';
 
 /** Con quién firma cada mensaje: el personaje si lo hay, y si no la cuenta (el máster) */
@@ -8,14 +9,12 @@ export const CHAT_AUTHOR = {
   recipient: { select: { displayName: true } },
 } as const;
 
-const HISTORY_SIZE = 100;
-
 @Injectable()
 export class ChatService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Últimos mensajes, del más antiguo al más nuevo. Los privados solo los ven el máster, quien los escribió y a quien van dirigidos */
-  async history(campaignId: string, userId: string) {
+  /** Últimos mensajes, o los anteriores a `before`, del más antiguo al más nuevo. Los privados solo los ven el máster, quien los escribió y a quien van dirigidos */
+  async history(campaignId: string, userId: string, before?: string) {
     const campaign = await this.prisma.campaign.findFirst({
       where: { id: campaignId, OR: [{ masterId: userId }, { members: { some: { userId, kicked: false } } }] },
       select: { masterId: true },
@@ -28,8 +27,7 @@ export class ChatService {
         ...(campaign.masterId === userId ? {} : { OR: [{ channel: { not: 'MASTER_PRIVATE' } }, { authorId: userId }, { recipientId: userId }] }),
       },
       include: CHAT_AUTHOR,
-      orderBy: { createdAt: 'desc' },
-      take: HISTORY_SIZE,
+      ...olderThan(before),
     });
     return messages.reverse();
   }

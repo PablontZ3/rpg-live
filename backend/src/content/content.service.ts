@@ -102,7 +102,10 @@ export class ContentService implements OnModuleInit {
     const raw = readFileSync(path, 'utf-8');
     const items: any[] = JSON.parse(raw);
     const map = new Map<string, any>();
-    for (const item of items) map.set(item.id, item);
+    for (const item of items) {
+      if (map.has(item.id)) this.logger.warn(`${FILES[type]}: el id "${item.id}" está repetido y solo vale el último`);
+      map.set(item.id, item);
+    }
     this.indexes[type] = map;
   }
 

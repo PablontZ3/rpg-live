@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { ChatService } from './chat.service';
 
@@ -9,7 +9,7 @@ export class ChatController {
   constructor(private readonly chat: ChatService) {}
 
   @Get(':campaignId/messages')
-  history(@Req() req, @Param('campaignId') campaignId: string) {
-    return this.chat.history(campaignId, req.user.sub);
+  history(@Req() req, @Param('campaignId') campaignId: string, @Query('before') before?: string) {
+    return this.chat.history(campaignId, req.user.sub, before);
   }
 }

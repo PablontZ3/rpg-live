@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Socket } from 'socket.io-client';
 import { startActivity } from '@/lib/activity';
-import { api } from '@/lib/api';
+import { HISTORY_PAGE, api } from '@/lib/api';
 import { createNamespaceSocket } from '@/lib/socket';
 import { reportExpiredSession } from '@/lib/session';
 import { decodeUserId } from '@/lib/token';
@@ -58,6 +58,7 @@ const COMBAT_LABELS = {
 };
 const MAX_ROLLS = 100;
 const MAX_LOG = 400;
+const RECENT_EVENTS = 20; // los que trae la campaña (campaigns.service.ts:findByCode)
 
 interface UseCampaignSocketOptions {
   token: string | null; // JWT de jugador/máster, o token de espectador para la Pantalla General
@@ -257,7 +258,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     });
 
     chatSocket.current.on('exception', (err: any) => setChatError(err?.message ?? 'No se pudo enviar el mensaje.'));
-    chatSocket.current.on('new_message', (msg: ChatMessage) => setMessages((prev) => mergeById(prev, [msg]).slice(-100)));
+    chatSocket.current.on('new_message', (msg: ChatMessage) => setMessages((prev) => mergeById(prev, [msg])));
 
     diceSocket.current.on('dice_result', (roll: DiceRollResult) => {
       setChatError(null);
@@ -498,6 +499,21 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       .catch((error) => console.error('No se pudieron cargar las tiradas:', error));
   }, [token, rejoinedAt]); // al volver de un corte cambia, y las páginas lo piden otra vez
 
+  // Lo anterior a lo que ya se ve. Con menos de una tanda, o al llegar al principio, no hay más que pedir
+  const [reachedStart, setReachedStart] = useState({ events: false, messages: false });
+  const loadOlderEvents = useCallback(async (campaignId: string) => {
+    if (!token) return;
+    const older = await api.getEventHistory(campaignId, token, events[events.length - 1].id);
+    hydrateEvents(older);
+    if (older.length < HISTORY_PAGE) setReachedStart((prev) => ({ ...prev, events: true }));
+  }, [token, events, hydrateEvents]);
+  const loadOlderMessages = useCallback(async (campaignId: string) => {
+    if (!token) return;
+    const older = await api.getChatHistory(campaignId, token, messages[0].id);
+    setMessages((prev) => mergeById(older, prev));
+    if (older.length < HISTORY_PAGE) setReachedStart((prev) => ({ ...prev, messages: true }));
+  }, [token, messages]);
+
   const forceEndCombat = useCallback(
     (combatId: string) => {
       adjust('force_end_combat', { combatId, campaignCode });
@@ -590,6 +606,10 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     syncCharacterHp,
     hydrateEvents,
     hydrateChat,
+    hasOlderEvents: !reachedStart.events && events.length >= RECENT_EVENTS,
+    hasOlderMessages: !reachedStart.messages && messages.length >= HISTORY_PAGE,
+    loadOlderEvents,
+    loadOlderMessages,
     chatError,
     dmAdjustCharacterHp,
     characterHp,

@@ -605,7 +605,7 @@
     "accuracy": 4,
     "speed": 3,
     "range": 2,
-    "skills": ["thorn_lash", "entangling_roots"],
+    "skills": ["thorn_lash", "gripping_roots"],
     "xpReward": 35,
     "behavior": "tank",
     "skillChance": 0.5
@@ -706,7 +706,7 @@
     "accuracy": 7,
     "speed": 9,
     "range": 6,
-    "skills": ["aimed_shot"],
+    "skills": ["bleeding_shot"],
     "xpReward": 115,
     "behavior": "spellcaster"
   },
@@ -807,7 +807,7 @@
     "accuracy": 7,
     "speed": 5,
     "range": 2,
-    "skills": ["crushing_branch", "entangling_roots"],
+    "skills": ["crushing_branch", "gripping_roots"],
     "xpReward": 215,
     "behavior": "tank"
   },
@@ -1046,7 +1046,7 @@
     "accuracy": 12,
     "speed": 6,
     "range": 2,
-    "skills": ["crushing_branch", "awaken_brambles", "entangling_roots"],
+    "skills": ["crushing_branch", "awaken_brambles", "gripping_roots"],
     "xpReward": 1550,
     "behavior": "boss",
     "skillChance": 0.5

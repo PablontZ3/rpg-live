@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { mapNames } from '@/lib/combat';
 import { PortraitIcon } from '@/components/shared/CharacterPortrait';
 import { EnemyIcon, NpcIcon } from '@/components/shared/ParticipantIcon';
 
@@ -34,6 +35,8 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
     ...npcs.map(n => ({ id: n.id, name: n.name, type: 'npc' as const, icon: (className: string) => <NpcIcon npc={n} className={className} /> })),
     ...enemies.map(e => ({ id: e.id, name: e.displayName, type: 'enemy' as const, icon: (className: string) => <EnemyIcon enemyId={e.enemyId} className={className} /> })),
   ];
+
+  const shortNames = mapNames(allParticipants.map((p) => p.name));
 
   function handleDragStart(participant: { id: string; name: string; type: ParticipantType }) {
     setDragging(participant);
@@ -100,7 +103,7 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
                   style={{ fontSize: '8px', wordBreak: 'break-word' }}
                 >
                   {participant.icon('w-[62%] aspect-square')}
-                  {participant.name.slice(0, 4)}{participant.name.match(/ \d+$/)?.[0]}
+                  {shortNames[allParticipants.indexOf(participant)].slice(0, 5)}{participant.name.match(/ \d+$/)?.[0]}
                 </span>
               )}
             </div>

@@ -16,6 +16,7 @@ import { teamStyle } from '@/lib/teams';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
+import { OlderButton } from '@/components/shared/OlderButton';
 import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
 import { LoadingText } from '@/components/shared/Working';
@@ -222,6 +223,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       channels={members.length > 0 ? ['GROUP', 'GLOBAL', 'COMBAT', 'MASTER_PRIVATE'] : ['GROUP', 'GLOBAL', 'COMBAT']}
       privateTo={members.map((m: any) => ({ userId: m.userId, name: m.character?.name ?? m.user?.displayName ?? 'Jugador' }))}
       error={chatError}
+      onLoadOlder={socket.hasOlderMessages ? () => socket.loadOlderMessages(campaign.id) : undefined}
       onSend={(channel, text, recipientId) => sendMessage({ campaignId: campaign.id, channel, text, recipientId })}
       onRoll={(command) => rollDice(command, 'all')}
     />
@@ -343,6 +345,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <button onClick={() => setShowNarrativeModal(true)} className="btn-primary mb-4">Nuevo evento narrativo</button>
           <EventLog events={events} members={members} itemTemplates={itemTemplates} token={token} onResolve={resolveEventLive} onItemGranted={() => { refresh(token); notifyCampaignChanged(); }} />
         </fieldset>
+        {/* Fuera del fieldset: una campaña terminada también se puede releer */}
+        {socket.hasOlderEvents && <div className="mt-3"><OlderButton label="Ver lo narrado antes" onLoad={() => socket.loadOlderEvents(campaign.id)} /></div>}
       </section>
 
       <section data-tour="m-players" className="panel p-4">

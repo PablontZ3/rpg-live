@@ -311,6 +311,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
           rolls={diceRolls}
           channels={['GROUP', 'GLOBAL', 'MASTER_PRIVATE']}
           error={chatError}
+          onLoadOlder={socket.hasOlderMessages ? () => socket.loadOlderMessages(campaign.id) : undefined}
           onSend={(channel, text) => sendMessage({ campaignId: campaign.id, channel, text, characterId: membership.character.id })}
           onRoll={(command) => rollDice(command, 'all')}
         />
@@ -479,7 +480,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         </div>
       )}
 
-      <StoryPanel events={events} />
+      <StoryPanel events={events} onLoadOlder={socket.hasOlderEvents ? () => socket.loadOlderEvents(campaign.id) : undefined} />
 
       <nav data-tour="player-tabs" className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap">
         {tabs.map((t) => (
@@ -565,6 +566,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             rolls={diceRolls}
             channels={['GROUP', 'GLOBAL', 'COMBAT', 'MASTER_PRIVATE']}
             error={chatError}
+            onLoadOlder={socket.hasOlderMessages ? () => socket.loadOlderMessages(campaign.id) : undefined}
             onSend={(channel, text) => sendMessage({ campaignId: campaign.id, channel, text, characterId: character.id })}
             onRoll={(command) => rollDice(command, 'all')}
           />

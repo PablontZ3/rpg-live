@@ -83,11 +83,11 @@ export class CombatTurnService {
 
         if (hp > 0 && !playedByAi && canPlay) {
           if (!this.shouldSkipAbsent(combat, current, table)) break;
-          statusLog.push({ ...this.notice(`${current.character!.name} no está conectado: pasa su turno.`), order: nextOrder() });
+          statusLog.push({ ...this.notice(`${current.character!.name} no tiene conexión: pasa su turno.`), order: nextOrder() });
         }
         if (hp > 0 && playedByAi) {
           if (current.npc?.controlledByMaster) {
-            statusLog.push({ ...this.notice(`El máster no está conectado: ${current.npc.name} ${canPlay ? 'actúa por su cuenta' : 'termina su turno'}.`), order: nextOrder() });
+            statusLog.push({ ...this.notice(`El máster no tiene conexión: ${current.npc.name} ${canPlay ? 'actúa por su cuenta' : 'termina su turno'}.`), order: nextOrder() });
           }
           // Si sus estados han cambiado algo al empezar, lo leído ya no vale
           const field = ticks.length > 0 ? undefined : combat;
@@ -171,7 +171,7 @@ export class CombatTurnService {
     if (!this.shouldSkipAbsent(combat, current, table)) return null;
 
     const next = await this.endTurn(combatId);
-    return { ...next, statusLog: [{ ...this.notice(`${current.character!.name} no está conectado: pasa su turno.`), order: -1 }, ...next.statusLog] };
+    return { ...next, statusLog: [{ ...this.notice(`${current.character!.name} no tiene conexión: pasa su turno.`), order: -1 }, ...next.statusLog] };
   }
 
   private campaignOf(combat: Pick<Field, 'campaignId'>): Promise<Campaign> {
