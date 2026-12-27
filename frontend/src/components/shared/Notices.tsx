@@ -23,11 +23,13 @@ export function ConnectionNotice({ lost }: { lost: boolean }) {
   );
 }
 
-export function CampaignStatusNotice({ status, className = '' }: { status: CampaignStatus; className?: string }) {
+/** `children`: qué se puede hacer en una campaña terminada, para quien la dirige */
+export function CampaignStatusNotice({ status, className = '', children }: { status: CampaignStatus; className?: string; children?: React.ReactNode }) {
   if (status !== 'PAUSED' && status !== 'FINISHED') return null;
   return (
     <p role="status" className={`panel p-3 text-center text-gold-500 border-gold-500 ${className}`}>
       {status === 'PAUSED' ? '⏸ La partida está en pausa.' : '🏁 La campaña ha terminado.'}
+      {status === 'FINISHED' && children && <span className="block text-sm text-parchment-500 mt-1">{children}</span>}
     </p>
   );
 }

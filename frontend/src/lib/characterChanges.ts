@@ -6,6 +6,7 @@ interface Snapshot {
   level: number;
   experience: number;
   gold: number;
+  attributes?: number; // suma de lo que tiene en todos; falta en lo guardado por versiones anteriores
   items: Record<string, number>; // nombre → unidades
 }
 
@@ -15,7 +16,13 @@ export function characterSnapshot(character: Character & { inventory?: any[] }, 
     const name = itemDefinition(item, itemTemplates)?.name ?? item.itemId;
     items[name] = (items[name] ?? 0) + item.quantity;
   }
-  return { level: character.level, experience: character.experience, gold: character.gold, items };
+  const attributes = character.str + character.dex + character.con + character.int + character.wis + character.cha + character.spd;
+  return { level: character.level, experience: character.experience, gold: character.gold, attributes, items };
+}
+
+/** Puntos de atributo que se ha llevado una bajada de nivel */
+export function lostAttributes(before: Snapshot, after: Snapshot): number {
+  return Math.max(0, (before.attributes ?? 0) - (after.attributes ?? 0));
 }
 
 /** "subes al nivel 3, ganas 300 de experiencia y recibes Poción ×2", o null si todo sigue igual */
@@ -24,6 +31,8 @@ export function describeChanges(before: Snapshot, after: Snapshot): string | nul
   const xp = after.experience - before.experience;
   const gold = after.gold - before.gold;
   if (after.level !== before.level) parts.push(`${after.level > before.level ? 'subes' : 'bajas'} al nivel ${after.level}`);
+  const lost = lostAttributes(before, after);
+  if (lost > 0) parts.push(`pierdes ${lost} ${lost === 1 ? 'punto' : 'puntos'} de atributo`);
   if (xp !== 0) parts.push(`${xp > 0 ? 'ganas' : 'pierdes'} ${Math.abs(xp)} de experiencia`);
   if (gold !== 0) parts.push(`${gold > 0 ? 'ganas' : 'pierdes'} ${Math.abs(gold)} de oro`);
   for (const name of new Set([...Object.keys(before.items), ...Object.keys(after.items)])) {
@@ -45,4 +54,25 @@ export function lastSeen(characterId: string): Snapshot | null {
 
 export function rememberSeen(characterId: string, snapshot: Snapshot) {
   localStorage.setItem(key(characterId), JSON.stringify(snapshot));
+}
+
+const playingKey = (code: string) => `rpg_playing_${code}`;
+
+/** Con qué personaje jugaba esta persona en esta partida la última vez que la abrió en este navegador */
+export function lastPlayed(code: string, userId: string): { id: string; name: string } | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(playingKey(code)) ?? 'null');
+    return saved?.userId === userId ? { id: saved.id, name: saved.name } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberPlayed(code: string, userId: string, { id, name }: { id: string; name: string }) {
+  localStorage.setItem(playingKey(code), JSON.stringify({ userId, id, name }));
+}
+
+/** Al unirse eligiendo personaje: el cambio lo ha hecho él, no hay que avisarle */
+export function forgetPlayed(code: string) {
+  localStorage.removeItem(playingKey(code));
 }

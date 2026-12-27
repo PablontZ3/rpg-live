@@ -361,6 +361,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       await this.access.assertCharacterMaster(body.characterId, client.data.user.sub);
       if (!Number.isSafeInteger(body.delta)) throw new BadRequestException('La cantidad debe ser un número entero.');
       await this.lock.characters([body.characterId], async () => {
+        await this.access.assertNotFinished(id);
         const { character, applied } = await this.characters.dmAdjustHp(body.characterId, body.delta);
         this.server.to(this.rooms.campaignRoom(code)).emit('character_hp_updated', {
           characterId: character.id,

@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { forgetPlayed } from '@/lib/characterChanges';
 import { api } from '@/lib/api';
 import { Character, StartingState } from '@/lib/types';
 import { localizeName } from '@/lib/stats';
@@ -12,6 +13,7 @@ import { ErrorNotice, SessionExpiredNotice } from '@/components/shared/Notices';
 import { useSession } from '@/hooks/useSession';
 import { createNamespaceSocket } from '@/lib/socket';
 import { useOnce } from '@/hooks/useOnce';
+import { useUnsavedWarning } from '@/hooks/useUnsavedWarning';
 
 type Tab = 'personajes' | 'mis-campañas' | 'unirse';
 
@@ -101,6 +103,7 @@ function UnifiedHub() {
     setJoinError(null);
     try {
       await api.joinCampaign(code.toUpperCase(), { password: joinPassword || undefined, characterId: joinCharacterId }, token);
+      forgetPlayed(code.toUpperCase());
       router.push(`/player/${code.toUpperCase()}`);
     } catch (err: any) {
       setJoinError(err.message);
@@ -341,6 +344,8 @@ function CharacterCard({ character, token, races, classes, backgrounds, onChange
   const [appearance, setAppearance] = useState(character.appearance ?? '');
   const [error, setError] = useState<string | null>(null);
 
+  useUnsavedWarning(editing && (name.trim() !== character.name || appearance !== (character.appearance ?? '')));
+
   function startEditing() {
     setName(character.name);
     setAppearance(character.appearance ?? '');
@@ -522,39 +527,71 @@ function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
   );
 }
 
-/** Al crear, se guarda con el botón. Al editar (`initial`), cada campo se guarda solo al salir de él o con Enter. */
+const SAVE_DELAY_MS = 700;
+
+/** Al crear, se guarda con el botón. Al editar (`initial`), cada campo se guarda solo al dejar de escribir; la contraseña, al salir de ella. */
 function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
-  const [name, setName] = useState(initial?.name ?? '');
-  const [description, setDescription] = useState(initial?.description ?? '');
-  const [imageUrl, setImageUrl] = useState(initial?.imageUrl ?? '');
-  const [password, setPassword] = useState('');
-  const [maxPlayers, setMaxPlayers] = useState(initial?.maxPlayers ?? 6);
-  const [visibility, setVisibility] = useState(initial?.visibility ?? 'PUBLIC');
-  const [error, setError] = useState<string | null>(null);
-  const [savedAt, setSavedAt] = useState(0);
   // Lo último que se sabe guardado, para enviar solo lo que cambia
-  const saved = useRef<any>({
+  const saved = useRef<Record<string, unknown>>({
     name: initial?.name ?? '',
     description: initial?.description ?? '',
     imageUrl: initial?.imageUrl ?? '',
     maxPlayers: initial?.maxPlayers ?? 6,
     visibility: initial?.visibility ?? 'PUBLIC',
+    password: '',
   });
-
-  async function autoSave(change: Record<string, unknown>) {
-    if (!initial) return;
-    const [[key, value]] = Object.entries(change);
-    if (saved.current[key] === value) return;
+  const [form, setForm] = useState<Record<string, any>>(saved.current);
+  const [error, setError] = useState<string | null>(null);
+  const [savedAt, setSavedAt] = useState(0);
+  const { name, description, imageUrl, password, maxPlayers, visibility } = form;
+  const set = (key: string, value: string) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
     setError(null);
-    try {
-      await api.updateCampaign(initial.id, change, token);
-      saved.current[key] = value;
-      setSavedAt(Date.now());
-      onSaved();
-    } catch (err: any) {
-      setSavedAt(0);
-      setError(err.message);
-    }
+  };
+
+  // Lo que se guarda es siempre lo último escrito, aunque la petición anterior siga en camino
+  const latest = useRef(form);
+  latest.current = form;
+  function unsavedFields() {
+    const { name, maxPlayers, ...rest } = latest.current;
+    const wanted: Record<string, unknown> = { ...rest, name: name.trim(), maxPlayers: Number(maxPlayers) };
+    return Object.entries(wanted).filter(([key, value]) => saved.current[key] !== value);
+  }
+  const unsaved = initial ? unsavedFields().map(([key]) => key) : [];
+  useUnsavedWarning(unsaved.length > 0);
+
+  const queue = useRef(Promise.resolve(true));
+  /** Guarda lo pendiente, de uno en uno. `false` si algo no se ha podido guardar: el motivo queda a la vista */
+  function saveNow(includePassword = false): Promise<boolean> {
+    queue.current = queue.current.then(async () => {
+      let ok = true;
+      for (const [key, value] of unsavedFields()) {
+        if (key === 'password' && !includePassword) continue;
+        try {
+          await api.updateCampaign(initial.id, { [key]: value }, token);
+          saved.current[key] = value;
+          setSavedAt(Date.now());
+          onSaved();
+        } catch (err: any) {
+          ok = false;
+          setError(err.message);
+        }
+      }
+      return ok;
+    });
+    return queue.current;
+  }
+  const saveOnBlur = () => { if (initial) saveNow(); };
+
+  useEffect(() => {
+    if (!initial || unsavedFields().every(([key]) => key === 'password')) return;
+    const timer = setTimeout(() => saveNow(), SAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [form]);
+
+  /** Con algo sin guardar no se cierra a la primera: se dice el motivo, y a la segunda se descarta */
+  async function close() {
+    if (!initial || error || (await saveNow(true))) onClose();
   }
 
   function handleKeyDown(e: React.KeyboardEvent) {
@@ -562,7 +599,7 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
       if (initial) e.target.blur(); // al salir del campo se guarda
       else create();
     } else if (e.key === 'Escape') {
-      onClose(); // descarta lo escrito en el campo actual
+      close();
     }
   }
 
@@ -587,26 +624,31 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
     }
   });
 
+  const saveStatus = error ? 'Hay un cambio sin guardar'
+    : unsaved.length === 0 ? (savedAt ? '✓ Cambios guardados' : 'Los cambios se guardan solos')
+    : unsaved.every((key) => key === 'password') ? 'La contraseña se guarda al salir del campo'
+    : 'Guardando…';
+
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
       <div className="panel w-full max-w-lg p-8 space-y-4" onKeyDown={handleKeyDown}>
         <h2 className="text-xl text-gold-500">{initial ? 'Editar campaña' : 'Nueva campaña'}</h2>
-        <input placeholder="Nombre" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => autoSave({ name: name.trim() })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-        <textarea placeholder="Descripción" value={description} onChange={(e) => setDescription(e.target.value)} onBlur={() => autoSave({ description })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-20" />
-        <input placeholder="URL de imagen (opcional)" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} onBlur={() => autoSave({ imageUrl })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+        <input placeholder="Nombre" value={name} onChange={(e) => set('name', e.target.value)} onBlur={saveOnBlur} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+        <textarea placeholder="Descripción" value={description} onChange={(e) => set('description', e.target.value)} onBlur={saveOnBlur} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-20" />
+        <input placeholder="URL de imagen (opcional)" value={imageUrl} onChange={(e) => set('imageUrl', e.target.value)} onBlur={saveOnBlur} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input type="number" min={1} max={20} placeholder="Máx. jugadores" value={maxPlayers} onChange={(e) => setMaxPlayers(e.target.value)} onBlur={() => autoSave({ maxPlayers: Number(maxPlayers) })} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-          <select value={visibility} onChange={(e) => { setVisibility(e.target.value); autoSave({ visibility: e.target.value }); }} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
+          <input type="number" min={1} max={20} placeholder="Máx. jugadores" value={maxPlayers} onChange={(e) => set('maxPlayers', e.target.value)} onBlur={saveOnBlur} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+          <select value={visibility} onChange={(e) => set('visibility', e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
             <option value="PUBLIC">Pública (listada)</option>
             <option value="PRIVATE">Privada (solo por código)</option>
           </select>
         </div>
-        <input type="password" placeholder={initial ? 'Nueva contraseña (dejar vacío para no cambiarla)' : 'Contraseña (opcional)'} value={password} onChange={(e) => setPassword(e.target.value)} onBlur={() => password && autoSave({ password })} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-        {error && <p className="text-ember-400 text-sm">{error}</p>}
+        <input type="password" placeholder={initial ? 'Nueva contraseña (vacío = no cambiarla)' : 'Contraseña (opcional)'} value={password} onChange={(e) => set('password', e.target.value)} onBlur={() => { if (initial) saveNow(true); }} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+        {error && <p role="alert" className="text-ember-400 text-sm">{error}</p>}
         {initial ? (
           <div className="flex gap-3 justify-end items-center pt-2">
-            <span className="text-xs text-parchment-500">{savedAt ? '✓ Cambios guardados' : 'Los cambios se guardan solos'}</span>
-            <button onClick={onClose} className="btn-primary">Cerrar</button>
+            <span className="text-xs text-parchment-500">{saveStatus}</span>
+            <button onClick={close} className="btn-primary">{error ? 'Cerrar sin guardar' : 'Cerrar'}</button>
           </div>
         ) : (
           <div className="flex gap-2 justify-end pt-2">

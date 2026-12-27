@@ -19,6 +19,8 @@ interface ChatPanelProps {
   channels: Channel[]; // canales en los que puede escribir quien lo usa
   /** Solo el máster: a qué jugadores puede contestar en privado */
   privateTo?: { userId: string; name: string }[];
+  /** Ocupa todo el alto de su sección, que debe ser `flex flex-col` */
+  fill?: boolean;
   error?: string | null; // p. ej. un comando de dados mal escrito
   // `false` si no se ha podido enviar: el texto se queda escrito
   onSend: (channel: Channel, text: string, recipientId?: string) => boolean;
@@ -26,7 +28,7 @@ interface ChatPanelProps {
 }
 
 /** Chat de la campaña, compartido por jugador y máster. "/d20" tira un dado en vez de enviar texto. */
-export function ChatPanel({ messages, rolls = [], channels, privateTo, error, onSend, onRoll }: ChatPanelProps) {
+export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = false, error, onSend, onRoll }: ChatPanelProps) {
   const [draft, setDraft] = useState('');
   const [channel, setChannel] = useState<Channel>('GROUP');
   const [recipientId, setRecipientId] = useState('');
@@ -52,8 +54,8 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, error, on
   }
 
   return (
-    <div className="flex flex-col">
-      <div {...scroll} aria-label="Mensajes" className="overflow-y-auto mb-3 max-h-72 space-y-2">
+    <div className={`flex flex-col ${fill ? 'grow min-h-0' : ''}`}>
+      <div {...scroll} aria-label="Mensajes" className={`overflow-y-auto mb-3 max-h-72 space-y-2 ${fill ? 'lg:max-h-none lg:basis-72 lg:grow lg:min-h-0' : ''}`}>
         {entries.map((e) => e.node)}
         {entries.length === 0 && <p className="text-sm text-parchment-700">Todavía no hay mensajes.</p>}
       </div>

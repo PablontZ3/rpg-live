@@ -21,6 +21,14 @@ export class CharactersController {
     private readonly events: EventEmitter2,
   ) {}
 
+  /** Lo que el máster cambia a un personaje. Se comprueba ya en la cola: la campaña puede estar terminándose */
+  private asMaster<T>(req: any, id: string, action: () => Promise<T>): Promise<T> {
+    return this.lock.characters([id], async () => {
+      await this.access.assertCharacterMaster(id, req.user.sub);
+      return action();
+    });
+  }
+
   @Post()
   create(@Req() req, @Body() dto: CreateCharacterDto) {
     return this.characters.create(req.user.sub, dto);
@@ -80,24 +88,21 @@ export class CharactersController {
   @UseGuards(DmGuard)
   @Patch(':id/stats')
   async updateStats(@Req() req, @Param('id') id: string, @Body() dto: UpdateStatsDto) {
-    await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.lock.characters([id], () => this.characters.updateStats(id, dto));
+    return this.asMaster(req, id, () => this.characters.updateStats(id, dto));
   }
 
   // Solo el Máster: dar un objeto (del catálogo o improvisado) a un personaje
   @UseGuards(DmGuard)
   @Post(':id/inventory')
   async grantItem(@Req() req, @Param('id') id: string, @Body() dto: GrantItemDto) {
-    await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.lock.characters([id], () => this.characters.grantItem(id, dto));
+    return this.asMaster(req, id, () => this.characters.grantItem(id, dto));
   }
 
   // Solo el Máster: subir/bajar vida sin estar en combate (daño/curación narrativa)
   @UseGuards(DmGuard)
   @Patch(':id/hp')
   async adjustHp(@Req() req, @Param('id') id: string, @Body() dto: AdjustHpDto) {
-    await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.lock.characters([id], async () => {
+    return this.asMaster(req, id, async () => {
       const { character, applied } = await this.characters.dmAdjustHp(id, dto.delta);
       await this.events.emitAsync('character.hpAdjusted', { character, delta: applied }); // puede acabar un combate
       return character;
@@ -108,24 +113,21 @@ export class CharactersController {
   @UseGuards(DmGuard)
   @Patch(':id/mp')
   async adjustMp(@Req() req, @Param('id') id: string, @Body() dto: AdjustResourceDto) {
-    await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.lock.characters([id], () => this.characters.dmAdjustMp(id, dto.delta));
+    return this.asMaster(req, id, () => this.characters.dmAdjustMp(id, dto.delta));
   }
 
   // Solo el Máster: dar/quitar oro (recompensa narrativa)
   @UseGuards(DmGuard)
   @Patch(':id/gold')
   async adjustGold(@Req() req, @Param('id') id: string, @Body() dto: AdjustResourceDto) {
-    await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.lock.characters([id], () => this.characters.dmAdjustGold(id, dto.delta));
+    return this.asMaster(req, id, () => this.characters.dmAdjustGold(id, dto.delta));
   }
 
   // Solo el Máster: dar/quitar experiencia (recompensa narrativa o de combate)
   @UseGuards(DmGuard)
   @Patch(':id/xp')
   async adjustXp(@Req() req, @Param('id') id: string, @Body() dto: AdjustResourceDto) {
-    await this.access.assertCharacterMaster(id, req.user.sub);
-    return this.lock.characters([id], () => this.characters.dmAdjustXp(id, dto.delta));
+    return this.asMaster(req, id, () => this.characters.dmAdjustXp(id, dto.delta));
   }
 
   // El propio jugador (o el máster) equipa/desequipa un objeto de su inventario
