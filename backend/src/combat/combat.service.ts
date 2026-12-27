@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { CombatLifecycleService } from './combat-lifecycle.service';
+import { CombatLifecycleService, CombatState } from './combat-lifecycle.service';
 import { CombatAttackService } from './combat-attack.service';
 import { CombatMovementService } from './combat-movement.service';
 import { CombatLogService } from './combat-log.service';
@@ -48,6 +48,10 @@ export class CombatService {
     }
   }
 
+  currentTurn(combatId: string) {
+    return this.lifecycle.currentTurn(combatId);
+  }
+
   async findActiveByCampaign(campaignId: string) {
     try {
       return await this.lifecycle.findActiveByCampaign(campaignId);
@@ -61,8 +65,8 @@ export class CombatService {
     return this.lifecycle.addCharacter(combatId, characterId);
   }
 
-  passBlockedTurn(combatId: string) {
-    return this.turn.passBlockedTurn(combatId);
+  passBlockedTurn(combatId: string, state?: CombatState) {
+    return this.turn.passBlockedTurn(combatId, state);
   }
 
   recordLog(combatId: string, event: CombatLogEvent) {

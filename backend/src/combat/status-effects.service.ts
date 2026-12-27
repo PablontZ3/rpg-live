@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { StatusEffectInstance } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { StatusOwner, absorbWithShields, clearStatusEffects } from './status-effects.util';
@@ -42,8 +43,8 @@ export class StatusEffectsService {
    *
    * `playedByAi`: un encantado que juega la IA no pierde el turno, ataca a los suyos.
    */
-  async processTurnStart(owner: StatusOwner, vitals: { hp: number; maxHp: number; regeneration?: number }, playedByAi: boolean): Promise<ProcessTurnStartResult> {
-    const activeEffects = await this.prisma.statusEffectInstance.findMany({ where: { ...owner, remainingTurns: { gt: 0 } } });
+  async processTurnStart(owner: StatusOwner, vitals: { hp: number; maxHp: number; regeneration?: number }, playedByAi: boolean, statuses: StatusEffectInstance[]): Promise<ProcessTurnStartResult> {
+    const activeEffects = statuses.filter((s) => s.remainingTurns > 0);
 
     const ticks: StatusEffectTick[] = [];
     const definitions = activeEffects.map((e) => this.content.findById('status_effects', e.statusId));

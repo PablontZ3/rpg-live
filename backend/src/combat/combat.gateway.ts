@@ -12,7 +12,7 @@ import { BadRequestException, HttpException, UseGuards } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { CombatService } from './combat.service';
-import { CombatOutcome } from './combat-lifecycle.service';
+import { CombatOutcome, CombatState } from './combat-lifecycle.service';
 import { CombatLogEvent, trimAction } from './combat.log';
 import { ABSENT_AFTER_MS, RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
@@ -118,24 +118,24 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   /**
    * Difunde y guarda lo que acaba de pasar, con el estado ya actualizado. Si con
    * ello el turno se queda sin nadie que lo juegue (el atacante cae por unas
-   * espinas, por ejemplo), pasa al siguiente.
+   * espinas, por ejemplo), pasa al siguiente. `latest`: ese estado, si ya se ha leído.
    */
-  private async broadcast(code: string, combatId: string, event: CombatLogEvent, combatEnded: CombatOutcome) {
-    const state = await this.combat.getCombatState(combatId);
+  private async broadcast(code: string, combatId: string, event: CombatLogEvent, combatEnded: CombatOutcome, latest?: CombatState) {
+    const state = latest ?? (await this.combat.getCombatState(combatId));
     this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', { ...state, ...event, at: new Date() });
     this.emitCharacterHp(code, state);
     await this.combat.recordLog(combatId, event);
     await this.emitIfFinished(code, combatId, combatEnded);
-    if (!combatEnded) await this.passBlockedTurn(code, combatId);
+    if (!combatEnded) await this.passBlockedTurn(code, combatId, state);
   }
 
-  private async passBlockedTurn(code: string, combatId: string) {
-    const passed = await this.combat.passBlockedTurn(combatId);
+  private async passBlockedTurn(code: string, combatId: string, state: CombatState) {
+    const passed = await this.combat.passBlockedTurn(combatId, state);
     if (passed) await this.broadcastTurns(code, combatId, passed);
   }
 
-  private broadcastTurns(code: string, combatId: string, state: { turnLog: unknown[]; statusLog: unknown[]; combatEnded: CombatOutcome }) {
-    return this.broadcast(code, combatId, { lastAction: { type: 'end_turn' }, turnLog: state.turnLog, statusLog: state.statusLog }, state.combatEnded);
+  private broadcastTurns(code: string, combatId: string, state: CombatState & { turnLog: unknown[]; statusLog: unknown[]; combatEnded: CombatOutcome }) {
+    return this.broadcast(code, combatId, { lastAction: { type: 'end_turn' }, turnLog: state.turnLog, statusLog: state.statusLog }, state.combatEnded, state);
   }
 
   /** Difunde el resultado de un ataque, una habilidad, un movimiento o un objeto */
@@ -160,7 +160,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       if (!campaign) return;
       await this.lock.campaign(campaign.id, async () => {
         const combat = await this.combat.findActiveByCampaign(campaign.id);
-        if (combat) await this.passBlockedTurn(code, combat.id);
+        if (combat) await this.passBlockedTurn(code, combat.id, combat);
       });
     } catch (error: any) {
       console.error('[unblock] Error:', error?.message, error?.stack);
@@ -273,11 +273,10 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return this.run(client, 'end_turn', async () => {
       const { id, code } = await this.access.assertCombatMember(dto.combatId, client.data.user.sub);
       return this.lock.campaign(id, async () => {
-        const { status, round, participants, turnIndex } = await this.combat.getCombatState(dto.combatId);
-        const current = participants[turnIndex];
-        if (status !== 'ACTIVE' || isStaleTurn(dto, { participantId: current?.id, round })) return;
+        const turn = await this.combat.currentTurn(dto.combatId);
+        if (turn.status !== 'ACTIVE' || isStaleTurn(dto, turn)) return;
         // Lo termina el máster o quien lleva al personaje que está jugando ahora
-        await this.access.assertCanAct(dto.combatId, current?.id, client.data.user.sub);
+        await this.access.assertCanAct(dto.combatId, turn.participantId, client.data.user.sub);
 
         // Los turnos de los enemigos llegan todos juntos al final: mientras, que nadie crea que se ha parado
         const room = this.server.to(this.rooms.campaignRoom(code));
