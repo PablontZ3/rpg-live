@@ -22,7 +22,7 @@ async function checkUsers() {
     } else {
       console.log(`⚠️  Encontrados ${users.length} usuarios:\n`);
       users.forEach((user, i) => {
-        console.log(`${i + 1}. ${user.email}`);
+        console.log(`${i + 1}. ${user.email ?? '(sin correo)'}`);
         console.log(`   Nombre: ${user.displayName}`);
         console.log(`   Role: ${user.role}`);
         console.log(`   Creado: ${user.createdAt.toLocaleString()}`);

@@ -232,6 +232,10 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 - El correo no distingue mayúsculas: se guarda en minúsculas y se busca con `AuthService.findByEmail`
 - Equivocarse en la contraseña actual es un 400: un 401 cerraría la sesión
 - `AuthGate` es la única pantalla de entrada, para el lobby y las salas
+- **Entrar con otra plataforma** (Google, Discord, Twitch): la lista está en `auth/oauth.providers.ts`; cada una sale si están `<ID>_CLIENT_ID` y `<ID>_CLIENT_SECRET`. Para añadir otra, su entrada ahí y su logo en `ProviderButtons`
+- El viaje va firmado en una cookie `httpOnly` (`oauth.service.ts`), y se vuelve a `/entrar`, que crea la cuenta, la une o abre sesión. La dirección pública sale de `PUBLIC_URL` o de `RENDER_EXTERNAL_URL`
+- **Que coincida el correo nunca une dos cuentas**: los correos no se verifican, y alguien pudo registrarse antes con el de otro. Hace falta la contraseña, o añadirla desde «Mi cuenta»
+- `User.email` y `User.passwordHash` pueden ser `null` en las cuentas creadas así. No se puede quitar la última forma de entrar
 
 ## Guía y tutoriales
 

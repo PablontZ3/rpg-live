@@ -8,6 +8,25 @@ export interface AuthPayload {
   user: { sub: string; role: 'PLAYER' | 'MASTER'; displayName: string };
 }
 
+/** Plataforma con la que se puede entrar (Google, Discord...) */
+export interface LoginProvider { id: string; name: string }
+
+export interface Account {
+  email: string | null; // las creadas con otra plataforma pueden no tener
+  displayName: string;
+  hasRecoveryCode: boolean;
+  hasPassword: boolean;
+  logins: LoginProvider[];
+}
+
+/** Cómo ha ido la entrada con otra plataforma */
+export type OauthResult = { returnTo: string } & (
+  | ({ step: 'enter' } & AuthPayload)
+  | { step: 'new'; provider: string; displayName: string; email: string | null; existing: { hasPassword: boolean; logins: string[] } | null }
+  | { step: 'linked'; provider: string }
+  | { step: 'error'; message: string }
+);
+
 export interface CoreStats {
   str: number; dex: number; con: number;
   int: number; wis: number; cha: number; spd: number;

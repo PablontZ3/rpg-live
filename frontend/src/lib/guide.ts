@@ -48,8 +48,10 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Tu cuenta y el código de recuperación',
         text: [
-          'Al registrarte recibes un código de recuperación. Guárdalo: es la única forma de entrar si olvidas la contraseña, porque la web no manda correos. Se enseña una sola vez, y cuando lo usas se cambia por otro.',
-          'En «Mi cuenta», dentro del lobby, cambias la contraseña y creas un código nuevo si has perdido el anterior.',
+          'Puedes entrar con Google, Discord o Twitch si ves sus botones: así no hace falta contraseña. La primera vez eliges el nombre que verán los demás.',
+          'Si ya tenías cuenta, no crees otra: entra con tu correo y añade la plataforma en «Mi cuenta», o elige «Ya tengo una cuenta» al volver de ella. Tus personajes se quedan donde están.',
+          'Al registrarte con tu correo recibes un código de recuperación. Guárdalo: es la única forma de entrar si olvidas la contraseña, porque la web no manda correos. Se enseña una sola vez, y cuando lo usas se cambia por otro.',
+          'En «Mi cuenta», dentro del lobby, añades o quitas plataformas, cambias la contraseña y creas un código nuevo si has perdido el anterior.',
           'La sesión dura 7 días. Si caduca, vuelves a entrar y sigues donde estabas.',
         ],
       },
@@ -478,7 +480,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'He olvidado la contraseña',
-        text: ['En la pantalla de entrada, «He olvidado mi contraseña» te pide el código de recuperación. Sin él no podemos recuperar la cuenta.'],
+        text: ['En la pantalla de entrada, «He olvidado mi contraseña» te pide el código de recuperación. Sin él no podemos recuperar la cuenta. Si la añadiste a Google, Discord o Twitch, entra con su botón.'],
       },
     ],
   },

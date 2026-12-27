@@ -33,6 +33,38 @@ Crea entonces el servicio a mano, con **New → Web Service**, este repositorio,
 
 </details>
 
+## Entrar con Google, Discord o Twitch (opcional)
+
+Las tres son gratis. Cada botón aparece solo cuando sus dos claves están en Render; sin ellas se entra con el correo, como siempre.
+
+En cada plataforma creas una aplicación, registras la **dirección de retorno** y te da un identificador y un
+secreto. Cambia `rpg-live.onrender.com` por tu dirección si es otra; tiene que ser idéntica, sin barra al final.
+
+| Plataforma | Dónde | Dirección de retorno |
+| --- | --- | --- |
+| Google | <https://console.cloud.google.com/auth/clients> | `https://rpg-live.onrender.com/api/auth/oauth/google/callback` |
+| Discord | <https://discord.com/developers/applications> | `https://rpg-live.onrender.com/api/auth/oauth/discord/callback` |
+| Twitch | <https://dev.twitch.tv/console/apps> | `https://rpg-live.onrender.com/api/auth/oauth/twitch/callback` |
+
+- **Google**: crea un proyecto y rellena el nombre de la aplicación y tu correo, con público **Externo**. Luego crea un
+  cliente de tipo **Aplicación web** y pega la dirección en **URI de redireccionamiento autorizados** (no en
+  «Orígenes de JavaScript»). En **Público**, pulsa **Publicar aplicación**. No subas un logo: eso pide una verificación.
+- **Discord**: **New Application**, y en **OAuth2** añade la dirección en **Redirects** y guarda. Ahí mismo están
+  **Client ID** y **Client Secret** (**Reset Secret** para verlo).
+- **Twitch**: necesita la verificación en dos pasos activada en tu cuenta. **Register Your Application**, con la
+  dirección en **OAuth Redirect URLs**. El secreto sale en **Manage → New Secret**.
+
+Después, en Render, abre el servicio → **Environment**, añade las que tengas y guarda:
+
+```
+GOOGLE_CLIENT_ID      GOOGLE_CLIENT_SECRET
+DISCORD_CLIENT_ID     DISCORD_CLIENT_SECRET
+TWITCH_CLIENT_ID      TWITCH_CLIENT_SECRET
+```
+
+Los secretos van solo en Render: ni en el chat ni en el repositorio, que es público. Al guardar se reinicia el
+servidor, así que mejor fuera de una partida.
+
 ## Qué esperar del plan gratuito
 
 - **Se duerme tras 15 minutos sin tráfico** y el primero que entra espera cerca de un minuto. Una ventana
@@ -62,5 +94,7 @@ Los scripts de `backend/scripts/` actúan sobre la base de `backend/.env`. No po
 ## Si algo falla
 
 - **La publicación se para en `deploy-db`**: `DATABASE_URL` falta o está mal copiada. Corrígela en **Environment** y vuelve a publicar.
+- **Google, Discord o Twitch dicen que la dirección de retorno no es válida** (`redirect_uri_mismatch`, `Invalid OAuth2 redirect_uri`): no está registrada tal cual sale en la tabla de arriba.
+- **Vuelve de la plataforma y dice que no se ha podido entrar**: casi siempre, el secreto está mal copiado. El motivo sale en **Logs**, en «Entrar con…».
 - **Ver si el servidor responde**: abre `/api/health` en la dirección de la web. Si dice `"status":"ok"`, el servidor y la base funcionan.
 - **Errores al jugar**: los graves están en la pestaña **Logs** de Render. `logs/errors.log` se borra en cada reinicio.

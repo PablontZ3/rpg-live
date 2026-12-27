@@ -33,8 +33,8 @@ enum UserRole {
 
 model User {
   id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String
+  email        String?  @unique // null = entra con otra plataforma y su correo ya lo usa otra cuenta, o no está verificado
+  passwordHash String? // null = solo entra con otra plataforma
   displayName  String
   recoveryCodeHash String? // para recuperar la contraseña sin correo; null = todavía no lo ha creado
   role         UserRole @default(PLAYER)
@@ -46,8 +46,23 @@ model User {
   chatMessages      ChatMessage[]    @relation("ChatAuthor")
   receivedMessages  ChatMessage[]    @relation("ChatRecipient")
   savedEncounters   SavedEncounter[]
+  logins            ExternalLogin[]
 
   @@map("users")
+}
+
+// Cuenta de otra plataforma (Google, Discord...) con la que entra un usuario
+model ExternalLogin {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider   String // id de auth/oauth.providers.ts
+  providerId String // quién es allí: no cambia aunque cambie de correo o de nombre
+  createdAt  DateTime @default(now())
+
+  @@unique([provider, providerId])
+  @@unique([userId, provider])
+  @@map("external_logins")
 }
 
 // ---------------------------------------------------------------------------

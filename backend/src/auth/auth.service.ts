@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { ChangePasswordDto, RecoverPasswordDto } from './dto/password.dto';
+import { PROVIDERS } from './oauth.providers';
 import { newRecoveryCode, normalizeEmail, plainRecoveryCode } from './credentials';
 
 export interface JwtPayload {
@@ -37,12 +38,18 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
+    return this.tokenFor(await this.checkCredentials(dto));
+  }
+
+  async checkCredentials(dto: LoginDto) {
     const user = await this.findByEmail(dto.email);
     if (!user) throw new UnauthorizedException('Credenciales inválidas.');
+    if (!user.passwordHash) throw new UnauthorizedException('Esa cuenta no tiene contraseña: entra con el botón de la plataforma con la que la creaste.');
+    if (!(await bcrypt.compare(dto.password, user.passwordHash))) throw new UnauthorizedException('Credenciales inválidas.');
+    return user;
+  }
 
-    const valid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!valid) throw new UnauthorizedException('Credenciales inválidas.');
-
+  tokenFor(user: { id: string; role: string; displayName: string }) {
     return this.buildToken(user.id, user.role as 'PLAYER' | 'MASTER', user.displayName);
   }
 
@@ -50,13 +57,13 @@ export class AuthService {
    * Antes el correo distinguía mayúsculas, así que puede haber dos cuentas que
    * solo se diferencien en eso: gana la que coincide tal cual.
    */
-  private async findByEmail(email: string) {
+  async findByEmail(email: string) {
     const exact = await this.prisma.user.findUnique({ where: { email } });
     if (exact) return exact;
     // Prisma lo compara con ILIKE, donde un "_" vale por cualquier letra: se comprueba otra vez aquí
     const wanted = normalizeEmail(email);
     const similar = await this.prisma.user.findMany({ where: { email: { equals: wanted, mode: 'insensitive' } }, orderBy: { createdAt: 'asc' } });
-    return similar.find((user) => normalizeEmail(user.email) === wanted) ?? null;
+    return similar.find((user) => normalizeEmail(user.email!) === wanted) ?? null;
   }
 
   /** El código solo se enseña una vez: en la base queda cifrado, como la contraseña */
@@ -66,20 +73,39 @@ export class AuthService {
   }
 
   async account(userId: string) {
-    const { email, displayName, recoveryCodeHash } = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
-    return { email, displayName, hasRecoveryCode: !!recoveryCodeHash };
+    const { email, displayName, recoveryCodeHash, passwordHash, logins } = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      include: { logins: { orderBy: { createdAt: 'asc' } } },
+    });
+    return {
+      email,
+      displayName,
+      hasRecoveryCode: !!recoveryCodeHash,
+      hasPassword: !!passwordHash,
+      logins: logins.map(({ provider }) => ({ id: provider, name: PROVIDERS[provider]?.name ?? provider })),
+    };
   }
 
   /** No es un 401: eso cerraría la sesión de quien solo se ha equivocado al escribirla */
   private async assertPassword(userId: string, password: string) {
     const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+    if (!user.passwordHash) throw new BadRequestException('Tu cuenta todavía no tiene contraseña. Créala primero.');
     if (!(await bcrypt.compare(password, user.passwordHash))) throw new BadRequestException('Tu contraseña actual no es esa.');
   }
 
   async changePassword(userId: string, dto: ChangePasswordDto) {
+    if (!dto.currentPassword) return this.createPassword(userId, dto.newPassword);
     await this.assertPassword(userId, dto.currentPassword);
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash: await bcrypt.hash(dto.newPassword, 10) } });
     return { message: 'Contraseña cambiada.' };
+  }
+
+  /** La primera de una cuenta creada con otra plataforma. Sin correo no serviría: no habría con qué entrar */
+  private async createPassword(userId: string, password: string) {
+    const passwordHash = await bcrypt.hash(password, 10);
+    const { count } = await this.prisma.user.updateMany({ where: { id: userId, passwordHash: null, email: { not: null } }, data: { passwordHash } });
+    if (count === 0) throw new BadRequestException('Escribe tu contraseña actual.');
+    return { message: 'Contraseña creada. Ya puedes entrar también con tu correo.' };
   }
 
   /** Crea un código nuevo; el anterior deja de valer */

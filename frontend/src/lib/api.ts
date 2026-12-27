@@ -1,4 +1,4 @@
-import { CharacterStyle, AuthPayload, ChatMessage, DiceRollResult, NpcInstance, PointHistoryData, Shop, StartingState } from './types';
+import { Account, CharacterStyle, AuthPayload, ChatMessage, DiceRollResult, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -134,6 +134,10 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
 /** El código de recuperación solo llega al crear la cuenta o al usar el anterior */
 type AuthResult = AuthPayload & { recoveryCode?: string };
 
+/** Con la cookie que recuerda la entrada con otra plataforma (backend/src/auth/oauth.controller.ts) */
+const oauth = <T>(path: string, data: object = {}, token?: string) =>
+  request<T>(`/auth/oauth/${path}`, { method: 'POST', body: JSON.stringify(data), credentials: 'include' }, token);
+
 export const api = {
   // --- Auth ---------------------------------------------------------------
   register: (data: { email: string; password: string; displayName: string }) =>
@@ -145,8 +149,15 @@ export const api = {
   recoverPassword: (data: { email: string; recoveryCode: string; newPassword: string }) =>
     request<AuthResult>('/auth/recover', { method: 'POST', body: JSON.stringify(data) }),
 
-  getAccount: (token: string) => request<{ email: string; displayName: string; hasRecoveryCode: boolean }>('/auth/account', {}, token),
-  changePassword: (data: { currentPassword: string; newPassword: string }, token: string) =>
+  getLoginProviders: () => request<LoginProvider[]>('/auth/oauth', {}, undefined, true),
+  startOauth: (provider: string, data: { returnTo: string; link?: boolean }, token?: string) => oauth<{ url: string }>(`${provider}/start`, data, token),
+  finishOauth: () => oauth<OauthResult>('finish'),
+  createOauthAccount: (displayName: string) => oauth<AuthPayload>('create', { displayName }),
+  connectOauthAccount: (data: { email: string; password: string }) => oauth<AuthPayload>('connect', data),
+  unlinkLogin: (provider: string, token: string) => request<{ message: string }>(`/auth/oauth/${provider}`, { method: 'DELETE' }, token),
+
+  getAccount: (token: string) => request<Account>('/auth/account', {}, token),
+  changePassword: (data: { currentPassword?: string; newPassword: string }, token: string) =>
     request<{ message: string }>('/auth/change-password', { method: 'POST', body: JSON.stringify(data) }, token),
   createRecoveryCode: (password: string, token: string) =>
     request<{ recoveryCode: string }>('/auth/recovery-code', { method: 'POST', body: JSON.stringify({ password }) }, token),
