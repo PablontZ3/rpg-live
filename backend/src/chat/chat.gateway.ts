@@ -12,7 +12,8 @@ import { JwtService } from '@nestjs/jwt';
 import { PrismaService } from '../prisma.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
-import { requireText } from '../common/validators/text';
+import { Audience, audienceIds, companionIds } from '../campaigns/scenes';
+import { MAX_NAME, requireText } from '../common/validators/text';
 import { CHAT_AUTHOR } from './chat.service';
 import { AccessService } from '../access/access.service';
 import { authenticateAndJoinRoom, runForClient } from '../realtime/socket-auth.util';
@@ -22,6 +23,8 @@ interface SendMessageDto {
   channel: 'GLOBAL' | 'GROUP' | 'COMBAT' | 'MASTER_PRIVATE';
   text: string;
   characterId?: string;
+  speaker?: string; // el personaje como el que habla el máster
+  audience?: Audience; // a qué escena habla el máster en el canal del grupo, con el grupo separado
   recipientId?: string; // a qué jugador contesta el máster en privado
 }
 
@@ -68,6 +71,9 @@ export class ChatGateway implements OnGatewayConnection {
         await this.access.assertMember({ id: campaign.id }, recipientId);
       }
 
+      const speaker = fromMaster && dto.speaker ? requireText(dto.speaker, 'El nombre', MAX_NAME) : undefined;
+      const recipientIds = dto.channel === 'GROUP' ? await this.listeners(campaign.id, userId, fromMaster, dto.audience) : [];
+
       const message = await this.prisma.chatMessage.create({
         data: {
           campaignId: campaign.id,
@@ -75,6 +81,8 @@ export class ChatGateway implements OnGatewayConnection {
           text,
           authorId: userId,
           recipientId,
+          recipientIds,
+          speaker,
           characterId: dto.characterId,
         },
         include: CHAT_AUTHOR,
@@ -87,10 +95,16 @@ export class ChatGateway implements OnGatewayConnection {
         if (player !== campaign.masterId) this.rooms.emitToUser(campaign.code, player, '/chat', 'new_message', message);
       } else {
         // GLOBAL, GROUP y COMBAT llegan a toda la sala; el cliente filtra por canal activo
-        this.server.to(this.rooms.campaignRoom(campaign.code)).emit('new_message', message);
+        this.rooms.emitToAudience(campaign, recipientIds, '/chat', 'new_message', message);
       }
 
       return message;
     });
+  }
+
+  /** Con el grupo separado, su canal llega solo a quienes están en la misma escena */
+  private async listeners(campaignId: string, userId: string, fromMaster: boolean, audience?: Audience): Promise<string[]> {
+    const members = await this.prisma.campaignMember.findMany({ where: { campaignId, kicked: false }, select: { userId: true, scene: true } });
+    return fromMaster ? audienceIds(members, audience) : companionIds(members, userId);
   }
 }

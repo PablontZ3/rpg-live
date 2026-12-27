@@ -145,8 +145,9 @@ export class EconomyService {
     if (!member || member.kicked || !member.characterId) throw new ForbiddenException('No juegas con ningún personaje en esta campaña.');
 
     const { status, openShopId } = member.campaign;
-    if (status === 'COMBAT') throw new BadRequestException('Espera a que acabe el combate.');
-    if (status !== 'EXPLORATION') throw new BadRequestException('La partida no está en marcha.');
+    const elsewhere = status === 'COMBAT' && (await this.access.isFightElsewhere(campaignId, member.characterId));
+    if (status === 'COMBAT' && !elsewhere) throw new BadRequestException('Espera a que acabe el combate.');
+    if (status !== 'EXPLORATION' && !elsewhere) throw new BadRequestException('La partida no está en marcha.');
     await this.access.assertNotInCombat(member.characterId, 'Tu personaje está en combate en otra partida.');
     return { characterId: member.characterId, openShopId };
   }

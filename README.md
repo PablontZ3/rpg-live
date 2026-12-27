@@ -32,7 +32,7 @@ de combate.
 - **64 enemigos**, cada uno con su nivel y su icono, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
 - **247 objetos** en 7 categorías: 81 armas, 38 armaduras, 54 accesorios, 33 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros
 - **296 habilidades**: 205 de las clases y 91 solo de enemigos
-- **42 estados alterados**, **8 tiendas** y **43 recetas**
+- **43 estados alterados**, **8 tiendas** y **43 recetas**
 
 **Núcleo de combate** (`combat/`): El motor está dividido en servicios especializados:
 - `combat.formulas.ts` — Funciones puras (d20, daño, XP, maxHp, maxResource)
@@ -141,20 +141,22 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Confirma → se calcula iniciativa y se difunde el estado a todas las interfaces
 5. Durante combate:
    - Jugadores actúan en su turno: atacar o usar una habilidad, moverse por el mapa y, como acción secundaria, usar un objeto o cambiar de equipo
+   - Quien ha caído y ya no puede levantarse solo puede animar a un compañero una vez por ronda
    - Sistema detecta automáticamente ataques de oportunidad al alejarse de enemigos
    - Enemigos resuelven sus turnos con IA
    - Todas las pantallas se sincronizan en tiempo real (`combat_state_updated`)
    - El máster puede meter a quien llega tarde, salvo en un combate entre jugadores
 6. El máster puede:
-   - Narrar eventos y decisiones (los jugadores los ven en su pantalla y se conservan al recargar)
-   - Hablar por el chat de la campaña; los jugadores también pueden escribirle en privado
+   - Narrar eventos y decisiones, que los jugadores votan (se conservan al recargar)
+   - Separar al grupo en dos escenas y narrar a cada una
+   - Hablar por el chat de la campaña, también como un NPC o un enemigo; los jugadores también pueden escribirle en privado
    - Dar recompensas (oro, XP, objetos) con catálogos por categoría
    - Pedir una tirada de atributo contra una dificultad, a la vista o secreta
    - Repartir el botín de cada victoria (oro y objetos, según `backend/content/loot.json`)
    - Crear misiones con XP, oro y objetos, y abrir tiendas
    - Dar un descanso corto o largo a todo el grupo
    - Ajustar vida y maná (o furia, energía...) de cada uno fuera de combate
-   - Poner y quitar estados a mano en combate
+   - Poner y quitar estados a mano en combate, añadir objetivos y hacer que un enemigo se rinda o huya
    - Cambiar el personaje de un jugador por otro de los suyos
    - Pausar, terminar o reabrir la campaña. Terminada, solo se consulta hasta que la reabra
    - Expulsar a un jugador, que no puede volver hasta que lo readmita
@@ -177,6 +179,7 @@ Gana el último en pie o el último equipo. No entran enemigos ni NPC.
 - **Crear personaje**: 6 pasos (nombre, raza, clase, trasfondo, aspecto y personalidad), con vuelta atrás
 - **Auto-guardado**: personajes y campañas se guardan al pulsar **Enter** o al salir del campo. **Escape** descarta los cambios de un personaje
 - **Salir de una partida**: "← Lobby" no cierra la sesión; "Cerrar sesión" sí. La sesión caduca a los 7 días
+- **Curar fuera de combate**: en la pestaña de habilidades, con las que curan o reaniman
 - **Chat**: `/d20` tira un dado. Cada uno elige si ve todas las tiradas, solo las hechas a mano o ninguna
 - **Al recargar o volver de un corte** se recuperan el combate, el chat, las tiradas y la narración, y se avisa de lo que ha cambiado en el personaje
 
@@ -308,7 +311,8 @@ rpg-live/
 - **Ataques de oportunidad**: Ejecutados cuando te alejas de enemigos adyacentes
 - **Turno**: una acción principal, una secundaria y el movimiento, que sale de la Velocidad
 - **Vida máxima por clase**: `baseHp` + CON a nivel 1, y `hpPerLevel` + CON más por cada nivel siguiente (CON es el modificador)
+- **Aguante**: si desde tu último turno ya has perdido media vida, el resto del daño cuenta la mitad
 - **XP acumulativa**: Nunca se resetea, `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`
-- **Subir de nivel**: 2 puntos de atributo por nivel, 1 de habilidad cada 2, y vida y recurso al máximo. No levanta a un caído. El tope es el nivel 20
+- **Subir de nivel**: 2 puntos de atributo por nivel, 1 de habilidad cada 2, y la vida y el recurso que gana tu máximo, sin curar lo que te falte. No levanta a un caído. El tope es el nivel 20
 
 El resto de reglas y decisiones de diseño están en `CLAUDE.md`.

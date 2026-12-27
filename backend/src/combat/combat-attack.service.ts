@@ -11,6 +11,7 @@ import {
   CRIT_DAMAGE_MULTIPLIER,
   abilityModifier,
   critChance,
+  endure,
   enemyWeaponDamage,
   DefenseType,
   magicalDefense,
@@ -45,6 +46,8 @@ export interface ParticipantSnapshot {
   equipment: number;
   hp: number;
   maxHp: number;
+  /** Vida que ha perdido desde su último turno (`endure`) */
+  damageSinceTurn: number;
   mp?: number;
   classId?: string;
   classAccuracyBonus: number;
@@ -146,6 +149,7 @@ export class CombatAttackService {
         equipment: c.equipment + equipped.equipmentBonus,
         hp: c.currentHp,
         maxHp: this.characters.maxVitals(c).hp,
+        damageSinceTurn: p.damageSinceTurn,
         mp: c.currentMp,
         classId: c.classId,
         classAccuracyBonus: klass.accuracyBonus ?? 0,
@@ -172,6 +176,7 @@ export class CombatAttackService {
         equipment: template.defense,
         hp: p.enemy.currentHp,
         maxHp: template.hp,
+        damageSinceTurn: 0,
         classAccuracyBonus: template.accuracy ?? 0,
         weaponDamage: traits.weaponDamage ?? enemyWeaponDamage(template.damage),
         weaponRange: template.range ?? 1,
@@ -194,6 +199,7 @@ export class CombatAttackService {
         equipment: 0,
         hp: p.npc.currentHp ?? 0,
         maxHp: p.maxHp ?? p.npc.currentHp ?? 0,
+        damageSinceTurn: 0,
         classAccuracyBonus: p.npc.accuracy,
         weaponDamage: traits.weaponDamage ?? p.npc.weaponDamage ?? undefined,
         weaponRange: 1,
@@ -205,7 +211,7 @@ export class CombatAttackService {
     throw new BadRequestException('Este participante ya no existe.');
   }
 
-  private assertMainAction(field: Field, actorParticipantId: string) {
+  assertMainAction(field: Field, actorParticipantId: string) {
     if (field.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
     const current = sortByInitiative(field.participants)[field.turnIndex];
     if (!current || current.id !== actorParticipantId) {
@@ -220,7 +226,7 @@ export class CombatAttackService {
   }
 
   /** Todos los combatientes. Los que intervienen en una acción salen siempre de la misma lista, para que compartan la vida actual */
-  private snapshotsOf(field: Field) {
+  snapshotsOf(field: Field) {
     const all = inReadingOrder(field).map((p) => this.snapshotOf(p));
     const find = (id: string) => {
       const found = all.find((s) => s.participantId === id);
@@ -230,7 +236,7 @@ export class CombatAttackService {
     return { all, find };
   }
 
-  private async consumeMainAction(actorParticipantId: string) {
+  async consumeMainAction(actorParticipantId: string) {
     await this.prisma.combatParticipant.update({
       where: { id: actorParticipantId },
       data: { usedMainAction: true },
@@ -549,7 +555,8 @@ export class CombatAttackService {
       { label: `estados de ${target.name}`, value: target.traits.damageTakenMultiplier },
     ].filter((m) => m.value !== 1);
     const dealt = Math.max(1, rawTotal * (skill?.damageMultiplier ?? 1) * (isCritical ? CRIT_DAMAGE_MULTIPLIER : 1) * actor.traits.damageMultiplier);
-    const damage = damageTaken(dealt, target.traits);
+    const taken = damageTaken(dealt, target.traits);
+    const damage = this.endured(target, taken);
     if (damage === 0) notes.push(`${target.name} es inmune al daño`);
 
     const hpBefore = target.hp;
@@ -575,7 +582,7 @@ export class CombatAttackService {
     }
 
     const critReason = !isCritical ? null : attack.isNatural20 ? 'natural20' : 'chance';
-    return { ...roll, ...damagePayload, hit: true, isCritical, critReason, critPercent, multipliers, damage, targetHpAfter: target.hp };
+    return { ...roll, ...damagePayload, hit: true, isCritical, critReason, critPercent, multipliers, damage, endured: taken - damage, targetHpAfter: target.hp };
   }
 
   /** Los escudos se gastan antes que la vida; devuelve el daño que pasa */
@@ -585,12 +592,17 @@ export class CombatAttackService {
     return remaining;
   }
 
+  /** Solo los personajes, y no entre ellos: un enemigo no aguanta más por ser atacado entre todos */
+  private endured(target: ParticipantSnapshot, damage: number): number {
+    return target.kind === 'character' && target.team === null ? endure(damage, target.damageSinceTurn, target.maxHp) : damage;
+  }
+
   /**
    * Daño que no sale de una tirada (agua bendita, espinas): también cuentan la
    * inmunidad, la reducción y los escudos. Devuelve la vida perdida.
    */
   async dealFlatDamage(target: ParticipantSnapshot, amount: number, notes: string[]): Promise<number> {
-    const damage = damageTaken(amount, target.traits);
+    const damage = this.endured(target, damageTaken(amount, target.traits));
     if (damage === 0) notes.push(`${target.name} es inmune al daño`);
     const before = target.hp;
     await this.applyDamageToParticipant(target, await this.absorbDamage(target, damage, notes));
@@ -639,7 +651,7 @@ export class CombatAttackService {
     return target.kind === 'npc' ? { npcInstanceId: target.refId } : { enemyInstanceId: target.refId };
   }
 
-  private applyStatus(target: ParticipantSnapshot, status: StatusApplication): Promise<boolean> {
+  applyStatus(target: ParticipantSnapshot, status: StatusApplication): Promise<boolean> {
     return applyStatusEffect(this.prisma, this.ownerOf(target), status, this.content.findById('status_effects', status.statusId));
   }
 
@@ -762,7 +774,12 @@ export class CombatAttackService {
   }
 
   async applyDamageToParticipant(target: ParticipantSnapshot, damage: number): Promise<number> {
+    const before = target.hp;
     await this.setHp(target, Math.max(0, target.hp - damage));
+    if (target.kind === 'character' && target.hp < before) {
+      target.damageSinceTurn += before - target.hp;
+      await this.prisma.combatParticipant.update({ where: { id: target.participantId }, data: { damageSinceTurn: target.damageSinceTurn } });
+    }
     return target.hp;
   }
 
@@ -800,6 +817,8 @@ export class CombatAttackService {
   /** El máster sube o baja la vida de un combatiente, también para levantar a un caído */
   async dmAdjustHp(participantId: string, delta: number) {
     if (!Number.isSafeInteger(delta)) throw new BadRequestException('La cantidad debe ser un número entero.');
+    const { leftAs } = await this.prisma.combatParticipant.findUniqueOrThrow({ where: { id: participantId }, select: { leftAs: true } });
+    if (leftAs) throw new BadRequestException('Ya no está en el combate.');
     const target = await this.snapshot(participantId);
     const before = target.hp;
     await this.setHp(target, Math.max(0, Math.min(target.maxHp, target.hp + delta)));

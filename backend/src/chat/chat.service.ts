@@ -1,4 +1,5 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
+import { receivedBy } from '../campaigns/scenes';
 import { olderThan } from '../common/history';
 import { PrismaService } from '../prisma.service';
 
@@ -24,7 +25,7 @@ export class ChatService {
     const messages = await this.prisma.chatMessage.findMany({
       where: {
         campaignId,
-        ...(campaign.masterId === userId ? {} : { OR: [{ channel: { not: 'MASTER_PRIVATE' } }, { authorId: userId }, { recipientId: userId }] }),
+        ...(campaign.masterId === userId ? {} : { AND: [{ OR: [{ channel: { not: 'MASTER_PRIVATE' as const } }, { authorId: userId }, { recipientId: userId }] }, receivedBy(userId)] }),
       },
       include: CHAT_AUTHOR,
       ...olderThan(before),

@@ -6,6 +6,7 @@ import { CreateQuestDto, CompleteQuestDto } from './dto/quest.dto';
 import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
 import { UpdateCampaignStatusDto } from './dto/campaign-status.dto';
 import { RenameEnemyDto } from './dto/encounter.dto';
+import { SplitPartyDto } from './dto/split-party.dto';
 import { RestDto } from './dto/rest.dto';
 import { DmGuard } from '../auth/dm.guard';
 import { OptionalJwtGuard } from '../auth/optional-jwt.guard';
@@ -97,6 +98,13 @@ export class CampaignsController {
   @Post(':id/rest')
   rest(@Req() req, @Param('id') id: string, @Body() dto: RestDto) {
     return this.campaigns.rest(id, req.user.sub, dto.type);
+  }
+
+  // Separar al grupo en dos escenas, o volver a reunirlo
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/scenes')
+  splitParty(@Req() req, @Param('id') id: string, @Body() dto: SplitPartyDto) {
+    return this.campaigns.splitParty(id, req.user.sub, dto);
   }
 
   @UseGuards(AuthGuard('jwt'), DmGuard)

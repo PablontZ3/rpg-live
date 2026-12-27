@@ -1,5 +1,6 @@
 import {
   abilityModifier,
+  endure,
   enemyWeaponDamage,
   maxHp,
   maxResource,
@@ -281,5 +282,18 @@ describe('isStaleTurn', () => {
   it('descarta un turno que ya pasó, aunque vuelva a tocarle al mismo', () => {
     expect(isStaleTurn({ participantId: 'beto', round: 2 }, current)).toBe(true);
     expect(isStaleTurn({ participantId: 'ana', round: 1 }, current)).toBe(true);
+  });
+});
+
+describe('endure', () => {
+  it('la primera media vida se pierde entera; lo demás cuenta la mitad', () => {
+    expect(endure(10, 0, 40)).toBe(10);
+    expect(endure(30, 0, 40)).toBe(25);
+    expect(endure(10, 20, 40)).toBe(5);
+    expect(endure(10, 35, 40)).toBe(5);
+  });
+  it('un golpe que llega nunca se queda en nada', () => {
+    expect(endure(1, 40, 40)).toBe(1);
+    expect(endure(0, 40, 40)).toBe(0);
   });
 });

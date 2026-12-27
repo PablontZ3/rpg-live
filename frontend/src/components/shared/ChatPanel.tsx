@@ -5,6 +5,8 @@ import { useScrollToLatest } from '@/hooks/useScrollToLatest';
 import { OlderButton } from './OlderButton';
 import { PortraitIcon } from './CharacterPortrait';
 import { colorOf, useCustomization } from '@/lib/customization';
+import { AudienceSelect } from './AudienceSelect';
+import { Audience } from '@/lib/scenes';
 import { ChatMessage, DiceRollResult } from '@/lib/types';
 
 type Channel = ChatMessage['channel'];
@@ -20,30 +22,51 @@ const CHANNEL_NAMES: Record<Channel, string> = {
 type RollFilter = 'all' | 'manual' | 'none';
 const ROLL_FILTER_KEY = 'rpg_chat_rolls';
 
+/** Lo que acompaña a un mensaje. Los jugadores no mandan nada de esto */
+export interface MessageOptions {
+  recipientId?: string;
+  speaker?: string;
+  audience?: Audience;
+}
+
+const OTHER_SPEAKER = '…'; // en la lista: escribir otro nombre
+
 interface ChatPanelProps {
   messages: ChatMessage[];
   rolls?: DiceRollResult[];
   channels: Channel[]; // canales en los que puede escribir quien lo usa
   /** Solo el máster: a qué jugadores puede contestar en privado */
   privateTo?: { userId: string; name: string }[];
+  /** Solo el máster: los personajes por los que puede hablar */
+  speakers?: string[];
+  /** Solo el máster, con el grupo separado: cómo se llama la otra escena */
+  scene?: string | null;
+  /** Solo el máster: quiénes recibieron un mensaje que no era para todos */
+  describeRecipients?: (message: ChatMessage) => string | null;
   /** Ocupa todo el alto de su sección, que debe ser `flex flex-col` */
   fill?: boolean;
   error?: string | null; // p. ej. un comando de dados mal escrito
   // `false` si no se ha podido enviar: el texto se queda escrito
   /** Si queda algo anterior, cómo pedirlo */
   onLoadOlder?: () => Promise<void>;
-  onSend: (channel: Channel, text: string, recipientId?: string) => boolean;
+  onSend: (channel: Channel, text: string, options: MessageOptions) => boolean;
   onRoll: (command: string) => boolean;
 }
 
 /** Chat de la campaña, compartido por jugador y máster. "/d20" tira un dado en vez de enviar texto. */
-export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = false, error, onLoadOlder, onSend, onRoll }: ChatPanelProps) {
+export function ChatPanel({ messages, rolls = [], channels, privateTo, speakers, scene, describeRecipients, fill = false, error, onLoadOlder, onSend, onRoll }: ChatPanelProps) {
   const [draft, setDraft] = useState('');
   const [channel, setChannel] = useState<Channel>('GROUP');
   const [recipientId, setRecipientId] = useState('');
   // Si se va el elegido, no se cambia por otro: el mensaje privado acabaría en manos de quien no toca
   const recipient = privateTo?.find((p) => p.userId === recipientId);
   const needsRecipient = channel === 'MASTER_PRIVATE' && !!privateTo && !recipient && !draft.trim().startsWith('/');
+
+  const [speaker, setSpeaker] = useState(''); // '' = habla él mismo
+  const [customSpeaker, setCustomSpeaker] = useState('');
+  const speaksAs = (speaker === OTHER_SPEAKER ? customSpeaker : speaker).trim();
+  const needsSpeaker = speaker === OTHER_SPEAKER && !speaksAs && !draft.trim().startsWith('/');
+  const [audience, setAudience] = useState<Audience>('all');
 
   const [rollFilter, setRollFilter] = useState<RollFilter>(() => (localStorage.getItem(ROLL_FILTER_KEY) as RollFilter | null) ?? 'all');
   function filterRolls(value: RollFilter) {
@@ -54,7 +77,7 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = fa
 
   // Mensajes y tiradas, en el orden en que ocurrieron
   const entries = [
-    ...messages.map((m) => ({ at: m.createdAt, node: <MessageLine key={m.id} message={m} /> })),
+    ...messages.map((m) => ({ at: m.createdAt, node: <MessageLine key={m.id} message={m} recipients={describeRecipients?.(m)} /> })),
     ...shownRolls.map((r, i) => ({ at: r.createdAt, node: <RollLine key={r.id ?? `${r.createdAt}-${i}`} roll={r} /> })),
   ].sort((a, b) => a.at.localeCompare(b.at));
 
@@ -64,8 +87,12 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = fa
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const text = draft.trim();
-    if (!text || needsRecipient) return;
-    const sent = text.startsWith('/') ? onRoll(text) : onSend(channel, text, channel === 'MASTER_PRIVATE' ? recipient?.userId : undefined);
+    if (!text || needsRecipient || needsSpeaker) return;
+    const sent = text.startsWith('/') ? onRoll(text) : onSend(channel, text, {
+      recipientId: channel === 'MASTER_PRIVATE' ? recipient?.userId : undefined,
+      speaker: speaksAs || undefined,
+      audience: channel === 'GROUP' && scene ? audience : undefined,
+    });
     if (!sent) return;
     setDraft('');
     if (text.startsWith('/') && rollFilter === 'none') filterRolls('manual'); // quien tira quiere ver qué ha salido
@@ -104,6 +131,16 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = fa
             {privateTo.map((p) => <option key={p.userId} value={p.userId}>{p.name}</option>)}
           </select>
         )}
+        {channel === 'GROUP' && scene && <AudienceSelect scene={scene} value={audience} onChange={setAudience} />}
+        {speakers && (
+          <select aria-label="Hablas como" value={speaker} onChange={(e) => setSpeaker(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-2 text-sm max-w-[11rem]">
+            <option value="">Hablas tú</option>
+            {/* El elegido sigue en la lista aunque ya no esté: si no, hablaría otro sin avisar */}
+            {[...new Set([...speakers, ...(speaker && speaker !== OTHER_SPEAKER ? [speaker] : [])])].map((name) => <option key={name} value={name}>Como {name}</option>)}
+            <option value={OTHER_SPEAKER}>Con otro nombre…</option>
+          </select>
+        )}
+        {speaker === OTHER_SPEAKER && <input aria-label="Nombre de quien habla" placeholder="¿Quién habla?" maxLength={60} value={customSpeaker} onChange={(e) => setCustomSpeaker(e.target.value)} className="w-36 bg-stone-800 border border-stone-600 rounded-sm px-2 py-2 text-sm" />}
         <input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -111,19 +148,19 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = fa
           placeholder="Mensaje o /d20…"
           className="flex-1 min-w-[11rem] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm"
         />
-        <button type="submit" disabled={needsRecipient} className="btn-secondary text-sm disabled:opacity-40">Enviar</button>
+        <button type="submit" disabled={needsRecipient || needsSpeaker} className="btn-secondary text-sm disabled:opacity-40">Enviar</button>
       </form>
     </div>
   );
 }
 
-function MessageLine({ message: m }: { message: ChatMessage }) {
+function MessageLine({ message: m, recipients }: { message: ChatMessage; recipients?: string | null }) {
   const options = useCustomization();
   return (
     <p className={`text-sm break-words ${m.channel === 'MASTER_PRIVATE' ? 'text-gold-400' : 'text-parchment-300'}`}>
-      <span className="text-parchment-700">[{CHANNEL_NAMES[m.channel]}{m.recipient ? ` a ${m.recipient.displayName}` : ''}]</span>{' '}
+      <span className="text-parchment-700">[{CHANNEL_NAMES[m.channel]}{m.recipient ? ` a ${m.recipient.displayName}` : recipients ? ` · ${recipients}` : ''}]</span>{' '}
       {m.character && <PortraitIcon character={m.character} className="inline w-4 h-4 mr-1 align-text-bottom" />}
-      <strong className="text-parchment-100" style={m.character ? { color: colorOf(options, m.character) } : undefined}>{m.character?.name ?? m.author?.displayName ?? 'Alguien'}:</strong> {m.text}
+      <strong className="text-parchment-100" style={m.character ? { color: colorOf(options, m.character) } : undefined}>{m.speaker ?? m.character?.name ?? m.author?.displayName ?? 'Alguien'}:</strong> {m.text}
     </p>
   );
 }

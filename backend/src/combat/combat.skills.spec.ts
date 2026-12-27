@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { applySkillRank, dealsDamage, skillEffects, skillProblems, skillRequiredLevel, skillTarget } from './combat.skills';
+import { applySkillRank, dealsDamage, healsOutsideCombat, skillEffects, skillProblems, skillRequiredLevel, skillTarget } from './combat.skills';
 import { combineStatuses, turnMovement } from './combat.status';
 import { enemyWeaponDamage, rollDice, rollWeaponDamage } from './combat.formulas';
 
@@ -145,5 +145,14 @@ describe('skillRequiredLevel', () => {
     expect(skillRequiredLevel(klass, 'strike')).toBe(1);
     expect(skillRequiredLevel(klass, 'cleave')).toBe(5);
     expect(skillRequiredLevel(klass, 'whirlwind')).toBe(10);
+  });
+});
+
+describe('healsOutsideCombat', () => {
+  it('curar y reanimar sí; atacar o solo dar estados, no', () => {
+    expect(healsOutsideCombat({ target: 'ally', effects: [{ type: 'heal' }] })).toBe(true);
+    expect(healsOutsideCombat({ target: 'ally', effects: [{ type: 'revive' }] })).toBe(true);
+    expect(healsOutsideCombat({ damageSource: 'stat', effects: [{ type: 'heal', on: 'self' }] })).toBe(false);
+    expect(healsOutsideCombat({ target: 'self', effects: [{ type: 'status', statusId: 'shielded' }] })).toBe(false);
   });
 });

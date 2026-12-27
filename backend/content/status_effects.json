@@ -40,5 +40,6 @@
   {"id": "magnetic", "name": "Magnetismo", "visualEffect": "arcane_glow", "modifiers": {"stats": {"cha": 4}}, "defaultDuration": 10},
   {"id": "stone_hide", "name": "Piel pétrea", "visualEffect": "shield_glow", "modifiers": {"armor": 2, "magicArmor": 2}, "defaultDuration": 10},
   {"id": "burning_weapon", "name": "Arma ardiente", "visualEffect": "flame_overlay", "onWeaponHit": {"statusId": "burned", "duration": 2}, "defaultDuration": 5},
-  {"id": "sundered", "name": "Armadura rota", "visualEffect": "shake", "modifiers": {"armor": -3}, "defaultDuration": 2}
+  {"id": "sundered", "name": "Armadura rota", "visualEffect": "shake", "modifiers": {"armor": -3}, "defaultDuration": 2},
+  {"id": "heartened", "name": "Alentado", "visualEffect": "golden_glow", "cheerAction": true, "modifiers": {"accuracy": 2}, "defaultDuration": 1}
 ]

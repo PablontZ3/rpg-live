@@ -29,13 +29,19 @@ import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { MAX_XP_AWARD, localizeName } from '@/lib/stats';
 import { slotName } from '@/lib/equipment';
-import { deathSaveText, describePvp, guardianOf, isOffline, participantEntity, participantName } from '@/lib/combat';
+import { deathSaveText, describePvp, guardianOf, isOffline, isPartySide, isStanding, participantEntity, participantName, wayOutText } from '@/lib/combat';
 import { reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
-import { CombatParticipant, CombatState, DiceRollResult } from '@/lib/types';
+import { CombatObjective, CombatParticipant, CombatState, DiceRollResult } from '@/lib/types';
+import { ObjectiveForm } from './objective-form';
+import { SplitParty } from './split-party';
+import { AudienceSelect } from '@/components/shared/AudienceSelect';
+import { CombatObjectives } from '@/components/shared/CombatObjectives';
+import { Audience, otherScene, recipientNames } from '@/lib/scenes';
+import { optionLabel, votersOf } from '@/lib/votes';
 import { CheckPanel } from './check-panel';
 import { encounterDifficulty } from '@/lib/encounters';
 import { EncounterEnemies } from './encounter-enemies';
@@ -59,6 +65,10 @@ const CombatGrid = dynamic(() => import('@/components/shared/CombatGrid').then(m
   loading: () => <LoadingText text="Cargando mapa…" />,
   ssr: false,
 });
+
+/** En el móvil el panel va por pestañas; en pantallas anchas se ve todo a la vez */
+const TABS = { historia: 'Historia', combate: 'Combate', grupo: 'Grupo', chat: 'Chat y dados' } as const;
+type MasterTab = keyof typeof TABS;
 
 /**
  * Interfaz del Máster en directo (/master/[code])
@@ -84,6 +94,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   const [showEncounterModal, setShowEncounterModal] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+  const [tab, setTab] = useState<MasterTab>('historia');
   const [showNarrativeModal, setShowNarrativeModal] = useState(false);
 
   // Solo se conecta si existe la sala y es suya
@@ -91,7 +102,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const socket = useCampaignSocket({ token: isMaster ? token : null, campaignCode: code });
   const {
     combatState, events, presence, diceRolls, checks, checkError, clearCheckError, sendCheck, lobby, gameStarted, combatOutcome,
-    startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
+    startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, dmEnemyLeaves, dmAddObjective, dmRemoveObjective, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
     combatLog, clearCombatOutcome, combatError, clearCombatError, acting,
@@ -141,6 +152,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   useEffect(() => {
     if (combatState) setShowEncounterModal(false);
   }, [combatState]);
+  const combatId = combatState?.id;
+  useEffect(() => {
+    if (combatId) setTab('combate');
+  }, [combatId]);
 
   // `lobby_updated` trae los miembros al día; se vuelca en `campaign` para que
   // los refrescos posteriores (oro, XP, objetos) no queden tapados por él.
@@ -215,6 +230,12 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     </>
   );
   const isHere = (userId: string) => presence.length === 0 || presence.some((p) => p.id === userId);
+  const nameOf = (userId: string) => members.find((m: any) => m.userId === userId)?.character?.name;
+  const scene = otherScene(members);
+  const goesOnFighting = (e: any) => e.isAlive !== false && e.currentHp > 0;
+  const speakers: string[] = [...new Set<string>([...(campaign.npcs ?? []).map((n: any) => n.name), ...(campaign.enemies ?? []).filter(goesOnFighting).map((e: any) => e.displayName)].filter(Boolean))];
+  /** Oculta en el móvil lo que es de otra pestaña */
+  const inTab = (name: MasterTab) => (tab === name ? '' : 'max-lg:hidden');
   const chat = (
     <ChatPanel
       fill={status !== 'LOBBY'}
@@ -224,7 +245,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       privateTo={members.map((m: any) => ({ userId: m.userId, name: m.character?.name ?? m.user?.displayName ?? 'Jugador' }))}
       error={chatError}
       onLoadOlder={socket.hasOlderMessages ? () => socket.loadOlderMessages(campaign.id) : undefined}
-      onSend={(channel, text, recipientId) => sendMessage({ campaignId: campaign.id, channel, text, recipientId })}
+      speakers={speakers}
+      scene={scene}
+      describeRecipients={(m) => recipientNames(m.recipientIds, members)}
+      onSend={(channel, text, options) => sendMessage({ campaignId: campaign.id, channel, text, ...options })}
       onRoll={(command) => rollDice(command, 'all')}
     />
   );
@@ -264,7 +288,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-parchment-500">
             {presence.length > 0 && <span>Conectados:</span>}
             {presence.map((p) => (
-              <span key={p.id} className="px-2 py-1 bg-stone-800 rounded-sm">{p.displayName}</span>
+              <span key={p.id} title={p.displayName} className="px-2 py-1 bg-stone-800 rounded-sm">{p.id === campaign.masterId ? 'Tú' : nameOf(p.id) ?? p.displayName}</span>
             ))}
           </div>
           <TurnSoundButton muted={muted} onToggle={toggleMuted} />
@@ -277,7 +301,15 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       <div className="lg:col-span-3 space-y-2 empty:hidden">{notices}</div>
       <CampaignStatusNotice status={status} className="lg:col-span-3">Puedes consultarla, hablar por el chat y tirar dados. Para cambiar algo, reábrela.</CampaignStatusNotice>
 
-      <section data-tour="m-encounter" className="panel p-4">
+      <nav data-tour="m-tabs" aria-label="Secciones del panel" className="lg:hidden sticky top-0 z-30 bg-stone-950 flex border-b border-stone-700 text-sm font-mono">
+        {(Object.keys(TABS) as MasterTab[]).map((name) => (
+          <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)} className={`flex-1 px-1 py-3 ${tab === name ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>
+            {TABS[name]}{name === 'combate' && combatState && <span aria-label="en curso" className="text-ember-400"> ●</span>}
+          </button>
+        ))}
+      </nav>
+
+      <section data-tour="m-encounter" className={`panel p-4 ${combatState ? 'max-lg:order-1' : ''} ${inTab('combate')}`}>
         <h2 className="text-parchment-300 mb-3">Encuentro</h2>
         <p className="text-sm text-parchment-500 mb-3">
           Una campaña vive muchos combates a lo largo de la historia. Abre el constructor de encuentros para elegir quién participa, añadir enemigos nuevos del catálogo y aplicar modificadores antes de tirar iniciativa.
@@ -287,7 +319,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         </button>
       </section>
 
-      <section data-tour="m-combat" className="panel p-4">
+      <section data-tour="m-combat" className={`panel p-4 ${inTab('combate')}`}>
         <div className="flex items-center justify-between gap-3 mb-3">
           <h2 className="text-parchment-300">Combate activo</h2>
           {combatState && <TutorialButton id="master-combate" />}
@@ -312,6 +344,15 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             latecomers={combatState.pvp ? [] : members.map((m: any) => m.character).filter((c: any) => c && c.currentHp > 0 && !combatState.participants.some((p) => p.character?.id === c.id))}
             onAddCharacter={(characterId: string) => addToCombat(combatState.id, characterId)}
             onAdjustHp={(participantId: string, delta: number) => dmAdjustHp(participantId, combatState.id, delta)}
+            maxHpOf={(p: CombatParticipant) => p.character
+              ? members.find((m: any) => m.character?.id === p.character!.id)?.character.maxHp
+              : p.enemy ? enemyTemplates.find((t) => t.id === p.enemy!.enemyId)?.hp : p.startHp}
+            onEnemyLeaves={(p: CombatParticipant, how: 'surrendered' | 'fled') => {
+              const what = how === 'surrendered' ? 'se rinde' : 'huye';
+              if (confirm(`¿${participantName(p)} ${what}? Deja el combate y cuenta como vencido${how === 'fled' ? ', pero se lleva su botín' : ''}.`)) dmEnemyLeaves(p.id, how);
+            }}
+            onAddObjective={(objective: Omit<CombatObjective, 'id' | 'done'>) => dmAddObjective(combatState.id, objective)}
+            onRemoveObjective={(objective: CombatObjective) => confirm(`¿Quitar el objetivo «${objective.name}»?`) && dmRemoveObjective(combatState.id, objective.id)}
             statusTemplates={statusTemplates}
             onSetStatus={dmSetStatus}
             onEndTurn={() => endTurn(combatState)}
@@ -334,12 +375,12 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         )}
       </section>
 
-      <section className="panel p-4 flex flex-col">
+      <section className={`panel p-4 flex flex-col ${inTab('chat')}`}>
         <h2 className="text-parchment-300 mb-3">Dados</h2>
         <DicePanel onRoll={rollDice} rolls={diceRolls} players={members.map((m: any) => ({ userId: m.userId, name: m.character?.name ?? m.user?.displayName ?? 'Jugador' }))} />
       </section>
 
-      <section data-tour="m-narrative" className="lg:col-span-2 panel p-4">
+      <section data-tour="m-narrative" className={`lg:col-span-2 panel p-4 ${inTab('historia')}`}>
         <h2 className="text-parchment-300 mb-3">Narrativa</h2>
         <fieldset disabled={finished} className="contents">
           <button onClick={() => setShowNarrativeModal(true)} className="btn-primary mb-4">Nuevo evento narrativo</button>
@@ -349,16 +390,18 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         {socket.hasOlderEvents && <div className="mt-3"><OlderButton label="Ver lo narrado antes" onLoad={() => socket.loadOlderEvents(campaign.id)} /></div>}
       </section>
 
-      <section data-tour="m-players" className="panel p-4">
+      <section data-tour="m-players" className={`panel p-4 ${inTab('grupo')}`}>
         <h2 className="text-parchment-300 mb-3">Jugadores</h2>
         <ul className="space-y-2 text-sm font-mono">
           {members.filter((m: any) => m.character).map((m: any) => {
-            const { currentHp: hp, maxHp = 0, isAlive: alive } = m.character;
+            const { currentHp: hp, maxHp = 0, currentMp: mp, maxMp = 0, isAlive: alive, level, classId } = m.character;
+            const resourceName = classTemplates.find((k) => k.id === classId)?.resourceName ?? 'Recurso';
             return (
               <li key={m.id}>
-                <button onClick={() => setSelectedMemberId(m.id)} className="w-full flex justify-between hover:text-gold-500 text-left">
+                <button onClick={() => setSelectedMemberId(m.id)} className="w-full flex flex-wrap justify-between gap-x-3 hover:text-gold-500 text-left">
                   <span className={alive ? '' : 'text-parchment-700 line-through'}><PortraitIcon character={m.character} className="inline w-5 h-5 mr-2 align-text-bottom" />{m.character.name}{!isHere(m.userId) && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
                   <span className={hp <= 0 ? 'text-ember-500' : 'text-parchment-500'}>{hp}/{Math.max(maxHp, hp)} HP</span>
+                  <span className="basis-full pl-7 text-xs text-parchment-700">Nv.{level} · {resourceName} {mp}/{Math.max(maxMp, mp)}{m.scene && ` · en «${m.scene}»`}</span>
                 </button>
               </li>
             );
@@ -376,10 +419,11 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           />
         )}
         <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
+        <SplitParty campaignId={campaign.id} members={members} disabled={finished} token={token} onChanged={() => refresh(token)} />
         <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
       </section>
 
-      <section data-tour="m-check" className="panel p-4 lg:col-span-3">
+      <section data-tour="m-check" className={`panel p-4 lg:col-span-3 ${inTab('historia')}`}>
         <h2 className="text-parchment-300 mb-3">Pedir una tirada</h2>
         <fieldset disabled={finished} className="contents">
           <CheckPanel
@@ -393,7 +437,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         </fieldset>
       </section>
 
-      <section data-tour="m-npc" className="lg:col-span-2 panel p-4">
+      <section data-tour="m-npc" className={`lg:col-span-2 panel p-4 ${inTab('grupo')}`}>
         <h2 className="text-parchment-300 mb-3">NPC</h2>
         <fieldset disabled={finished} className="contents">
           <NpcPanel
@@ -406,19 +450,19 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         </fieldset>
       </section>
 
-      <section className="panel p-4 flex flex-col">
+      <section className={`panel p-4 flex flex-col ${inTab('chat')}`}>
         <h2 className="text-parchment-300 mb-3">Chat</h2>
         {chat}
       </section>
 
-      <section data-tour="m-shop" className="panel p-4 lg:col-span-3">
+      <section data-tour="m-shop" className={`panel p-4 lg:col-span-3 ${inTab('grupo')}`}>
         <h2 className="text-parchment-300 mb-3">Tienda</h2>
         <fieldset disabled={finished} className="contents">
           <ShopControl campaignId={campaign.id} openShopId={campaign.openShopId} itemTemplates={itemTemplates} token={token} onChanged={() => refresh(token)} />
         </fieldset>
       </section>
 
-      <section data-tour="m-quests" className="panel p-4 lg:col-span-3">
+      <section data-tour="m-quests" className={`panel p-4 lg:col-span-3 ${inTab('historia')}`}>
         <h2 className="text-parchment-300 mb-3">Misiones</h2>
         <fieldset disabled={finished} className="contents">
           <QuestsPanel campaign={campaign} itemTemplates={itemTemplates} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
@@ -468,6 +512,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       {showNarrativeModal && (
         <NarrativeModal
           campaignId={campaign.id}
+          scene={scene}
           itemTemplates={itemTemplates}
           onClose={() => setShowNarrativeModal(false)}
           onRaise={(payload: any) => {
@@ -1097,9 +1142,26 @@ function describeReward({ text, rewarded, absent }: { text: string; rewarded: st
   return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
-function CombatControl({ combatState, combatLog, acting, presence, latecomers, statusTemplates, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
+function CombatControl({ combatState, combatLog, acting, presence, latecomers, statusTemplates, maxHpOf, onEnemyLeaves, onAddObjective, onRemoveObjective, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
   const [showMap, setShowMap] = useState(false);
   const currentParticipant = combatState.participants[combatState.turnIndex];
+  const standing = combatState.participants.filter(isStanding);
+  const fallen = combatState.participants.filter((p: CombatParticipant) => !isStanding(p));
+  const row = (p: CombatParticipant) => (
+    <ParticipantHpRow
+      key={p.id}
+      participant={p}
+      maxHp={maxHpOf(p)}
+      isCurrent={p.id === currentParticipant?.id}
+      guardian={guardianOf(p, combatState.participants)}
+      showTeam={combatState.pvp?.mode === 'teams'}
+      offline={isOffline(p, presence)}
+      statusTemplates={statusTemplates}
+      onAdjustHp={onAdjustHp}
+      onSetStatus={onSetStatus}
+      onLeave={onEnemyLeaves}
+    />
+  );
   const npcTurn = currentParticipant?.npc?.controlledByMaster && currentParticipant.npc.currentHp > 0 ? currentParticipant : null;
 
   return (
@@ -1136,13 +1198,15 @@ function CombatControl({ combatState, combatLog, acting, presence, latecomers, s
         </div>
       )}
 
+      <CombatObjectives objectives={combatState.objectives} onRemove={onRemoveObjective} />
       <CombatFeed entries={combatLog} />
 
       <ul data-tour="c-participants" className="space-y-3 max-h-96 overflow-y-auto">
-        {combatState.participants.map((p: any) => (
-          <ParticipantHpRow key={p.id} participant={p} guardian={guardianOf(p, combatState.participants)} showTeam={combatState.pvp?.mode === 'teams'} offline={isOffline(p, presence)} statusTemplates={statusTemplates} onAdjustHp={onAdjustHp} onSetStatus={onSetStatus} />
-        ))}
+        {standing.map(row)}
+        {fallen.length > 0 && <li className="pt-2 border-t border-stone-700 text-xs text-parchment-500">Fuera de combate ({fallen.length})</li>}
+        {fallen.map(row)}
       </ul>
+      <ObjectiveForm onAdd={onAddObjective} />
       {latecomers.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-parchment-500">Meter en este combate a:</span>
@@ -1157,7 +1221,9 @@ function CombatControl({ combatState, combatLog, acting, presence, latecomers, s
   );
 }
 
-function ParticipantHpRow({ participant: p, guardian, showTeam, offline, statusTemplates, onAdjustHp, onSetStatus }: any) {
+const LEAVE = 'px-2 py-0.5 rounded-sm border border-stone-600 text-parchment-500 hover:border-gold-500 hover:text-gold-500 text-xs';
+
+function ParticipantHpRow({ participant: p, maxHp = 0, isCurrent, onLeave, guardian, showTeam, offline, statusTemplates, onAdjustHp, onSetStatus }: any) {
   const [editing, setEditing] = useState(false);
   const { quantity: n, error, input } = useQuantity(1_000_000, 10);
   const hp = participantEntity(p)?.currentHp ?? 0;
@@ -1165,14 +1231,20 @@ function ParticipantHpRow({ participant: p, guardian, showTeam, offline, statusT
   return (
     <li className="flex flex-wrap items-center justify-between font-mono gap-x-2 gap-y-1">
       {/* El nombre, en su propia línea: junto a los botones no cabe ni en el ordenador */}
-      <span className="flex-1 min-w-0 break-words"><ParticipantIcon participant={p} className={`inline w-5 h-5 mr-2 align-text-bottom ${hp > 0 ? sideColor(p) : 'text-parchment-700 grayscale opacity-50'}`} />{participantName(p)}{showTeam && p.team && <span className={`text-xs ${teamStyle(p.team).text}`}> · equipo {p.team}</span>}{offline && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
-      <span className="shrink-0 text-parchment-300">{hp} HP</span>
-      <span className="basis-full flex items-center justify-end gap-1">
+      <span className="flex-1 min-w-0 break-words"><ParticipantIcon participant={p} className={`inline w-5 h-5 mr-2 align-text-bottom ${hp > 0 ? sideColor(p) : 'text-parchment-700 grayscale opacity-50'}`} /><span className={isCurrent ? 'text-gold-500' : hp > 0 ? '' : 'text-parchment-700'}>{participantName(p)}</span>{showTeam && p.team && <span className={`text-xs ${teamStyle(p.team).text}`}> · equipo {p.team}</span>}{offline && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
+      <span className={`shrink-0 ${hp > 0 ? 'text-parchment-300' : 'text-parchment-700'}`}>{wayOutText(p) ?? `${hp}/${Math.max(maxHp, hp)} HP`}</span>
+      {!p.leftAs && <span className="basis-full flex flex-wrap items-center justify-end gap-1">
         {input(`Vida para ${participantName(p)}`)}
         <button disabled={!!error} onClick={() => onAdjustHp(p.id, -n)} className="px-2 py-0.5 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-xs">Dañar</button>
         <button disabled={!!error} onClick={() => onAdjustHp(p.id, n)} className="px-2 py-0.5 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-xs">Curar</button>
         {hp > 0 && <button onClick={() => setEditing(!editing)} aria-expanded={editing} aria-label={`Estados de ${participantName(p)}`} className="px-2 py-0.5 rounded-sm border border-stone-600 text-parchment-500 hover:border-gold-500 hover:text-gold-500 text-xs">Estados</button>}
-      </span>
+        {hp > 0 && !isPartySide(p) && (
+          <>
+            <button onClick={() => onLeave(p, 'surrendered')} className={LEAVE}>Se rinde</button>
+            <button onClick={() => onLeave(p, 'fled')} className={LEAVE}>Huye</button>
+          </>
+        )}
+      </span>}
       {editing && hp > 0
         ? <StatusEditor participant={p} name={participantName(p)} statusTemplates={statusTemplates} onSetStatus={onSetStatus} />
         : p.statuses?.length > 0 && <div className="basis-full -mt-1"><StatusList statuses={p.statuses} /></div>}
@@ -1225,9 +1297,10 @@ function DicePanel({ onRoll, rolls, players }: DicePanelProps) {
   );
 }
 
-function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
+function NarrativeModal({ campaignId, scene, itemTemplates, onClose, onRaise }: any) {
   useTutorial('master-narrativa');
   const [text, setText] = useState('');
+  const [audience, setAudience] = useState<Audience>('all');
   const [isDecision, setIsDecision] = useState(false);
   const [optionLabels, setOptionLabels] = useState<string[]>(['', '']);
   const [error, setError] = useState<string | null>(null);
@@ -1260,7 +1333,7 @@ function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
       if (new Set(labels).size !== labels.length) return setError('Hay dos opciones iguales: cámbiale el texto a una.');
       if (labels.length < 2) return setError('Una decisión necesita al menos dos opciones.');
     }
-    onRaise({ campaignId, type: isDecision ? 'DECISION' : 'NARRATION', text, options });
+    onRaise({ campaignId, type: isDecision ? 'DECISION' : 'NARRATION', text, options, audience: scene ? audience : undefined });
   }
 
   return (
@@ -1273,6 +1346,8 @@ function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
         </div>
 
         <textarea data-tour="n-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Oís un ruido detrás de la puerta…" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-24 text-sm" />
+
+        {scene && <AudienceSelect scene={scene} value={audience} onChange={setAudience} className="block" />}
 
         <label data-tour="n-decision" className="flex items-center gap-2 text-sm text-parchment-500">
           <input type="checkbox" checked={isDecision} onChange={(e) => setIsDecision(e.target.checked)} />
@@ -1338,6 +1413,7 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
   const [targetUserId, setTargetUserId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const resolving = useRef(false); // un doble toque no debe dar dos veces la recompensa
+  const recipients = recipientNames(event.recipientIds, members);
   const isPendingDecision = event.type === 'DECISION' && !event.resolution;
   const options: any[] = Array.isArray(event.options) ? event.options : [];
   const players = members.filter((m: any) => m.character);
@@ -1379,6 +1455,7 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
   return (
     <li className="border-l-2 border-stone-700 pl-3">
       <p className="text-parchment-300 text-sm">{event.text}</p>
+      {recipients && <p className="text-xs text-parchment-700">Solo para {recipients}</p>}
       {event.resolution && <p className="text-xs text-arcane-400 mt-1">Resuelto: {event.resolution}</p>}
       {isPendingDecision && (
         <div className="mt-2 space-y-2">
@@ -1391,11 +1468,15 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
           {error && <p role="alert" className="text-ember-400 text-xs">{error}</p>}
           <div className="flex flex-wrap gap-2">
             {options.length === 0 && <button onClick={() => onResolve(event.id, 'Cerrada sin elegir')} className="btn-secondary px-3 py-1 text-xs">Cerrar sin elegir (no tiene opciones)</button>}
-            {options.map((opt: any, i: number) => (
-              <button key={i} onClick={() => resolveWith(opt)} className="px-3 py-1 rounded-sm border border-stone-600 text-xs text-parchment-300 hover:border-gold-500 hover:text-gold-500">
-                {opt.label}{itemLabel(opt) ? ` (${itemLabel(opt)})` : ''}
-              </button>
-            ))}
+            {options.map((opt: any, i: number) => {
+              const voters = votersOf(event, optionLabel(opt), members);
+              return (
+                <button key={i} onClick={() => resolveWith(opt)} className="px-3 py-1 rounded-sm border border-stone-600 text-xs text-parchment-300 hover:border-gold-500 hover:text-gold-500">
+                  {opt.label}{itemLabel(opt) ? ` (${itemLabel(opt)})` : ''}
+                  {voters.length > 0 && <span className="block text-left text-gold-500">{voters.length} {voters.length === 1 ? 'voto' : 'votos'}: {voters.join(', ')}</span>}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -1419,6 +1500,7 @@ function MapTab({ combatState, mover, onCellClick }: { combatState: CombatState;
       <CombatGrid
         participants={combatState.participants}
         currentTurnParticipantId={currentParticipant?.id}
+        objectives={combatState.objectives}
         reachable={mover ? reachableCells(combatState.participants, mover) : undefined}
         onCellClick={onCellClick}
       />

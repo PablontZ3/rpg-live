@@ -35,7 +35,7 @@ const DEFAULTS: Record<string, Row> = {
   combat: { round: 1, turnIndex: 0, turnStarted: false, pvp: null, outcome: null, summary: null },
   combatParticipant: {
     characterId: null, enemyId: null, npcId: null, movementLeft: 0, usedMainAction: false, usedSecondaryAction: false,
-    team: null, isAlly: false, isSummon: false, summonTurnsLeft: null, posX: null, posY: null, maxHp: null,
+    team: null, isAlly: false, isSummon: false, summonTurnsLeft: null, posX: null, posY: null, maxHp: null, leftAs: null, damageSinceTurn: 0,
   },
 };
 

@@ -63,9 +63,10 @@ function damageBreakdown(a: any): { label: string; formula: string } {
     if (a.mainStatValue) parts.push(`${signed(a.mainStatValue)} (${a.mainStatAbbr})`);
   }
   const multipliers: { label: string; value: number }[] = a.multipliers ?? [];
-  if (multipliers.length === 0) return { label, formula: parts.join(' ') };
-  const base = parts.length > 1 || a.weaponRolls?.length > 1 ? `(${parts.join(' ')})` : parts[0];
-  return { label, formula: `${base}${multipliers.map((m) => ` × ${decimal(m.value)} (${m.label})`).join('')} = ${a.damage}` };
+  if (multipliers.length === 0 && !a.endured) return { label, formula: parts.join(' ') };
+  const base = multipliers.length > 0 && (parts.length > 1 || a.weaponRolls?.length > 1) ? `(${parts.join(' ')})` : parts.join(' ');
+  const endured = a.endured ? ` − ${a.endured} (aguante)` : '';
+  return { label, formula: `${base}${multipliers.map((m) => ` × ${decimal(m.value)} (${m.label})`).join('')}${endured} = ${a.damage}` };
 }
 
 function critText(a: any): string {

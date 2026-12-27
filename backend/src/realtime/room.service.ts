@@ -130,6 +130,15 @@ export class RoomService implements OnModuleInit {
     }
   }
 
+  /** A toda la sala o, si `userIds` no está vacío, solo a esos jugadores y al máster (grupo separado) */
+  emitToAudience({ code, masterId }: { code: string; masterId: string }, userIds: string[], namespace: string, event: string, payload: unknown) {
+    if (userIds.length === 0) {
+      this.server?.of(namespace).to(this.campaignRoom(code)).emit(event, payload);
+      return;
+    }
+    for (const userId of new Set([masterId, ...userIds])) this.emitToUser(code, userId, namespace, event, payload);
+  }
+
   private socketsOf(code: string, userId: string): Socket[] {
     if (!this.server) return [];
     return [...this.server._nsps.values()]

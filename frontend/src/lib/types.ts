@@ -95,6 +95,7 @@ export interface CampaignMember {
   isReady: boolean;
   kicked: boolean;
   joinedAt: string;
+  scene?: string | null; // con el grupo separado, la otra escena; null = la principal
 }
 
 export type CampaignVisibility = 'PUBLIC' | 'PRIVATE';
@@ -158,6 +159,8 @@ export interface GameEvent {
   text: string;
   options?: string[] | null;
   resolution?: string | null;
+  votes?: Record<string, string> | null; // userId → opción que prefiere
+  recipientIds?: string[]; // a quién llegó, con el grupo separado; vacío = a todos
   createdAt: string;
 }
 
@@ -199,6 +202,8 @@ export interface ChatMessage {
   authorId: string | null;
   characterId: string | null;
   author?: { displayName: string } | null;
+  speaker?: string | null; // el máster habla como este personaje
+  recipientIds?: string[]; // quiénes estaban en esa escena, con el grupo separado; vacío = todos
   recipient?: { displayName: string } | null; // a quién contesta el máster en privado
   character?: { name: string; classId: string; portraitId: string | null; colorId: string | null } | null;
   createdAt: string;
@@ -229,6 +234,9 @@ export interface CombatParticipant {
   guardedById?: string | null; // quién lo protege
   deathSuccesses?: number; // tiradas de salvación mientras está a 0
   deathFailures?: number;
+  startHp?: number | null; // vida con la que entró
+  leftAs?: 'surrendered' | 'fled' | null; // un enemigo que ya no pelea
+  cheeredRound?: number | null; // última ronda en que animó desde el suelo
   posX: number | null;
   posY: number | null;
   currentHp?: number;
@@ -250,6 +258,18 @@ export interface PvpRules {
 
 export type CombatOutcome = 'victory' | 'defeat' | 'pvp' | 'ended';
 
+/** Réplica de backend/src/combat/combat.objectives.ts:Objective */
+export interface CombatObjective {
+  id: string;
+  name: string;
+  stat: string | null; // null = sale siempre
+  difficulty: number | null;
+  needed: number;
+  done: number;
+  posX: number | null; // casilla junto a la que hay que estar; null = cualquiera
+  posY: number | null;
+}
+
 export interface CombatState {
   id: string;
   status: CombatStatus;
@@ -257,6 +277,7 @@ export interface CombatState {
   turnIndex: number;
   participants: CombatParticipant[];
   pvp?: PvpRules | null; // null = contra enemigos
+  objectives?: CombatObjective[] | null;
   // Lo último que ha pasado; lib/combatLog.ts lo convierte en frases
   lastAction?: any;
   turnLog?: any[];

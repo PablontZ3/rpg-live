@@ -1,10 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { CombatLifecycleService, CombatState } from './combat-lifecycle.service';
+import { CombatLifecycleService, CombatState, WayOut } from './combat-lifecycle.service';
 import { CombatAttackService } from './combat-attack.service';
 import { CombatMovementService } from './combat-movement.service';
 import { CombatLogService } from './combat-log.service';
 import { CombatLogEvent } from './combat.log';
 import { CombatTurnService } from './combat-turn.service';
+import { CombatObjectivesService } from './combat-objectives.service';
+import { ObjectiveSetup } from './combat.objectives';
 import { StartCombatDto, UseSkillDto, MoveDto, BasicAttackDto, GuardDto } from './dto/combat-events.dto';
 
 /**
@@ -24,6 +26,7 @@ export class CombatService {
     private readonly movement: CombatMovementService,
     private readonly turn: CombatTurnService,
     private readonly log: CombatLogService,
+    private readonly objectives: CombatObjectivesService,
   ) {}
 
   async startCombat(dto: StartCombatDto) {
@@ -63,6 +66,26 @@ export class CombatService {
 
   addCharacter(combatId: string, characterId: string) {
     return this.lifecycle.addCharacter(combatId, characterId);
+  }
+
+  enemyLeaves(participantId: string, how: WayOut) {
+    return this.lifecycle.enemyLeaves(participantId, how);
+  }
+
+  addObjective(combatId: string, setup: ObjectiveSetup & { name?: unknown }) {
+    return this.objectives.add(combatId, setup);
+  }
+
+  removeObjective(combatId: string, objectiveId: unknown) {
+    return this.objectives.remove(combatId, objectiveId);
+  }
+
+  attemptObjective(combatId: string, actorParticipantId: string, objectiveId: unknown) {
+    return this.objectives.attempt(combatId, actorParticipantId, objectiveId);
+  }
+
+  cheer(combatId: string, actorParticipantId: string, targetParticipantId: string) {
+    return this.objectives.cheer(combatId, actorParticipantId, targetParticipantId);
   }
 
   passBlockedTurn(combatId: string, state?: CombatState) {

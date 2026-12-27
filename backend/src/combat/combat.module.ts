@@ -11,6 +11,8 @@ import { CombatAttackService } from './combat-attack.service';
 import { EnemyAiService } from './enemy-ai.service';
 import { CombatItemsService } from './combat-items.service';
 import { CombatItemsController } from './combat-items.controller';
+import { CombatObjectivesService } from './combat-objectives.service';
+import { FieldHealingService } from './field-healing.service';
 import { CombatLogService } from './combat-log.service';
 import { CombatTurnService } from './combat-turn.service';
 
@@ -24,6 +26,8 @@ import { CombatTurnService } from './combat-turn.service';
     EnemyAiService,
     CombatTurnService,
     CombatItemsService,
+    CombatObjectivesService,
+    FieldHealingService,
     CombatLogService,
     CombatService,
     CombatGateway,

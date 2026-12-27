@@ -207,6 +207,9 @@ export const api = {
     request(`/characters/${characterId}/inventory/${inventoryItemId}/equip`, { method: 'PATCH', body: JSON.stringify({ slot }) }, token),
   useItem: (characterId: string, inventoryItemId: string, token: string, targetId?: string) =>
     request(`/characters/${characterId}/inventory/${inventoryItemId}/use`, { method: 'POST', body: JSON.stringify({ targetId }) }, token),
+  /** Curar o reanimar con una habilidad, fuera de combate */
+  useSkillOutside: (characterId: string, skillId: string, campaignId: string, targetId: string | undefined, token: string) =>
+    request<{ message: string }>(`/characters/${characterId}/skills/${skillId}/use`, { method: 'POST', body: JSON.stringify({ campaignId, targetId }) }, token),
   adjustMp: (characterId: string, delta: number, token: string) =>
     request(`/characters/${characterId}/mp`, { method: 'PATCH', body: JSON.stringify({ delta }) }, token),
   discardItem: (characterId: string, inventoryItemId: string, quantity: number, token: string) =>
@@ -269,6 +272,9 @@ export const api = {
     request(`/campaigns/${campaignId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, token),
   rest: (campaignId: string, type: 'short' | 'long', token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/rest`, { method: 'POST', body: JSON.stringify({ type }) }, token),
+  /** Separa al grupo: esos jugadores van a la otra escena. Sin nadie, vuelven a estar juntos */
+  splitParty: (campaignId: string, userIds: string[], scene: string | undefined, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/scenes`, { method: 'POST', body: JSON.stringify({ userIds, scene }) }, token),
   addEnemy: (campaignId: string, data: { enemyId: string; displayName?: string }, token: string) =>
     request(`/campaigns/${campaignId}/enemies`, { method: 'POST', body: JSON.stringify(data) }, token),
   getLoot: (campaignId: string, token: string) => request(`/campaigns/${campaignId}/loot`, {}, token),

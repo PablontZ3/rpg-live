@@ -7,6 +7,7 @@ import { mapNames, participantEntity, participantName, sameSide } from '@/lib/co
 import { ParticipantIcon } from './ParticipantIcon';
 import { teamStyle } from '@/lib/teams';
 import { cellKey } from '@/lib/grid';
+import { CombatObjective } from '@/lib/types';
 
 interface CombatGridProps {
   participants: any[];
@@ -15,11 +16,12 @@ interface CombatGridProps {
   /** Hasta dónde se llega: solo esas casillas se iluminan y se pueden tocar */
   reachable?: Set<string>;
   onCellClick?: (x: number, y: number) => void;
+  objectives?: CombatObjective[] | null;
   width?: number;
   height?: number;
 }
 
-export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, width = 10, height = 10 }: CombatGridProps) {
+export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, objectives, width = 10, height = 10 }: CombatGridProps) {
   const own = participants.find((p) => p.id === ownParticipantId);
   const shortNames = mapNames(participants.map(participantName));
   const cells = Array.from({ length: width * height });
@@ -55,6 +57,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
           const name = participantName(participant);
           const number = name?.match(/ (\d+)$/)?.[1]; // en el móvil el nombre no cabe: el número distingue a "Goblin 2"
           const isDead = entity && (entity.currentHp ?? 0) <= 0;
+          const objective = objectives?.find((o) => o.posX === x && o.posY === y && o.done < o.needed);
           const isClickable = !!onCellClick && !participant && !!reachable?.has(cellKey(x, y));
 
           return (
@@ -81,9 +84,10 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
               title={
                 participant
                   ? `${name} (${entity?.currentHp} HP) en (${x}, ${y})`
-                  : `(${x}, ${y})`
+                  : `${objective ? `${objective.name} · ` : ''}(${x}, ${y})`
               }
             >
+              {objective && <span aria-label={`Objetivo: ${objective.name}`} className={`text-gold-500 leading-none ${participant ? 'absolute top-0 left-0 z-10 p-px text-[10px] bg-stone-950/80' : 'text-lg sm:text-2xl'}`}>⚑</span>}
               {participant && (
                 <div
                   className={`w-full text-center leading-tight font-bold ${

@@ -158,8 +158,8 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Recuperar vida y recurso',
         list: [
-          'Con pociones y habilidades de curación.',
-          'Subiendo de nivel: se llenan los dos, salvo que estés caído.',
+          'Con pociones y habilidades de curación. En «habilidades», «Curar ahora» sirve también fuera de combate.',
+          'Al subir de nivel ganas la vida y el recurso nuevos, pero no te cura lo que te falte.',
           'Con un descanso, que lo da el máster. El corto devuelve la mitad y no levanta a los caídos. El largo lo devuelve todo y los levanta.',
         ],
       },
@@ -180,7 +180,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Qué puedes hacer en tu turno',
         list: [
-          'Una acción principal: ataque básico, una habilidad, defenderte o proteger a alguien.',
+          'Una acción principal: ataque básico, una habilidad, defenderte, proteger a alguien o intentar un objetivo.',
           'Una acción secundaria: usar un objeto o cambiar de equipo, en «inventario».',
           'Moverte tantas casillas como tu Velocidad, en una o en varias veces, antes o después de atacar.',
         ],
@@ -208,6 +208,14 @@ export const GUIDE: GuideChapter[] = [
         ],
       },
       {
+        title: 'Objetivos',
+        text: ['A veces no basta con pelear: hay que golpear una campana o cerrar un portal. Los objetivos salen con ⚑ en el mapa y en «habilidades». Intentarlo gasta tu acción principal; algunos piden una tirada o estar junto a una casilla.'],
+      },
+      {
+        title: 'Aguante',
+        text: ['Si desde tu último turno ya has perdido la mitad de tu vida, lo que te quiten de más cuenta la mitad. Así es difícil caer de golpe sin haber podido hacer nada. En los combates entre jugadores no se aplica.'],
+      },
+      {
         title: 'Defenderse y proteger',
         text: [
           'Defenderte reduce a la mitad el daño que recibes. Proteger a un aliado te coloca a su lado y hace que recibas tú los golpes que le dirijan, salvo los de área.',
@@ -222,7 +230,7 @@ export const GUIDE: GuideChapter[] = [
         title: 'Si caes a 0',
         text: [
           'En cada turno tuyo se hace sola una tirada de salvación, con un dado de 20. Con 10 o más es un éxito; con menos, un fallo. Un 1 cuenta como dos fallos, y un 20 te levanta en el acto.',
-          'Con tres éxitos te levantas con un 10 % de tu vida y actúas a partir del turno siguiente. Con tres fallos dejas de tirar, y un compañero tiene que reanimarte con una habilidad o un objeto.',
+          'Con tres éxitos te levantas con un 10 % de tu vida y actúas a partir del turno siguiente. Con tres fallos dejas de tirar, y un compañero tiene que reanimarte con una habilidad o un objeto. Mientras tanto puedes animar a uno de los tuyos una vez por ronda, aunque no sea tu turno: acertará mejor en su próximo turno.',
           'El personaje nunca se borra. Si caéis todos, habéis perdido el combate, y el máster puede levantaros con un descanso largo o curándoos.',
         ],
       },
@@ -233,7 +241,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Cómo termina',
         text: [
-          'Ganáis cuando caen todos los enemigos. La experiencia se reparte entre los que están conectados, también los caídos, y el máster reparte el botín.',
+          'Ganáis cuando caen, se rinden o huyen todos los enemigos. La experiencia se reparte entre los que están conectados, también los caídos, y el máster reparte el botín.',
           'Si llegas con el combate empezado, el máster puede meterte.',
         ],
       },
@@ -246,7 +254,7 @@ export const GUIDE: GuideChapter[] = [
     sections: [
       {
         title: 'Subir de nivel',
-        text: ['El nivel máximo es el 20. Cada nivel te da más vida, más recurso y 2 puntos de atributo, y cada dos niveles, un punto de habilidad.'],
+        text: ['El nivel máximo es el 20. Subir no te cura. Cada nivel te da más vida, más recurso y 2 puntos de atributo, y cada dos niveles, un punto de habilidad.'],
       },
       {
         title: 'El árbol de habilidades',
@@ -302,7 +310,7 @@ export const GUIDE: GuideChapter[] = [
     sections: [
       {
         title: 'La narración',
-        text: ['Lo que cuenta el máster sale en grande encima de las pestañas de los jugadores. Si plantea una decisión, habladlo: el resultado lo marca el máster en su panel. Debajo puedes desplegar lo anterior y leer la historia desde el principio, también cuando la campaña ha terminado.'],
+        text: ['Lo que cuenta el máster sale en grande encima de las pestañas de los jugadores. Si plantea una decisión, toca la opción que prefieras: se ve qué ha votado cada uno y puedes cambiarla. El resultado lo marca el máster. Debajo puedes desplegar lo anterior y leer la historia desde el principio, también cuando la campaña ha terminado.'],
       },
       {
         title: 'Tiradas contra una dificultad',
@@ -310,6 +318,10 @@ export const GUIDE: GuideChapter[] = [
           'El máster pide una tirada, por ejemplo de Destreza para no hacer ruido, y a los jugadores que elige les sale el botón «Tirar». Es un dado de 20 más el modificador de ese atributo, contando el equipo, y se supera si iguala o pasa la dificultad.',
           'Si la dificultad es secreta, solo ves si lo has conseguido.',
         ],
+      },
+      {
+        title: 'Si el grupo se separa',
+        text: ['El máster puede llevar dos escenas a la vez. Mientras dura, el canal del grupo y parte de la narración llegan solo a quienes están contigo. Si los otros luchan, tú puedes comprar, fabricar o curarte. Al reuniros, cada uno conserva lo que vivió.'],
       },
       {
         title: 'Chat y dados',
@@ -344,6 +356,7 @@ export const GUIDE: GuideChapter[] = [
         list: [
           'Encuentro y Combate activo: preparar y dirigir combates.',
           'Narrativa: contar lo que pasa y plantear decisiones.',
+          'En el móvil, todo esto va en cuatro pestañas: Historia, Combate, Grupo, y Chat y dados.',
           'Dados: tira a la vista de todos, solo para ti o para un jugador.',
           'Jugadores: sus fichas, el descanso y el botín.',
           'Pedir una tirada, NPC, Tienda, Misiones y Chat.',
@@ -358,6 +371,14 @@ export const GUIDE: GuideChapter[] = [
           'Al ganar, reparte el botín en «Jugadores».',
           'Dales un descanso, abre una tienda si llegan a un pueblo y completa la misión.',
         ],
+      },
+      {
+        title: 'Hablar como un personaje',
+        text: ['En el chat, el desplegable «Hablas tú» te deja escribir como uno de tus NPC, como un enemigo o con el nombre que quieras.'],
+      },
+      {
+        title: 'Separar al grupo',
+        text: ['En «Jugadores», «Separar al grupo» manda a algunos a otro sitio. Desde entonces, al narrar o escribir al grupo eliges a qué escena. Solo puede haber un combate a la vez. «Reunir al grupo» los junta de nuevo.'],
       },
       {
         title: 'Pausar y terminar',
@@ -400,6 +421,8 @@ export const GUIDE: GuideChapter[] = [
         list: [
           'Los enemigos juegan solos. Cada uno tiene su forma de luchar.',
           'Puedes dañar, curar y poner o quitar estados a cualquiera.',
+          '«Se rinde» y «Huye» sacan a un enemigo del combate. Cuenta como vencido y da su experiencia; si huye, se lleva su botín. Sigue vivo en la campaña y no se puede deshacer.',
+          '«Añadir un objetivo» pone algo que conseguir: cuántas veces, con qué tirada y junto a qué casilla. Cumplirlo no acaba el combate; si quieres que acabe, haz que los enemigos huyan.',
           'Si alguien llega tarde, sale un botón para meterlo.',
           '«Forzar avance de turno» pasa al siguiente si alguien se ha quedado parado.',
           '«Finalizar combate» lo corta: nadie gana y no hay experiencia.',

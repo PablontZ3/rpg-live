@@ -243,6 +243,7 @@ export class CombatTurnService {
       usedMainAction: false,
       usedSecondaryAction: false,
       movementLeft: turnMovement(speed, traits),
+      damageSinceTurn: 0,
       // En pie otra vez: si vuelve a caer, empieza la cuenta de cero
       ...(participantHp(p) > 0 ? { deathSuccesses: 0, deathFailures: 0 } : {}),
     };

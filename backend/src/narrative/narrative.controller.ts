@@ -14,7 +14,7 @@ export class NarrativeController {
 
   @Get(':campaignId/events')
   async history(@Req() req, @Param('campaignId') campaignId: string, @Query('before') before?: string) {
-    await this.access.assertMember({ id: campaignId }, req.user.sub);
-    return this.narrative.history(campaignId, before);
+    const { masterId } = await this.access.assertMember({ id: campaignId }, req.user.sub);
+    return this.narrative.history(campaignId, before, masterId === req.user.sub ? undefined : req.user.sub);
   }
 }

@@ -419,7 +419,9 @@ export class CharactersService implements OnApplicationBootstrap {
     const stats = this.withoutPoints(before, targets('ATTRIBUTE'));
 
     const max = this.maxVitals({ ...before, ...stats, level: progress.level });
-    const levelUp = progress.levelsGained > 0;
+    // Al subir se gana la vida y el recurso del nivel nuevo, sin curar: una misión no debe valer por un descanso largo
+    const old = this.maxVitals(before);
+    const gained = progress.levelsGained > 0 ? { hp: before.currentHp > 0 ? max.hp - old.hp : 0, mp: max.mp - old.mp } : { hp: 0, mp: 0 };
     const character = await tx.character.update({
       where: { id: characterId },
       data: {
@@ -428,9 +430,8 @@ export class CharactersService implements OnApplicationBootstrap {
         ...stats,
         unspentStatPoints: { increment: progress.statPointsGained + targets('ATTRIBUTE').length },
         skillPoints: { increment: progress.skillPointsGained + targets('SKILL').length },
-        // Subir de nivel restaura vida y recurso, pero no levanta a un caído
-        currentHp: levelUp && before.currentHp > 0 ? max.hp : Math.max(0, Math.min(max.hp, before.currentHp)),
-        currentMp: levelUp ? max.mp : Math.max(0, Math.min(max.mp, before.currentMp)),
+        currentHp: Math.max(0, Math.min(max.hp, before.currentHp + gained.hp)),
+        currentMp: Math.max(0, Math.min(max.mp, before.currentMp + gained.mp)),
       },
     });
     return { character, delta, progress };

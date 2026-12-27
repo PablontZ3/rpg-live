@@ -39,7 +39,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `enemies.json` | 73 | 64 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
 | `items.json` | 247 | 81 armas (con 13 escudos y otros objetos de mano secundaria), 38 armaduras (con 15 yelmos), 54 accesorios, 33 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros |
 | `skills.json` | 296 | 205 de las clases (166 mejorables y 39 únicas) y 91 solo de enemigos |
-| `status_effects.json` | 42 | Estados alterados |
+| `status_effects.json` | 43 | Estados alterados |
 | `shops.json` | 8 | Tiendas que abre el máster |
 | `recipes.json` | 43 | Recetas de fabricación |
 | `loot.json` | 31 | Botín: 9 categorías y 22 enemigos con ficha propia |
@@ -57,6 +57,8 @@ Enemigos y objetos usan el campo `category` para agruparse en el frontend. Añad
 - **`combat-lifecycle.service.ts`** — Inicio/fin de combate, reparto de XP, detección victoria/derrota, posicionamiento táctico inicial
 - **`combat-attack.service.ts`** — Habilidades, ataques básicos, ataques de oportunidad, aplicar daño, snapshots de stats
 - **`combat-items.service.ts`** — Consumibles en combate y fuera de él
+- **`combat-objectives.service.ts`** — Objetivos del combate y animar desde el suelo
+- **`field-healing.service.ts`** — Curar y reanimar con habilidades fuera de combate
 - **`combat-log.service.ts`** — Guarda y recupera lo que pasa en cada combate
 - **`combat-movement.service.ts`** — Movimiento automático hacia objetivos, movimiento manual, detección de ataques de oportunidad, distancias Manhattan
 - **`combat-turn.service.ts`** — Avance de turno, encadenamiento de turnos de IA
@@ -66,13 +68,13 @@ Enemigos y objetos usan el campo `category` para agruparse en el frontend. Añad
 
 **El combate se lee una vez por acción** (`combat.field.ts:loadField`) y se pasa a los servicios como `Field`; quien cambia algo lo cambia también ahí. No leas a los participantes de uno en uno: eran cientos de consultas por turno, y Render tiene muy poca CPU. Si se recorren para elegir o repartir algo, usa `inReadingOrder`, porque el orden decide los desempates.
 
-Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`** (sin NestJS, sin Prisma, solo matemáticas — `abilityModifier`, `rollAttack`, `rollWeaponDamage`, `cumulativeXpForLevel`, `maxResource`...). También son puros `combat.grid.ts` (mapa), `combat.sides.ts` (bandos), `combat.skills.ts`, `combat.status.ts`, `combat.items.ts` y `combat.log.ts`. Los servicios orquestan (leen/escriben DB, deciden turnos); las fórmulas calculan. No mezclar las dos cosas en el mismo archivo.
+Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`** (sin NestJS, sin Prisma, solo matemáticas — `abilityModifier`, `rollAttack`, `rollWeaponDamage`, `cumulativeXpForLevel`, `maxResource`...). También son puros `combat.grid.ts` (mapa), `combat.sides.ts` (bandos), `combat.skills.ts`, `combat.status.ts`, `combat.items.ts`, `combat.objectives.ts` y `combat.log.ts`. Los servicios orquestan (leen/escriben DB, deciden turnos); las fórmulas calculan. No mezclar las dos cosas en el mismo archivo.
 
 ## Sistema de combate: reglas de diseño ya decididas (no las reinventes)
 
 - **Todo se resuelve con d20 + modificador de atributo vs Armadura** (estilo D&D clásico), no con un sistema de porcentajes. `Armadura = 10 + protección + estados`, donde protección es modificador de defensa + armadura equipada: los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4 (`effectiveProtection`). Sin ese recorte, con armadura pesada solo se acierta con un 20 natural.
 - Los hechizos (`school: "magic"`) van contra la defensa mágica (`magicalDefense`: Sabiduría y equipo mágico), no contra la Armadura; `defenseType` lo dice en cada tirada
-- **La Armadura SOLO decide si el ataque impacta.** Una vez que impacta, no resta nada al daño. Lo único que lo cambia son los multiplicadores y los estados (`damageTakenMultiplier`, `absorb`).
+- **La Armadura SOLO decide si el ataque impacta.** Una vez que impacta, no resta nada al daño. Lo único que lo cambia son los multiplicadores, los estados (`damageTakenMultiplier`, `absorb`) y el aguante.
 - **Dos tipos de habilidad**: `damageSource: "weapon"` (usa el arma equipada + dado extra propio) y `damageSource: "stat"` (solo característica + dado propio, ej. hechizos). Ver cualquier entrada de `content/skills.json` para el patrón exacto.
 - **Un crítico hace x1,5 de daño y tiene dos causas**: el 20 natural y una probabilidad que sale de la Destreza (`critChance`). El registro dice cuál ha sido (`critReason`), con todos los multiplicadores
 - **El arma decide el alcance** (`equipable.range` en `items.json`): un arco dispara a 6 casillas sin acercarse
@@ -88,12 +90,16 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **El máster pone y quita estados** con `dm_set_status` (turnos justos; 0 lo quita). En pantalla, `StatusEditor`
 - **Defenderse y proteger** (`guard`, acción principal): defenderse pone el estado marcado con `defendAction` en `status_effects.json`; proteger coloca al actor junto a un aliado (`CombatParticipant.guardedById`) y se lleva los golpes que le dirijan, salvo los de área (`combat-attack.service.ts:interceptedBy`). Los dos duran hasta su próximo turno. La IA no los usa
 - **Tirada de salvación** (`combat.death.ts`): un personaje a 0 tira 1d20 solo, al llegar su turno. Tres éxitos o un 20 lo levantan con el 10 % de la vida y actúa a partir del turno siguiente; tres fallos y solo lo levanta otro. No hay en los combates entre jugadores, y si caen todos sigue siendo derrota
+- **Aguante** (`combat.formulas.ts:endure`): cuando un personaje ha perdido media vida desde su último turno (`CombatParticipant.damageSinceTurn`), lo que le quiten de más cuenta la mitad. Entre jugadores no se aplica
+- **Animar** (`cheer`): quien ha fallado las tres salvaciones puede dar, una vez por ronda y sin esperar su turno, el estado marcado con `cheerAction`
+- **Rendirse o huir** (`dm_enemy_leaves`): lo decide el máster y no se deshace. El enemigo cuenta como vencido (da XP; botín solo si se rinde), sale del mapa con `leftAs` y recupera su vida al acabar el combate
+- **Objetivos** (`Combat.objectives`, reglas en `combat.objectives.ts`): los pone el máster, y cada intento gasta la acción principal. Cumplirlos no acaba el combate
 - **Bandos**: `isPartySide` (`combat.sides.ts`). Las criaturas invocadas por un jugador son `EnemyInstance` con `isAlly`; las invocadas no dan XP y desaparecen al acabar el combate.
 - **Se puede atacar a cualquiera menos a uno mismo**, también a un aliado (`combat.sides.ts:canStrike`), y la pantalla pide confirmación (`FriendlyFireDialog`). Un aliado solo recibe si es el objetivo elegido: las áreas, la IA y los ataques de oportunidad siguen yendo contra el enemigo (`isFoe`)
 - **El objetivo se elige en un desplegable** (`TargetSelect`), con el enemigo más cercano por defecto
 - **La Velocidad del equipo cuenta** en la iniciativa y el movimiento: usa `getEffectiveStats`, nunca `character.spd`
 - **La vida máxima es por clase y nivel**, no una fórmula genérica: cada clase define `baseHp`/`hpPerLevel` en `content/classes.json`, más el modificador de Constitución.
-- **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que da los puntos y restaura vida y recurso al subir de nivel. No levanta a un caído. La recompensa de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
+- **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que al subir de nivel da los puntos y suma la vida y el recurso que gana el máximo, sin curar lo demás: una misión no debe valer por un descanso largo. No levanta a un caído. La recompensa de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
 - **Cada punto gastado se anota con el nivel que lo dio** (`PointSpend`, reglas en `characters/points.rules.ts`), empezando por el nivel más bajo con puntos sin gastar. Bajar de nivel deshace justo lo de los niveles perdidos, atributos y rangos de habilidad, y al volver a subir se reparten de nuevo. Todo lo que gaste o devuelva puntos debe escribir ahí. Los personajes anteriores (`pointsTracked: false`) reciben un historial aproximado al arrancar (`guessed`). Se ve en `PointHistory`, en la ficha del jugador y en la del máster
 - **Reiniciar puntos** (`resetPoints`): el jugador recupera todos los gastados. Solo fuera de combate y con vida y recurso al máximo; si no, serviría para curarse
 - **Descanso del grupo** (`POST /campaigns/:id/rest`, reglas en `characters/rest.rules.ts`): el corto devuelve la mitad y no levanta a los caídos; el largo lo devuelve todo y los levanta. No se puede en combate
@@ -144,6 +150,12 @@ El combate se desarrolla en un mapa de cuadrícula:
 - Acaba (`outcome: 'pvp'`) cuando queda un equipo con algún personaje en pie. Si no es a muerte, todos recuperan la vida y el recurso con que entraron (`startHp`, `startMp`), también si lo cierra el máster. A muerte, nadie recupera nada y los caídos se quedan a 0; el personaje nunca se borra
 - Nadie entra en uno ya empezado
 
+## Dos escenas a la vez
+
+- El máster separa al grupo con `POST /campaigns/:id/scenes` (`SplitParty`). Quien se va lleva el nombre de la otra escena en `CampaignMember.scene`; `null` es la principal. Reglas puras en `campaigns/scenes.ts`
+- La narración (`audience`) y el canal Grupo llegan solo a una escena. Cada `GameEvent` y `ChatMessage` guarda a quién le llegó (`recipientIds`; vacío = a todos), y eso filtra también el historial (`receivedBy`). Se difunde con `RoomService.emitToAudience`
+- Sigue habiendo un combate por campaña. A quien está en la otra escena no le afecta (`AccessService.isFightElsewhere`, replicada en `frontend/src/lib/combat.ts`): puede comprar, fabricar y curarse
+
 ## NPC
 
 - `NpcInstance.currentHp` `null` = no combate; con vida, puede entrar en un encuentro (`npcIds` en `start_combat`)
@@ -169,6 +181,8 @@ El combate se desarrolla en un mapa de cuadrícula:
 - El máster contesta en privado con `recipientId` y enseña una tirada a un solo jugador con `player_only` y `targetUserId`
 - **Tirada contra una dificultad** (`AbilityCheck`): el máster la pide a uno o a varios (`request_check`, en `/dice`), cada jugador tira una vez con su atributo ya con el equipo (`roll_check`, reglas en `dice/check.rules.ts`) y se cierra sola cuando han tirado todos. Con `hidden`, los jugadores no reciben la dificultad (`publicCheck`). En pantalla, `check-panel.tsx` y `check-notice.tsx`
 - El chat mezcla mensajes y tiradas; cada uno elige en su navegador si ve todas, solo las hechas a mano o ninguna (`ChatPanel`)
+- Los jugadores votan las decisiones (`vote_event`, `GameEvent.votes`): solo orienta, el resultado lo pone el máster
+- El máster puede escribir con el nombre de otro (`ChatMessage.speaker`): un NPC, un enemigo o el que ponga
 - Una decisión lleva al menos dos opciones distintas y se resuelve una sola vez, con una de ellas
 - `ChatPanel` es el chat compartido por jugador y máster. `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
 - El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateEvents` y `hydrateChat` recuperan lo último (20 textos, 100 mensajes); `OlderButton` pide lo anterior por tandas (`common/history.ts`) hasta el principio, también con la campaña terminada
@@ -254,6 +268,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 - Los catálogos (razas, clases, objetos, habilidades) se cargan vía `api.getContent(tipo)` y se resuelven por id→nombre en el cliente con `localizeName()` de `frontend/src/lib/stats.ts` — nunca mostrar el id interno (`"warrior"`) al usuario, siempre el nombre localizado (`"Guerrero"`).
 - **Componentes compartidos reutilizables** en `frontend/src/components/shared/`:
   - `StatBar` — Barras de vida/maná con colores
+  - `CombatObjectives` y `CheerControls` — Objetivos del combate y animar desde el suelo
   - `ActionTracker` — Indicadores de acciones usadas en turno
   - `SkillTooltip` — Descripción de una habilidad al pasar el ratón
   - `CombatGrid` — Mapa táctico de combate
@@ -300,7 +315,7 @@ El sistema emite eventos de Socket.IO para mantener todas las pantallas sincroni
 - **`lobby_updated`**: Cambios en miembros de una campaña específica
 - **`game_started`**: El máster empieza la partida
 - **`narrative_event`** también llega de lo que narra el propio juego, como un descanso (evento interno `narrative.raised`)
-- **`new_message`**, **`dice_result`**, **`narrative_event`**, **`narrative_resolved`**: Chat, dados y narración
+- **`new_message`**, **`dice_result`**, **`narrative_event`**, **`narrative_voted`**, **`narrative_resolved`**: Chat, dados y narración
 - **`checks`** / **`check_updated`**: Tiradas pedidas por el máster: las abiertas al conectar, y cada cambio
 - **`campaign_list_updated`**: Emitido globalmente a todos los clientes del lobby cuando se crea, edita o elimina una campaña — permite sincronización instantánea de las listas sin recargar
 - **`combat_sync`**: El combate activo (o `null`), enviado a cada cliente al conectar — así se recupera tras recargar o perder la red
@@ -361,6 +376,8 @@ Hay **9 slots**:
 
 **Botín y recompensas**: al ganar, `combat-lifecycle.service.ts` tira `content/loot.json` (reglas en `economy/loot.rules.ts`) y lo deja en `Combat.loot` hasta que el máster lo reparte, una sola vez (`loot.service.ts`, `POST /campaigns/:id/loot/:combatId`; en pantalla, `loot-panel.tsx`, que propone un reparto entre los conectados). Las misiones dan XP, oro y objetos a cada uno (`grantQuestReward`). Los dos entregan con `characters.service.ts:grantSpoils`
 
+**Curar fuera de combate**: `POST /characters/:id/skills/:skillId/use` gasta el recurso y aplica solo las curas de la habilidad, a quien esté en la misma escena. En pantalla, `healing-panel.tsx`
+
 **Consumibles**: su efecto es el campo `usable` de `content/items.json`; el formato está en `backend/content/README.md`. Reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`.
 
 ## Creación de personaje
@@ -382,8 +399,8 @@ El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raz
 
 ## Pantallas de la partida
 
-- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones y chat. En combate se añade Mapa y se abre sola; fuera de él, Fabricar y, si el máster la abre, Tienda
-- **Máster** (`/master/[code]`), todo en una página: jugadores, misiones, enemigos, NPC, narración, tienda, chat y dados. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
+- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y las pestañas pasan por delante de lo demás (`UP_FRONT`); fuera de él, Fabricar y, si el máster la abre, Tienda
+- **Máster** (`/master/[code]`), todo en una página, y por pestañas en el móvil (`TABS`): jugadores, misiones, enemigos, NPC, narración, tienda, chat y dados. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
 - En combate, el máster despliega el mapa con "Ver Mapa"
 
 ## Migraciones
