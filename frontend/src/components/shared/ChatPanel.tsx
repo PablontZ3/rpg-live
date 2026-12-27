@@ -13,6 +13,10 @@ const CHANNEL_NAMES: Record<Channel, string> = {
   MASTER_PRIVATE: 'Privado',
 };
 
+/** Qué tiradas se mezclan con los mensajes. Las de combate no tienen `id`: ya salen en su registro */
+type RollFilter = 'all' | 'manual' | 'none';
+const ROLL_FILTER_KEY = 'rpg_chat_rolls';
+
 interface ChatPanelProps {
   messages: ChatMessage[];
   rolls?: DiceRollResult[];
@@ -36,10 +40,17 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = fa
   const recipient = privateTo?.find((p) => p.userId === recipientId);
   const needsRecipient = channel === 'MASTER_PRIVATE' && !!privateTo && !recipient && !draft.trim().startsWith('/');
 
+  const [rollFilter, setRollFilter] = useState<RollFilter>(() => (localStorage.getItem(ROLL_FILTER_KEY) as RollFilter | null) ?? 'all');
+  function filterRolls(value: RollFilter) {
+    setRollFilter(value);
+    localStorage.setItem(ROLL_FILTER_KEY, value);
+  }
+  const shownRolls = rollFilter === 'none' ? [] : rolls.filter((r) => rollFilter === 'all' || r.id);
+
   // Mensajes y tiradas, en el orden en que ocurrieron
   const entries = [
     ...messages.map((m) => ({ at: m.createdAt, node: <MessageLine key={m.id} message={m} /> })),
-    ...rolls.map((r, i) => ({ at: r.createdAt, node: <RollLine key={r.id ?? `${r.createdAt}-${i}`} roll={r} /> })),
+    ...shownRolls.map((r, i) => ({ at: r.createdAt, node: <RollLine key={r.id ?? `${r.createdAt}-${i}`} roll={r} /> })),
   ].sort((a, b) => a.at.localeCompare(b.at));
 
   const last = entries[entries.length - 1];
@@ -50,11 +61,23 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = fa
     const text = draft.trim();
     if (!text || needsRecipient) return;
     const sent = text.startsWith('/') ? onRoll(text) : onSend(channel, text, channel === 'MASTER_PRIVATE' ? recipient?.userId : undefined);
-    if (sent) setDraft('');
+    if (!sent) return;
+    setDraft('');
+    if (text.startsWith('/') && rollFilter === 'none') filterRolls('manual'); // quien tira quiere ver qué ha salido
   }
 
   return (
     <div className={`flex flex-col ${fill ? 'grow min-h-0' : ''}`}>
+      {rolls.length > 0 && (
+        <label className="mb-2 flex items-center justify-end gap-2 text-xs text-parchment-500">
+          Tiradas
+          <select value={rollFilter} onChange={(e) => filterRolls(e.target.value as RollFilter)} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1">
+            <option value="all">Ver todas</option>
+            <option value="manual">Ocultar las de combate</option>
+            <option value="none">Ocultar todas</option>
+          </select>
+        </label>
+      )}
       <div {...scroll} aria-label="Mensajes" className={`overflow-y-auto mb-3 max-h-72 space-y-2 ${fill ? 'lg:max-h-none lg:basis-72 lg:grow lg:min-h-0' : ''}`}>
         {entries.map((e) => e.node)}
         {entries.length === 0 && <p className="text-sm text-parchment-700">Todavía no hay mensajes.</p>}

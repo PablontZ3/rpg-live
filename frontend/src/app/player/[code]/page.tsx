@@ -456,8 +456,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       <AbsentNotice campaign={campaign} presence={presence} className="mx-4 mb-4" />
 
       <div className="mx-4 mb-4 grid grid-cols-2 gap-3">
-        <StatBar label="Vida" current={liveHp} max={fullStats?.maxHp ?? liveHp} color="ember" />
-        <StatBar label={resourceName} current={liveMp} max={fullStats?.maxMp ?? liveMp} color="arcane" />
+        {/* Al subir de nivel, la vida nueva llega antes que su máximo: nunca se enseña por encima */}
+        <StatBar label="Vida" current={liveHp} max={Math.max(fullStats?.maxHp ?? 0, liveHp)} color="ember" />
+        <StatBar label={resourceName} current={liveMp} max={Math.max(fullStats?.maxMp ?? 0, liveMp)} color="arcane" />
       </div>
       <div className="mx-4 mb-4">
         {/* XP acumulada real (nunca se reinicia) frente al umbral del siguiente nivel — ver lib/stats.ts:cumulativeXpForLevel */}
@@ -553,7 +554,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             onCharacterChanged={onCharacterChanged}
           />
         )}
-        {tab === 'nivel' && <LevelPanel character={character} token={token} onChanged={onCharacterChanged} />}
+        {tab === 'nivel' && <LevelPanel character={character} inCombat={!!myParticipant} token={token} onChanged={onCharacterChanged} />}
         {tab === 'misiones' && (
           <ul className="space-y-2 text-sm text-parchment-500">
             {campaign.quests?.length ? campaign.quests.map((q: any) => (
@@ -743,7 +744,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
   );
 }
 
-function LevelPanel({ character, token, onChanged }: { character: any; token: string; onChanged: () => void }) {
+function LevelPanel({ character, inCombat, token, onChanged }: { character: any; inCombat: boolean; token: string; onChanged: () => void }) {
   const stats: [string, string][] = [
     ['str', 'FUE'], ['dex', 'DES'], ['con', 'CON'], ['int', 'INT'], ['wis', 'SAB'], ['cha', 'CAR'], ['spd', 'VEL'],
   ];
@@ -766,7 +767,7 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
         <p className="text-parchment-300 mb-1">Nivel {character.level} <span className="text-parchment-700 text-sm">(máximo 20)</span></p>
         <p className="text-xs text-parchment-700 mb-3">
           {character.unspentStatPoints > 0
-            ? `Tienes ${character.unspentStatPoints} punto(s) de atributo sin repartir`
+            ? `Tienes ${character.unspentStatPoints} punto(s) de atributo sin repartir${inCombat ? '. Podrás repartirlos cuando acabe el combate.' : ''}`
             : 'No tienes puntos de atributo pendientes ahora mismo — se ganan al subir de nivel.'}
         </p>
         {error && <p className="text-ember-400 text-sm mb-3">{error}</p>}
@@ -776,7 +777,7 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
               <p className="text-[10px] text-parchment-700">{label}</p>
               <p className="font-mono text-sm mb-1">{character[key]}</p>
               <button
-                disabled={character.unspentStatPoints <= 0}
+                disabled={inCombat || character.unspentStatPoints <= 0}
                 onClick={() => allocate(key)}
                 className="w-6 h-6 rounded-sm border border-gold-500 text-gold-500 text-xs disabled:opacity-30"
               >+</button>
