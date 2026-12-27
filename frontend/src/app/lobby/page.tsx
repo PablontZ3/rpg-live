@@ -143,7 +143,7 @@ function UnifiedHub() {
     <main className="min-h-screen p-4 max-w-5xl mx-auto">
       <header className="panel p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl text-gold-500">RPG Live</h1>
-        <div className="flex flex-1 flex-wrap items-center justify-between sm:justify-end gap-x-4 gap-y-2">
+        <div className="flex flex-1 basis-full sm:basis-0 flex-wrap items-center sm:justify-end gap-x-3 gap-y-2">
           {stats && (
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-parchment-500">
               <span>{stats.totalCharacters} {stats.totalCharacters === 1 ? 'personaje' : 'personajes'}</span>

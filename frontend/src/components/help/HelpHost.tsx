@@ -28,7 +28,7 @@ function GuideDialog({ chapter }: { chapter: string }) {
       aria-label="Guía"
       onClose={closeGuide}
       onMouseDown={(e) => e.target === e.currentTarget && closeGuide()}
-      className="panel w-[calc(100%-2rem)] max-w-4xl h-[90dvh] max-h-none p-0 text-parchment-100 backdrop:bg-black/70"
+      className="panel !bg-stone-900 w-[calc(100%-2rem)] max-w-4xl h-[90dvh] max-h-none p-0 text-parchment-100 backdrop:bg-black/70"
     >
       <div className="flex flex-col h-full">
         <div className="flex items-center justify-between gap-3 p-4 border-b border-stone-700">

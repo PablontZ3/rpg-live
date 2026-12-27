@@ -14,6 +14,7 @@ Monorepo con dos aplicaciones:
   - `/lobby`  → Hub unificado (personajes + campañas + unirse)
   - `/player/[code]`  → Interfaz de Jugador durante la partida (con mapa táctico integrado)
   - `/master/[code]`  → Interfaz del Máster (DM) durante la partida (con vista de mapa)
+  - `/guia`  → Guía de cómo funciona todo, sin iniciar sesión
   - ~~`/screen/[code]`~~  → **DEPRECATED** — Pantalla grande sin actualizaciones (mantenido solo por compatibilidad)
 
 ## Arquitectura y decisiones clave
@@ -27,8 +28,8 @@ de combate.
 - **17 clases**: Guerrero, Paladín, Bárbaro, Mago, Brujo, Hechicero, Clérigo, Druida, Pícaro, Monje, Explorador, Bardo, Nigromante, Caballero Oscuro, Artífice, Chamán, Ilusionista
 - **14 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat, Aasimar, Firbolg, Tabaxi
 - **20 trasfondos**, que suman atributos y cambian el equipo inicial
-- **Personalización**: 64 retratos, 13 colores, 22 títulos (algunos se consiguen al subir de nivel) y 24 rasgos, sin efecto en las reglas
-- **64 enemigos**, cada uno con su nivel, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
+- **Personalización**: 77 retratos, 13 colores, 22 títulos (algunos se consiguen al subir de nivel) y 24 rasgos, sin efecto en las reglas
+- **64 enemigos**, cada uno con su nivel y su icono, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
 - **247 objetos** en 7 categorías: 81 armas, 38 armaduras, 54 accesorios, 33 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros
 - **296 habilidades**: 205 de las clases y 91 solo de enemigos
 - **42 estados alterados**, **8 tiendas** y **43 recetas**
@@ -171,6 +172,7 @@ Gana el último en pie o el último equipo. No entran enemigos ni NPC.
 
 ## Detalles de uso
 
+- **Ayuda**: cada pantalla se explica sola la primera vez. «Tutorial» lo repite y «Guía» abre la guía completa, con buscador
 - **Crear personaje**: 6 pasos (nombre, raza, clase, trasfondo, aspecto y personalidad), con vuelta atrás
 - **Auto-guardado**: personajes y campañas se guardan al pulsar **Enter** o al salir del campo. **Escape** descarta los cambios de un personaje
 - **Salir de una partida**: "← Lobby" no cierra la sesión; "Cerrar sesión" sí. La sesión caduca a los 7 días

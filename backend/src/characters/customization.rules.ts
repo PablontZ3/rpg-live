@@ -4,6 +4,8 @@
  * narrativas: nada de esto cambia una tirada.
  */
 
+import { SVG_PATH } from '../content/icons.rules';
+
 export type StyleField = 'portrait' | 'color' | 'title' | 'trait';
 
 export interface CustomizationOption {
@@ -12,13 +14,15 @@ export interface CustomizationOption {
   name: string;
   category?: string; // agrupa retratos y rasgos en pantalla
   path?: string; // retrato: el atributo `d` de un SVG de 512×512
-  suggestedFor?: string[]; // retrato: ids de clase o de raza
+  suggestedFor?: string[]; // retrato: ids de clase, de raza o NPC_PORTRAIT
   hex?: string; // color
   minLevel?: number; // título: desde qué nivel se puede elegir
   description?: string; // rasgo
 }
 
 export const MAX_TRAITS = 3;
+/** En `suggestedFor`, el retrato de un NPC al que el máster no le ha puesto otro */
+export const NPC_PORTRAIT = 'npc';
 
 const FIELD_NAMES: Record<StyleField, string> = { portrait: 'retrato', color: 'color', title: 'título', trait: 'rasgo' };
 
@@ -35,7 +39,7 @@ export function customizationProblems(option: CustomizationOption, isOwner: (id:
   if (!(option.type in FIELD_NAMES)) problems.push(`el tipo "${option.type}" no existe`);
   if (!option.name) problems.push('le falta `name`');
   if (option.type === 'portrait') {
-    if (!/^[Mm][\d\s,.\-+eEa-zA-Z]+$/.test(option.path ?? '')) problems.push('`path` debe ser el atributo `d` de un SVG');
+    if (!SVG_PATH.test(option.path ?? '')) problems.push('`path` debe ser el atributo `d` de un SVG');
     for (const id of option.suggestedFor ?? []) if (!isOwner(id)) problems.push(`no existe la clase o raza "${id}"`);
   }
   if (option.type === 'color' && !/^#[0-9a-f]{6}$/i.test(option.hex ?? '')) problems.push('`hex` debe ser como "#4fb3ae"');

@@ -145,7 +145,7 @@ const TUTORIALS = {
     name: 'El mapa de combate',
     chapter: 'combate',
     steps: [
-      { target: 'combat-grid', title: 'Dónde está cada uno', text: 'El borde dorado marca a quién le toca, y tu nombre va subrayado. Los tuyos van en verde azulado y los enemigos, en rojo.' },
+      { target: 'combat-grid', title: 'Dónde está cada uno', text: 'Borde dorado: a quién le toca. Tu nombre va subrayado. En rojo y con ▲, los enemigos; en gris y con ✕, los caídos.' },
       { target: 'combat-grid', title: 'Muévete', text: 'En tu turno, toca una casilla iluminada. Puedes hacerlo en varias veces mientras te quede movimiento. En diagonal son 2 casillas.' },
       { title: 'Cuidado al alejarte', text: 'Si te apartas de un enemigo que tienes al lado, te pega gratis. Te lo preguntamos antes.' },
       { target: 'player-tabs', title: 'Para atacar', text: 'Ve a la pestaña «habilidades». Si el objetivo está lejos, te acercas solo mientras te llegue el movimiento.' },
@@ -157,7 +157,7 @@ const TUTORIALS = {
     chapter: 'combate',
     steps: [
       { target: 'action-tracker', title: 'Lo que puedes hacer en un turno', text: 'Una acción principal (atacar, usar una habilidad o defenderte), una secundaria (un objeto o cambiar de equipo) y moverte. En el orden que quieras.' },
-      { target: 'combat-target', title: 'Elige objetivo y ataca', text: 'Sale marcado el enemigo más cercano. El ataque básico es gratis; las habilidades gastan tu recurso. Si pasas el ratón por una, ves qué hace.' },
+      { target: 'combat-target', title: 'Elige objetivo y ataca', text: 'Sale marcado el enemigo más cercano. El ataque básico es gratis; casi todas las habilidades gastan tu recurso. Si pasas el ratón por una, ves qué hace.' },
       { target: 'guard', title: 'O aguanta', text: 'Defenderte reduce el daño a la mitad. Proteger a un aliado hace que te lleves tú sus golpes. Los dos duran hasta tu próximo turno.' },
       { target: 'end-turn', title: 'Termina tu turno', text: 'No acaba solo: pulsa «Terminar turno» cuando ya no quieras hacer nada más. Sale aquí cuando te toca.' },
       { title: 'Si caes', text: 'Cada turno se tira un dado por ti. Con tres éxitos te levantas; con tres fallos tendrá que reanimarte un compañero. En los combates entre jugadores no hay estas tiradas.' },

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { EnemyIcon } from '@/components/shared/ParticipantIcon';
 import { useAction } from '@/hooks/useAction';
 import { api } from '@/lib/api';
 import { summarizeEnemies } from '@/lib/encounters';
@@ -66,6 +67,7 @@ export function EncounterEnemies({ campaignId, enemies, enemyTemplates, selected
               <>
                 <label className="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
                   <input type="checkbox" checked={selected.includes(e.id)} onChange={() => onSelect(selected.includes(e.id) ? selected.filter((x) => x !== e.id) : [...selected, e.id])} />
+                  <EnemyIcon enemyId={e.enemyId} className="w-6 h-6 shrink-0 text-ember-400" />
                   <span className="text-sm break-words min-w-0">{e.displayName} <span className="text-parchment-700 text-xs">({e.currentHp} HP)</span></span>
                 </label>
                 <button onClick={() => setRenaming({ id: e.id, name: e.displayName })} className="text-gold-500 hover:underline text-xs">Nombre</button>

@@ -14,6 +14,8 @@ interface Box {
 /** Aire entre lo señalado, la tarjeta y el borde de la pantalla */
 const GAP = 12;
 const PADDING = 6;
+/** Para el primer paso, que se coloca antes de poder medirla */
+const USUAL_CARD_HEIGHT = 260;
 
 /** Lo que se señala, si se ve: un elemento oculto o que aún no existe no cuenta */
 function findTarget(name?: string): HTMLElement | null {
@@ -52,8 +54,9 @@ export function TutorialOverlay({ id }: { id: TutorialId }) {
   useLayoutEffect(() => {
     const element = findTarget(step.target);
     if (element) {
-      // Lo que no cabe junto a la tarjeta se enseña desde arriba
-      const tall = element.getBoundingClientRect().height > window.innerHeight * 0.45;
+      // Centrado, si queda sitio para la tarjeta por encima o por debajo; si no, arriba del todo, con la tarjeta debajo
+      const beside = (card.current?.offsetHeight || USUAL_CARD_HEIGHT) + 2 * GAP + PADDING;
+      const tall = element.getBoundingClientRect().height + 2 * beside > window.innerHeight;
       element.style.scrollMarginTop = `${GAP + PADDING}px`;
       element.scrollIntoView({ block: tall ? 'start' : 'center' });
       element.style.scrollMarginTop = '';
@@ -101,10 +104,10 @@ export function TutorialOverlay({ id }: { id: TutorialId }) {
         : <div aria-hidden className="absolute inset-0 bg-black/75" />}
       <div
         ref={card}
-        className="absolute panel border-gold-600 w-[min(24rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 space-y-3"
+        className="absolute panel !bg-stone-900 border-gold-600 w-[min(24rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 space-y-3"
         style={{ top: layout?.top ?? 0, left: layout?.left ?? 0, visibility: layout ? 'visible' : 'hidden' }}
       >
-        {myTurn && <p role="alert" className="text-sm bg-ember-500 rounded-sm px-3 py-1">¡Es tu turno! Sáltalo si tienes prisa; podrás verlo luego.</p>}
+        {myTurn && <p role="alert" className="text-sm bg-ember-500 rounded-sm px-3 py-1">¡Es tu turno!</p>}
         <div aria-live="polite" className="space-y-2">
           <p className="text-xs text-parchment-700">{name} · {index + 1} de {steps.length}</p>
           <h2 id="tutorial-title" className="text-lg text-gold-500">{step.title}</h2>

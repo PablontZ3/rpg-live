@@ -16,13 +16,12 @@ export function CharacterPortrait({ character, className = 'w-12 h-12' }: Charac
   );
 }
 
-/** Solo el dibujo, sin recuadro. Sin retrato, la inicial del nombre */
-export function PortraitIcon({ character, className }: CharacterPortraitProps) {
+/** Solo el dibujo, sin recuadro. Sin retrato, la inicial del nombre. `color` gana al del personaje */
+export function PortraitIcon({ character, className, color }: CharacterPortraitProps & { color?: string }) {
   const options = useCustomization();
   const portrait = portraitOf(options, character);
-  const color = colorOf(options, character);
   return (
-    <svg viewBox="0 0 512 512" aria-hidden className={className} fill={color}>
+    <svg viewBox="0 0 512 512" aria-hidden className={className} fill={color ?? colorOf(options, character)}>
       {portrait
         ? <path d={portrait.path} />
         : <text x="256" y="390" textAnchor="middle" fontSize="380" className="font-display">{character.name?.[0]?.toUpperCase()}</text>}

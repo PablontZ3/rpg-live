@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { EnemyIcon } from '@/components/shared/ParticipantIcon';
 import { useAction } from '@/hooks/useAction';
 import { api } from '@/lib/api';
 import { DIFFICULTIES, encounterDifficulty, summarizeEnemies } from '@/lib/encounters';
@@ -55,7 +56,10 @@ export function EncounterProposal({ campaignId, characters, enemyTemplates, toke
       )}
       {estimate && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <p className="min-w-0 break-words">{summarizeEnemies(enemyIds.map((enemyId) => ({ enemyId })), enemyTemplates)} · <span className={estimate.color}>{estimate.label}</span></p>
+          <p className="min-w-0 break-words">
+            {[...new Set(enemyIds)].map((id) => <EnemyIcon key={id} enemyId={id} className="inline w-6 h-6 mr-1 align-middle text-ember-400" />)}
+            {summarizeEnemies(enemyIds.map((enemyId) => ({ enemyId })), enemyTemplates)} · <span className={estimate.color}>{estimate.label}</span>
+          </p>
           <button type="button" onClick={place} disabled={busy} className="text-gold-500 text-xs hover:underline disabled:opacity-40">Colocar</button>
         </div>
       )}
