@@ -55,7 +55,7 @@ export class PresenceGateway implements OnGatewayInit, OnGatewayDisconnect {
     try {
       payload = this.jwt.verify(dto.token);
     } catch {
-      client.emit('exception', { message: 'Token inválido, no se puede unir a la sala.' });
+      client.emit('session_expired');
       return;
     }
 
@@ -65,6 +65,7 @@ export class PresenceGateway implements OnGatewayInit, OnGatewayDisconnect {
     // Aún no participa en la campaña: entrará en la sala cuando se una
     if (!role) return { ok: false };
 
+    if (role !== 'SPECTATOR') this.rooms.markReturned(dto.campaignCode, payload.sub);
     this.rooms.announcePresence(dto.campaignCode);
     this.events.emit('presence.changed', { campaignCode: dto.campaignCode });
     return { ok: true };

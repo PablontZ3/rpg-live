@@ -182,6 +182,12 @@ export class CampaignsController {
     return this.campaigns.setReady(id, req.user.sub, isReady);
   }
 
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Get(':id/members/:userId/characters')
+  memberCharacters(@Req() req, @Param('id') id: string, @Param('userId') userId: string) {
+    return this.campaigns.memberCharacters(id, req.user.sub, userId);
+  }
+
   // Corrección administrativa: el máster reasigna el personaje de un miembro
   // (los jugadores ya no pueden cambiar el suyo tras unirse).
   @UseGuards(AuthGuard('jwt'), DmGuard)

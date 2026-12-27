@@ -2,13 +2,16 @@
 
 import { SessionButtons } from '@/components/shared/SessionButtons';
 import { CampaignImage } from '@/components/shared/CampaignImage';
-import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
+import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable, SessionExpiredNotice } from '@/components/shared/Notices';
 import { StatusList } from '@/components/shared/StatusList';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
+import { useSession } from '@/hooks/useSession';
+import { useAction } from '@/hooks/useAction';
 import { useOnce } from '@/hooks/useOnce';
+import { useScrollToLatest } from '@/hooks/useScrollToLatest';
 import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { localizeName } from '@/lib/stats';
@@ -46,7 +49,7 @@ const CombatGrid = dynamic(() => import('@/components/shared/CombatGrid').then(m
  */
 export default function MasterPage({ params }: { params: { code: string } }) {
   const code = params.code.toUpperCase();
-  const [token, setToken] = useState<string | null>(null);
+  const { token, setToken, expired } = useSession();
   const [campaign, setCampaign] = useState<any>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusError, setStatusError] = useState<string | null>(null);
@@ -59,10 +62,6 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [showEncounterModal, setShowEncounterModal] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [showNarrativeModal, setShowNarrativeModal] = useState(false);
-
-  useEffect(() => {
-    setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
-  }, []);
 
   // Solo se conecta si existe la sala y es suya
   const isMaster = !!token && campaign?.masterId === decodeUserId(token);
@@ -88,14 +87,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       syncCharacterHp(c.members);
     }).catch((error: any) => {
       if (request !== latestRequest.current) return;
-      if (error.status === 401) {
-        localStorage.removeItem('rpg_token'); // la sesión ha caducado: volver al login
-        setToken(null);
-      } else {
-        // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
-        if (error.status === 404) setCampaign(null);
-        setLoadError(error.message);
-      }
+      if (error.status === 401) return; // la sesión ha caducado: useSession vuelve al inicio de sesión
+      // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
+      if (error.status === 404) setCampaign(null);
+      setLoadError(error.message);
     });
   }, [code, syncCharacterHp]);
 
@@ -141,7 +136,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     if (campaignChangedAt && token) refresh(token);
   }, [campaignChangedAt, token, refresh]);
 
-  if (!token) return <MasterLogin code={code} onAuth={setToken} />;
+  if (!token) return <MasterLogin code={code} expired={expired} onAuth={setToken} />;
   if (!campaign) {
     if (loadError) return <RoomUnavailable message={loadError} onRetry={() => { setLoadError(null); refresh(token); }} />;
     return <main className="min-h-screen flex items-center justify-center"><p className="text-parchment-500">Cargando…</p></main>;
@@ -364,6 +359,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
 
       {selectedMemberId && (
         <PlayerDetailModal
+          campaignId={campaign.id}
           member={members.find((m: any) => m.id === selectedMemberId)}
           characterHp={characterHp}
           token={token}
@@ -397,7 +393,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   );
 }
 
-function MasterLogin({ code, onAuth }: { code: string; onAuth: (t: string) => void }) {
+function MasterLogin({ code, expired, onAuth }: { code: string; expired: boolean; onAuth: (t: string) => void }) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -422,6 +418,8 @@ function MasterLogin({ code, onAuth }: { code: string; onAuth: (t: string) => vo
       <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
         <h1 className="text-2xl text-gold-500">Panel de Máster · {code}</h1>
         <p className="text-sm text-parchment-700">Inicia sesión para dirigir esta campaña.</p>
+
+        {expired && <SessionExpiredNotice />}
 
         {/* Selector de modo más visible */}
         <div className="flex gap-2 border-b border-stone-700 pb-3">
@@ -739,7 +737,7 @@ function GoldXpAdjuster({ characterId, token, onChanged }: any) {
   );
 }
 
-function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemplates, classTemplates, backgrounds, onClose, onAdjustHp, onItemGranted, onKick }: any) {
+function PlayerDetailModal({ campaignId, member, characterHp, token, itemTemplates, raceTemplates, classTemplates, backgrounds, onClose, onAdjustHp, onItemGranted, onKick }: any) {
   const hpChange = useQuantity(1_000_000, 10);
   const mpChange = useQuantity(1_000_000, 10);
   const [itemId, setItemId] = useState('');
@@ -845,9 +843,46 @@ function PlayerDetailModal({ member, characterHp, token, itemTemplates, raceTemp
           <ItemCatalog itemTemplates={itemTemplates} selectedId={itemId} onSelect={setItemId} />
           <button onClick={grant} disabled={!itemId} className="btn-secondary text-sm disabled:opacity-40">Dar objeto</button>
         </div>
+        <CharacterSwitch campaignId={campaignId} member={member} classTemplates={classTemplates} token={token} onChanged={onItemGranted} />
         <ErrorNotice message={error} onClose={() => setError(null)} />
         <button onClick={() => onKick(member.userId)} className="px-3 py-2 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Expulsar de la campaña</button>
       </div>
+    </div>
+  );
+}
+
+/** Cambiar el personaje con el que juega: él no puede hacerlo una vez dentro */
+function CharacterSwitch({ campaignId, member, classTemplates, token, onChanged }: { campaignId: string; member: any; classTemplates: any[]; token: string; onChanged: () => void }) {
+  const [options, setOptions] = useState<{ id: string; name: string; level: number; classId: string }[] | null>(null);
+  const [characterId, setCharacterId] = useState('');
+  const { run, busy, notice } = useAction(onChanged);
+  const current = member.character.id;
+
+  useEffect(() => {
+    setCharacterId('');
+    api.getMemberCharacters(campaignId, member.userId, token)
+      .then((list) => setOptions(list.filter((c) => c.id !== current)))
+      .catch((error) => console.error('No se pudieron cargar sus personajes:', error));
+  }, [campaignId, member.userId, current, token]);
+
+  if (!options) return null;
+  const change = () => run(async () => {
+    await api.reassignCharacter(campaignId, member.userId, characterId, token);
+    return { message: `Ahora juega con ${options.find((c) => c.id === characterId)?.name}.` };
+  });
+  return (
+    <div>
+      <p className="text-sm text-parchment-500 mb-2">Cambiar de personaje</p>
+      {notice}
+      {options.length === 0 ? <p className="text-xs text-parchment-700">No tiene más personajes.</p> : (
+        <div className="flex flex-wrap items-center gap-2 mt-2">
+          <select aria-label="Otro personaje" value={characterId} onChange={(e) => setCharacterId(e.target.value)} className="flex-1 min-w-[10rem] bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm">
+            <option value="">Elige otro de los suyos…</option>
+            {options.map((c) => <option key={c.id} value={c.id}>{c.name} (Nv.{c.level}, {localizeName(classTemplates, c.classId)})</option>)}
+          </select>
+          <button onClick={change} disabled={busy || !characterId} className="btn-secondary text-sm disabled:opacity-40">Cambiar</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -948,7 +983,7 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
             <div className="flex-1 min-w-[10rem]">
               <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
               {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
-              {q.xpReward && <p className="text-xs text-arcane-400 mt-1">🎯 {q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} jugadores)` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado.'}</p>}
+              {q.xpReward && <p className="text-xs text-arcane-400 mt-1">🎯 {q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} jugadores)` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
             </div>
             <div className="flex gap-2 text-xs shrink-0">
               <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>
@@ -1054,6 +1089,7 @@ function DicePanel({ onRoll, rolls, players }: DicePanelProps) {
   const [targetUserId, setTargetUserId] = useState('');
   const target = visibility === 'player_only' ? players.find((p) => p.userId === targetUserId) : undefined;
   const needsTarget = visibility === 'player_only' && !target;
+  const scroll = useScrollToLatest<HTMLDivElement>(`${rolls.length} ${rolls[rolls.length - 1]?.createdAt}`);
   const dice = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
   return (
     <div className="space-y-3 text-sm">
@@ -1073,8 +1109,7 @@ function DicePanel({ onRoll, rolls, players }: DicePanelProps) {
           {players.map((p) => <option key={p.userId} value={p.userId}>{p.name}</option>)}
         </select>
       )}
-      {/* column-reverse deja a la vista la última tirada */}
-      <div className="max-h-40 overflow-y-auto flex flex-col-reverse">
+      <div {...scroll} className="max-h-40 overflow-y-auto">
         <ul aria-label="Tiradas" className="space-y-1 font-mono text-xs text-parchment-500">
           {rolls.map((r, i) => <li key={r.id ?? `${r.createdAt}-${i}`} className="break-words">{r.expression} → {r.result} <span className="text-parchment-700">{rollAuthor(r)}</span></li>)}
         </ul>

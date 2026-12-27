@@ -47,3 +47,8 @@ export function RoomUnavailable({ message, onRetry }: { message: string; onRetry
     </main>
   );
 }
+
+/** En el inicio de sesión, cuando se llega sin haberlo pedido */
+export function SessionExpiredNotice() {
+  return <p role="alert" className="text-sm text-gold-500 bg-gold-500/10 border border-gold-500 rounded-sm px-3 py-2">Tu sesión ha caducado. Entra otra vez para seguir donde estabas.</p>;
+}

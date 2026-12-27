@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { nextImprovedRank, rankStats } from '@/lib/skills';
+import { useOnce } from '@/hooks/useOnce';
 
 interface SkillTreeProps {
   characterId: string;
@@ -31,20 +32,23 @@ export function SkillTree({ characterId, token, version, onSkillChosen }: SkillT
     loadTree();
   }, [loadTree, version]);
 
-  const chooseSkill = useCallback(async (tier: number, skillId: string) => {
+  const once = useOnce();
+  const chooseSkill = (tier: number, skillId: string, fromRank: number) => once(async () => {
     setLoading(true);
     setError(null);
     try {
-      await api.chooseSkill(characterId, { tier, skillId }, token);
+      await api.chooseSkill(characterId, { tier, skillId, fromRank }, token);
+      setSelectedSkill(null); // el siguiente rango pide abrirla y confirmar otra vez
       await loadTree();
       onSkillChosen();
-      setSelectedSkill(null);
     } catch (err: any) {
       setError(err.message || 'Error al elegir habilidad');
+      setSelectedSkill(null); // el motivo se enseña detrás de la ventana
+      loadTree();
     } finally {
       setLoading(false);
     }
-  }, [characterId, token, loadTree, onSkillChosen]);
+  });
 
   if (!tree) return <div className="text-center text-parchment-500">Cargando árbol de habilidades...</div>;
 
@@ -110,6 +114,7 @@ export function SkillTree({ characterId, token, version, onSkillChosen }: SkillT
                 const canChoose = skill.unlocked && hasSkillPoints && !loading;
                 const canUpgrade = skill.canUpgrade && !skill.isMaxed;
                 const isBlocked = isLearned && !canUpgrade;
+                const isLevelLocked = isLearned && !skill.unlocked; // aprendida antes de bajar de nivel
 
                 return (
                   <button
@@ -117,7 +122,7 @@ export function SkillTree({ characterId, token, version, onSkillChosen }: SkillT
                     onClick={() => canChoose && canUpgrade && setSelectedSkill({ ...skill, tier: tier.tier })}
                     disabled={!canChoose || isBlocked}
                     className={`text-left p-3 rounded-sm border transition-all ${
-                      isLearned && isBlocked
+                      isLearned && (isBlocked || isLevelLocked)
                         ? 'border-stone-600 bg-stone-800/50 cursor-not-allowed'
                         : isLearned
                         ? 'border-arcane-500 bg-arcane-900/20 cursor-pointer hover:border-arcane-400'
@@ -154,8 +159,8 @@ export function SkillTree({ characterId, token, version, onSkillChosen }: SkillT
                     )}
 
                     {isLearned && (
-                      <p className={`text-xs mt-1 ${isBlocked ? 'text-stone-500' : 'text-arcane-400'}`}>
-                        {skill.isMaxed ? '✓ Máximo alcanzado' : isBlocked ? '✓ Habilidad única: no se mejora' : canChoose ? '↑ Toca para mejorar' : 'Necesitas un punto para mejorarla'}
+                      <p className={`text-xs mt-1 ${isLevelLocked ? 'text-ember-400' : isBlocked ? 'text-stone-500' : 'text-arcane-400'}`}>
+                        {isLevelLocked ? `🔒 Bloqueada hasta que vuelvas al nivel ${skill.requiredLevel}` : skill.isMaxed ? '✓ Máximo alcanzado' : isBlocked ? '✓ Habilidad única: no se mejora' : canChoose ? '↑ Toca para mejorar' : 'Necesitas un punto para mejorarla'}
                       </p>
                     )}
                   </button>
@@ -242,7 +247,7 @@ export function SkillTree({ characterId, token, version, onSkillChosen }: SkillT
                 Cancelar
               </button>
               <button
-                onClick={() => chooseSkill(selectedSkill.tier, selectedSkill.id)}
+                onClick={() => chooseSkill(selectedSkill.tier, selectedSkill.id, selectedSkill.currentRank)}
                 disabled={loading || !hasSkillPoints}
                 className="btn-primary flex-1 disabled:opacity-40"
               >

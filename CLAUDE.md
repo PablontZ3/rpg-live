@@ -108,6 +108,10 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 - `end_turn` lleva `participantId` y `round`: si ese turno ya pasó, se ignora (`isStaleTurn`)
 - **Quién está presente lo decide `RoomService.isPresent`**: conectado, o ido hace menos de `ABSENT_AFTER_SECONDS` (60 si no se define). Un ausente no recibe la XP de batallas ni misiones, que se reparte entre los presentes, y su turno pasa solo si hay otro jugador en pie y conectado
 - El máster mete en un combate en curso a quien llega tarde con `add_to_combat`
+- **Un NPC del máster** se juega solo si el máster lleva ausente más de ese margen y hay un jugador esperando (`combat-turn.service.ts:isPlayedByAi`)
+- **Si el servidor se para a mitad de un combate**, sigue al volver alguien. `Combat.turnStarted` dice si el turno actual ya había repuesto acciones y aplicado estados, para no repetirlos; `CampaignMember.leftAt` recuerda quién faltaba. Lo comprueba `combat.gateway.ts:unblockTurn` cada vez que alguien entra o sale, y lo reintenta si falla la base de datos
+- La XP de una victoria se entrega en la misma transacción que cierra el combate, y la de una misión en la que la completa (`characters.service.ts:grantXp`; `announceXp` avisa después). Lo que deba ocurrir todo o nada va así
+- **Peticiones repetidas**: cada petición del frontend que cambia algo lleva `Idempotency-Key` (`lib/api.ts:sendOnce`). Si la red se corta al recibir la respuesta, se repite con la misma clave y `common/idempotency.interceptor.ts` contesta lo de la primera vez sin hacerlo otra vez
 - Un combate activo por campaña, y un personaje en un solo combate aunque juegue en varias
 - Frontend: `useOnce` evita que un doble toque cree dos veces lo mismo. En `useCampaignSocket` los envíos usan `send`, que no guarda nada para después si no hay conexión. Al volver de un corte se piden otra vez la campaña y el chat
 
@@ -125,6 +129,7 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 - `Campaign.status`: `LOBBY` → `EXPLORATION` ⇄ `COMBAT`; fuera de combate el máster puede ponerla en `PAUSED` o `FINISHED` y volver (`PATCH /campaigns/:id/status`). En esos dos no se puede empezar un combate, y en `FINISHED` nadie se une
 - Un expulsado (`CampaignMember.kicked`) no puede volver a unirse hasta que el máster lo readmite, que borra su fila
 - Expulsar, abandonar o borrar un personaje se rechaza si está en un combate activo (`AccessService.assertNotInCombat`): dejaría un hueco en los turnos
+- El máster puede cambiar el personaje de un jugador por otro de los suyos (`CharacterSwitch` en su ficha, `POST /campaigns/:id/reassign-character`)
 - Borrar un personaje lo saca de sus campañas; el jugador puede volver con otro
 
 ## Chat y narración
@@ -144,6 +149,7 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
 - **3 opciones únicas por tier** (sin repeticiones de habilidades entre tiers)
 - **Puntos de habilidad**: Ganas 1 punto cada 2 niveles (máximo 10 puntos a nivel 20)
 - **La habilidad inicial se mejora desde el nivel 2**: si no está en el árbol, sale en el tramo 1 (`STARTING_TIER`). Lo ya aprendido se puede mejorar aunque su tramo siga cerrado
+- **Quien baja de nivel no olvida lo aprendido, pero no puede usarlo ni mejorarlo** hasta recuperar el nivel (`combat.skills.ts:skillRequiredLevel`, replicada en `frontend/src/lib/skills.ts`)
 - **Schema**: `Character.skillPoints: Int @default(0)` + `CharacterSkill.rank: Int @default(1)`
 
 ### Mejora progresiva (Rangos I-X)
@@ -159,6 +165,7 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
 - **`characters.service.ts:chooseSkill`**:
   - Valida `skillPoints > 0` antes de permitir la acción
   - Verifica `skill.upgradeable !== false` y `currentRank < maxRank`
+  - Rechaza la petición si `fromRank` (el rango que veía el jugador al pulsar) ya no es el actual: así un doble toque no gasta dos puntos
   - Incrementa `rank` si ya está aprendida, o crea nueva con `rank: 1`
   - Decrementa `skillPoints`
 - **`characters.service.ts:dmAdjustXp`**: Al subir de nivel, calcula `Math.floor(newLevel / 2)` y otorga puntos automáticamente
@@ -235,6 +242,10 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 - **No guardar `rpg_role` en localStorage** — solo `rpg_token`. El rol viene en el JWT y se resuelve en el backend.
 - **Auto-guardado**: Los formularios de edición (nombres de personajes, configuración de campañas) guardan automáticamente al perder foco (onBlur) o al presionar Enter. El hook `useAutoSave` está disponible para componentes que necesiten auto-guardado con debounce.
 - **Salir**: `SessionButtons` en el header de cada sala: "← Lobby" no cierra la sesión, "Cerrar sesión" sí.
+- **Sesión**: cada página usa `useSession`. Si el servidor rechaza el token (401 o el evento `session_expired` de cualquier socket), vuelve al inicio de sesión y dice por qué
+- **Quién falta**: `AbsentNotice` lo dice en todas las pestañas del jugador, máster incluido, y `OfflineTurnNotice` qué pasará con su turno
+- **Al volver**, `lib/characterChanges.ts` compara el personaje con lo último que se vio en ese navegador y cuenta lo que ha cambiado
+- **Listas que crecen por abajo** (chat, dados): `useScrollToLatest`
 - **Avisos**: toda acción que pueda fallar enseña el motivo (`components/shared/Notices.tsx`). Los fallos de los sockets de sala y narración llegan por `actionError`, y la pérdida de conexión por `connectionLost`, del hook `useCampaignSocket`.
 
 ## Sincronización en tiempo real

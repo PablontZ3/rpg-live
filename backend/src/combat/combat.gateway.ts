@@ -25,6 +25,8 @@ import { ItemUsedEvent } from './events/item-used.event';
 import { CharactersService } from '../characters/characters.service';
 import { isStaleTurn } from './combat.formulas';
 
+const RETRY_UNBLOCK_MS = 5000;
+
 /**
  * CombatGateway
  * ---------------------------------------------------------------------------
@@ -42,6 +44,8 @@ import { isStaleTurn } from './combat.formulas';
 export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
+  /** Partidas con una comprobación de `retryUnblock` pendiente */
+  private readonly unblocking = new Set<string>();
 
   constructor(
     private readonly combat: CombatService,
@@ -84,8 +88,10 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     try {
       return await action();
     } catch (error: any) {
-      const message = error instanceof HttpException ? error.message : 'No se pudo realizar esa acción.';
-      client.emit('exception', { message });
+      const isExpected = error instanceof HttpException;
+      client.emit('exception', { message: isExpected ? error.message : 'No se pudo realizar esa acción.' });
+      // Un fallo de verdad (la base de datos, por ejemplo) ha podido dejar un turno a medias
+      if (!isExpected && client.data.campaignCode) this.retryUnblock(client.data.campaignCode);
       console.error(`[${event}] Error:`, error?.message, error?.stack);
       return undefined;
     }
@@ -143,11 +149,12 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
    */
   @OnEvent('presence.changed')
   async handlePresenceChanged({ campaignCode }: { campaignCode: string }) {
-    await this.passAbsentTurn(campaignCode);
-    setTimeout(() => this.passAbsentTurn(campaignCode), ABSENT_AFTER_MS + 500).unref();
+    await this.unblockTurn(campaignCode);
+    setTimeout(() => this.unblockTurn(campaignCode), ABSENT_AFTER_MS + 500).unref();
   }
 
-  private async passAbsentTurn(code: string) {
+  /** Continúa el combate si su turno no lo va a jugar nadie: un ausente, o uno que se quedó a medias al pararse el servidor */
+  private async unblockTurn(code: string) {
     try {
       const campaign = await this.prisma.campaign.findUnique({ where: { code }, select: { id: true } });
       if (!campaign) return;
@@ -156,8 +163,19 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         if (combat) await this.passBlockedTurn(code, combat.id);
       });
     } catch (error: any) {
-      console.error('[presence] Error:', error?.message, error?.stack);
+      console.error('[unblock] Error:', error?.message, error?.stack);
+      this.retryUnblock(code);
     }
+  }
+
+  /** Se vuelve a mirar en un rato, hasta que salga bien o no quede nadie: nada más lo comprobaría */
+  private retryUnblock(code: string) {
+    if (this.unblocking.has(code) || !this.rooms.isAnyoneConnected(code)) return;
+    this.unblocking.add(code);
+    setTimeout(() => {
+      this.unblocking.delete(code);
+      void this.unblockTurn(code);
+    }, RETRY_UNBLOCK_MS).unref();
   }
 
   /** Un consumible se usa por HTTP: aquí solo se difunde cómo queda el combate */
@@ -266,13 +284,13 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return this.run(client, 'dm_adjust_hp', async () => {
       const { combatId, campaign } = await this.access.assertParticipantMaster(body.participantId, client.data.user.sub);
       await this.lock.campaign(campaign.id, async () => {
-        const { entity, combatEnded } = await this.combat.dmAdjustHp(body.participantId, body.delta);
+        const { entity, applied, combatEnded } = await this.combat.dmAdjustHp(body.participantId, body.delta);
         this.server.to(this.rooms.campaignRoom(campaign.code)).emit('hp_updated', {
           participantId: body.participantId,
-          delta: body.delta,
+          delta: applied,
           entity,
         });
-        await this.broadcastNotice(campaign.code, combatId, this.hpNotice(entity, body.delta), combatEnded);
+        await this.broadcastNotice(campaign.code, combatId, this.hpNotice(entity, applied), combatEnded);
       });
     });
   }
@@ -299,9 +317,12 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
+  /** `delta` es lo que ha cambiado de verdad, no lo que pidió el máster */
   private hpNotice(entity: { currentHp: number | null; name?: string; displayName?: string | null }, delta: number): string {
+    const name = entity.name ?? entity.displayName;
+    if (delta === 0) return `La vida de ${name} no cambia: ya estaba ${(entity.currentHp ?? 0) <= 0 ? 'a cero' : 'al máximo'}.`;
     const change = delta < 0 ? `quita ${-delta} de vida a` : `da ${delta} de vida a`;
-    return `El máster ${change} ${entity.name ?? entity.displayName}${(entity.currentHp ?? 0) <= 0 ? ', que cae' : ''}.`;
+    return `El máster ${change} ${name}${(entity.currentHp ?? 0) <= 0 ? ', que cae' : ''}.`;
   }
 
   private broadcastNotice(code: string, combatId: string, message: string, combatEnded: CombatOutcome = null) {
@@ -340,13 +361,13 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       await this.access.assertCharacterMaster(body.characterId, client.data.user.sub);
       if (!Number.isSafeInteger(body.delta)) throw new BadRequestException('La cantidad debe ser un número entero.');
       await this.lock.characters([body.characterId], async () => {
-        const character = await this.characters.dmAdjustHp(body.characterId, body.delta);
+        const { character, applied } = await this.characters.dmAdjustHp(body.characterId, body.delta);
         this.server.to(this.rooms.campaignRoom(code)).emit('character_hp_updated', {
           characterId: character.id,
           currentHp: character.currentHp,
           isAlive: character.isAlive,
         });
-        await this.handleHpAdjusted({ character, delta: body.delta });
+        await this.handleHpAdjusted({ character, delta: applied });
       }, id);
     });
   }

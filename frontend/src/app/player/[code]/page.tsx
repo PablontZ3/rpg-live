@@ -3,14 +3,17 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
-import { skillAtRank } from '@/lib/skills';
+import { skillAtRank, skillRequiredLevel } from '@/lib/skills';
+import { characterSnapshot, describeChanges, lastSeen, rememberSeen } from '@/lib/characterChanges';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
+import { useSession } from '@/hooks/useSession';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
 import { formatItemStatsMultiline } from '@/lib/itemStats';
 import { isOffline, participantEntity, participantName } from '@/lib/combat';
 import { cellKey, reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
+import { AbsentNotice } from '@/components/shared/AbsentNotice';
 import { ChatPanel } from '@/components/shared/ChatPanel';
 import { StoryPanel } from './story-panel';
 import { ShopPanel } from './shop-panel';
@@ -26,7 +29,7 @@ import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { SkillTooltip } from '@/components/shared/SkillTooltip';
 import { SessionButtons } from '@/components/shared/SessionButtons';
 import { CampaignImage } from '@/components/shared/CampaignImage';
-import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
+import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable, SessionExpiredNotice } from '@/components/shared/Notices';
 import { StatusList } from '@/components/shared/StatusList';
 import { Character, CombatParticipant, CombatState, Shop } from '@/lib/types';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
@@ -56,7 +59,7 @@ type Tab = 'personaje' | 'inventario' | 'tienda' | 'fabricar' | 'habilidades' | 
  */
 export default function PlayerPage({ params }: { params: { code: string } }) {
   const code = params.code.toUpperCase();
-  const [token, setToken] = useState<string | null>(null);
+  const { token, setToken, expired } = useSession();
   const [campaign, setCampaign] = useState<any>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [myCharacters, setMyCharacters] = useState<Character[]>([]);
@@ -65,10 +68,6 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   const [raceTemplates, setRaceTemplates] = useState<any[]>([]);
   const [classTemplates, setClassTemplates] = useState<any[]>([]);
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
-
-  useEffect(() => {
-    setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
-  }, []);
 
   // Hasta saber que la sala existe no se abre ningún socket
   const socket = useCampaignSocket({ token: campaign ? token : null, campaignCode: code });
@@ -85,14 +84,10 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
       syncCharacterHp(c.members);
     }).catch((error: any) => {
       if (request !== latestRequest.current) return;
-      if (error.status === 401) {
-        localStorage.removeItem('rpg_token'); // la sesión ha caducado: volver al login
-        setToken(null);
-      } else {
-        // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
-        if (error.status === 404) setCampaign(null);
-        setLoadError(error.message);
-      }
+      if (error.status === 401) return; // la sesión ha caducado: useSession vuelve al inicio de sesión
+      // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
+      if (error.status === 404) setCampaign(null);
+      setLoadError(error.message);
     });
   }, [code, syncCharacterHp]);
 
@@ -166,7 +161,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     if (campaignChangedAt && token) refreshCampaign(token);
   }, [campaignChangedAt, token, refreshCampaign]);
 
-  if (!token) return <AuthGate code={code} onAuth={setToken} />;
+  if (!token) return <AuthGate code={code} expired={expired} onAuth={setToken} />;
   if (!campaign) {
     return loadError
       ? <RoomUnavailable message={loadError} onRetry={() => { setLoadError(null); refreshCampaign(token); }} />
@@ -196,7 +191,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     );
   }
 
-  return <PlayerGame code={code} campaign={campaign} character={membership.character} socket={socket} token={token} itemTemplates={itemTemplates} skillTemplates={skillTemplates} raceTemplates={raceTemplates} classTemplates={classTemplates} backgrounds={backgrounds} onCharacterChanged={() => refreshCampaign(token)} />;
+  return <PlayerGame key={membership.character.id} code={code} campaign={campaign} character={membership.character} socket={socket} token={token} itemTemplates={itemTemplates} skillTemplates={skillTemplates} raceTemplates={raceTemplates} classTemplates={classTemplates} backgrounds={backgrounds} onCharacterChanged={() => refreshCampaign(token)} />;
 }
 
 function Loading({ text }: { text: string }) {
@@ -207,7 +202,7 @@ function Loading({ text }: { text: string }) {
   );
 }
 
-function AuthGate({ code, onAuth }: { code: string; onAuth: (t: string) => void }) {
+function AuthGate({ code, expired, onAuth }: { code: string; expired: boolean; onAuth: (t: string) => void }) {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -232,6 +227,8 @@ function AuthGate({ code, onAuth }: { code: string; onAuth: (t: string) => void 
       <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
         <h1 className="text-2xl text-gold-500">Sala {code}</h1>
         <p className="text-sm text-parchment-700">Inicia sesión o crea una cuenta para unirte.</p>
+
+        {expired && <SessionExpiredNotice />}
 
         {/* Selector de modo más visible */}
         <div className="flex gap-2 border-b border-stone-700 pb-3">
@@ -307,7 +304,7 @@ function JoinPrompt({ code, token, myCharacters, onJoined }: any) {
 }
 
 function WaitingRoom({ campaign, membership, members, socket }: any) {
-  const { setReadyLive, actionError, clearActionError, connectionLost, messages, diceRolls, chatError, sendMessage, rollDice } = socket;
+  const { setReadyLive, actionError, clearActionError, connectionLost, presence, messages, diceRolls, chatError, sendMessage, rollDice } = socket;
 
   return (
     <main className="min-h-screen flex flex-col p-4 max-w-3xl mx-auto">
@@ -322,6 +319,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
       <ConnectionNotice lost={connectionLost} />
       <CampaignImage url={campaign.imageUrl} className="w-full h-40 mb-4" />
       <div className="mb-4 empty:hidden"><ErrorNotice message={actionError} onClose={clearActionError} /></div>
+      <AbsentNotice campaign={campaign} presence={presence} className="mb-4" />
 
       <div className="panel p-4 mb-4">
         <p className="text-sm text-parchment-500 mb-1">Tu personaje en esta partida</p>
@@ -404,6 +402,27 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   const gift = itemGranted?.characterId === character.id && itemGranted !== seenGift ? itemGranted : null;
   useAutoClear(gift, () => setSeenGift(gift));
 
+  // Al entrar, o al volver de un corte, se cuenta lo que ha cambiado mientras no se miraba
+  const wasAway = useRef(true);
+  const [awayNotice, setAwayNotice] = useState<string | null>(null);
+  const [levelNotice, setLevelNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (connectionLost) wasAway.current = true;
+  }, [connectionLost]);
+  useEffect(() => {
+    if (connectionLost || itemTemplates.length === 0) return; // sin catálogo no hay nombres de objetos
+    const before = lastSeen(character.id);
+    const now = characterSnapshot(character, itemTemplates);
+    if (before && wasAway.current) {
+      const changes = describeChanges(before, now);
+      if (changes) setAwayNotice(`Mientras no estabas: ${changes}.`);
+    } else if (before && now.level !== before.level) {
+      setLevelNotice(now.level > before.level ? `¡Has subido al nivel ${now.level}! Mira tus puntos nuevos en las pestañas nivel y habilidades.` : `Has bajado al nivel ${now.level}.`);
+    }
+    wasAway.current = false;
+    rememberSeen(character.id, now);
+  }, [character, itemTemplates]); // no al volver la conexión, sino cuando llegan los datos nuevos
+
   useEffect(() => {
     api.getFullStats(character.id, token).then(setFullStats as any).catch((error) => console.error('No se pudieron cargar las estadísticas:', error));
   }, [character]);
@@ -421,10 +440,10 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           <h1 className="text-2xl text-gold-500">{character.name}</h1>
           <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)}{character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · <span className="text-gold-500">{character.gold} oro</span></p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {combatState && (
             <div className={`px-3 py-1 rounded-sm text-sm font-mono ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
-              {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round} · ${participantName(combatState.participants[combatState.turnIndex])}`}
+              {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round} · ${participantName(combatState.participants[combatState.turnIndex])}${isOffline(combatState.participants[combatState.turnIndex], presence, campaign.masterId) ? ' (sin conexión)' : ''}`}
             </div>
           )}
           <SessionButtons />
@@ -433,6 +452,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
       <ConnectionNotice lost={connectionLost} />
       <CampaignStatusNotice status={campaign.status} className="mx-4 mb-4" />
+      <AbsentNotice campaign={campaign} presence={presence} className="mx-4 mb-4" />
 
       <div className="mx-4 mb-4 grid grid-cols-2 gap-3">
         <StatBar label="Vida" current={liveHp} max={fullStats?.maxHp ?? liveHp} color="ember" />
@@ -468,6 +488,12 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         </button>
       )}
 
+      {[[awayNotice, setAwayNotice] as const, [levelNotice, setLevelNotice] as const].map(([text, set], i) => text && (
+        <button key={i} role="status" onClick={() => set(null)} className="mx-4 mb-4 text-left text-sm text-arcane-400 bg-arcane-500/10 border border-arcane-500 rounded-sm px-3 py-2">
+          {text} (toca para cerrar)
+        </button>
+      ))}
+
       {shop && tab !== 'tienda' && (
         <div role="status" className="mx-4 mb-4 panel border-gold-500 p-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-parchment-300">Habéis llegado a una tienda: <span className="text-gold-500">{shop.name}</span></p>
@@ -491,7 +517,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
                 {combatError} (toca para cerrar)
               </button>
             )}
-            {!myTurn && <OfflineTurnNotice current={combatState.participants[combatState.turnIndex]} presence={presence} />}
+            {!myTurn && <OfflineTurnNotice current={combatState.participants[combatState.turnIndex]} presence={presence} masterId={campaign.masterId} />}
             <CombatFeed entries={combatLog} />
           </div>
         )}
@@ -507,6 +533,8 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             combatState={combatState}
             character={character}
             skillTemplates={skillTemplates}
+            klass={klass}
+            masterId={campaign.masterId}
             onUseSkill={(skillId: string, targetId: string) => {
               if (!combatState) return;
               const actor = combatState.participants.find((p: any) => p.character?.id === character.id);
@@ -531,7 +559,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               <li key={q.id} className="border border-stone-700 rounded-sm p-3">
                 <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
                 {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
-                {q.xpReward && <p className="text-xs text-arcane-400 mt-1">{q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar, si estás conectado'}</p>}
+                {q.xpReward && <p className="text-xs text-arcane-400 mt-1">{q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar, si estás conectado o te has ido hace menos de un minuto'}</p>}
               </li>
             )) : <li className="text-parchment-700">Sin misiones activas todavía.</li>}
           </ul>
@@ -547,7 +575,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           />
         )}
         {tab === 'mapa' && combatState && (
-          <MapTab combatState={combatState} characterId={character.id} presence={presence} moveParticipant={socket.move} />
+          <MapTab combatState={combatState} characterId={character.id} presence={presence} masterId={campaign.masterId} moveParticipant={socket.move} />
         )}
       </div>
     </main>
@@ -806,7 +834,7 @@ function StatsTab({ character, fullStats, background }: { character: Character; 
   );
 }
 
-function SkillsTab({ resourceName, presence, myTurn, combatState, character, skillTemplates, onUseSkill, onBasicAttack, onEndTurn, token, onCharacterChanged }: any) {
+function SkillsTab({ resourceName, presence, myTurn, combatState, character, skillTemplates, klass, masterId, onUseSkill, onBasicAttack, onEndTurn, token, onCharacterChanged }: any) {
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   useEffect(() => {
     api.getContent('status_effects').then(setStatusTemplates as any).catch(() => {});
@@ -866,6 +894,8 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
 
   function renderSkillButton(skill: any, targetId: string) {
     const affordable = (myParticipant?.character?.currentMp ?? character.currentMp) >= (skill.cost ?? 0);
+    const requiredLevel = skillRequiredLevel(klass, skill.id);
+    const locked = character.level < requiredLevel; // aprendida antes de bajar de nivel
     const rankDisplay = skill.currentRank > 1 ? ` Rango ${skill.currentRank}` : '';
 
     // Construir descripción detallada con stats
@@ -885,11 +915,11 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
     return (
       <SkillTooltip key={skill.id} description={detailedDesc}>
         <button
-          disabled={!actionAvailable || !affordable}
+          disabled={!actionAvailable || !affordable || locked}
           onClick={() => onUseSkill(skill.id, targetId)}
           className="btn-secondary text-xs disabled:opacity-40"
         >
-          {skill.name}{rankDisplay} {skill.cost !== undefined ? `(${skill.cost === 0 ? 'Gratis' : `${skill.cost} ${resourceName}`})` : ''}
+          {locked && '🔒 '}{skill.name}{rankDisplay} {locked ? `(nivel ${requiredLevel})` : skill.cost !== undefined ? `(${skill.cost === 0 ? 'Gratis' : `${skill.cost} ${resourceName}`})` : ''}
         </button>
       </SkillTooltip>
     );
@@ -909,7 +939,7 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
         {myParticipant?.character.currentHp <= 0
           ? 'Has caído. Un aliado puede reanimarte.'
           : !myTurn
-          ? `Turno de ${participantName(combatState.participants[combatState.turnIndex])}. Espera al tuyo…`
+          ? `Turno de ${participantName(combatState.participants[combatState.turnIndex])}${isOffline(combatState.participants[combatState.turnIndex], presence, masterId) ? ' (sin conexión)' : ''}. Espera al tuyo…`
           : attackBlock && myParticipant?.usedMainAction
           ? `${attackBlock.name}: este turno no puedes atacar ni usar habilidades, pero sí moverte y usar un objeto.`
           : myParticipant?.usedMainAction
@@ -952,7 +982,7 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
   );
 }
 
-function MapTab({ combatState, characterId, presence, moveParticipant }: { combatState: CombatState; characterId: string; presence: { id: string }[]; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
+function MapTab({ combatState, characterId, presence, masterId, moveParticipant }: { combatState: CombatState; characterId: string; presence: { id: string }[]; masterId: string; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
   const [movingTo, setMovingTo] = useState<{ x: number; y: number } | null>(null);
   const [showOpportunityWarning, setShowOpportunityWarning] = useState(false);
   const currentParticipant = combatState.participants[combatState.turnIndex];
@@ -1009,7 +1039,7 @@ function MapTab({ combatState, characterId, presence, moveParticipant }: { comba
       <div className="text-center space-y-1">
         <p className="text-sm text-parchment-500">
           Ronda {combatState.round} · Turno de{' '}
-          <span className="text-gold-500">{participantName(currentParticipant)}</span>{isOffline(currentParticipant, presence) && ' (sin conexión)'}
+          <span className="text-gold-500">{participantName(currentParticipant)}</span>{isOffline(currentParticipant, presence, masterId) && ' (sin conexión)'}
         </p>
         {myParticipant && (
           <p className="text-xs text-parchment-700">

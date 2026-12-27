@@ -3,13 +3,12 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
-  UnauthorizedException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
-import { CharactersService } from '../characters/characters.service';
+import { CharactersService, XpGrant } from '../characters/characters.service';
 import { AddEnemyDto, CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
 import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
 import { CampaignMembersChangedEvent } from './events/campaign-members-changed.event';
@@ -110,6 +109,10 @@ export class CampaignsService {
       // 1. Eliminar participantes de combates de la campaña
       const combats = await tx.combat.findMany({ where: { campaignId }, select: { id: true } });
       const combatIds = combats.map(c => c.id);
+      // Al acabar un combate se van los estados; aquí no llega a acabar
+      await tx.statusEffectInstance.deleteMany({
+        where: { character: { combatants: { some: { combat: { campaignId, status: 'ACTIVE' } } } } },
+      });
       if (combatIds.length > 0) {
         await tx.combatParticipant.deleteMany({ where: { combatId: { in: combatIds } } });
       }
@@ -282,12 +285,14 @@ export class CampaignsService {
   /** Marca una misión como completada o la reabre. La XP se entrega una sola vez, aunque se reabra y se vuelva a completar. */
   async setQuestCompleted(campaignId: string, masterId: string, questId: string, completed: boolean) {
     await this.assertMaster(campaignId, masterId);
-    const quest = await this.prisma.quest.findFirst({ where: { id: questId, campaignId } });
-    if (!quest) throw new NotFoundException('Misión no encontrada.');
-
     const { code } = await this.access.findCampaign({ id: campaignId });
-    const reward = completed && quest.xpReward ? await this.grantQuestReward(campaignId, code, quest) : null;
-    return { ...(await this.prisma.quest.update({ where: { id: questId }, data: { completed } })), reward };
+    const playing = await this.prisma.campaignMember.findMany({ where: { campaignId, characterId: { not: null } }, select: { characterId: true } });
+    return this.lock.characters(playing.map((m) => m.characterId!), async () => {
+      const quest = await this.prisma.quest.findFirst({ where: { id: questId, campaignId } });
+      if (!quest) throw new NotFoundException('Misión no encontrada: puede que se acabe de borrar.');
+      const reward = completed && quest.xpReward ? await this.grantQuestReward(campaignId, code, quest) : null;
+      return { ...(await this.prisma.quest.update({ where: { id: questId }, data: { completed } })), reward };
+    }, campaignId);
   }
 
   /** La reciben solo quienes están conectados. Devuelve el reparto, para contárselo al máster; null si ya se entregó */
@@ -303,17 +308,24 @@ export class CampaignsService {
     if (present.length === 0) return { xp: quest.xpReward!, rewarded: [], absent };
 
     // Condicional en la propia escritura: dos clics seguidos no pagan dos veces
-    const { count } = await this.prisma.quest.updateMany({ where: { id: quest.id, rewardGranted: false }, data: { rewardGranted: true } });
-    if (count === 0) return null;
-    for (const { characterId } of present) await this.lock.characters([characterId!], () => this.characters.dmAdjustXp(characterId!, quest.xpReward!));
+    const grants = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.quest.updateMany({ where: { id: quest.id, rewardGranted: false }, data: { rewardGranted: true } });
+      const given: XpGrant[] = [];
+      if (count > 0) for (const { characterId } of present) given.push(await this.characters.grantXp(tx, characterId!, quest.xpReward!));
+      return given;
+    });
+    if (grants.length === 0) return null;
+    for (const grant of grants) await this.characters.announceXp(grant);
     return { xp: quest.xpReward!, rewarded: names(present), absent };
   }
 
   async removeQuest(campaignId: string, masterId: string, questId: string) {
     await this.assertMaster(campaignId, masterId);
-    const quest = await this.prisma.quest.findUnique({ where: { id: questId } });
-    if (quest?.campaignId !== campaignId) throw new NotFoundException('Misión no encontrada.');
-    return this.prisma.quest.delete({ where: { id: questId } });
+    return this.lock.campaign(campaignId, async () => {
+      const quest = await this.prisma.quest.findUnique({ where: { id: questId } });
+      if (quest?.campaignId !== campaignId) throw new NotFoundException('Misión no encontrada.');
+      return this.prisma.quest.delete({ where: { id: questId } });
+    });
   }
 
   /** "Ver campañas disponibles" en la pantalla de stand-by: solo públicas y abiertas */
@@ -427,7 +439,7 @@ export class CampaignsService {
 
     if (campaign.passwordHash) {
       const valid = dto.password && (await bcrypt.compare(dto.password, campaign.passwordHash));
-      if (!valid) throw new UnauthorizedException('Contraseña de la campaña incorrecta.');
+      if (!valid) throw new ForbiddenException('Contraseña de la campaña incorrecta.');
     }
 
     const playing = campaign.members.filter((m) => !m.kicked).length;
@@ -500,14 +512,27 @@ export class CampaignsService {
 
   /** Corrección administrativa del máster (el jugador no puede cambiar su propio personaje una vez unido) */
   async masterReassignCharacter(campaignId: string, masterId: string, memberUserId: string, characterId: string) {
-    await this.assertMaster(campaignId, masterId);
+    const { code } = await this.assertMaster(campaignId, masterId);
     await this.access.assertCharacterOwner(characterId, memberUserId);
-    return this.lock.campaign(campaignId, async () => {
+    const member = await this.lock.campaign(campaignId, async () => {
       await this.assertMemberNotInCombat(campaignId, memberUserId, 'Está en combate: finalízalo antes de cambiar su personaje.');
       return this.prisma.campaignMember.update({
         where: { campaignId_userId: { campaignId, userId: memberUserId } },
         data: { characterId },
       });
+    });
+    this.eventEmitter.emit('lobby.membersChanged', new CampaignMembersChangedEvent(code));
+    return member;
+  }
+
+  /** Los personajes de un jugador de la campaña, para que el máster elija por cuál cambiarle el suyo */
+  async memberCharacters(campaignId: string, masterId: string, memberUserId: string) {
+    await this.assertMaster(campaignId, masterId);
+    if (!(await this.access.findPlayer(campaignId, memberUserId))) throw new NotFoundException('Ese jugador no está en la campaña.');
+    return this.prisma.character.findMany({
+      where: { ownerId: memberUserId },
+      select: { id: true, name: true, level: true, classId: true },
+      orderBy: { createdAt: 'desc' },
     });
   }
 

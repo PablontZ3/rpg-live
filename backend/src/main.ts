@@ -21,8 +21,11 @@ async function bootstrap() {
   app.useGlobalFilters(new AllExceptionsFilter());
 
   // CORS: ver common/cors.ts. Los orígenes extra van en FRONTEND_URL (backend/.env)
-  app.enableCors((req: Request, callback: (error: Error | null, options: { origin: boolean }) => void) =>
-    callback(null, { origin: isAllowedOrigin(req.headers.origin, req.headers.host, process.env.FRONTEND_URL) }),
+  app.enableCors((req: Request, callback: (error: Error | null, options: { origin: boolean; exposedHeaders: string[] }) => void) =>
+    callback(null, {
+      origin: isAllowedOrigin(req.headers.origin, req.headers.host, process.env.FRONTEND_URL),
+      exposedHeaders: ['Idempotent-Replay'],
+    }),
   );
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.setGlobalPrefix('api');

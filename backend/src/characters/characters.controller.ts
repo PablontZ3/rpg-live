@@ -98,8 +98,8 @@ export class CharactersController {
   async adjustHp(@Req() req, @Param('id') id: string, @Body() dto: AdjustHpDto) {
     await this.access.assertCharacterMaster(id, req.user.sub);
     return this.lock.characters([id], async () => {
-      const character = await this.characters.dmAdjustHp(id, dto.delta);
-      await this.events.emitAsync('character.hpAdjusted', { character, delta: dto.delta }); // puede acabar un combate
+      const { character, applied } = await this.characters.dmAdjustHp(id, dto.delta);
+      await this.events.emitAsync('character.hpAdjusted', { character, delta: applied }); // puede acabar un combate
       return character;
     });
   }
@@ -153,6 +153,6 @@ export class CharactersController {
   @Post(':id/choose-skill')
   async chooseSkill(@Req() req, @Param('id') id: string, @Body() dto: ChooseSkillDto) {
     await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
-    return this.lock.characters([id], () => this.characters.chooseSkill(id, dto.tier, dto.skillId));
+    return this.lock.characters([id], () => this.characters.chooseSkill(id, dto.tier, dto.skillId, dto.fromRank));
   }
 }

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { Socket } from 'socket.io-client';
 import { api } from '@/lib/api';
 import { createNamespaceSocket } from '@/lib/socket';
+import { reportExpiredSession } from '@/lib/session';
+import { decodeUserId } from '@/lib/token';
 import { CombatEvent, CombatLogEntry, actionToDiceRolls, describeEvent, flattenAction } from '@/lib/combatLog';
 import { ChatMessage, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus } from '@/lib/types';
 
@@ -103,6 +105,11 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     narrativeSocket.current = createNamespaceSocket('/narrative', token, campaignCode);
     lobbySocket.current = createNamespaceSocket('/lobby', token, campaignCode);
 
+    // El servidor corta los sockets de una sesión caducada y no vuelven solos. La Pantalla General no tiene sesión
+    const onExpired = () => { if (decodeUserId(token)) reportExpiredSession(token); };
+    const sockets = [rootSocket, combatSocket, chatSocket, diceSocket, narrativeSocket, lobbySocket];
+    for (const socket of sockets) socket.current!.on('session_expired', onExpired);
+
     let lost = false;
     rootSocket.current.on('connect', () => {
       const wasLost = lost;
@@ -140,9 +147,13 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       setCombatState(null);
       setCombatSummary(summary || null);
       setCombatOutcome(outcome ?? 'ended');
+      actingUntil.current = 0;
+      setCombatError(null); // era de una acción de este combate
     };
 
     combatSocket.current.on('combat_started', (state: any) => {
+      actingUntil.current = 0;
+      setCombatError(null);
       setCombatOutcome(null);
       setCombatLog([]);
       showCombat(state);
@@ -270,6 +281,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       rootSocket.current?.off('disconnect');
       rootSocket.current?.off('presence_update');
 
+      for (const socket of sockets) socket.current?.off('session_expired');
       combatSocket.current?.off('combat_started');
       combatSocket.current?.off('combat_state_updated');
       combatSocket.current?.off('opportunity_attack');
@@ -357,10 +369,9 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
   const startCombat = useCallback(
     (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; npcIds?: string[]; initiativeModifiers?: Record<string, number>; initialPositions?: Record<string, { x: number; y: number }> }) => {
-      setCombatError(null);
-      send(combatSocket.current, 'start_combat', payload, setCombatError);
+      act('start_combat', payload);
     },
-    [],
+    [act],
   );
 
   /** Mete en el combate en curso a quien llegó cuando ya había empezado */

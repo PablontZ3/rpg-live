@@ -1,12 +1,14 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import type { Character, InventoryItem, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { AccessService } from '../access/access.service';
 import { ContentService } from '../content/content.service';
 import { CharacterPreviewDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
-import { CoreStats, abilityModifier, critChance, maxHp, maxResource, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
+import { CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxResource, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
+import { skillRequiredLevel } from '../combat/combat.skills';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
 import { startingKit } from './background.rules';
 import { clearStatusEffects } from '../combat/status-effects.util';
@@ -18,6 +20,13 @@ const BASE_STAT = 10;
 const MAX_TOTAL = 999_999_999;
 /** "Tramo" de las habilidades con las que se empieza, que se pueden mejorar desde el primer punto */
 const STARTING_TIER = 1;
+
+/** Una entrega de experiencia ya guardada, pendiente de contarse a las pantallas */
+export interface XpGrant {
+  character: Character;
+  delta: number;
+  progress: XpProgress;
+}
 
 @Injectable()
 export class CharactersService {
@@ -166,21 +175,28 @@ export class CharactersService {
       where: { id: characterId },
       data: { currentMp, ...(currentHp === undefined ? {} : { currentHp, isAlive: currentHp > 0 }) },
     });
-    await this.eventEmitter.emitAsync('character.vitalsChanged', {
-      characterId,
-      currentHp: character.currentHp,
-      currentMp: character.currentMp,
-      isAlive: character.isAlive,
-    });
+    await this.announceVitals(character);
     return character;
   }
 
-  /** Vida máxima real de un personaje: depende de su clase y nivel, no solo de las estadísticas */
-  async getMaxHp(characterId: string): Promise<number> {
-    const character = await this.findById(characterId);
+  private announceVitals({ id, currentHp, currentMp, isAlive }: Character) {
+    return this.eventEmitter.emitAsync('character.vitalsChanged', { characterId: id, currentHp, currentMp, isAlive });
+  }
+
+  /** Vida y recurso máximos: dependen de su clase y nivel, no solo de las estadísticas */
+  private maxVitals(character: Character & { inventory: InventoryItem[] }): { hp: number; mp: number } {
     const klass = this.content.findById('classes', character.classId);
-    const effective = await this.getEffectiveStats(characterId);
-    return maxHp(klass.baseHp, klass.hpPerLevel, character.level, abilityModifier(effective.con));
+    const { str, dex, con, int, wis, cha, spd } = character;
+    const { stats } = resolveEquippedEffects({ str, dex, con, int, wis, cha, spd }, character.inventory, this.content);
+    const resourceStatMod = abilityModifier(stats[klass.resourceStat as keyof CoreStats] ?? 10);
+    return {
+      hp: maxHp(klass.baseHp, klass.hpPerLevel, character.level, abilityModifier(stats.con)),
+      mp: maxResource(klass.resourceBaseAtLevel1, klass.resourcePerLevel, character.level, resourceStatMod),
+    };
+  }
+
+  async getMaxHp(characterId: string): Promise<number> {
+    return this.maxVitals(await this.findById(characterId)).hp;
   }
 
   /**
@@ -199,38 +215,12 @@ export class CharactersService {
       include: { inventory: true },
     });
 
-    const result = new Map<string, number>();
-
-    for (const character of characters) {
-      const klass = this.content.findById('classes', character.classId);
-
-      // Calcular stats efectivos en memoria (sin queries adicionales)
-      const base: CoreStats = {
-        str: character.str,
-        dex: character.dex,
-        con: character.con,
-        int: character.int,
-        wis: character.wis,
-        cha: character.cha,
-        spd: character.spd,
-      };
-      const { stats } = resolveEquippedEffects(base, character.inventory, this.content);
-
-      // Calcular maxHp
-      const hp = maxHp(klass.baseHp, klass.hpPerLevel, character.level, abilityModifier(stats.con));
-      result.set(character.id, hp);
-    }
-
-    return result;
+    return new Map(characters.map((character) => [character.id, this.maxVitals(character).hp]));
   }
 
-  /** Recurso máximo (Maná/Furia/etc.) de un personaje: depende de su clase y nivel */
+  /** Recurso máximo (Maná/Furia/etc.) de un personaje */
   async getMaxResource(characterId: string): Promise<number> {
-    const character = await this.findById(characterId);
-    const klass = this.content.findById('classes', character.classId);
-    const effective = await this.getEffectiveStats(characterId);
-    const resourceStatMod = abilityModifier(effective[klass.resourceStat as keyof CoreStats] ?? 10);
-    return maxResource(klass.resourceBaseAtLevel1, klass.resourcePerLevel, character.level, resourceStatMod);
+    return this.maxVitals(await this.findById(characterId)).mp;
   }
 
   /**
@@ -238,11 +228,13 @@ export class CharactersService {
    * esté en combate (ej. daño narrativo, curación de descanso). `delta`
    * negativo daña, positivo cura; se acota entre 0 y la vida máxima real
    * (incluyendo bonificadores de equipo, si algún día CON se ve afectada).
+   * `applied` es lo que ha cambiado de verdad.
    */
   async dmAdjustHp(characterId: string, delta: number) {
     const max = await this.getMaxHp(characterId);
     const character = await this.findById(characterId);
-    return this.setVitals(characterId, { currentHp: Math.max(0, Math.min(max, character.currentHp + delta)) });
+    const updated = await this.setVitals(characterId, { currentHp: Math.max(0, Math.min(max, character.currentHp + delta)) });
+    return { character: updated, applied: updated.currentHp - character.currentHp };
   }
 
   /** Reservado al DM: devolver o quitar recurso (maná, furia...), ej. tras un descanso */
@@ -278,57 +270,75 @@ export class CharactersService {
    * dé los mismos puntos de atributo y de habilidad.
    */
   async dmAdjustXp(characterId: string, delta: number) {
-    const character = await this.findById(characterId);
-    const progress = xpProgress(character, Math.min(delta, MAX_TOTAL - character.experience));
+    const grant = await this.prisma.$transaction((tx) => this.grantXp(tx, characterId, delta));
+    await this.announceXp(grant);
+    return grant.character;
+  }
 
-    await this.prisma.character.update({
+  /**
+   * La parte de `dmAdjustXp` que escribe, para meterla en la misma transacción
+   * que lo que da la experiencia (cerrar el combate, completar la misión): o
+   * queda todo hecho o nada. Después hay que llamar a `announceXp`.
+   */
+  async grantXp(tx: Prisma.TransactionClient, characterId: string, delta: number): Promise<XpGrant> {
+    const before = await tx.character.findUnique({ where: { id: characterId }, include: { inventory: true } });
+    if (!before) throw new NotFoundException('Personaje no encontrado.');
+    const progress = xpProgress(before, Math.min(delta, MAX_TOTAL - before.experience));
+
+    const max = this.maxVitals({ ...before, level: progress.level });
+    const levelUp = progress.levelsGained > 0;
+    const character = await tx.character.update({
       where: { id: characterId },
       data: {
         experience: progress.experience,
         level: progress.level,
         unspentStatPoints: { increment: progress.statPointsGained },
         skillPoints: { increment: progress.skillPointsGained },
+        // Subir de nivel restaura vida y recurso, pero no levanta a un caído
+        currentHp: levelUp && before.currentHp > 0 ? max.hp : Math.max(0, Math.min(max.hp, before.currentHp)),
+        currentMp: levelUp ? max.mp : Math.max(0, Math.min(max.mp, before.currentMp)),
       },
     });
+    return { character, delta, progress };
+  }
 
-    let updated;
-    if (progress.levelsGained > 0) {
-      // Subir de nivel restaura vida y recurso, pero no levanta a un caído
-      updated = await this.setVitals(characterId, {
-        currentHp: character.currentHp > 0 ? await this.getMaxHp(characterId) : undefined,
-        currentMp: await this.getMaxResource(characterId),
-      });
-    } else {
-      updated = await this.clampVitals(characterId);
-    }
-
-    // Emitir evento para sincronizar con el jugador
+  /** Avisa a las pantallas de una experiencia ya entregada */
+  async announceXp({ character, delta, progress }: XpGrant) {
+    await this.announceVitals(character);
     this.eventEmitter.emit('character.resourceUpdated', {
-      characterId,
+      characterId: character.id,
       type: 'xp',
       value: progress.experience,
       delta,
       levelUp: progress.levelsGained > 0,
       newLevel: progress.level,
     });
-
-    return updated;
   }
 
-  /** El propio jugador reparte un punto de atributo pendiente (o el máster, para corregir) */
+  /**
+   * El propio jugador reparte un punto de atributo pendiente (o el máster, para
+   * corregir). Si con ello sube su vida o su recurso máximos, gana esa misma
+   * diferencia: quien estaba lleno sigue lleno.
+   */
   async allocateStatPoint(characterId: string, stat: keyof CoreStats, amount: number) {
     if (amount <= 0) throw new BadRequestException('La cantidad a repartir debe ser positiva.');
     const character = await this.findById(characterId);
     if (character.unspentStatPoints < amount) {
       throw new BadRequestException('No tienes suficientes puntos de atributo pendientes.');
     }
-    return this.prisma.character.update({
+    const before = this.maxVitals(character);
+    const after = this.maxVitals({ ...character, [stat]: character[stat] + amount });
+    const updated = await this.prisma.character.update({
       where: { id: characterId },
       data: {
         [stat]: { increment: amount },
         unspentStatPoints: { decrement: amount },
+        currentHp: { increment: character.currentHp > 0 ? after.hp - before.hp : 0 }, // no levanta a un caído
+        currentMp: { increment: after.mp - before.mp },
       },
     });
+    await this.announceVitals(updated);
+    return updated;
   }
 
   /**
@@ -351,6 +361,7 @@ export class CharactersService {
         options: optionIds.map((id) => {
           const skill = this.content.findById('skills', id);
           const currentRank = learnedSkillsMap.get(id) || 0;
+          const requiredLevel = skillRequiredLevel(klass, id);
           const nextRank = currentRank + 1;
           const isMaxed = skill.maxRank && currentRank >= skill.maxRank;
           // Una habilidad única (`upgradeable: false`) se puede aprender, pero no mejorar
@@ -362,8 +373,9 @@ export class CharactersService {
             nextRank,
             isMaxed,
             canUpgrade,
-            // Lo que ya se sabe se puede mejorar aunque su tramo no se haya alcanzado
-            unlocked: character.level >= tier || currentRank > 0,
+            // Lo que ya se sabe se puede mejorar desde cualquiera de sus tramos, salvo que se haya bajado de nivel
+            unlocked: character.level >= (currentRank > 0 ? requiredLevel : tier),
+            requiredLevel,
             displayName: currentRank > 0 ? `${skill.name} ${this.romanNumeral(currentRank)}` : skill.name,
             nextRankName: `${skill.name} ${this.romanNumeral(nextRank)}`,
             // Incluir bonuses del siguiente rank si existe
@@ -405,19 +417,21 @@ export class CharactersService {
    * El jugador aprende o mejora una habilidad gastando 1 punto de habilidad.
    * El jugador gana 1 punto cada 2 niveles (nivel 20 = 10 puntos totales).
    * Las habilidades pueden mejorarse hasta su maxRank (típicamente 10).
+   *
+   * `fromRank` es el rango que veía al pulsar (0 = sin aprender): si ya ha
+   * cambiado, es una petición repetida y no gasta otro punto.
    */
-  async chooseSkill(characterId: string, tier: number, skillId: string) {
+  async chooseSkill(characterId: string, tier: number, skillId: string, fromRank?: number) {
     const character = await this.findById(characterId);
+
+    const existingSkill = character.learnedSkills.find((s) => s.skillId === skillId);
+    if (fromRank !== undefined && fromRank !== (existingSkill?.rank ?? 0)) {
+      throw new BadRequestException(`Esa mejora ya está hecha: la tienes en rango ${existingSkill?.rank ?? 0}. No has gastado otro punto.`);
+    }
 
     // Verificar puntos de habilidad disponibles
     if (character.skillPoints <= 0) {
       throw new BadRequestException('No tienes puntos de habilidad disponibles. Ganas 1 punto cada 2 niveles.');
-    }
-
-    // Verificar que el tier esté desbloqueado
-    const known = character.learnedSkills.some((s) => s.skillId === skillId);
-    if (character.level < tier && !known) {
-      throw new BadRequestException(`Necesitas nivel ${tier} para desbloquear este tramo de habilidades.`);
     }
 
     // Verificar que la habilidad pertenece al tier de la clase
@@ -427,11 +441,14 @@ export class CharactersService {
       throw new BadRequestException('Esa habilidad no pertenece a este tramo de tu clase.');
     }
 
+    // Verificar que el tier esté desbloqueado
+    const requiredLevel = existingSkill ? skillRequiredLevel(klass, skillId) : tier;
+    if (character.level < requiredLevel) {
+      throw new BadRequestException(`Necesitas nivel ${requiredLevel} para ${existingSkill ? 'volver a usar o mejorar esa habilidad' : 'desbloquear este tramo de habilidades'}.`);
+    }
+
     // Obtener info de la habilidad
     const skill = this.content.findById('skills', skillId);
-
-    // Buscar si ya tiene esta habilidad aprendida
-    const existingSkill = character.learnedSkills.find((s) => s.skillId === skillId);
 
     if (existingSkill) {
       // Verificar que la habilidad sea mejorable
@@ -444,25 +461,18 @@ export class CharactersService {
         throw new BadRequestException(`Esta habilidad ya está al máximo (Rango ${this.romanNumeral(skill.maxRank)})`);
       }
 
-      // Mejorar la habilidad existente (incrementar rank) y decrementar puntos
-      await this.prisma.character.update({
-        where: { id: characterId },
-        data: { skillPoints: { decrement: 1 } },
-      });
-
-      return this.prisma.characterSkill.update({
-        where: { id: existingSkill.id },
-        data: { rank: existingSkill.rank + 1 },
-      });
-    } else {
-      // Aprender la habilidad por primera vez (rank 1) y decrementar puntos
-      await this.prisma.character.update({
-        where: { id: characterId },
-        data: { skillPoints: { decrement: 1 } },
-      });
-
-      return this.prisma.characterSkill.create({ data: { characterId, skillId, rank: 1 } });
     }
+
+    // El punto y el rango, a la vez: o los dos o ninguno
+    const [, learned] = await this.prisma.$transaction([
+      this.prisma.character.update({ where: { id: characterId }, data: { skillPoints: { decrement: 1 } } }),
+      this.prisma.characterSkill.upsert({
+        where: { characterId_skillId: { characterId, skillId } },
+        create: { characterId, skillId, rank: 1 },
+        update: { rank: { increment: 1 } },
+      }),
+    ]);
+    return learned;
   }
 
   /** Estadísticas base + bonificadores de todo lo que el personaje lleve equipado */

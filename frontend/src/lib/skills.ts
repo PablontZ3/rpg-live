@@ -33,3 +33,10 @@ export function nextImprovedRank(skill: any, rank: number): number | null {
   }
   return null;
 }
+
+/** Réplica de backend/src/combat/combat.skills.ts:skillRequiredLevel: por debajo de ese nivel, lo aprendido queda bloqueado */
+export function skillRequiredLevel(klass: any, skillId: string): number {
+  if (!klass || klass.startingSkills?.includes(skillId)) return 1;
+  const tiers = Object.entries(klass.skillTiers ?? {}).filter(([, ids]) => (ids as string[]).includes(skillId));
+  return tiers.length > 0 ? Math.min(...tiers.map(([tier]) => Number(tier))) : 1;
+}

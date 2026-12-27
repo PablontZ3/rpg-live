@@ -77,7 +77,7 @@ export async function authenticateAndJoinRoom(
   try {
     payload = jwt.verify(token);
   } catch {
-    client.emit('exception', { message: 'Token inválido o expirado, no se pudo unir a la sala.' });
+    client.emit('session_expired'); // la web vuelve al inicio de sesión
     client.disconnect(true);
     return;
   }

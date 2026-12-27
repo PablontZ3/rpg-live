@@ -26,3 +26,25 @@ describe('getAvailableSkillChoices', () => {
     expect(await choices(learned)).toEqual({ fireball: true, invoke_xuen: false });
   });
 });
+
+describe('chooseSkill', () => {
+  function build(character: object) {
+    const prisma = { character: { update: jest.fn() }, characterSkill: { upsert: jest.fn() }, $transaction: jest.fn().mockResolvedValue([{}, {}]) };
+    const service = new CharactersService(prisma as any, content as any, {} as any, {} as any);
+    jest.spyOn(service, 'findById').mockResolvedValue({ classId: 'x', level: 5, skillPoints: 3, learnedSkills: [{ skillId: 'fireball', rank: 2 }], ...character } as any);
+    return { service, prisma };
+  }
+
+  it('un segundo toque, pedido sobre el rango anterior, no gasta otro punto', async () => {
+    const { service, prisma } = build({});
+    await expect(service.chooseSkill('c', 5, 'fireball', 1)).rejects.toThrow('No has gastado otro punto');
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    await service.chooseSkill('c', 5, 'fireball', 2);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('quien baja de nivel no puede mejorar lo que aprendió más arriba', async () => {
+    const { service } = build({ level: 4 });
+    await expect(service.chooseSkill('c', 5, 'fireball', 2)).rejects.toThrow('Necesitas nivel 5');
+  });
+});
