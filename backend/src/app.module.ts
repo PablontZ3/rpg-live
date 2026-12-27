@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { PrismaModule } from './prisma.module';
 import { AuthModule } from './auth/auth.module';
 import { CampaignsModule } from './campaigns/campaigns.module';
 import { CharactersModule } from './characters/characters.module';
@@ -20,6 +21,7 @@ import { IdempotencyInterceptor } from './common/idempotency.interceptor';
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
     EventEmitterModule.forRoot(), // Event emitter para desacoplar servicios
+    PrismaModule, // global: el único cliente de base de datos
     RealtimeModule, // global: expone WsJwtGuard/RoomService/PresenceGateway a todos los demás módulos
     AuthModule,
     ContentModule,

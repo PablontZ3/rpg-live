@@ -5,6 +5,7 @@ import { useContainer } from 'class-validator';
 import { Request } from 'express';
 import { AppModule } from './app.module';
 import { isAllowedOrigin } from './common/cors';
+import { serveWeb } from './common/serve-web';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 // El de .env.example: con él, cualquiera podría fabricarse una sesión
@@ -45,6 +46,8 @@ async function bootstrap() {
 
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document);
+
+  if (process.env.SERVE_WEB === 'true') await serveWeb(app);
 
   const port = process.env.PORT ?? 3001;
   await app.listen(port);

@@ -1,0 +1,32 @@
+# Publicación gratuita en Render: un solo servicio con la web y el servidor.
+# La base de datos está en Neon. Pasos en PUBLICAR.md
+services:
+  - type: web
+    name: rpg-live
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    # Cada cambio que llega a main se publica cuando pasan las comprobaciones de GitHub
+    autoDeployTrigger: checksPass
+    # Si una migración falla, la publicación se para y sigue la versión anterior
+    buildCommand: >-
+      cd frontend && npm ci --include=dev && npm run build &&
+      cd ../backend && npm ci --include=dev --legacy-peer-deps &&
+      npx prisma generate && npm run build && npm run deploy-db
+    startCommand: cd backend && node dist/src/main
+    # No consulta la base de datos
+    healthCheckPath: /api/health/live
+    envVars:
+      - key: DATABASE_URL # se pide al crear el servicio: la dirección que da Neon
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: NODE_VERSION
+        value: "22"
+      - key: SERVE_WEB
+        value: "true"
+      - key: NEXT_PUBLIC_SAME_ORIGIN
+        value: "true"
+      - key: DATABASE_KEEPALIVE_SECONDS
+        value: "240"

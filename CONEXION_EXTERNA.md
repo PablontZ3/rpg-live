@@ -2,6 +2,8 @@
 
 Este archivo documenta cómo configurar RPG Live para acceso externo (usuarios que se conectan desde fuera de tu red local).
 
+Para publicarla gratis sin usar tu PC, ver `PUBLICAR.md`.
+
 ## Puertos abiertos en el router
 - **3000** (TCP) → Frontend (Next.js)
 - **3001** (TCP) → Backend (NestJS + Socket.IO)
