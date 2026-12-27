@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useScrollToLatest } from '@/hooks/useScrollToLatest';
 import { ChatMessage, DiceRollResult } from '@/lib/types';
 
 type Channel = ChatMessage['channel'];
@@ -39,6 +40,9 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, error, on
     ...rolls.map((r, i) => ({ at: r.createdAt, node: <RollLine key={r.id ?? `${r.createdAt}-${i}`} roll={r} /> })),
   ].sort((a, b) => a.at.localeCompare(b.at));
 
+  const last = entries[entries.length - 1];
+  const scroll = useScrollToLatest<HTMLDivElement>(`${entries.length} ${last?.at}`);
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const text = draft.trim();
@@ -49,12 +53,9 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, error, on
 
   return (
     <div className="flex flex-col">
-      {/* column-reverse deja a la vista lo último que se ha dicho */}
-      <div className="overflow-y-auto mb-3 max-h-72 flex flex-col-reverse">
-        <div className="space-y-2">
-          {entries.map((e) => e.node)}
-          {entries.length === 0 && <p className="text-sm text-parchment-700">Todavía no hay mensajes.</p>}
-        </div>
+      <div {...scroll} aria-label="Mensajes" className="overflow-y-auto mb-3 max-h-72 space-y-2">
+        {entries.map((e) => e.node)}
+        {entries.length === 0 && <p className="text-sm text-parchment-700">Todavía no hay mensajes.</p>}
       </div>
       {error && <p role="alert" className="text-ember-400 text-xs mb-2">{error}</p>}
       <form onSubmit={submit} className="flex gap-2 flex-wrap">

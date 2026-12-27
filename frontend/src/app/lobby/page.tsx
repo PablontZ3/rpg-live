@@ -8,7 +8,8 @@ import { localizeName } from '@/lib/stats';
 import { STAT_LABELS } from '@/lib/itemStats';
 import { CampaignImage } from '@/components/shared/CampaignImage';
 import { StartingSummary } from '@/components/shared/StartingSummary';
-import { ErrorNotice } from '@/components/shared/Notices';
+import { ErrorNotice, SessionExpiredNotice } from '@/components/shared/Notices';
+import { useSession } from '@/hooks/useSession';
 import { createNamespaceSocket } from '@/lib/socket';
 import { useOnce } from '@/hooks/useOnce';
 
@@ -33,7 +34,7 @@ export default function LobbyPage() {
 function UnifiedHub() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [token, setToken] = useState<string | null>(null);
+  const { token, setToken, expired } = useSession();
   const [tab, setTab] = useState<Tab>(searchParams.get('tab') === 'mis-campañas' ? 'mis-campañas' : 'personajes');
   const [characters, setCharacters] = useState<Character[]>([]);
   const [stats, setStats] = useState<any>(null);
@@ -52,10 +53,6 @@ function UnifiedHub() {
   const [joinCharacterId, setJoinCharacterId] = useState('');
   const [joinError, setJoinError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setToken(typeof window !== 'undefined' ? localStorage.getItem('rpg_token') : null);
-  }, []);
-
   const refresh = useCallback(async (t: string) => {
     try {
       await api.getMyCharacters(t).then(setCharacters as any);
@@ -67,13 +64,7 @@ function UnifiedHub() {
       api.getContent('classes').then(setClasses as any);
       api.getContent('backgrounds').then(setBackgrounds as any);
     } catch (error: any) {
-      // Si el token es inválido (401), limpiar localStorage automáticamente
-      if (error.status === 401) {
-        localStorage.removeItem('rpg_token');
-        setToken(null);
-      } else {
-        setError(error.message);
-      }
+      if (error.status !== 401) setError(error.message); // de una sesión caducada se ocupa useSession
     }
   }, []);
 
@@ -99,7 +90,7 @@ function UnifiedHub() {
     };
   }, [token]);
 
-  if (!token) return <AuthGate onAuth={setToken} router={router} searchParams={searchParams} />;
+  if (!token) return <AuthGate expired={expired} onAuth={setToken} router={router} searchParams={searchParams} />;
 
   async function handleJoin(code: string) {
     if (!token) return;
@@ -269,10 +260,12 @@ function UnifiedHub() {
 }
 
 function AuthGate({
+  expired,
   onAuth,
   router,
   searchParams
 }: {
+  expired: boolean;
   onAuth: (t: string) => void;
   router: any;
   searchParams: any;
@@ -309,6 +302,8 @@ function AuthGate({
       <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
         <h1 className="text-2xl text-gold-500">RPG Live</h1>
         <p className="text-sm text-parchment-700">Crea personajes, juega aventuras, o dirige campañas.</p>
+
+        {expired && <SessionExpiredNotice />}
 
         {/* Selector de modo más visible */}
         <div className="flex gap-2 border-b border-stone-700 pb-3">

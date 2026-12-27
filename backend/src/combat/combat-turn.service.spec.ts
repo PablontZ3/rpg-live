@@ -1,0 +1,81 @@
+import { CombatTurnService } from './combat-turn.service';
+
+const hero = (id: string, currentHp = 10) => ({ id, characterId: id, character: { id, name: id, ownerId: id, currentHp, isAlive: currentHp > 0, statusEffects: [] }, isAlly: false, summonTurnsLeft: null, usedMainAction: false });
+const goblin = (usedMainAction = false, currentHp = 5) => ({ id: 'goblin', enemyId: 'goblin', enemy: { id: 'goblin', enemyId: 'goblin', displayName: 'Goblin', currentHp, isAlive: currentHp > 0, statusEffects: [] }, isAlly: false, summonTurnsLeft: null, usedMainAction });
+const guard = () => ({ id: 'guard', npcId: 'guard', npc: { id: 'guard', name: 'Garrick', controlledByMaster: true, currentHp: 10, statusEffects: [] }, maxHp: 10, isAlly: true, summonTurnsLeft: null, usedMainAction: false });
+
+function build(participants: any[], { turnStarted = true, away = [] as string[] } = {}) {
+  const combat = { id: 'combat', campaignId: 'c', status: 'ACTIVE', round: 1, turnIndex: 0, turnStarted, participants };
+  const prisma = {
+    campaign: { findUniqueOrThrow: jest.fn().mockResolvedValue({ code: 'SALA', masterId: 'master' }) },
+    combat: { update: jest.fn(async ({ data }) => Object.assign(combat, data)) },
+    combatParticipant: { update: jest.fn(async ({ where, data }) => Object.assign(participants.find((p) => p.id === where.id), data)) },
+  };
+  const lifecycle = { getCombatState: jest.fn(async () => ({ ...combat })), checkAndFinishCombat: jest.fn().mockResolvedValue(null) };
+  const statusEffects = {
+    processTurnStart: jest.fn(async (_owner, { hp }) => ({ ticks: [], hpAfter: hp, skipTurn: false, blocksMainAction: false })),
+    expire: jest.fn(),
+  };
+  const ai = { resolveEnemyTurn: jest.fn().mockResolvedValue({ actorName: 'Goblin' }), resolveNpcTurn: jest.fn().mockResolvedValue({ actorName: 'Garrick' }) };
+  const content = { findById: () => ({ hp: 5, speed: 10 }) };
+  const characters = { getEquippedEffects: async () => ({}), getMaxHp: async () => 10, getEffectiveStats: async () => ({ spd: 10 }) };
+  const rooms = { isPresent: (_code: string, userId: string) => !away.includes(userId) };
+  const service = new CombatTurnService(prisma as any, lifecycle as any, statusEffects as any, ai as any, content as any, characters as any, rooms as any);
+  return { service, combat, lifecycle, statusEffects, ai };
+}
+
+describe('retomar un combate que se quedó a medias', () => {
+  it('el enemigo que no llegó a actuar actúa, sin aplicarle otra vez sus estados', async () => {
+    const { service, combat, ai, statusEffects } = build([goblin(), hero('Ana')]);
+    await service.passBlockedTurn('combat');
+    expect(ai.resolveEnemyTurn).toHaveBeenCalledTimes(1);
+    expect(statusEffects.processTurnStart).toHaveBeenCalledTimes(1); // solo el de Ana, que empieza ahora
+    expect(combat).toMatchObject({ turnIndex: 1, turnStarted: true });
+  });
+
+  it('el que ya había atacado no ataca dos veces', async () => {
+    const { service, combat, ai } = build([goblin(true), hero('Ana')]);
+    await service.passBlockedTurn('combat');
+    expect(ai.resolveEnemyTurn).not.toHaveBeenCalled();
+    expect(combat.turnIndex).toBe(1);
+  });
+
+  it('un turno de jugador sin empezar se empieza', async () => {
+    const { service, combat, statusEffects } = build([hero('Ana'), goblin()], { turnStarted: false });
+    await service.passBlockedTurn('combat');
+    expect(statusEffects.processTurnStart).toHaveBeenCalledTimes(1);
+    expect(combat).toMatchObject({ turnIndex: 0, turnStarted: true });
+  });
+
+  it('si ya estaba ganado, se cierra', async () => {
+    const { service, lifecycle } = build([hero('Ana'), goblin(false, 0)]);
+    lifecycle.checkAndFinishCombat.mockResolvedValue('victory');
+    await expect(service.passBlockedTurn('combat')).resolves.toMatchObject({ combatEnded: 'victory' });
+  });
+
+  it('el turno normal de quien está delante no se toca', async () => {
+    const { service } = build([hero('Ana'), goblin()]);
+    await expect(service.passBlockedTurn('combat')).resolves.toBeNull();
+  });
+});
+
+describe('NPC del máster', () => {
+  it('se espera al máster mientras esté', async () => {
+    const { service, ai } = build([guard(), hero('Ana'), goblin()]);
+    await expect(service.passBlockedTurn('combat')).resolves.toBeNull();
+    expect(ai.resolveNpcTurn).not.toHaveBeenCalled();
+  });
+
+  it('actúa solo si el máster se ha ido y hay un jugador esperando', async () => {
+    const { service, combat, ai } = build([guard(), hero('Ana'), goblin()], { away: ['master'] });
+    await service.passBlockedTurn('combat');
+    expect(ai.resolveNpcTurn).toHaveBeenCalledTimes(1);
+    expect(combat.turnIndex).toBe(1);
+  });
+
+  it('sin nadie delante, no pasa nada', async () => {
+    const { service, ai } = build([guard(), hero('Ana'), goblin()], { away: ['master', 'Ana'] });
+    await expect(service.passBlockedTurn('combat')).resolves.toBeNull();
+    expect(ai.resolveNpcTurn).not.toHaveBeenCalled();
+  });
+});

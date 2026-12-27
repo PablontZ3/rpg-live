@@ -3,7 +3,7 @@ import { PrismaService } from '../prisma.service';
 import { CombatLifecycleService, CombatOutcome } from './combat-lifecycle.service';
 import { StatusEffectsService, StatusEffectTick } from './status-effects.service';
 import { EnemyAiService, EnemyTurnSummary } from './enemy-ai.service';
-import { NPC_STATS, participantHp } from './combat.sides';
+import { NPC_STATS, combatOutcome, participantHp } from './combat.sides';
 import { StatusOwner } from './status-effects.util';
 import { CharactersService } from '../characters/characters.service';
 import { ContentService } from '../content/content.service';
@@ -12,6 +12,8 @@ import { combineStatuses, turnMovement } from './combat.status';
 
 type CombatState = Awaited<ReturnType<CombatLifecycleService['getCombatState']>>;
 type CombatParticipantState = CombatState['participants'][number];
+/** Quién está delante: el máster, y los participantes cuyo jugador lo está */
+type Table = { master: boolean; players: Set<string> };
 
 @Injectable()
 export class CombatTurnService {
@@ -34,8 +36,9 @@ export class CombatTurnService {
 
   /**
    * Resuelve turnos desde el actual (incluido) hasta que le toque a un
-   * personaje en pie, o a un NPC que lleva el máster, o termine el combate. Se usa al terminar un turno y al
-   * empezar el combate, porque puede ganar la iniciativa un enemigo.
+   * personaje en pie, o a un NPC que lleva el máster, o termine el combate. Se usa al terminar un turno, al
+   * empezar el combate (puede ganar la iniciativa un enemigo) y para retomar
+   * uno que se quedó a medias: el turno que ya había empezado no se empieza otra vez.
    */
   async playUntilCharacterTurn(combatId: string) {
     const turnLog: EnemyTurnSummary[] = [];
@@ -49,23 +52,23 @@ export class CombatTurnService {
     while (combat.status === 'ACTIVE' && safety-- > 0) {
       const current = combat.participants[combat.turnIndex];
 
-      if (current) await this.startTurn(current);
-      if (current && participantHp(current) > 0) {
-        const playedByAi = !!current.enemy || current.npc?.controlledByMaster === false;
-        const status = await this.statusEffects.processTurnStart(this.ownerOf(current), await this.vitalsOf(current), playedByAi);
-        const targetName = current.character?.name ?? current.enemy?.displayName ?? current.npc?.name;
-        for (const tick of status.ticks) statusLog.push({ ...tick, targetName, order: nextOrder() });
+      if (current) {
+        const table = await this.whoIsHere(combat);
+        const playedByAi = this.isPlayedByAi(combat, current, table);
+        const { hp, canPlay, ticks } = combat.turnStarted
+          ? { hp: participantHp(current), canPlay: !(playedByAi && current.usedMainAction), ticks: [] }
+          : await this.beginTurn(combatId, current, playedByAi);
+        for (const tick of ticks) statusLog.push({ ...tick, order: nextOrder() });
 
-        if (!playedByAi) {
-          if (status.blocksMainAction) {
-            await this.prisma.combatParticipant.update({ where: { id: current.id }, data: { usedMainAction: true } });
+        if (hp > 0 && !playedByAi && canPlay) {
+          if (!this.shouldSkipAbsent(combat, current, table)) break;
+          statusLog.push({ ...this.notice(`${current.character!.name} no está conectado: pasa su turno.`), order: nextOrder() });
+        }
+        if (hp > 0 && playedByAi) {
+          if (current.npc?.controlledByMaster) {
+            statusLog.push({ ...this.notice(`El máster no está conectado: ${current.npc.name} ${canPlay ? 'actúa por su cuenta' : 'termina su turno'}.`), order: nextOrder() });
           }
-          if (status.hpAfter > 0 && !status.skipTurn) {
-            if (!(await this.shouldSkipAbsent(combat, current))) break;
-            statusLog.push({ ...this.absentNotice(targetName!), order: nextOrder() });
-          }
-        } else if (!status.skipTurn && status.hpAfter > 0) {
-          const summary = current.enemy
+          const summary = !canPlay ? null : current.enemy
             ? await this.enemyAi.resolveEnemyTurn(combatId, current.id)
             : await this.enemyAi.resolveNpcTurn(combatId, current.id);
           if (summary) {
@@ -84,31 +87,77 @@ export class CombatTurnService {
     return { ...(await this.lifecycle.getCombatState(combatId)), turnLog, statusLog, combatEnded };
   }
 
+  /** Repone sus acciones y aplica sus estados. `canPlay` es false si pierde el turno */
+  private async beginTurn(combatId: string, current: CombatParticipantState, playedByAi: boolean) {
+    await this.startTurn(current);
+    let hp = participantHp(current);
+    let canPlay = hp > 0;
+    let ticks: StatusEffectTick[] = [];
+    if (hp > 0) {
+      const status = await this.statusEffects.processTurnStart(this.ownerOf(current), await this.vitalsOf(current), playedByAi);
+      const targetName = current.character?.name ?? current.enemy?.displayName ?? current.npc?.name;
+      ticks = status.ticks.map((tick) => ({ ...tick, targetName }));
+      hp = status.hpAfter;
+      canPlay = hp > 0 && !status.skipTurn;
+      if (status.blocksMainAction || status.skipTurn) {
+        await this.prisma.combatParticipant.update({ where: { id: current.id }, data: { usedMainAction: true } });
+      }
+    }
+    await this.prisma.combat.update({ where: { id: combatId }, data: { turnStarted: true } });
+    return { hp, canPlay, ticks };
+  }
+
   /**
-   * Pasa el turno de quien ya no puede jugarlo: ha caído en su propio turno, o
-   * se ha ido y hay otro jugador esperando. Devuelve null si no hacía falta.
+   * Continúa el combate si el turno actual no lo va a jugar nadie: quien lo
+   * tenía ha caído, o se ha ido y hay otro jugador esperando, o el servidor se
+   * paró antes de resolverlo. Devuelve null si no hacía falta.
    */
   async passBlockedTurn(combatId: string) {
     const combat = await this.lifecycle.getCombatState(combatId);
     const current = combat.participants[combat.turnIndex];
     if (combat.status !== 'ACTIVE' || !current) return null;
+    if (combatOutcome(combat.participants)) {
+      // El último cayó, pero no se llegó a cerrar ni a repartir la experiencia
+      const combatEnded = await this.lifecycle.checkAndFinishCombat(combatId);
+      return { ...(await this.lifecycle.getCombatState(combatId)), turnLog: [], statusLog: [], combatEnded };
+    }
+    const table = await this.whoIsHere(combat);
+    if (!combat.turnStarted || this.isPlayedByAi(combat, current, table)) return this.playUntilCharacterTurn(combatId);
     if (participantHp(current) <= 0) return this.endTurn(combatId);
-    if (!(await this.shouldSkipAbsent(combat, current))) return null;
+    if (!this.shouldSkipAbsent(combat, current, table)) return null;
 
     const state = await this.endTurn(combatId);
-    return { ...state, statusLog: [{ ...this.absentNotice(current.character!.name), order: -1 }, ...state.statusLog] };
+    return { ...state, statusLog: [{ ...this.notice(`${current.character!.name} no está conectado: pasa su turno.`), order: -1 }, ...state.statusLog] };
+  }
+
+  /** Quién sigue en la partida, contando el margen de un corte breve */
+  private async whoIsHere(combat: CombatState): Promise<Table> {
+    const { code, masterId } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: combat.campaignId }, select: { code: true, masterId: true } });
+    return {
+      master: this.rooms.isPresent(code, masterId),
+      players: new Set(combat.participants.filter((p) => p.character && this.rooms.isPresent(code, p.character.ownerId)).map((p) => p.id)),
+    };
+  }
+
+  /** Hay un jugador en pie y conectado, aparte del que tiene el turno, esperando el suyo */
+  private isSomeoneWaiting(combat: CombatState, current: CombatParticipantState, table: Table): boolean {
+    return combat.participants.some((p) => p.id !== current.id && participantHp(p) > 0 && table.players.has(p.id));
+  }
+
+  /** Los enemigos y los NPC que se juegan solos; también los del máster si se ha ido y alguien espera */
+  private isPlayedByAi(combat: CombatState, current: CombatParticipantState, table: Table): boolean {
+    if (current.enemy) return true;
+    if (!current.npc) return false;
+    return !current.npc.controlledByMaster || (!table.master && this.isSomeoneWaiting(combat, current, table));
   }
 
   /** Un ausente no bloquea a los demás; pero si no queda nadie más en pie y conectado, se le espera */
-  private async shouldSkipAbsent(combat: CombatState, current: CombatParticipantState): Promise<boolean> {
-    if (!current.character) return false;
-    const { code } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: combat.campaignId }, select: { code: true } });
-    const isHere = (p: CombatParticipantState) => !!p.character && this.rooms.isPresent(code, p.character.ownerId);
-    return !isHere(current) && combat.participants.some((p) => p.id !== current.id && participantHp(p) > 0 && isHere(p));
+  private shouldSkipAbsent(combat: CombatState, current: CombatParticipantState, table: Table): boolean {
+    return !!current.character && !table.players.has(current.id) && this.isSomeoneWaiting(combat, current, table);
   }
 
-  private absentNotice(name: string): StatusEffectTick {
-    return { type: 'notice', text: `${name} no está conectado: pasa su turno.`, effectName: '', hpBefore: 0, hpAfter: 0 };
+  private notice(text: string): StatusEffectTick {
+    return { type: 'notice', text, effectName: '', hpBefore: 0, hpAfter: 0 };
   }
 
   private ownerOf(p: CombatParticipantState): StatusOwner {
@@ -135,7 +184,7 @@ export class CombatTurnService {
 
     await this.prisma.combat.update({
       where: { id: combatId },
-      data: { turnIndex: nextIndex, round: nextRound },
+      data: { turnIndex: nextIndex, round: nextRound, turnStarted: false },
     });
 
     return this.lifecycle.getCombatState(combatId);

@@ -21,7 +21,7 @@ import {
   statAbbr,
   weaponAttackStat,
 } from './combat.formulas';
-import { SkillEffect, applySkillRank, dealsDamage, isSpell, skillEffects, skillRange, skillTarget } from './combat.skills';
+import { SkillEffect, applySkillRank, dealsDamage, isSpell, skillEffects, skillRange, skillRequiredLevel, skillTarget } from './combat.skills';
 import { StatusApplication, StatusTraits, addStats, combineStatuses, damageTaken } from './combat.status';
 import { NPC_STATS, isPartySide } from './combat.sides';
 import { nearestFreeCell } from './combat.grid';
@@ -564,8 +564,11 @@ export class CombatAttackService {
 
     const learned = await this.prisma.characterSkill.findUnique({
       where: { characterId_skillId: { characterId: actor.refId, skillId } },
+      include: { character: { select: { level: true } } },
     });
     if (!learned) throw new BadRequestException(`No has aprendido "${skill.name}".`);
+    const required = skillRequiredLevel(this.content.findById('classes', actor.classId!), skillId);
+    if (learned.character.level < required) throw new BadRequestException(`"${skill.name}" está bloqueada hasta que vuelvas al nivel ${required}.`);
     return applySkillRank(skill, learned.rank);
   }
 
@@ -698,6 +701,7 @@ export class CombatAttackService {
   async dmAdjustHp(participantId: string, delta: number) {
     if (!Number.isSafeInteger(delta)) throw new BadRequestException('La cantidad debe ser un número entero.');
     const target = await this.snapshot(participantId);
+    const before = target.hp;
     await this.setHp(target, Math.max(0, Math.min(await this.maxHpOf(target), target.hp + delta)));
 
     const participant = await this.prisma.combatParticipant.findUniqueOrThrow({
@@ -706,6 +710,8 @@ export class CombatAttackService {
     });
     return {
       entity: (participant.character ?? participant.enemy ?? participant.npc)!,
+      /** Lo que ha cambiado de verdad, sin pasar de 0 ni del máximo */
+      applied: target.hp - before,
       combatEnded: await this.lifecycle.checkAndFinishCombat(participant.combatId),
     };
   }

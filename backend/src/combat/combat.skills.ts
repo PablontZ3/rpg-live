@@ -76,3 +76,14 @@ export function skillProblems(skill: any, exists: (type: 'status_effects' | 'ene
   }
   return [...new Set(problems)];
 }
+
+/**
+ * Nivel desde el que se puede usar una habilidad de la clase: el del primer
+ * tramo del árbol en que aparece, o 1 si se empieza con ella. Quien baja de
+ * nivel no la olvida, pero no puede usarla ni mejorarla hasta recuperarlo.
+ */
+export function skillRequiredLevel(klass: { startingSkills?: string[]; skillTiers?: Record<string, string[]> }, skillId: string): number {
+  if (klass.startingSkills?.includes(skillId)) return 1;
+  const tiers = Object.entries(klass.skillTiers ?? {}).filter(([, ids]) => ids.includes(skillId));
+  return tiers.length > 0 ? Math.min(...tiers.map(([tier]) => Number(tier))) : 1;
+}

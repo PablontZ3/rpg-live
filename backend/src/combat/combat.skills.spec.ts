@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { applySkillRank, dealsDamage, skillEffects, skillProblems, skillTarget } from './combat.skills';
+import { applySkillRank, dealsDamage, skillEffects, skillProblems, skillRequiredLevel, skillTarget } from './combat.skills';
 import { combineStatuses, turnMovement } from './combat.status';
 import { enemyWeaponDamage, rollDice, rollWeaponDamage } from './combat.formulas';
 
@@ -100,5 +100,15 @@ describe('estados', () => {
   it('el movimiento nunca es negativo', () => {
     expect(turnMovement(10, combineStatuses([{ modifiers: { movement: -99 } }]))).toBe(0);
     expect(turnMovement(10, combineStatuses([{ modifiers: { movement: 4, stats: { spd: 1 } } }]))).toBe(15);
+  });
+});
+
+describe('skillRequiredLevel', () => {
+  const klass = { startingSkills: ['strike'], skillTiers: { '5': ['strike', 'cleave'], '10': ['cleave', 'whirlwind'] } };
+
+  it('es el primer tramo en que aparece, y 1 para la inicial', () => {
+    expect(skillRequiredLevel(klass, 'strike')).toBe(1);
+    expect(skillRequiredLevel(klass, 'cleave')).toBe(5);
+    expect(skillRequiredLevel(klass, 'whirlwind')).toBe(10);
   });
 });

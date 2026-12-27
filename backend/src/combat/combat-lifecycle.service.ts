@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
-import { CharactersService } from '../characters/characters.service';
+import { CharactersService, XpGrant } from '../characters/characters.service';
 import { RoomService } from '../realtime/room.service';
 import { nearestFreeCell, placeCombatants } from './combat.grid';
 import { rewardSummary } from './combat.log';
@@ -213,13 +213,12 @@ export class CombatLifecycleService {
    */
   async checkAndFinishCombat(combatId: string): Promise<CombatOutcome> {
     const { outcome, rewards } = await this.closeIfDecided(combatId);
-    // Mismo camino que la XP del máster: da puntos de atributo y de habilidad
-    for (const { characterId, xp } of rewards) await this.characters.dmAdjustXp(characterId, xp);
+    for (const reward of rewards) await this.characters.announceXp(reward);
     return outcome;
   }
 
-  /** Cierra el combate si un bando ha caído y calcula la XP de cada personaje */
-  private closeIfDecided(combatId: string): Promise<{ outcome: CombatOutcome; rewards: { characterId: string; xp: number }[] }> {
+  /** Cierra el combate si un bando ha caído y entrega la XP, todo o nada: si el servidor se para en medio, se repite entero al volver */
+  private closeIfDecided(combatId: string): Promise<{ outcome: CombatOutcome; rewards: XpGrant[] }> {
     const undecided = { outcome: null, rewards: [] };
     // Usar transaction para garantizar atomicidad
     return this.prisma.$transaction(async (tx) => {
@@ -255,7 +254,9 @@ export class CombatLifecycleService {
       const members = characterParticipants.map((p) => p.character!);
       const present = members.filter((c) => this.rooms.isPresent(combat.campaign.code, c.ownerId));
       const share = totalXp > 0 && present.length > 0 ? Math.max(1, Math.round(totalXp / present.length)) : 0;
-      const rewards = share > 0 ? present.map((c) => ({ characterId: c.id, xp: share })) : [];
+      const rewards: XpGrant[] = [];
+      // Mismo camino que la XP del máster: da puntos de atributo y de habilidad
+      if (share > 0) for (const c of present) rewards.push(await this.characters.grantXp(tx, c.id, share));
       const absent = members.filter((c) => !present.includes(c));
       const summary = rewardSummary(share || totalXp, present.map((c) => c.name), absent.map((c) => c.name));
       await tx.combat.update({ where: { id: combatId }, data: { summary } });

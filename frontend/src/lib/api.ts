@@ -2,6 +2,7 @@ import { ChatMessage, DiceRollResult, NpcInstance, Shop, StartingState } from '.
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
+import { reportExpiredSession } from './session';
 
 // Helper para retry con backoff exponencial
 async function retryWithBackoff<T>(
@@ -37,66 +38,89 @@ async function retryWithBackoff<T>(
   throw lastError!;
 }
 
-async function request<T>(path: string, options: RequestInit = {}, token?: string, useRetry = false): Promise<T> {
-  const executeRequest = async () => {
-    try {
-      const res = await fetch(`${API_URL}${path}`, {
-        ...options,
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          ...options.headers,
-        },
-      });
+/** Lo que se envió y se quedó sin respuesta: petición → su clave. Si se repite, el servidor sabe que es la misma */
+const unanswered = new Map<string, string>();
+/** `crypto.randomUUID` no existe fuera de https o localhost, y a la partida se entra por la IP */
+const newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
+const NETWORK_ERROR = 'No se pudo conectar con el servidor.';
 
-        // Mensajes de error user-friendly según el código de estado
-        let errorMessage = body.message;
-
-        if (!errorMessage) {
-          switch (res.status) {
-            case 400:
-              errorMessage = 'Los datos enviados no son válidos. Verifica e intenta de nuevo.';
-              break;
-            case 401:
-              errorMessage = 'Tu sesión ha expirado. Por favor, inicia sesión nuevamente.';
-              break;
-            case 403:
-              errorMessage = 'No tienes permiso para realizar esta acción.';
-              break;
-            case 404:
-              errorMessage = 'No se encontró el recurso solicitado.';
-              break;
-            case 409:
-              errorMessage = 'Ya existe un recurso con esos datos.';
-              break;
-            case 500:
-              errorMessage = 'Error del servidor. Por favor, intenta más tarde.';
-              break;
-            default:
-              errorMessage = `Error ${res.status}: No se pudo completar la operación.`;
-          }
-        }
-
-        const error = new Error(errorMessage) as Error & { status: number };
-        error.status = res.status;
-        throw error;
-      }
-
-      return res.json();
-    } catch (error) {
-      // Errores de red (sin conexión, timeout, etc.)
-      if (error instanceof TypeError && error.message === 'Failed to fetch') {
-        throw new Error('No se pudo conectar al servidor. Verifica tu conexión a internet.');
-      }
+/**
+ * Sin respuesta no se sabe si la acción llegó a hacerse. Se reintenta un par de
+ * veces con la misma clave (`Idempotency-Key`), y el servidor contesta lo de la
+ * primera vez sin repetirla (backend/src/common/idempotency.interceptor.ts).
+ */
+async function sendOnce<T>(path: string, options: RequestInit, token: string): Promise<T> {
+  const id = `${options.method} ${path} ${options.body ?? ''}`;
+  const pending = unanswered.get(id);
+  const key = pending ?? newKey();
+  const headers = { ...options.headers, 'Idempotency-Key': key };
+  try {
+    const { body, replayed } = await retryWithBackoff(() => call<T>(path, { ...options, headers }, token), 2, 1000, (error: any) => !error.status);
+    unanswered.delete(id);
+    const message = (body as any)?.message;
+    // Lo ha pulsado otra vez, pero ya estaba hecho: que no crea que lo tiene doble
+    return pending && replayed && message ? { ...body, message: `${message} Ya estaba hecho antes del corte: no se ha repetido.` } : body;
+  } catch (error: any) {
+    if (error.status) {
+      unanswered.delete(id);
       throw error;
     }
-  };
+    unanswered.set(id, key);
+    throw new Error(`${NETWORK_ERROR} No sabemos si ha llegado a hacerse; puedes repetirlo, no se hará dos veces.`);
+  }
+}
+
+async function call<T>(path: string, options: RequestInit, token?: string): Promise<{ body: T; replayed: boolean }> {
+  let res: Response;
+  let text: string;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers,
+      },
+    });
+    text = await res.text(); // también se puede cortar a mitad de la respuesta
+  } catch {
+    // Cada navegador lo redacta a su manera ("Failed to fetch", "Load failed"...)
+    throw new Error(`${NETWORK_ERROR} Verifica tu conexión a internet.`);
+  }
+
+  let body: any;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = {};
+  }
+  if (res.ok) return { body, replayed: res.headers.get('Idempotent-Replay') === 'true' };
+
+  const expired = res.status === 401 && !!token;
+  if (expired) reportExpiredSession(token!);
+  const error = new Error(expired ? 'Tu sesión ha caducado. Entra otra vez.' : body?.message || defaultMessage(res.status)) as Error & { status: number };
+  error.status = res.status;
+  throw error;
+}
+
+function defaultMessage(status: number): string {
+  switch (status) {
+    case 400: return 'Los datos enviados no son válidos. Verifica e intenta de nuevo.';
+    case 403: return 'No tienes permiso para realizar esta acción.';
+    case 404: return 'No se encontró el recurso solicitado.';
+    case 409: return 'Ya existe un recurso con esos datos.';
+    case 500: return 'Error del servidor. Por favor, intenta más tarde.';
+    default: return `Error ${status}: No se pudo completar la operación.`;
+  }
+}
+
+async function request<T>(path: string, options: RequestInit = {}, token?: string, useRetry = false): Promise<T> {
+  const isGetRequest = !options.method || options.method === 'GET';
+  if (!isGetRequest && token) return sendOnce<T>(path, options, token);
+  const executeRequest = async () => (await call<T>(path, options, token)).body;
 
   // Solo reintentar operaciones GET y solo en errores 5xx o de red
-  const isGetRequest = !options.method || options.method === 'GET';
   if (useRetry && isGetRequest) {
     return retryWithBackoff(executeRequest, 3, 1000, (error: any) => {
       // Reintentar solo en errores de red o 5xx
@@ -137,7 +161,7 @@ export const api = {
     request(`/characters/${id}/allocate-stat`, { method: 'POST', body: JSON.stringify({ stat, amount }) }, token),
   getSkillTree: (id: string, token: string) =>
     request(`/characters/${id}/skill-choices`, {}, token),
-  chooseSkill: (id: string, data: { tier: number; skillId: string }, token: string) =>
+  chooseSkill: (id: string, data: { tier: number; skillId: string; fromRank: number }, token: string) =>
     request(`/characters/${id}/choose-skill`, { method: 'POST', body: JSON.stringify(data) }, token),
   grantItem: (characterId: string, data: { itemId: string; quantity?: number }, token: string) =>
     request(`/characters/${characterId}/inventory`, { method: 'POST', body: JSON.stringify(data) }, token),
@@ -177,6 +201,8 @@ export const api = {
     request(`/campaigns/${campaignId}/leave`, { method: 'DELETE' }, token),
   setReady: (campaignId: string, isReady: boolean, token: string) =>
     request(`/campaigns/${campaignId}/ready`, { method: 'POST', body: JSON.stringify({ isReady }) }, token),
+  getMemberCharacters: (campaignId: string, userId: string, token: string) =>
+    request<{ id: string; name: string; level: number; classId: string }[]>(`/campaigns/${campaignId}/members/${userId}/characters`, {}, token),
   reassignCharacter: (campaignId: string, userId: string, characterId: string, token: string) =>
     request(`/campaigns/${campaignId}/reassign-character`, { method: 'POST', body: JSON.stringify({ userId, characterId }) }, token),
 
