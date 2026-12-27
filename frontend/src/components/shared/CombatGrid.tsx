@@ -3,7 +3,8 @@
 /**
  * Grid de combate compartido para visualizar posiciones de participantes
  */
-import { participantEntity, participantName } from '@/lib/combat';
+import { participantEntity, participantName, sameSide } from '@/lib/combat';
+import { teamStyle } from '@/lib/teams';
 import { cellKey } from '@/lib/grid';
 
 interface CombatGridProps {
@@ -18,6 +19,7 @@ interface CombatGridProps {
 }
 
 export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, width = 10, height = 10 }: CombatGridProps) {
+  const own = participants.find((p) => p.id === ownParticipantId);
   const cells = Array.from({ length: width * height });
 
   function getParticipantAt(x: number, y: number) {
@@ -40,7 +42,10 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
           const participant = getParticipantAt(x, y);
           const isCurrentTurn = participant?.id === currentTurnParticipantId;
           const isCharacter = !!participant?.character;
-          const isFriendly = isCharacter || !!participant?.isAlly;
+          // Entre jugadores, el color dice quién va contigo; a quien solo mira, de qué equipo es cada uno
+          const isRival = !!participant?.team && !!own && !sameSide(own, participant);
+          const team = participant?.team && !own ? teamStyle(participant.team) : null;
+          const isFriendly = !isRival && (isCharacter || !!participant?.isAlly);
           const isNpc = !!participant?.npc;
           const entity = participantEntity(participant);
           const name = participantName(participant);
@@ -57,6 +62,8 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                   ? 'border-gold-500 bg-gold-900/30'
                   : isDead
                   ? 'border-stone-700 bg-stone-950'
+                  : team
+                  ? team.cell
                   : participant
                   ? isFriendly
                     ? 'border-arcane-500 bg-arcane-900/20'
@@ -76,10 +83,10 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
               {participant && (
                 <div
                   className={`w-full text-center leading-tight font-bold ${
-                    isDead ? 'text-parchment-700' : isFriendly ? 'text-arcane-400' : isNpc ? 'text-parchment-300' : 'text-ember-400'
+                    isDead ? 'text-parchment-700' : team ? team.text : isFriendly ? 'text-arcane-400' : isNpc ? 'text-parchment-300' : 'text-ember-400'
                   }`}
                 >
-                  <span className="block">{isDead ? '✕' : isCharacter ? '●' : isFriendly || isNpc ? '◆' : '▲'}{number}</span>
+                  <span className="block">{isDead ? '✕' : isCharacter ? '●' : participant.isAlly || isNpc ? '◆' : '▲'}{number}</span>
                   <span className={`block truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
                     {name}
                   </span>

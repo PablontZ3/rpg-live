@@ -1,11 +1,11 @@
 import { CombatLogEntry } from '@/lib/combatLog';
+import { CombatOutcome } from '@/lib/types';
 import { CombatFeed } from './CombatFeed';
-
-export type CombatOutcome = 'victory' | 'defeat' | 'ended';
 
 const OUTCOME: Record<CombatOutcome, { text: string; className: string }> = {
   victory: { text: '⚔ Victoria: todos los enemigos han caído.', className: 'border-arcane-500 text-arcane-400' },
   defeat: { text: '💀 Derrota: todos los personajes han caído.', className: 'border-ember-500 text-ember-400' },
+  pvp: { text: '⚔ Fin del combate entre jugadores.', className: 'border-gold-500 text-gold-500' },
   ended: { text: 'El combate ha terminado.', className: 'border-stone-600 text-parchment-500' },
 };
 

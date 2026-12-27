@@ -8,9 +8,10 @@ import { UsableEffect } from '../common/interfaces/item-definition.interface';
 import { CombatAttackService } from './combat-attack.service';
 import { CombatLifecycleService, CombatOutcome } from './combat-lifecycle.service';
 import { cellFarthestFrom, manhattan } from './combat.grid';
+import { PvpRules } from './combat.pvp';
 import { itemStatus, itemTarget, needsCombat, usableProblem } from './combat.items';
-import { isPartySide } from './combat.sides';
-import { applyStatusEffect } from './status-effects.util';
+import { participantHp, sameSide, sideOf } from './combat.sides';
+import { StatusOwner, applyStatusEffect } from './status-effects.util';
 import { ItemUsedEvent } from './events/item-used.event';
 
 type CombatState = Awaited<ReturnType<CombatLifecycleService['getCombatState']>>;
@@ -60,6 +61,7 @@ export class CombatItemsService {
     if (character.currentHp <= 0) throw new BadRequestException('No puedes usar objetos mientras estás inconsciente (HP ≤ 0).');
 
     const { combat, self } = await this.findCombat(characterId);
+    if (combat?.pvp && !(combat.pvp as unknown as PvpRules).allowItems) throw new BadRequestException('En este combate no se pueden usar objetos.');
     const plan = await this.plan({ characterId, itemName, usable, targetId, combat, self });
 
     if (self) await this.spendSecondaryAction(self.id);
@@ -127,7 +129,9 @@ export class CombatItemsService {
         const definition = this.content.findById('status_effects', usable.statusId);
         const status = itemStatus(usable, definition);
         const enemies = itemTarget(usable) === 'self' ? [] : this.enemyTargets(ctx);
-        const bearers = enemies.length > 0 ? enemies.map((e) => ({ enemyInstanceId: e.enemyId! })) : [{ characterId }];
+        const bearers: StatusOwner[] = enemies.length > 0
+          ? enemies.map((e) => (e.characterId ? { characterId: e.characterId } : { enemyInstanceId: e.enemyId! }))
+          : [{ characterId }];
         const who = enemies.length > 0 ? ` a ${this.names(enemies)}` : '';
         return {
           message: `${definition.name}${who} (${status.duration} turnos).`,
@@ -147,7 +151,7 @@ export class CombatItemsService {
       case 'teleport': {
         const others = combat!.participants.filter((p) => p.id !== self!.id && p.posX !== null && p.posY !== null);
         const cellOf = (p: Participant) => ({ x: p.posX!, y: p.posY! });
-        const threats = others.filter((p) => !isPartySide(p) && (p.enemy?.currentHp ?? 0) > 0).map(cellOf);
+        const threats = others.filter((p) => this.isRival(self!, p) && participantHp(p) > 0).map(cellOf);
         const cell = cellFarthestFrom(threats, others.map(cellOf));
         if (!cell) throw new BadRequestException('No hay ninguna casilla libre a la que escapar.');
         return {
@@ -174,15 +178,19 @@ export class CombatItemsService {
   }
 
   private names(enemies: Participant[]): string {
-    return enemies.map((e) => e.enemy!.displayName ?? this.content.findById('enemies', e.enemy!.enemyId).name).join(', ');
+    return enemies.map((e) => e.character?.name ?? e.enemy!.displayName ?? this.content.findById('enemies', e.enemy!.enemyId).name).join(', ');
+  }
+
+  private isRival(self: Participant, other: Participant): boolean {
+    return !sameSide(sideOf(self), sideOf(other));
   }
 
   /** Enemigos en pie, a alcance y de una categoría a la que afecte el objeto */
   private enemyTargets({ usable, itemName, targetId, combat, self }: UseContext): Participant[] {
     const { range, targetCategories } = usable as { range?: number; targetCategories?: string[] };
-    const alive = combat!.participants.filter((p) => p.enemy && !isPartySide(p) && p.enemy.currentHp > 0);
+    const alive = combat!.participants.filter((p) => this.isRival(self!, p) && participantHp(p) > 0);
     const affected = (p: Participant) =>
-      !targetCategories || targetCategories.includes(this.content.findById('enemies', p.enemy!.enemyId).category);
+      !targetCategories || (!!p.enemy && targetCategories.includes(this.content.findById('enemies', p.enemy.enemyId).category));
     const inRange = (p: Participant) =>
       range === undefined || [p.posX, p.posY, self!.posX, self!.posY].includes(null) ||
       manhattan({ x: p.posX!, y: p.posY! }, { x: self!.posX!, y: self!.posY! }) <= range;
@@ -193,7 +201,7 @@ export class CombatItemsService {
       return targets;
     }
 
-    const target = alive.find((p) => p.enemyId === targetId);
+    const target = alive.find((p) => targetId && (p.enemyId === targetId || p.characterId === targetId));
     if (!target) throw new BadRequestException('Elige un enemigo en pie.');
     if (!affected(target)) throw new BadRequestException(`"${itemName}" solo afecta a: ${targetCategories!.join(', ')}.`);
     if (!inRange(target)) throw new BadRequestException(`Ese enemigo está demasiado lejos (alcance ${range}).`);
@@ -201,10 +209,10 @@ export class CombatItemsService {
   }
 
   /** Un compañero caído: del mismo combate o, fuera de él, de la misma campaña */
-  private async fallenAlly({ characterId, targetId, combat }: UseContext) {
+  private async fallenAlly({ characterId, targetId, combat, self }: UseContext) {
     const ally = targetId ? await this.prisma.character.findUnique({ where: { id: targetId } }) : null;
     const together = combat
-      ? combat.participants.some((p) => p.characterId === targetId)
+      ? combat.participants.some((p) => p.characterId === targetId && !this.isRival(self!, p))
       : (await this.prisma.campaign.count({
           where: {
             AND: [characterId, targetId ?? ''].map((id) => ({ members: { some: { characterId: id, kicked: false } } })),

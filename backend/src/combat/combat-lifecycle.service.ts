@@ -4,9 +4,10 @@ import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CharactersService, XpGrant } from '../characters/characters.service';
 import { RoomService } from '../realtime/room.service';
-import { nearestFreeCell, placeCombatants } from './combat.grid';
+import { PvpRules, PvpSetup, assignTeams, pvpProblem, pvpRules, pvpSummary, recoverySummary } from './combat.pvp';
+import { nearestFreeCell, placeCombatants, placeTeams } from './combat.grid';
 import { rewardSummary } from './combat.log';
-import { NPC_STATS, combatOutcome } from './combat.sides';
+import { NPC_STATS, combatOutcome, teamsStanding } from './combat.sides';
 import { rollInitiative, sortByInitiative } from './combat.formulas';
 
 export interface StartCombatDto {
@@ -16,12 +17,13 @@ export interface StartCombatDto {
   npcIds?: string[];
   initiativeModifiers?: Record<string, number>;
   initialPositions?: Record<string, { x: number; y: number }>; // id → posición
+  pvp?: PvpSetup;
 }
 
 /** Sin la descripción: son notas del máster y este estado lo reciben todos */
 export const NPC_IN_COMBAT = { id: true, name: true, controlledByMaster: true, currentHp: true, statusEffects: true } as const;
 
-export type CombatOutcome = 'victory' | 'defeat' | null;
+export type CombatOutcome = 'victory' | 'defeat' | 'pvp' | null;
 
 @Injectable()
 export class CombatLifecycleService {
@@ -56,7 +58,11 @@ export class CombatLifecycleService {
     const modifiers = dto.initiativeModifiers ?? {};
     const positions = dto.initialPositions ?? {};
 
-    if (characters.length === 0 || enemies.length === 0) {
+    const { pvp } = dto;
+    if (pvp) {
+      const problem = enemies.length + npcs.length > 0 ? 'En un combate entre jugadores no entran enemigos ni NPC.' : pvpProblem(pvp, characters.map((c) => c.id));
+      if (problem) throw new BadRequestException(problem);
+    } else if (characters.length === 0 || enemies.length === 0) {
       throw new BadRequestException('Hace falta al menos un personaje y un enemigo.');
     }
     const fallen = [...characters.filter((c) => c.currentHp <= 0).map((c) => c.name), ...enemies.filter((e) => e.currentHp <= 0).map((e) => e.displayName)];
@@ -65,7 +71,10 @@ export class CombatLifecycleService {
     }
 
     // Si no hay posiciones manuales, asignar automáticamente
-    const autoPositions = placeCombatants([...characters, ...npcs].map((ally) => ally.id), enemies.map((e) => e.id), positions);
+    const teamOf = pvp ? assignTeams(pvp, characters.map((c) => c.id)) : null;
+    const autoPositions = teamOf
+      ? placeTeams([...new Set(Object.values(teamOf))].sort((a, b) => a - b).map((team) => Object.keys(teamOf).filter((id) => teamOf[id] === team)), positions)
+      : placeCombatants([...characters, ...npcs].map((ally) => ally.id), enemies.map((e) => e.id), positions);
 
     const participantsData = [
       ...await Promise.all(characters.map(async (c) => {
@@ -73,6 +82,7 @@ export class CombatLifecycleService {
         const { spd } = await this.characters.getEffectiveStats(c.id); // con el equipo puesto
         return {
           characterId: c.id,
+          ...(teamOf ? { team: teamOf[c.id], startHp: c.currentHp, startMp: c.currentMp } : {}),
           initiative: rollInitiative(spd) + (modifiers[c.id] ?? 0),
           movementLeft: Math.max(0, spd),
           posX: pos.x,
@@ -104,7 +114,7 @@ export class CombatLifecycleService {
 
     // Todo de una vez: un combate a medias dejaría la partida bloqueada
     const combat = await this.prisma.combat.create({
-      data: { campaignId: dto.campaignId, status: 'ACTIVE', participants: { createMany: { data: participantsData } } },
+      data: { campaignId: dto.campaignId, status: 'ACTIVE', ...(pvp ? { pvp: { ...pvpRules(pvp) } } : {}), participants: { createMany: { data: participantsData } } },
     });
     await this.prisma.campaign.update({ where: { id: dto.campaignId }, data: { status: 'COMBAT' } });
 
@@ -115,6 +125,7 @@ export class CombatLifecycleService {
   async addCharacter(combatId: string, characterId: string) {
     const combat = await this.getCombatState(combatId);
     if (combat.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    if (combat.pvp) throw new BadRequestException('No se puede entrar en un combate entre jugadores ya empezado.');
     const character = await this.prisma.character.findUniqueOrThrow({ where: { id: characterId } });
     if (character.currentHp <= 0) throw new BadRequestException(`${character.name} está sin vida: cúralo antes de meterlo en el combate.`);
     const busy = await this.prisma.combatParticipant.count({ where: { characterId, combat: { status: 'ACTIVE' } } });
@@ -178,15 +189,36 @@ export class CombatLifecycleService {
 
   /** El máster lo cierra a mano. Devuelve null si ya había terminado: puede haber otro combate empezado después */
   async finishCombat(combatId: string) {
-    const { count } = await this.prisma.combat.updateMany({
-      where: { id: combatId, status: 'ACTIVE' },
-      data: { status: 'FINISHED', finishedAt: new Date() },
+    const closed = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.combat.updateMany({
+        where: { id: combatId, status: 'ACTIVE' },
+        data: { status: 'FINISHED', finishedAt: new Date() },
+      });
+      if (count === 0) return null;
+      const found = await tx.combat.findUniqueOrThrow({ where: { id: combatId } });
+      const rules = found.pvp as unknown as PvpRules | null;
+      const combat = rules ? await tx.combat.update({ where: { id: combatId }, data: { summary: recoverySummary(rules) } }) : found;
+      await tx.campaign.update({ where: { id: combat.campaignId }, data: { status: 'EXPLORATION' } });
+      await this.cleanUp(tx, combatId);
+      return { combat, restored: rules ? await this.restoreVitals(tx, combatId, rules) : [] };
     });
-    if (count === 0) return null;
-    const combat = await this.prisma.combat.findUniqueOrThrow({ where: { id: combatId } });
-    await this.prisma.campaign.update({ where: { id: combat.campaignId }, data: { status: 'EXPLORATION' } });
-    await this.cleanUp(this.prisma, combatId);
-    return combat;
+    if (!closed) return null;
+    for (const id of closed.restored) await this.characters.clampVitals(id);
+    return closed.combat;
+  }
+
+  /**
+   * Un combate entre jugadores que no es a muerte no deja huella: cada uno vuelve
+   * a la vida y el recurso con que entró. Devuelve a quién hay que pasarle luego
+   * `clampVitals`: avisa a las pantallas y recorta si se ha quitado equipo.
+   */
+  private async restoreVitals(tx: Prisma.TransactionClient, combatId: string, rules: PvpRules): Promise<string[]> {
+    if (rules.lethal) return [];
+    const fighters = await tx.combatParticipant.findMany({ where: { combatId, characterId: { not: null }, startHp: { not: null } } });
+    for (const { characterId, startHp, startMp } of fighters) {
+      await tx.character.update({ where: { id: characterId! }, data: { currentHp: startHp!, isAlive: true, currentMp: startMp ?? undefined } });
+    }
+    return fighters.map((f) => f.characterId!);
   }
 
   /** Al terminar un combate se van los estados alterados y las criaturas invocadas */
@@ -212,14 +244,15 @@ export class CombatLifecycleService {
    * actúan simultáneamente.
    */
   async checkAndFinishCombat(combatId: string): Promise<CombatOutcome> {
-    const { outcome, rewards } = await this.closeIfDecided(combatId);
+    const { outcome, rewards, restored } = await this.closeIfDecided(combatId);
+    for (const id of restored) await this.characters.clampVitals(id);
     for (const reward of rewards) await this.characters.announceXp(reward);
     return outcome;
   }
 
   /** Cierra el combate si un bando ha caído y entrega la XP, todo o nada: si el servidor se para en medio, se repite entero al volver */
-  private closeIfDecided(combatId: string): Promise<{ outcome: CombatOutcome; rewards: XpGrant[] }> {
-    const undecided = { outcome: null, rewards: [] };
+  private closeIfDecided(combatId: string): Promise<{ outcome: CombatOutcome; rewards: XpGrant[]; restored: string[] }> {
+    const undecided = { outcome: null, rewards: [], restored: [] };
     // Usar transaction para garantizar atomicidad
     return this.prisma.$transaction(async (tx) => {
       const combat = await tx.combat.findUnique({
@@ -245,7 +278,8 @@ export class CombatLifecycleService {
         data: { status: 'EXPLORATION' },
       });
       await this.cleanUp(tx, combatId);
-      if (outcome === 'defeat') return { outcome, rewards: [] };
+      if (outcome === 'defeat') return { outcome, rewards: [], restored: [] };
+      if (outcome === 'pvp') return this.settlePvp(tx, combat);
 
       const totalXp = combat.participants
         .filter((p) => p.enemy && !p.isSummon)
@@ -260,7 +294,29 @@ export class CombatLifecycleService {
       const absent = members.filter((c) => !present.includes(c));
       const summary = rewardSummary(share || totalXp, present.map((c) => c.name), absent.map((c) => c.name));
       await tx.combat.update({ where: { id: combatId }, data: { summary } });
-      return { outcome, rewards };
+      return { outcome, rewards, restored: [] };
     });
+  }
+
+  /** Final de un combate entre jugadores: devuelve la vida, si toca, y premia al equipo que queda en pie, caídos incluidos */
+  private async settlePvp(
+    tx: Prisma.TransactionClient,
+    combat: Prisma.CombatGetPayload<{ include: { campaign: { select: { code: true } }; participants: { include: { character: true; enemy: true; npc: true } } } }>,
+  ) {
+    const rules = combat.pvp as unknown as PvpRules;
+    const [team] = teamsStanding(combat.participants);
+    const winners = team === undefined ? [] : combat.participants.filter((p) => p.team === team && p.character).map((p) => p.character!);
+    const present = winners.filter((c) => this.rooms.isPresent(combat.campaign.code, c.ownerId));
+    const absent = winners.filter((c) => !present.includes(c));
+
+    // Antes que la experiencia: si con ella sube de nivel, se queda con la vida al máximo
+    const restored = await this.restoreVitals(tx, combat.id, rules);
+    const rewards: XpGrant[] = [];
+    if (rules.xpPrize > 0) for (const c of present) rewards.push(await this.characters.grantXp(tx, c.id, rules.xpPrize));
+
+    const names = (list: { name: string }[]) => list.map((c) => c.name);
+    const summary = pvpSummary(rules, winners.length > 0 ? { team, names: names(winners) } : null, names(present), names(absent));
+    await tx.combat.update({ where: { id: combat.id }, data: { summary } });
+    return { outcome: 'pvp' as const, rewards, restored };
   }
 }

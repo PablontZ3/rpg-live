@@ -1,3 +1,4 @@
+import { PvpSetup } from '../combat.pvp';
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Min, Max } from 'class-validator';
 
 export class StartCombatDto {
@@ -19,6 +20,9 @@ export class StartCombatDto {
 
   @IsOptional()
   initialPositions?: Record<string, { x: number; y: number }>; // characterId/enemyInstanceId -> posición inicial en el mapa
+
+  @IsOptional()
+  pvp?: PvpSetup; // combate entre jugadores, sin enemigos ni NPC; lo comprueba combat.pvp.ts:pvpProblem
 }
 
 export class UseSkillDto {

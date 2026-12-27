@@ -10,7 +10,7 @@ Una habilidad hace daño (`damageSource`), tiene `effects`, o las dos cosas.
 | --- | --- |
 | `damageSource` | `"weapon"` (arma equipada + `bonusDamageDie`) o `"stat"` (`damageDie` + `mainStat`). Un enemigo usa siempre el `damage` de su ficha |
 | `damageMultiplier`, `accuracyBonus`, `critBonus` | Ajustes del golpe. `critBonus` es una fracción: `0.2` es +20 % |
-| `target` | `"enemy"`, `"ally"` o `"self"`. Si falta: enemigo si hace daño, uno mismo si no |
+| `target` | `"enemy"` (se puede apuntar también a un aliado, con confirmación), `"ally"` o `"self"`. Si falta: enemigo si hace daño, uno mismo si no |
 | `range` | Alcance en casillas. Si falta: con arma, hasta donde llegue el arma equipada; en el resto, 3 |
 | `area` | Casillas alrededor del objetivo que también reciben el golpe, o `"all"` para todos los enemigos |
 | `school` | `"magic"` se compara con la Armadura Mágica. Un silencio impide todas menos las `"physical"` y las que no tienen `school` |

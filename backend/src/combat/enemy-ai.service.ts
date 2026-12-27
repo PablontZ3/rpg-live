@@ -5,7 +5,7 @@ import { CombatAttackService, ParticipantSnapshot } from './combat-attack.servic
 import { CombatMovementService } from './combat-movement.service';
 import { CombatOutcome } from './combat-lifecycle.service';
 import { trimAction } from './combat.log';
-import { participantHp } from './combat.sides';
+import { participantHp, sameSide } from './combat.sides';
 import { dealsDamage, isSpell, skillEffects, skillRange, skillTarget } from './combat.skills';
 import { COWARD_FLEES_BELOW, EnemyTargetCandidate, resolveEnemyBehavior } from './enemy-ai';
 
@@ -148,17 +148,17 @@ export class EnemyAiService {
 
     const self = snapshots.find((s) => s.participantId === selfId);
     if (!self) return null;
-    const sameSide = snapshots.filter((s) => s.isParty === self.isParty);
+    const ownSide = snapshots.filter((s) => sameSide(s, self));
     // Encantado: sus objetivos son los de su propio bando
-    const foes = self.traits.turnsAgainstAllies ? sameSide.filter((s) => s !== self) : snapshots.filter((s) => s.isParty !== self.isParty);
+    const foes = self.traits.turnsAgainstAllies ? ownSide.filter((s) => s !== self) : snapshots.filter((s) => !sameSide(s, self));
 
     return {
       self,
       selfHpRatio: self.hp / (maxHp ?? self.hp),
-      allies: self.traits.turnsAgainstAllies ? [self] : sameSide,
+      allies: self.traits.turnsAgainstAllies ? [self] : ownSide,
       foes,
       statusIds: new Map(alive.map((p) => [p.id, new Set((p.character ?? p.enemy ?? p.npc)?.statusEffects.map((s) => s.statusId))])),
-      activeSummons: alive.filter((p) => p.isSummon && p.isAlly === self.isParty).length,
+      activeSummons: alive.filter((p) => p.isSummon && p.isAlly === self.isParty && p.team === self.team).length,
     };
   }
 

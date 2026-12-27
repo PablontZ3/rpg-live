@@ -4,12 +4,13 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { Cell, Obstacles, cellInRange, cellToFlee, cellToward, isInsideMap, isOccupied, manhattan, stepsBetween } from './combat.grid';
-import { isPartySide, participantHp } from './combat.sides';
+import { participantHp, sameSide, sideOf } from './combat.sides';
 import { combineStatuses } from './combat.status';
 import { sortByInitiative } from './combat.formulas';
 import { OpportunityAttackEvent } from './events/opportunity-attack.event';
 
-const COMBATANT = { character: true, npc: true, enemy: { include: { statusEffects: true } } } satisfies Prisma.CombatParticipantInclude;
+const WITH_STATUSES = { include: { statusEffects: true } } as const;
+const COMBATANT = { character: WITH_STATUSES, npc: WITH_STATUSES, enemy: WITH_STATUSES } satisfies Prisma.CombatParticipantInclude;
 type Combatant = Prisma.CombatParticipantGetPayload<{ include: typeof COMBATANT }>;
 
 interface ParticipantPosition {
@@ -47,12 +48,17 @@ export class CombatMovementService {
     return { standing: cells(true), fallen: cells(false) };
   }
 
-  /** Enemigos al lado que golpearían a quien se aleje de ellos. Un aturdido o un encantado no puede */
-  private guards(participants: Combatant[], from: Cell): Combatant[] {
+  private nameOf(p: Combatant): string {
+    return p.character?.name ?? p.npc?.name ?? p.enemy!.displayName ?? 'Enemigo';
+  }
+
+  /** Rivales al lado que golpearían a quien se aleje de ellos. Un aturdido o un encantado no puede */
+  private guards(participants: Combatant[], mover: Parameters<typeof sideOf>[0], from: Cell): Combatant[] {
     return participants.filter((p) => {
       const cell = this.cellOf(p);
-      if (!p.enemy || isPartySide(p) || p.enemy.currentHp <= 0 || !cell || manhattan(cell, from) > 1) return false;
-      return !combineStatuses(p.enemy.statusEffects.map((s) => this.content.findById('status_effects', s.statusId))).cannotReact;
+      if (sameSide(sideOf(p), sideOf(mover)) || participantHp(p) <= 0 || !cell || manhattan(cell, from) > 1) return false;
+      const statuses = (p.character ?? p.npc ?? p.enemy)!.statusEffects;
+      return !combineStatuses(statuses.map((s) => this.content.findById('status_effects', s.statusId))).cannotReact;
     });
   }
 
@@ -89,7 +95,7 @@ export class CombatMovementService {
     if (!from || !to || manhattan(from, to) <= range) return { inRange: true, moved: 0, distanceRemaining: 0 };
 
     const obstacles = this.obstaclesFor(participants, actorParticipantId);
-    const guards = actor.character || actor.npc?.controlledByMaster ? this.guards(participants, from) : [];
+    const guards = actor.character || actor.npc?.controlledByMaster ? this.guards(participants, actor, from) : [];
     const staysClose = (cell: Cell) => guards.every((g) => manhattan(this.cellOf(g)!, cell) <= 1);
 
     const safe = cellInRange(from, to, range, obstacles, staysClose);
@@ -100,7 +106,7 @@ export class CombatMovementService {
 
     const goal = cellInRange(from, to, range, obstacles);
     if (goal && goal.steps <= actor.movementLeft) {
-      const names = guards.filter((g) => manhattan(this.cellOf(g)!, goal.cell) > 1).map((g) => g.enemy!.displayName).join(' y ');
+      const names = guards.filter((g) => manhattan(this.cellOf(g)!, goal.cell) > 1).map((g) => this.nameOf(g)).join(' y ');
       throw new BadRequestException(`Para llegar tendrías que alejarte de ${names}, que te golpearía al irte. Si quieres arriesgarte, muévete antes en el mapa.`);
     }
 
@@ -168,7 +174,7 @@ export class CombatMovementService {
     }
 
     const opportunityAttacks: any[] = [];
-    for (const enemy of this.guards(participant.combat.participants, from)) {
+    for (const enemy of this.guards(participant.combat.participants, participant, from)) {
       if (manhattan(this.cellOf(enemy)!, to) <= 1) continue;
 
       // CombatAttackService escucha el evento y devuelve el ataque ya resuelto
@@ -177,7 +183,7 @@ export class CombatMovementService {
         new OpportunityAttackEvent(combatId, enemy.id, participantId),
       );
       if (!attack) continue;
-      opportunityAttacks.push({ ...attack, enemyName: enemy.enemy!.displayName, targetName: mover.name });
+      opportunityAttacks.push({ ...attack, enemyName: this.nameOf(enemy), targetName: mover.name });
       currentHp = attack.targetHpAfter ?? currentHp;
       if (currentHp <= 0) break;
     }

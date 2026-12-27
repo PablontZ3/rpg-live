@@ -166,6 +166,7 @@ export interface CombatParticipant {
   initiative: number;
   movementLeft: number;
   isAlly?: boolean; // criatura invocada por un jugador
+  team?: number | null; // equipo en un combate entre jugadores
   usedMainAction: boolean;
   usedSecondaryAction: boolean;
   posX: number | null;
@@ -175,7 +176,19 @@ export interface CombatParticipant {
   character?: Character;
   enemy?: EnemyInstance;
   npc?: NpcInstance;
+  /** Estados activos con su nombre, listos para mostrar */
+  statuses?: { id: string; name: string; remainingTurns: number }[];
 }
+
+/** Réplica de backend/src/combat/combat.pvp.ts:PvpRules */
+export interface PvpRules {
+  mode: 'ffa' | 'teams';
+  lethal: boolean;
+  xpPrize: number;
+  allowItems: boolean;
+}
+
+export type CombatOutcome = 'victory' | 'defeat' | 'pvp' | 'ended';
 
 export interface CombatState {
   id: string;
@@ -183,6 +196,7 @@ export interface CombatState {
   round: number;
   turnIndex: number;
   participants: CombatParticipant[];
+  pvp?: PvpRules | null; // null = contra enemigos
   // Lo último que ha pasado; lib/combatLog.ts lo convierte en frases
   lastAction?: any;
   turnLog?: any[];
