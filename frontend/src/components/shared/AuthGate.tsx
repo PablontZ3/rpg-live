@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { useHelp } from '@/hooks/useHelp';
 import { useOnce } from '@/hooks/useOnce';
+import { Logo } from './Logo';
 import { SessionExpiredNotice } from './Notices';
 import { RecoveryCode } from './RecoveryCode';
 
@@ -62,7 +63,10 @@ export function AuthGate({ title, subtitle, expired, onAuth }: AuthGateProps) {
   return (
     <main className="min-h-screen flex items-center justify-center px-4">
       <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
-        <h1 className="text-2xl text-gold-500">{title}</h1>
+        <div className="flex items-center gap-3">
+          <Logo className="h-12 w-12" />
+          <h1 className="text-2xl text-gold-500 min-w-0 break-words">{title}</h1>
+        </div>
         {issued ? <RecoveryCode code={issued.code} onSaved={() => onAuth(issued.token)} /> : (
           <>
             <p className="text-sm text-parchment-700">{subtitle}</p>

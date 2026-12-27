@@ -1,6 +1,7 @@
 'use client';
 
 import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
+import { Logo } from '@/components/shared/Logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { forgetPlayed } from '@/lib/characterChanges';
 import { api } from '@/lib/api';
@@ -142,7 +143,10 @@ function UnifiedHub() {
   return (
     <main className="min-h-screen p-4 max-w-5xl mx-auto">
       <header className="panel p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl text-gold-500">RPG Live</h1>
+        <div className="flex items-center gap-3">
+          <Logo />
+          <h1 className="text-2xl text-gold-500 whitespace-nowrap">RPG Live</h1>
+        </div>
         <div className="flex flex-1 basis-full sm:basis-0 flex-wrap items-center sm:justify-end gap-x-3 gap-y-2">
           {stats && (
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-parchment-500">

@@ -254,6 +254,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `ChatPanel` — Chat de la campaña con canales
   - `SkillTree` — Árbol de habilidades interactivo
   - `CombatFeed` y `CombatOutcomeBanner` — Registro y final del combate
+  - `Logo` — El logo de la web. La pestaña y el móvil usan `app/icon.svg`, `favicon.ico` y `apple-icon.png`: si cambia uno, cambian todos
   - `CharacterPortrait` y `PortraitIcon` — Retrato de un personaje, con y sin recuadro
   - `ParticipantIcon`, `EnemyIcon` y `NpcIcon` — Dibujo de cualquiera que participe en un combate, de un enemigo o de un NPC (`NpcInstance.portraitId`)
   - `PortraitPicker` — Elegir un retrato, para personajes y NPC
