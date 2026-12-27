@@ -27,6 +27,7 @@ de combate.
 - **13 clases**: Guerrero, Paladín, Bárbaro, Mago, Brujo, Hechicero, Clérigo, Druida, Pícaro, Monje, Explorador, Bardo, Nigromante
 - **11 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat
 - **16 trasfondos**, que suman atributos y cambian el equipo inicial
+- **Personalización**: 64 retratos, 13 colores, 22 títulos (algunos se consiguen al subir de nivel) y 24 rasgos, sin efecto en las reglas
 - **30 enemigos**, cada uno con su nivel, en 7 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones; y 3 criaturas que invocan los jugadores
 - **160 objetos** en 7 categorías: 54 armas, 24 armaduras, 45 accesorios, 16 consumibles, 8 materiales, 7 objetos de misión y 6 tesoros
 - **216 habilidades**: 153 de las clases y 63 solo de enemigos
@@ -168,7 +169,7 @@ Gana el último en pie o el último equipo. No entran enemigos ni NPC.
 
 ## Detalles de uso
 
-- **Crear personaje**: 5 pasos (nombre, raza, clase, trasfondo y apariencia), con vuelta atrás
+- **Crear personaje**: 6 pasos (nombre, raza, clase, trasfondo, aspecto y personalidad), con vuelta atrás
 - **Auto-guardado**: personajes y campañas se guardan al pulsar **Enter** o al salir del campo. **Escape** descarta los cambios de un personaje
 - **Salir de una partida**: "← Lobby" no cierra la sesión; "Cerrar sesión" sí. La sesión caduca a los 7 días
 - **Chat**: `/d20` tira un dado. Cada uno elige si ve todas las tiradas, solo las hechas a mano o ninguna

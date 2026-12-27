@@ -5,12 +5,13 @@ import type { Character, CharacterSkill, InventoryItem, Prisma } from '@prisma/c
 import { PrismaService } from '../prisma.service';
 import { AccessService } from '../access/access.service';
 import { ContentService } from '../content/content.service';
-import { CharacterPreviewDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
+import { CharacterPreviewDto, CharacterStyleDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
 import { CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxResource, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
 import { skillRequiredLevel } from '../combat/combat.skills';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
+import { StyleField, styleError } from './customization.rules';
 import { startingKit } from './background.rules';
 import { RestType, restedVitals } from './rest.rules';
 import { PointKind, guessStatOrder, levelsOfNextPoints, missingSkillPoints } from './points.rules';
@@ -191,6 +192,7 @@ export class CharactersService implements OnApplicationBootstrap {
   /** Crea un personaje desde el lobby, SIN campaña asociada */
   async create(ownerId: string, dto: CreateCharacterDto) {
     const { stats, gold, hp, mp, inventory } = this.startingState(dto);
+    const style = this.checkedStyle(dto, 1);
     const klass = this.content.findById('classes', dto.classId);
     return this.prisma.character.create({
       data: {
@@ -198,7 +200,7 @@ export class CharactersService implements OnApplicationBootstrap {
         raceId: dto.raceId,
         classId: dto.classId,
         backgroundId: dto.backgroundId,
-        appearance: dto.appearance,
+        ...style,
         ownerId,
         ...stats,
         pointsTracked: true,
@@ -252,7 +254,22 @@ export class CharactersService implements OnApplicationBootstrap {
 
   async update(characterId: string, ownerId: string, dto: UpdateCharacterDto) {
     await this.access.assertCharacterOwner(characterId, ownerId);
-    return this.prisma.character.update({ where: { id: characterId }, data: dto });
+    const { level } = await this.prisma.character.findUniqueOrThrow({ where: { id: characterId }, select: { level: true } });
+    return this.prisma.character.update({ where: { id: characterId }, data: { name: dto.name, ...this.checkedStyle(dto, level) } });
+  }
+
+  /** Lo elegido de customization.json debe existir, ser de su tipo y, si es un título, estar al alcance de su nivel */
+  private checkedStyle({ appearance, backstory, portraitId, colorId, titleId, traitIds }: CharacterStyleDto, level: number) {
+    const chosen: [StyleField, string | null | undefined][] = [
+      ['portrait', portraitId], ['color', colorId], ['title', titleId],
+      ...(traitIds ?? []).map((id): [StyleField, string] => ['trait', id]),
+    ];
+    const options = this.content.findAll('customization');
+    for (const [type, id] of chosen) {
+      const error = id ? styleError(type, options.find((o) => o.id === id), level) : null;
+      if (error) throw new BadRequestException(error);
+    }
+    return { appearance, backstory, portraitId, colorId, titleId, traitIds: traitIds ?? undefined };
   }
 
   async remove(characterId: string, ownerId: string) {

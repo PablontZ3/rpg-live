@@ -29,8 +29,8 @@ export class CharactersController {
     });
   }
 
-  /** Lo que el jugador cambia en su ficha y puede mover su vida máxima: los demás la ven, así que se les avisa */
-  private changingMaximums<T>(id: string, action: () => Promise<T>): Promise<T> {
+  /** Lo que el jugador cambia en su ficha y ven los demás, como su aspecto o su vida máxima: se les avisa */
+  private changingSheet<T>(id: string, action: () => Promise<T>): Promise<T> {
     return this.lock.characters([id], async () => {
       const result = await action();
       for (const { code } of await this.access.campaignsOfCharacter(id)) this.events.emit('lobby.campaignChanged', { campaignCode: code });
@@ -83,7 +83,7 @@ export class CharactersController {
   // "Editar personaje" (solo el dueño)
   @Patch(':id')
   update(@Req() req, @Param('id') id: string, @Body() dto: UpdateCharacterDto) {
-    return this.characters.update(id, req.user.sub, dto);
+    return this.changingSheet(id, () => this.characters.update(id, req.user.sub, dto));
   }
 
   // "Eliminar personaje" (solo el dueño)
@@ -143,21 +143,21 @@ export class CharactersController {
   @Patch(':id/inventory/:inventoryItemId/equip')
   async equipItem(@Req() req, @Param('id') id: string, @Param('inventoryItemId') inventoryItemId: string, @Body() dto: EquipItemDto) {
     await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
-    return this.changingMaximums(id, () => this.characters.equipItem(id, inventoryItemId, dto.slot ?? null));
+    return this.changingSheet(id, () => this.characters.equipItem(id, inventoryItemId, dto.slot ?? null));
   }
 
   // El propio jugador reparte un punto de atributo pendiente de subir de nivel
   @Post(':id/allocate-stat')
   async allocateStat(@Req() req, @Param('id') id: string, @Body() dto: AllocateStatDto) {
     await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
-    return this.changingMaximums(id, () => this.characters.allocateStatPoint(id, dto.stat, dto.amount));
+    return this.changingSheet(id, () => this.characters.allocateStatPoint(id, dto.stat, dto.amount));
   }
 
   // El propio jugador recupera todos sus puntos para repartirlos otra vez
   @Post(':id/reset-points')
   async resetPoints(@Req() req, @Param('id') id: string) {
     await this.access.assertCharacterOwner(id, req.user.sub);
-    return this.changingMaximums(id, () => this.characters.resetPoints(id));
+    return this.changingSheet(id, () => this.characters.resetPoints(id));
   }
 
   // Tramos del árbol de habilidades disponibles según el nivel actual

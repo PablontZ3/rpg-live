@@ -1,5 +1,7 @@
 'use client';
 
+import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
+import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPortrait';
 import { AuthGate } from '@/components/shared/AuthGate';
 import { SessionButtons } from '@/components/shared/SessionButtons';
 import { CampaignImage } from '@/components/shared/CampaignImage';
@@ -332,7 +334,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             return (
               <li key={m.id}>
                 <button onClick={() => setSelectedMemberId(m.id)} className="w-full flex justify-between hover:text-gold-500 text-left">
-                  <span className={alive ? '' : 'text-parchment-700 line-through'}>{m.character.name}{!isHere(m.userId) && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
+                  <span className={alive ? '' : 'text-parchment-700 line-through'}><PortraitIcon character={m.character} className="inline w-5 h-5 mr-2 align-text-bottom" />{m.character.name}{!isHere(m.userId) && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
                   <span className={hp <= 0 ? 'text-ember-500' : 'text-parchment-500'}>{hp}/{Math.max(maxHp, hp)} HP</span>
                 </button>
               </li>
@@ -774,14 +776,18 @@ function PlayerDetailModal({ campaignId, finished, member, token, itemTemplates,
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
       <div className="panel w-full max-w-lg max-h-[90vh] overflow-y-auto p-4 sm:p-8 space-y-5">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl text-gold-500">{c.name}</h2>
-            <p className="text-xs font-mono text-parchment-700">{member.user?.displayName} · {localizeName(raceTemplates, c.raceId)} · {localizeName(classTemplates, c.classId)}{c.backgroundId && ` · ${localizeName(backgrounds, c.backgroundId)}`}</p>
+          <div className="flex items-center gap-3 min-w-0">
+            <CharacterPortrait character={c} className="w-14 h-14" />
+            <div className="min-w-0">
+              <h2 className="text-2xl text-gold-500 break-words">{c.name}</h2>
+              <CharacterTitle character={c} />
+              <p className="text-xs font-mono text-parchment-700">{member.user?.displayName} · {localizeName(raceTemplates, c.raceId)} · {localizeName(classTemplates, c.classId)}{c.backgroundId && ` · ${localizeName(backgrounds, c.backgroundId)}`}</p>
+            </div>
           </div>
           <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
         </div>
 
-        {c.appearance && <p className="text-sm italic text-parchment-500 whitespace-pre-line break-words">{c.appearance}</p>}
+        <CharacterBio character={c} />
 
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 font-mono text-center text-sm">
           <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">Nivel</p><p>{c.level}</p></div>
@@ -1342,7 +1348,7 @@ function MapTab({ combatState, mover, onCellClick }: { combatState: CombatState;
       />
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>{combatState.pvp ? '● Personajes · ◆ Invocaciones · ✕ Caídos · Un color por equipo' : '● Personajes · ◆ NPC e invocaciones aliadas · ▲ Enemigos · ✕ Caídos'}</p>
+        <p>{combatState.pvp ? 'Retrato: personajes · ◆ Invocaciones · ✕ Caídos · Un color por equipo' : 'Retrato: personajes · ◆ NPC e invocaciones aliadas · ▲ Enemigos · ✕ Caídos'}</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>
