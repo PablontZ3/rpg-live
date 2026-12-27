@@ -1,0 +1,53 @@
+[
+  { "id": "humanoids", "category": "Humanoides", "goldPerXp": 0.4, "items": [
+    { "itemId": "health_potion", "chance": 0.2 },
+    { "itemId": "mana_potion", "chance": 0.08 },
+    { "itemId": "dagger", "chance": 0.08 },
+    { "itemId": "leather_armor", "chance": 0.04 }
+  ] },
+  { "id": "beasts", "category": "Bestias", "goldPerXp": 0, "items": [] },
+  { "id": "undead", "category": "No-muertos", "goldPerXp": 0.3, "items": [
+    { "itemId": "moonstone", "chance": 0.08 },
+    { "itemId": "starlight_dust", "chance": 0.03 }
+  ] },
+  { "id": "demons", "category": "Demonios", "goldPerXp": 0.4, "items": [
+    { "itemId": "demon_blood", "chance": 0.12 }
+  ] },
+  { "id": "elementals", "category": "Elementales", "goldPerXp": 0, "items": [
+    { "itemId": "starlight_dust", "chance": 0.12 }
+  ] },
+  { "id": "dragons", "category": "Dragones", "goldPerXp": 0.8, "items": [
+    { "itemId": "dragon_tooth", "chance": 0.5 }
+  ] },
+  { "id": "aberrations", "category": "Aberraciones", "goldPerXp": 0.4, "items": [
+    { "itemId": "greater_mana_potion", "chance": 0.25 },
+    { "itemId": "void_essence", "chance": 0.15 }
+  ] },
+  { "id": "giant_spider", "enemyId": "giant_spider", "items": [
+    { "itemId": "poison_vial", "chance": 0.25 }
+  ] },
+  { "id": "fire_elemental", "enemyId": "fire_elemental", "items": [
+    { "itemId": "starlight_dust", "chance": 0.1 },
+    { "itemId": "phoenix_feather", "chance": 0.08 }
+  ] },
+  { "id": "earth_elemental", "enemyId": "earth_elemental", "items": [
+    { "itemId": "starlight_dust", "chance": 0.1 },
+    { "itemId": "adamantine_ore", "chance": 0.05 }
+  ] },
+  { "id": "lich", "enemyId": "lich", "items": [
+    { "itemId": "greater_mana_potion", "chance": 0.5 },
+    { "itemId": "necromancer_staff", "chance": 0.35 }
+  ] },
+  { "id": "vampire_lord", "enemyId": "vampire_lord", "items": [
+    { "itemId": "greater_health_potion", "chance": 0.5 },
+    { "itemId": "vampiric_cloak", "chance": 0.35 }
+  ] },
+  { "id": "pit_fiend", "enemyId": "pit_fiend", "items": [
+    { "itemId": "demon_blood", "chance": 0.7 },
+    { "itemId": "greater_health_potion", "chance": 0.3 }
+  ] },
+  { "id": "ancient_dragon", "enemyId": "ancient_dragon", "items": [
+    { "itemId": "dragon_tooth", "chance": 1, "quantity": 2 },
+    { "itemId": "dragon_helm", "chance": 0.3 }
+  ] }
+]

@@ -60,6 +60,7 @@ async function resetGameData() {
     console.log(`   ✅ ${characters.count} personajes eliminados`);
 
     console.log('1️⃣3️⃣ Eliminando campañas...');
+    await prisma.savedEncounter.deleteMany({});
     const campaigns = await prisma.campaign.deleteMany({});
     console.log(`   ✅ ${campaigns.count} campañas eliminadas`);
 

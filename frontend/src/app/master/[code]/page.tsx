@@ -1,8 +1,9 @@
 'use client';
 
+import { AuthGate } from '@/components/shared/AuthGate';
 import { SessionButtons } from '@/components/shared/SessionButtons';
 import { CampaignImage } from '@/components/shared/CampaignImage';
-import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable, SessionExpiredNotice } from '@/components/shared/Notices';
+import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
 import { StatusList } from '@/components/shared/StatusList';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
@@ -28,6 +29,9 @@ import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
 import { CombatParticipant, CombatState, DiceRollResult } from '@/lib/types';
+import { EncounterEnemies } from './encounter-enemies';
+import { ItemReward, ItemRewards } from './item-rewards';
+import { LootPanel } from './loot-panel';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
 import { RestControl } from './rest-control';
 import { StatusEditor } from './status-editor';
@@ -153,7 +157,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     if (campaignChangedAt && token) refresh(token);
   }, [campaignChangedAt, token, refresh]);
 
-  if (!token) return <MasterLogin code={code} expired={expired} onAuth={setToken} />;
+  if (!token) return <AuthGate title={`Panel de Máster · ${code}`} subtitle="Inicia sesión para dirigir esta campaña." expired={expired} onAuth={setToken} />;
   if (!campaign) {
     if (loadError) return <RoomUnavailable message={loadError} onRetry={() => { setLoadError(null); refresh(token); }} />;
     return <main className="min-h-screen flex items-center justify-center"><p className="text-parchment-500">Cargando…</p></main>;
@@ -336,6 +340,16 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           })}
           {members.filter((m: any) => m.character).length === 0 && <li className="text-parchment-700">Nadie con personaje asignado todavía.</li>}
         </ul>
+        {!finished && (
+          <LootPanel
+            campaignId={campaign.id}
+            characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name, here: isHere(m.userId) }))}
+            itemTemplates={itemTemplates}
+            token={token}
+            combatId={combatState?.id}
+            onChanged={() => refresh(token)}
+          />
+        )}
         <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
         <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
       </section>
@@ -368,7 +382,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       <section className="panel p-4 lg:col-span-3">
         <h2 className="text-parchment-300 mb-3">Misiones</h2>
         <fieldset disabled={finished} className="contents">
-          <QuestsPanel campaign={campaign} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
+          <QuestsPanel campaign={campaign} itemTemplates={itemTemplates} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
         </fieldset>
       </section>
 
@@ -421,64 +435,6 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           }}
         />
       )}
-    </main>
-  );
-}
-
-function MasterLogin({ code, expired, onAuth }: { code: string; expired: boolean; onAuth: (t: string) => void }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    try {
-      const result: any =
-        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName });
-      localStorage.setItem('rpg_token', result.accessToken);
-      onAuth(result.accessToken);
-    } catch (err: any) {
-      setError(err.message);
-    }
-  }
-
-  return (
-    <main className="min-h-screen flex items-center justify-center px-4">
-      <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
-        <h1 className="text-2xl text-gold-500">Panel de Máster · {code}</h1>
-        <p className="text-sm text-parchment-700">Inicia sesión para dirigir esta campaña.</p>
-
-        {expired && <SessionExpiredNotice />}
-
-        {/* Selector de modo más visible */}
-        <div className="flex gap-2 border-b border-stone-700 pb-3">
-          <button
-            type="button"
-            onClick={() => setMode('login')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'login' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('register')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'register' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Crear cuenta
-          </button>
-        </div>
-
-        {mode === 'register' && (
-          <input placeholder="Nombre" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" required />
-        )}
-        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" type="email" required />
-        <input placeholder="Contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" minLength={8} required />
-        {error && <p className="text-ember-400 text-sm">{error}</p>}
-        <button className="btn-primary w-full">{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
-      </form>
     </main>
   );
 }
@@ -596,17 +552,6 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
     }
   });
 
-  async function removeEnemyInstance(enemyInstanceId: string) {
-    setError(null);
-    try {
-      await api.removeEnemy(campaign.id, enemyInstanceId, token);
-      setSelectedEnemies((prev) => prev.filter((id) => id !== enemyInstanceId));
-      onCampaignChanged();
-    } catch (err: any) {
-      setError(err.message);
-    }
-  }
-
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
       <div className="panel w-full max-w-3xl max-h-[90vh] overflow-y-auto p-4 sm:p-8 space-y-6">
@@ -669,23 +614,14 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
         )}
 
         {!isPvp && <div>
-          <p className="text-parchment-300 mb-2">Enemigos ya colocados en la campaña</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-            {campaign.enemies?.map((e: any) => (
-              <div key={e.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border ${selectedEnemies.includes(e.id) ? 'border-ember-500 bg-stone-800' : 'border-stone-700'}`}>
-                <label className="flex items-center gap-2 cursor-pointer flex-1">
-                  <input type="checkbox" checked={selectedEnemies.includes(e.id)} onChange={() => toggle(selectedEnemies, setSelectedEnemies, e.id)} />
-                  <span className="text-sm">{e.displayName} <span className="text-parchment-700 text-xs">({e.currentHp} HP)</span></span>
-                </label>
-                <button onClick={() => removeEnemyInstance(e.id)} className="text-ember-400 hover:underline text-xs ml-2">Quitar</button>
-              </div>
-            ))}
-            {(!campaign.enemies || campaign.enemies.length === 0) && <p className="text-parchment-700 text-sm col-span-full">Ningún enemigo colocado todavía — añade uno del catálogo abajo.</p>}
+          <div className="mb-3">
+            <EncounterEnemies campaignId={campaign.id} enemies={campaign.enemies ?? []} enemyTemplates={enemyTemplates} selected={selectedEnemies} onSelect={setSelectedEnemies} token={token} onChanged={onCampaignChanged} />
           </div>
           {selectedEnemies.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-3">
               {selectedEnemies.map((id) => {
                 const e = campaign.enemies.find((x: any) => x.id === id);
+                if (!e) return null; // recién colocado: todavía no ha llegado la campaña nueva
                 return (
                   <button key={id} onClick={() => toggleModifier(id, 10)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === 10 ? 'border-ember-500 bg-stone-800 text-ember-400' : 'border-stone-700 text-parchment-700'}`}>
                     {e?.displayName}: Ventaja de iniciativa (+10) {modifiers[id] === 10 ? '✓' : ''}
@@ -948,10 +884,13 @@ function CharacterSwitch({ campaignId, member, classTemplates, token, onChanged 
   );
 }
 
-function QuestsPanel({ campaign, token, onChanged }: any) {
+function QuestsPanel({ campaign, itemTemplates, token, onChanged }: any) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [xpReward, setXpReward] = useState('');
+  const [goldReward, setGoldReward] = useState('');
+  const [itemRewards, setItemRewards] = useState<ItemReward[]>([]);
+  const hasReward = parseInt(xpReward, 10) > 0 || parseInt(goldReward, 10) > 0 || itemRewards.length > 0;
   const [selectedPlayers, setSelectedPlayers] = useState<string[]>([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -962,8 +901,10 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
   const create = () => once(async () => {
     if (!title.trim()) return setError('Escribe un título para la misión.');
     const data: any = { title, description };
-    if (xpReward && parseInt(xpReward, 10) > 0) {
-      data.xpReward = parseInt(xpReward, 10);
+    if (hasReward) {
+      data.xpReward = parseInt(xpReward, 10) || 0;
+      data.goldReward = parseInt(goldReward, 10) || 0;
+      data.itemRewards = itemRewards;
       data.selectedPlayers = selectedPlayers;
     }
     await run(async () => {
@@ -971,6 +912,8 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
       setTitle('');
       setDescription('');
       setXpReward('');
+      setGoldReward('');
+      setItemRewards([]);
       setSelectedPlayers([]);
       setShowAdvanced(false);
     });
@@ -1007,7 +950,7 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
         </div>
 
         <button type="button" onClick={() => setShowAdvanced(!showAdvanced)} className="text-xs text-parchment-700 hover:text-parchment-500">
-          {showAdvanced ? '▼' : '▶'} Recompensa de XP (opcional)
+          {showAdvanced ? '▼' : '▶'} Recompensa (opcional)
         </button>
 
         {showAdvanced && (
@@ -1016,8 +959,13 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
               <label className="text-xs text-parchment-500">Experiencia al completar:</label>
               <input type="number" min={0} max={MAX_XP_AWARD} value={xpReward} onChange={(e) => setXpReward(e.target.value)} placeholder="0" className="w-24 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm" />
             </div>
-            <p className="text-xs text-parchment-700">Solo la recibe quien esté conectado al completarla, o se haya ido hace menos de un minuto.</p>
-            {xpReward && parseInt(xpReward, 10) > 0 && (
+            <div className="flex items-center gap-2">
+              <label htmlFor="quest-gold" className="text-xs text-parchment-500">Oro al completar:</label>
+              <input id="quest-gold" type="number" min={0} value={goldReward} onChange={(e) => setGoldReward(e.target.value)} placeholder="0" className="w-24 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm" />
+            </div>
+            <ItemRewards rewards={itemRewards} onChange={setItemRewards} itemTemplates={itemTemplates} />
+            <p className="text-xs text-parchment-700">Cada uno recibe la recompensa entera. Solo la recibe quien esté conectado al completarla, o se haya ido hace menos de un minuto.</p>
+            {hasReward && (
               <div>
                 <p className="text-xs text-parchment-500 mb-1">Jugadores que recibirán la recompensa (vacío = todos):</p>
                 <div className="flex flex-wrap gap-2">
@@ -1045,7 +993,7 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
             <div className="flex-1 min-w-[10rem]">
               <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
               {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
-              {q.xpReward && <p className="text-xs text-arcane-400 mt-1">🎯 {q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} jugadores)` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
+              {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">🎯 {questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} jugadores)` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
             </div>
             <div className="flex gap-2 text-xs shrink-0">
               <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>
@@ -1060,11 +1008,20 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
 }
 
 /** Quién se ha llevado la experiencia de una misión y quién no, por no estar */
-function describeReward({ xp, rewarded, absent }: { xp: number; rewarded: string[]; absent: string[] }): string {
+/** Lo que da una misión: "50 XP, 20 de oro, 2 × Poción de Vida" */
+function questReward(quest: any, itemTemplates: any[]): string {
+  return [
+    ...(quest.xpReward ? [`${quest.xpReward} XP`] : []),
+    ...(quest.goldReward ? [`${quest.goldReward} de oro`] : []),
+    ...((quest.itemRewards ?? []) as ItemReward[]).map((r) => `${r.quantity > 1 ? `${r.quantity} × ` : ''}${localizeName(itemTemplates, r.itemId)}`),
+  ].join(', ');
+}
+
+function describeReward({ text, rewarded, absent }: { text: string; rewarded: string[]; absent: string[] }): string {
   const names = new Intl.ListFormat('es', { type: 'conjunction' });
-  if (rewarded.length === 0) return `Nadie ha recibido los ${xp} de experiencia: ninguno está conectado. Reabre la misión y complétala cuando vuelvan.`;
+  if (rewarded.length === 0) return `Nadie ha recibido la recompensa (${text}): ninguno está conectado. Reabre la misión y complétala cuando vuelvan.`;
   const missed = absent.length > 0 ? ` ${names.format(absent)} no ${absent.length > 1 ? 'la reciben' : 'la recibe'} por estar sin conexión.` : '';
-  return `${xp} de experiencia para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
+  return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
 function CombatControl({ combatState, combatLog, presence, latecomers, statusTemplates, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcMove }: any) {

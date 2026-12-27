@@ -1,3 +1,4 @@
+import { Spoils } from '../economy/loot.rules';
 import { Injectable, Logger, NotFoundException, OnApplicationBootstrap, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Character, CharacterSkill, InventoryItem, Prisma } from '@prisma/client';
@@ -688,6 +689,17 @@ export class CharactersService implements OnApplicationBootstrap {
    * único que sale de un cofre narrativo y no tiene por qué existir como
    * contenido predefinido.
    */
+  /** Entrega oro y objetos dentro de una transacción ajena. Quien la abre bloquea antes a los personajes y avisa después */
+  async grantSpoils(tx: Prisma.TransactionClient, characterId: string, { gold, items }: Spoils) {
+    if (gold > 0) {
+      const { gold: before } = await tx.character.findUniqueOrThrow({ where: { id: characterId }, select: { gold: true } });
+      await tx.character.update({ where: { id: characterId }, data: { gold: Math.min(MAX_TOTAL, before + gold) } });
+    }
+    for (const { itemId, quantity } of items) {
+      await addItem(tx, characterId, { itemId, definition: null }, quantity, !!this.content.findById('items', itemId).equipable);
+    }
+  }
+
   async grantItem(characterId: string, dto: GrantItemDto) {
     const item = this.content.findById('items', dto.itemId); // valida que exista en el catálogo, lanza 404 si no
     await this.prisma.$transaction(async (tx) => {

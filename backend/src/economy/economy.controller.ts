@@ -3,8 +3,9 @@ import { AuthGuard } from '@nestjs/passport';
 import { AccessService } from '../access/access.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { DmGuard } from '../auth/dm.guard';
-import { BuyItemDto, CraftDto, DiscardItemDto, GiveItemDto, SellItemDto, SetShopDto } from './economy.dto';
+import { BuyItemDto, CraftDto, DiscardItemDto, DistributeLootDto, GiveItemDto, SellItemDto, SetShopDto } from './economy.dto';
 import { EconomyService } from './economy.service';
+import { LootService } from './loot.service';
 
 // Quien compra, vende, da o fabrica es siempre el personaje con el que el
 // usuario juega en esa campaña: no se acepta un characterId del cliente.
@@ -12,6 +13,7 @@ import { EconomyService } from './economy.service';
 export class EconomyController {
   constructor(
     private readonly economy: EconomyService,
+    private readonly loot: LootService,
     private readonly access: AccessService,
     private readonly lock: GameLockService,
   ) {}
@@ -30,6 +32,24 @@ export class EconomyController {
     return this.lock.campaign(id, async () => {
       await this.access.assertNotFinished(id);
       return this.economy.setShop(id, dto.shopId ?? null);
+    });
+  }
+
+  /** Botín de las victorias que el máster aún no ha repartido */
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Get('campaigns/:id/loot')
+  async pendingLoot(@Req() req, @Param('id') id: string) {
+    await this.access.assertMaster({ id }, req.user.sub);
+    return this.loot.pending(id);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post('campaigns/:id/loot/:combatId')
+  async distributeLoot(@Req() req, @Param('id') id: string, @Param('combatId') combatId: string, @Body() dto: DistributeLootDto) {
+    await this.access.assertMaster({ id }, req.user.sub);
+    return this.lock.campaign(id, async () => {
+      await this.access.assertNotFinished(id);
+      return this.loot.distribute(id, combatId, dto.shares);
     });
   }
 
