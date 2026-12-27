@@ -12,6 +12,23 @@ export function skillAtRank(skill: any, rank: number): any {
   return { ...skill, ...bonuses };
 }
 
+const signed = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
+
+/** A quién alcanza además del objetivo. La distancia es Manhattan: en diagonal son 2 casillas */
+function areaText(area: number | 'all'): string {
+  if (area === 'all') return 'a todos los enemigos';
+  if (area === 1) return 'a los enemigos pegados al objetivo, no en diagonal';
+  return `a los enemigos a ${area} casillas o menos del objetivo (en diagonal son 2)`;
+}
+
+/** Lo que conviene saber antes de abrir la ficha de una habilidad: si falla más y si alcanza a varios */
+export function skillWarnings(s: any): string[] {
+  const warnings: string[] = [];
+  if (s.accuracyBonus < 0) warnings.push(`${signed(s.accuracyBonus)} para acertar`);
+  if (s.area) warnings.push(s.area === 'all' ? 'a todos' : 'en área');
+  return warnings;
+}
+
 /** Todo lo que un rango puede cambiar, para que se note qué se gana al mejorar */
 export function rankStats(skill: any, rank: number): [string, string][] {
   const s = skillAtRank(skill, rank);
@@ -19,8 +36,9 @@ export function rankStats(skill: any, rank: number): [string, string][] {
   if (s.damageDie) rows.push(['Dado de daño', String(s.damageDie).includes('d') ? s.damageDie : `1d${s.damageDie}`]);
   if (s.bonusDamageDie) rows.push(['Daño extra', s.bonusDamageDie]);
   if (s.damageMultiplier) rows.push(['Multiplicador de daño', `x${s.damageMultiplier}`]);
-  if (s.accuracyBonus) rows.push(['Precisión', `${s.accuracyBonus > 0 ? '+' : ''}${s.accuracyBonus}`]);
+  if (s.accuracyBonus) rows.push(['Para acertar', `${signed(s.accuracyBonus)} a la tirada`]);
   if (s.critBonus) rows.push(['Prob. crítico', `+${Math.round(s.critBonus * 100)}%`]);
+  if (s.area) rows.push(['También golpea', areaText(s.area)]);
   if (s.cost !== undefined) rows.push(['Coste', s.cost ? String(s.cost) : 'Gratis']);
   return rows;
 }

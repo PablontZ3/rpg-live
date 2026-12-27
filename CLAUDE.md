@@ -71,6 +71,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 ## Sistema de combate: reglas de diseño ya decididas (no las reinventes)
 
 - **Todo se resuelve con d20 + modificador de atributo vs Armadura** (estilo D&D clásico), no con un sistema de porcentajes. `Armadura = 10 + protección + estados`, donde protección es modificador de defensa + armadura equipada: los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4 (`effectiveProtection`). Sin ese recorte, con armadura pesada solo se acierta con un 20 natural.
+- Los hechizos (`school: "magic"`) van contra la defensa mágica (`magicalDefense`: Sabiduría y equipo mágico), no contra la Armadura; `defenseType` lo dice en cada tirada
 - **La Armadura SOLO decide si el ataque impacta.** Una vez que impacta, el daño es el total completo de la tirada — no se resta nada más.
 - **Dos tipos de habilidad**: `damageSource: "weapon"` (usa el arma equipada + dado extra propio) y `damageSource: "stat"` (solo característica + dado propio, ej. hechizos). Ver cualquier entrada de `content/skills.json` para el patrón exacto.
 - **Un crítico tiene dos causas**: el 20 natural y una probabilidad que sale de la Destreza (`critChance`). El registro dice cuál ha sido (`critReason`), con todos los multiplicadores
