@@ -76,6 +76,7 @@ a rooms de Socket.IO (`campaign:<code>`). Los namespaces están separados por do
 **Autenticación**: JWT para usuarios vía HTTP y WS (guard `WsJwtGuard` que valida el token
 en el `handshake.auth.token`). La contraseña se cambia en "Mi cuenta", en el lobby, y si se olvida se recupera con el
 código que se entrega al crear la cuenta. No se manda ningún correo: sin el código no hay forma de recuperarla.
+También se puede entrar y crear la cuenta con Google, Discord o Twitch, si el servidor tiene sus claves (`PUBLICAR.md`).
 
 **Sistema de roles unificado**: `User.role` (`PLAYER` | `MASTER`) funciona como capacidad auto-otorgada:
 - Registro → todos empiezan como `PLAYER`
@@ -124,7 +125,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
 - **Unirse**: Unirse a campañas públicas o por código con uno de tus personajes
 - **Tus partidas**: Volver a las campañas en las que juegas, o abandonarlas
 
-**Sin registro por rol:** Los usuarios nuevos se registran simplemente con email/contraseña/nombre. Empiezan como jugadores y se convierten automáticamente en másters al crear su primera campaña. Una misma cuenta puede dirigir campañas Y jugar personajes.
+**Sin registro por rol:** Los usuarios nuevos se registran simplemente con email/contraseña/nombre, o con Google, Discord o Twitch. Empiezan como jugadores y se convierten automáticamente en másters al crear su primera campaña. Una misma cuenta puede dirigir campañas Y jugar personajes.
 
 ## Flujo de una partida
 

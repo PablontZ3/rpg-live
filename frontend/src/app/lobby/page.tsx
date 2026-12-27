@@ -18,7 +18,8 @@ import { LookFields, PersonalityFields } from '@/components/shared/StyleFields';
 import { AuthGate } from '@/components/shared/AuthGate';
 import { ErrorNotice } from '@/components/shared/Notices';
 import { HelpButtons, TutorialButton } from '@/components/help/HelpButtons';
-import { Account, AccountModal } from './account-modal';
+import { AccountModal } from './account-modal';
+import { Account } from '@/lib/types';
 import { useSession } from '@/hooks/useSession';
 import { createNamespaceSocket } from '@/lib/socket';
 import { useOnce } from '@/hooks/useOnce';
@@ -188,7 +189,7 @@ function UnifiedHub() {
         ))}
       </nav>
 
-      {account && !account.hasRecoveryCode && (
+      {account?.hasPassword && !account.hasRecoveryCode && (
         <div role="status" className="mb-4 panel border-gold-500 p-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-parchment-300">Si olvidas tu contraseña, ahora mismo no podrías recuperar la cuenta. Crea tu código de recuperación.</p>
           <button onClick={() => setShowAccount(true)} className="btn-primary px-3 py-1 text-sm">Crear código</button>

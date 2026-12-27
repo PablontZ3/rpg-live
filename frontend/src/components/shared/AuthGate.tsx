@@ -5,6 +5,7 @@ import { api } from '@/lib/api';
 import { useHelp } from '@/hooks/useHelp';
 import { useOnce } from '@/hooks/useOnce';
 import { Logo } from './Logo';
+import { ProviderButtons } from './ProviderButtons';
 import { SessionExpiredNotice } from './Notices';
 import { RecoveryCode } from './RecoveryCode';
 
@@ -71,6 +72,8 @@ export function AuthGate({ title, subtitle, expired, onAuth }: AuthGateProps) {
           <>
             <p className="text-sm text-parchment-700">{subtitle}</p>
             {expired && <SessionExpiredNotice />}
+
+            {mode !== 'recover' && <ProviderButtons />}
 
             <div className="flex gap-2 border-b border-stone-700 pb-3">
               {TABS.map(([key, label]) => (

@@ -1,10 +1,12 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 
 const TOO_SHORT = { message: 'La contraseña debe tener al menos 8 caracteres.' };
 
 export class ChangePasswordDto {
+  /** Falta si la cuenta todavía no tiene contraseña */
+  @IsOptional()
   @IsString()
-  currentPassword: string;
+  currentPassword?: string;
 
   @IsString()
   @MinLength(8, TOO_SHORT)
