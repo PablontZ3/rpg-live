@@ -24,7 +24,7 @@ import {
 } from './combat.formulas';
 import { SkillEffect, applySkillRank, dealsDamage, isSpell, skillEffects, skillRange, skillRequiredLevel, skillTarget } from './combat.skills';
 import { StatusApplication, StatusTraits, addStats, combineStatuses, damageTaken } from './combat.status';
-import { NPC_STATS, isPartySide } from './combat.sides';
+import { NPC_STATS, canStrike, isFoe, isPartySide } from './combat.sides';
 import { nearestFreeCell } from './combat.grid';
 import { StatusOwner, absorbWithShields, applyStatusEffect, clearStatusEffects } from './status-effects.util';
 
@@ -259,17 +259,11 @@ export class CombatAttackService {
     };
   }
 
-  private isFoe(actor: ParticipantSnapshot, other: ParticipantSnapshot): boolean {
-    if (actor.participantId === other.participantId) return false;
-    const sameSide = actor.isParty === other.isParty;
-    return actor.traits.turnsAgainstAllies ? sameSide : !sameSide;
-  }
-
   private assertValidTarget(actor: ParticipantSnapshot, target: ParticipantSnapshot, skill: any) {
     const aim = skillTarget(skill);
     if (aim === 'self') return;
     if (aim === 'enemy') {
-      if (!this.isFoe(actor, target)) throw new BadRequestException(`"${skill.name}" solo se puede usar sobre un enemigo.`);
+      if (!canStrike(actor, target)) throw new BadRequestException(`"${skill.name}" no se puede usar sobre ${actor === target ? 'uno mismo' : target.name}.`);
       if (target.hp <= 0) throw new BadRequestException('El objetivo ya está fuera de combate.');
       return;
     }
@@ -289,12 +283,12 @@ export class CombatAttackService {
     return result;
   }
 
-  /** Golpea al objetivo y a quien pille el área; con un hechizo repetido, dos veces */
+  /** Golpea al objetivo y a los enemigos que pille el área (los aliados solo reciben si son el objetivo); con un hechizo repetido, dos veces */
   private async resolveDamageSkill(actor: ParticipantSnapshot, target: ParticipantSnapshot, skill: any, others: ParticipantSnapshot[], notes: string[]) {
     const secondary = skill.area
       ? others.filter(
           (o) =>
-            o !== target && o.hp > 0 && this.isFoe(actor, o) && (skill.area === 'all' || this.movement.distanceBetween(target, o) <= skill.area),
+            o !== target && o.hp > 0 && isFoe(actor, o) && (skill.area === 'all' || this.movement.distanceBetween(target, o) <= skill.area),
         )
       : [];
 
@@ -346,13 +340,15 @@ export class CombatAttackService {
       target: dealsDamage(skill) ? struck : [target],
       self: [actor],
       allies: alive.filter((o) => o.isParty === actor.isParty),
-      enemies: alive.filter((o) => this.isFoe(actor, o)),
+      enemies: alive.filter((o) => isFoe(actor, o)),
     }[effect.on ?? 'target']
       .filter((r) => (effect.type === 'revive' ? r.hp <= 0 : r.hp > 0));
 
     let landed = false;
     for (const recipient of recipients) {
-      const rollsToResist = !dealsDamage(skill) && this.isFoe(actor, recipient);
+      // También se resiste el aliado al que se ataca a propósito
+      const attacked = isFoe(actor, recipient) || (skillTarget(skill) === 'enemy' && recipient === target);
+      const rollsToResist = !dealsDamage(skill) && attacked;
       const lands = effect.chance !== undefined ? Math.random() < effect.chance : !rollsToResist || this.overcomesResistance(actor, recipient, skill);
       if (!lands) {
         if (rollsToResist) notes.push(`${recipient.name} resiste`);
@@ -653,7 +649,7 @@ export class CombatAttackService {
     if (target.hp <= 0) {
       throw new BadRequestException('El objetivo ya está fuera de combate.');
     }
-    if (!this.isFoe(actor, target)) throw new BadRequestException('Solo puedes atacar a un enemigo.');
+    if (!canStrike(actor, target)) throw new BadRequestException(`No puedes atacar a ${actor.participantId === target.participantId ? 'tu propio personaje' : target.name}.`);
 
     const movement = await this.movement.moveIntoRange(dto.actorParticipantId, dto.targetParticipantId, actor.weaponRange);
     if (!movement.inRange) {

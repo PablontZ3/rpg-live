@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { useOnce } from '@/hooks/useOnce';
 import { api } from '@/lib/api';
+import { isPartySide, isStanding, participantName } from '@/lib/combat';
+import { TargetSelect, sortTargets } from '@/components/shared/TargetSelect';
+import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFireDialog';
 import { CombatParticipant, CombatState, NpcInstance } from '@/lib/types';
 
 const INPUT = 'bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm';
@@ -168,21 +171,33 @@ interface NpcTurnControlsProps {
 
 /** Turno de un NPC que lleva el máster: atacar desde aquí y moverse haciendo clic en el mapa. */
 export function NpcTurnControls({ combatState, participant, onAttack, onEndTurn }: NpcTurnControlsProps) {
-  const targets = combatState.participants.filter((p) => p.enemy && !p.isAlly && p.enemy.currentHp > 0);
+  const [targetId, setTargetId] = useState('');
+  const [friendlyFire, setFriendlyFire] = useState<FriendlyFire | null>(null);
+  const targets = sortTargets(participant, combatState.participants).filter(isStanding);
+  const target = targets.find((p) => p.id === targetId) ?? targets.find((p) => !isPartySide(p));
+
+  function attack(victim: CombatParticipant) {
+    const act = () => onAttack(victim.id);
+    if (isPartySide(victim)) setFriendlyFire({ targetName: participantName(victim), actionName: 'Ataque básico', attack: act });
+    else act();
+  }
+
   return (
     <div className="border border-gold-500 rounded-sm p-3 space-y-2">
       <p className="text-gold-500">Turno de {participant.npc?.name}: lo juegas tú</p>
       <p className="text-xs text-parchment-500">
         {participant.usedMainAction ? 'Ya no puede atacar en este turno.' : 'Elige a quién ataca; se acerca solo si puede llegar.'} Movimiento: {participant.movementLeft}. Para moverlo, abre el mapa y haz clic en una casilla.
       </p>
+      {targets.length > 0 && <TargetSelect actor={participant} targets={targets} value={target?.id ?? ''} onChange={setTargetId} />}
       <div className="flex gap-2 flex-wrap">
-        {targets.map((t) => (
-          <button key={t.id} disabled={participant.usedMainAction} onClick={() => onAttack(t.id)} className="btn-secondary text-xs disabled:opacity-40">
-            Atacar a {t.enemy?.displayName} ({t.enemy?.currentHp} HP)
+        {target && (
+          <button disabled={participant.usedMainAction} onClick={() => attack(target)} className="btn-secondary text-xs disabled:opacity-40">
+            Atacar a {participantName(target)}
           </button>
-        ))}
+        )}
         <button onClick={onEndTurn} className="btn-primary text-xs">Terminar turno</button>
       </div>
+      <FriendlyFireDialog pending={friendlyFire} onClose={() => setFriendlyFire(null)} />
     </div>
   );
 }

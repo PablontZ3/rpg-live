@@ -22,6 +22,25 @@ export function participantHp(p: CombatSideInfo): number {
   return p.character?.currentHp ?? p.enemy?.currentHp ?? p.npc?.currentHp ?? 0;
 }
 
+export interface Striker {
+  participantId: string;
+  isParty: boolean;
+  traits: { turnsAgainstAllies: boolean };
+}
+
+/** Quién es enemigo de quién: a los que alcanza un área y a los que apunta la IA. Un encantado confunde a los suyos con el enemigo */
+export function isFoe(actor: Striker, other: Striker): boolean {
+  if (actor.participantId === other.participantId) return false;
+  const sameSide = actor.isParty === other.isParty;
+  return actor.traits.turnsAgainstAllies ? sameSide : !sameSide;
+}
+
+/** A quién se puede elegir como objetivo de un ataque: a cualquiera menos a uno mismo. Un encantado, solo a los suyos */
+export function canStrike(actor: Striker, target: Striker): boolean {
+  if (actor.participantId === target.participantId) return false;
+  return !actor.traits.turnsAgainstAllies || isFoe(actor, target);
+}
+
 /**
  * Victoria: han caído todos los hostiles. Derrota: han caído todos los
  * personajes, aunque quede un NPC en pie, porque sin jugadores no hay partida.

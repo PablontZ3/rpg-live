@@ -175,6 +175,8 @@ export interface CombatParticipant {
   character?: Character;
   enemy?: EnemyInstance;
   npc?: NpcInstance;
+  /** Estados activos con su nombre, listos para mostrar */
+  statuses?: { id: string; name: string; remainingTurns: number }[];
 }
 
 export interface CombatState {

@@ -9,6 +9,16 @@ export function participantName(p?: CombatParticipant | null): string {
   return p?.character?.name ?? p?.enemy?.displayName ?? p?.npc?.name ?? '';
 }
 
+export const isStanding = (p: CombatParticipant) => (participantEntity(p)?.currentHp ?? 0) > 0;
+
+/** Del bando de los jugadores. Réplica de backend/src/combat/combat.sides.ts:isPartySide */
+export const isPartySide = (p: CombatParticipant) => !p.enemy || !!p.isAlly;
+
+export function distanceBetween(a: CombatParticipant, b: CombatParticipant): number {
+  if (a.posX === null || a.posY === null || b.posX === null || b.posY === null) return 0;
+  return Math.abs(a.posX - b.posX) + Math.abs(a.posY - b.posY);
+}
+
 /** Quien lo lleva no está conectado: su jugador o, si es un NPC del máster, el máster */
 export function isOffline(p: CombatParticipant | null | undefined, presence: { id: string }[], masterId?: string): boolean {
   if (presence.length === 0) return false; // aún no ha llegado la lista: quien la mira siempre está en ella
