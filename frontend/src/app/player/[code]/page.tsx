@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { skillAtRank, skillRequiredLevel } from '@/lib/skills';
-import { characterSnapshot, describeChanges, lastSeen, rememberSeen } from '@/lib/characterChanges';
+import { characterSnapshot, describeChanges, forgetPlayed, lastSeen, rememberSeen } from '@/lib/characterChanges';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
@@ -14,6 +14,7 @@ import { cellKey, reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { AbsentNotice } from '@/components/shared/AbsentNotice';
+import { CharacterSwitchNotice } from '@/components/shared/CharacterSwitchNotice';
 import { ChatPanel } from '@/components/shared/ChatPanel';
 import { StoryPanel } from './story-panel';
 import { ShopPanel } from './shop-panel';
@@ -180,18 +181,16 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     return <JoinPrompt code={code} token={token} myCharacters={myCharacters} onJoined={() => refreshCampaign(token)} />;
   }
 
-  if (status === 'LOBBY') {
-    return (
-      <WaitingRoom
-        campaign={campaign}
-        membership={membership}
-        members={campaign.members}
-        socket={socket}
-      />
-    );
-  }
+  const room = status === 'LOBBY'
+    ? <WaitingRoom campaign={campaign} membership={membership} members={campaign.members} socket={socket} />
+    : <PlayerGame key={membership.character.id} code={code} campaign={campaign} character={membership.character} socket={socket} token={token} itemTemplates={itemTemplates} skillTemplates={skillTemplates} raceTemplates={raceTemplates} classTemplates={classTemplates} backgrounds={backgrounds} onCharacterChanged={() => refreshCampaign(token)} />;
 
-  return <PlayerGame key={membership.character.id} code={code} campaign={campaign} character={membership.character} socket={socket} token={token} itemTemplates={itemTemplates} skillTemplates={skillTemplates} raceTemplates={raceTemplates} classTemplates={classTemplates} backgrounds={backgrounds} onCharacterChanged={() => refreshCampaign(token)} />;
+  return (
+    <>
+      <CharacterSwitchNotice code={code} userId={membership.userId} character={membership.character} />
+      {room}
+    </>
+  );
 }
 
 function Loading({ text }: { text: string }) {
@@ -273,6 +272,7 @@ function JoinPrompt({ code, token, myCharacters, onJoined }: any) {
     setError(null);
     try {
       await api.joinCampaign(code, { password: password || undefined, characterId }, token);
+      forgetPlayed(code);
       onJoined();
     } catch (err: any) {
       setError(err.message);

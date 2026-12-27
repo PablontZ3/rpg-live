@@ -129,7 +129,7 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 - `Campaign.status`: `LOBBY` → `EXPLORATION` ⇄ `COMBAT`; fuera de combate el máster puede ponerla en `PAUSED` o `FINISHED` y volver (`PATCH /campaigns/:id/status`). En esos dos no se puede empezar un combate, y en `FINISHED` nadie se une
 - Un expulsado (`CampaignMember.kicked`) no puede volver a unirse hasta que el máster lo readmite, que borra su fila
 - Expulsar, abandonar o borrar un personaje se rechaza si está en un combate activo (`AccessService.assertNotInCombat`): dejaría un hueco en los turnos
-- El máster puede cambiar el personaje de un jugador por otro de los suyos (`CharacterSwitch` en su ficha, `POST /campaigns/:id/reassign-character`)
+- El máster puede cambiar el personaje de un jugador por otro de los suyos (`CharacterSwitch` en su ficha, `POST /campaigns/:id/reassign-character`). `CharacterSwitchNotice` se lo dice al jugador, también si no estaba
 - Borrar un personaje lo saca de sus campañas; el jugador puede volver con otro
 
 ## Chat y narración

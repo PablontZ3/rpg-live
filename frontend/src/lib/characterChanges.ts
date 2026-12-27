@@ -46,3 +46,24 @@ export function lastSeen(characterId: string): Snapshot | null {
 export function rememberSeen(characterId: string, snapshot: Snapshot) {
   localStorage.setItem(key(characterId), JSON.stringify(snapshot));
 }
+
+const playingKey = (code: string) => `rpg_playing_${code}`;
+
+/** Con qué personaje jugaba esta persona en esta partida la última vez que la abrió en este navegador */
+export function lastPlayed(code: string, userId: string): { id: string; name: string } | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(playingKey(code)) ?? 'null');
+    return saved?.userId === userId ? { id: saved.id, name: saved.name } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberPlayed(code: string, userId: string, { id, name }: { id: string; name: string }) {
+  localStorage.setItem(playingKey(code), JSON.stringify({ userId, id, name }));
+}
+
+/** Al unirse eligiendo personaje: el cambio lo ha hecho él, no hay que avisarle */
+export function forgetPlayed(code: string) {
+  localStorage.removeItem(playingKey(code));
+}

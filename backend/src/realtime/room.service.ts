@@ -28,7 +28,10 @@ export class RoomService implements OnModuleInit {
       where: { leftAt: { not: null } },
       select: { userId: true, leftAt: true, campaign: { select: { code: true } } },
     });
-    for (const { userId, leftAt, campaign } of away) this.leftAt.set(`${campaign.code}:${userId}`, leftAt!.getTime());
+    // La migración que creó la columna la rellenó con la hora local de la base de datos, que aquí se lee
+    // como UTC: en España, una hora en el futuro. Nadie se ha ido después de ahora
+    const now = Date.now();
+    for (const { userId, leftAt, campaign } of away) this.leftAt.set(`${campaign.code}:${userId}`, Math.min(leftAt!.getTime(), now));
   }
 
   /** El gateway raíz entrega aquí el servidor, para poder alcanzar todos los namespaces */

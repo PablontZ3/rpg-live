@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { forgetPlayed } from '@/lib/characterChanges';
 import { api } from '@/lib/api';
 import { Character, StartingState } from '@/lib/types';
 import { localizeName } from '@/lib/stats';
@@ -101,6 +102,7 @@ function UnifiedHub() {
     setJoinError(null);
     try {
       await api.joinCampaign(code.toUpperCase(), { password: joinPassword || undefined, characterId: joinCharacterId }, token);
+      forgetPlayed(code.toUpperCase());
       router.push(`/player/${code.toUpperCase()}`);
     } catch (err: any) {
       setJoinError(err.message);
