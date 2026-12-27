@@ -18,6 +18,8 @@ import { useSession } from '@/hooks/useSession';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
 import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
+import { useTutorial } from '@/hooks/useHelp';
+import { HelpButtons, TutorialButton, TutorialOffer } from '@/components/help/HelpButtons';
 import { useOnce } from '@/hooks/useOnce';
 import { useScrollToLatest } from '@/hooks/useScrollToLatest';
 import { PointHistory } from '@/components/shared/PointHistory';
@@ -247,7 +249,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
           <p className="font-mono text-xs text-parchment-700">Sala {code}</p>
           {!combatState && (
-            <div className="flex gap-2 mt-2 text-xs">
+            <div data-tour="m-status" className="flex gap-2 mt-2 text-xs">
               {stopped
                 ? <button onClick={() => changeStatus('EXPLORATION')} className="btn-primary px-3 py-1">{status === 'PAUSED' ? 'Reanudar' : 'Reabrir campaña'}</button>
                 : <button onClick={() => changeStatus('PAUSED')} className="btn-secondary px-3 py-1">Pausar</button>}
@@ -263,6 +265,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             ))}
           </div>
           <TurnSoundButton muted={muted} onToggle={toggleMuted} />
+          <HelpButtons id="master" />
+          <PanelTutorial quiet={!!combatState} />
           <SessionButtons />
         </div>
       </header>
@@ -270,7 +274,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       <div className="lg:col-span-3 space-y-2 empty:hidden">{notices}</div>
       <CampaignStatusNotice status={status} className="lg:col-span-3">Puedes consultarla, hablar por el chat y tirar dados. Para cambiar algo, reábrela.</CampaignStatusNotice>
 
-      <section className="panel p-4">
+      <section data-tour="m-encounter" className="panel p-4">
         <h2 className="text-parchment-300 mb-3">Encuentro</h2>
         <p className="text-sm text-parchment-500 mb-3">
           Una campaña vive muchos combates a lo largo de la historia. Abre el constructor de encuentros para elegir quién participa, añadir enemigos nuevos del catálogo y aplicar modificadores antes de tirar iniciativa.
@@ -280,8 +284,12 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         </button>
       </section>
 
-      <section className="panel p-4">
-        <h2 className="text-parchment-300 mb-3">Combate activo</h2>
+      <section data-tour="m-combat" className="panel p-4">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h2 className="text-parchment-300">Combate activo</h2>
+          {combatState && <TutorialButton id="master-combate" />}
+        </div>
+        {combatState && <TutorialOffer id="master-combate" className="mb-3" />}
         {combatError && (
           <button onClick={clearCombatError} className="block w-full text-left text-sm text-ember-400 bg-ember-600/10 border border-ember-600 rounded-sm px-3 py-2 mb-3">
             {combatError} (toca para cerrar)
@@ -327,7 +335,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <DicePanel onRoll={rollDice} rolls={diceRolls} players={members.map((m: any) => ({ userId: m.userId, name: m.character?.name ?? m.user?.displayName ?? 'Jugador' }))} />
       </section>
 
-      <section className="lg:col-span-2 panel p-4">
+      <section data-tour="m-narrative" className="lg:col-span-2 panel p-4">
         <h2 className="text-parchment-300 mb-3">Narrativa</h2>
         <fieldset disabled={finished} className="contents">
           <button onClick={() => setShowNarrativeModal(true)} className="btn-primary mb-4">Nuevo evento narrativo</button>
@@ -335,7 +343,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         </fieldset>
       </section>
 
-      <section className="panel p-4">
+      <section data-tour="m-players" className="panel p-4">
         <h2 className="text-parchment-300 mb-3">Jugadores</h2>
         <ul className="space-y-2 text-sm font-mono">
           {members.filter((m: any) => m.character).map((m: any) => {
@@ -365,7 +373,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
       </section>
 
-      <section className="panel p-4 lg:col-span-3">
+      <section data-tour="m-check" className="panel p-4 lg:col-span-3">
         <h2 className="text-parchment-300 mb-3">Pedir una tirada</h2>
         <fieldset disabled={finished} className="contents">
           <CheckPanel
@@ -379,7 +387,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         </fieldset>
       </section>
 
-      <section className="lg:col-span-2 panel p-4">
+      <section data-tour="m-npc" className="lg:col-span-2 panel p-4">
         <h2 className="text-parchment-300 mb-3">NPC</h2>
         <fieldset disabled={finished} className="contents">
           <NpcPanel
@@ -397,14 +405,14 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         {chat}
       </section>
 
-      <section className="panel p-4 lg:col-span-3">
+      <section data-tour="m-shop" className="panel p-4 lg:col-span-3">
         <h2 className="text-parchment-300 mb-3">Tienda</h2>
         <fieldset disabled={finished} className="contents">
           <ShopControl campaignId={campaign.id} openShopId={campaign.openShopId} itemTemplates={itemTemplates} token={token} onChanged={() => refresh(token)} />
         </fieldset>
       </section>
 
-      <section className="panel p-4 lg:col-span-3">
+      <section data-tour="m-quests" className="panel p-4 lg:col-span-3">
         <h2 className="text-parchment-300 mb-3">Misiones</h2>
         <fieldset disabled={finished} className="contents">
           <QuestsPanel campaign={campaign} itemTemplates={itemTemplates} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
@@ -432,6 +440,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <PlayerDetailModal
           campaignId={campaign.id}
           finished={finished}
+          inCombat={!!combatState}
           member={members.find((m: any) => m.id === selectedMemberId)}
           token={token}
           itemTemplates={itemTemplates}
@@ -464,22 +473,32 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   );
 }
 
+/** Aparte, porque el panel no existe hasta que se carga la campaña y empieza la partida */
+function PanelTutorial({ quiet }: { quiet: boolean }) {
+  useTutorial('master', quiet);
+  return null;
+}
+
 function WaitingRoomMaster({ campaign, members, onKick, onStart, onReadmit, notices, chat, isHere }: any) {
+  useTutorial('master-espera');
   const allReady = members.length > 0 && members.every((m: any) => m.isReady && m.character);
   return (
     <main className="min-h-screen p-4 max-w-3xl mx-auto">
       <header className="panel p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
-          <p className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Sala de espera</p>
+          <p data-tour="room-code" className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Sala de espera</p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <HelpButtons id="master-espera" />
           <SessionButtons />
+        </div>
       </header>
 
       <CampaignImage url={campaign.imageUrl} className="w-full h-40 mb-4" />
       <div className="space-y-2 mb-4 empty:hidden">{notices}</div>
 
-      <div className="panel p-4 mb-4">
+      <div data-tour="waiting-players" className="panel p-4 mb-4">
         <p className="text-sm text-parchment-500 mb-3">Jugadores en la sala</p>
         <ul className="space-y-2 text-sm font-mono">
           {members.map((m: any) => (
@@ -496,7 +515,7 @@ function WaitingRoomMaster({ campaign, members, onKick, onStart, onReadmit, noti
         <KickedPlayers players={campaign.kickedMembers} onReadmit={onReadmit} />
       </div>
 
-      <button onClick={onStart} disabled={!allReady} className="btn-primary disabled:opacity-40">
+      <button data-tour="start-game" onClick={onStart} disabled={!allReady} className="btn-primary disabled:opacity-40">
         {allReady ? 'Iniciar partida' : 'Esperando a que todos estén preparados con personaje elegido'}
       </button>
 
@@ -526,6 +545,7 @@ function KickedPlayers({ players = [], onReadmit }: { players?: { userId: string
 }
 
 function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, startError, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
+  useTutorial('master-encuentro');
   const [selectedChars, setSelectedChars] = useState<string[]>([]);
   const [selectedEnemies, setSelectedEnemies] = useState<string[]>([]);
   const [isPvp, setIsPvp] = useState(false);
@@ -584,18 +604,19 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
       <div className="panel w-full max-w-3xl max-h-[90vh] overflow-y-auto p-4 sm:p-8 space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl text-gold-500">Nuevo encuentro</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl text-gold-500 mr-auto">Nuevo encuentro</h2>
+          <TutorialButton id="master-encuentro" />
           <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de combate">
+        <div data-tour="e-type" className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de combate">
           {[{ label: 'Contra enemigos', value: false }, { label: 'Entre jugadores', value: true }].map(({ label, value }) => (
             <button key={label} type="button" aria-pressed={isPvp === value} onClick={() => setIsPvp(value)} className={`px-3 py-2 rounded-sm border text-sm ${isPvp === value ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-700 text-parchment-700 hover:text-parchment-500'}`}>{label}</button>
           ))}
         </div>
 
-        <div>
+        <div data-tour="e-players">
           <p className="text-parchment-300 mb-2">Jugadores (vida actual)</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {playerCharacters.map((c: any) => (
@@ -644,10 +665,10 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
         )}
 
         {!isPvp && <div>
-          <div className="mb-3">
+          <div data-tour="e-enemies" className="mb-3">
             <EncounterEnemies campaignId={campaign.id} enemies={campaign.enemies ?? []} enemyTemplates={enemyTemplates} selected={selectedEnemies} onSelect={setSelectedEnemies} token={token} onChanged={onCampaignChanged} />
           </div>
-          <div className="mb-3">
+          <div data-tour="e-proposal" className="mb-3">
             <EncounterProposal campaignId={campaign.id} characters={fighters} enemyTemplates={enemyTemplates} token={token} onPlaced={(ids) => { setSelectedEnemies((prev) => [...prev, ...ids]); onCampaignChanged(); }} />
           </div>
           {selectedEnemies.length > 0 && (
@@ -664,14 +685,16 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
             </div>
           )}
 
-          <p className="text-parchment-300 mb-2 text-sm">Catálogo de enemigos</p>
-          <EnemyCatalog enemyTemplates={enemyTemplates} skillTemplates={skillTemplates} selectedId={addingEnemyId} onSelect={setAddingEnemyId} />
+          <div data-tour="e-catalog">
+            <p className="text-parchment-300 mb-2 text-sm">Catálogo de enemigos</p>
+            <EnemyCatalog enemyTemplates={enemyTemplates} skillTemplates={skillTemplates} selectedId={addingEnemyId} onSelect={setAddingEnemyId} />
+          </div>
           <button onClick={addEnemyFromCatalog} disabled={!addingEnemyId} className="btn-secondary text-sm disabled:opacity-40">Añadir a la campaña</button>
           {added && <p role="status" className="text-sm text-arcane-400 mt-2">Añadido: {added}. Márcalo arriba para que participe.</p>}
           <div className="mt-2 empty:hidden"><ErrorNotice message={error} onClose={() => setError(null)} /></div>
         </div>}
 
-        <div className="border-t border-stone-700 pt-4 mt-4">
+        <div data-tour="e-positions" className="border-t border-stone-700 pt-4 mt-4">
           <button
             type="button"
             onClick={() => setShowPositioning(!showPositioning)}
@@ -700,7 +723,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
         )}
         {pvpProblem && <p className="text-sm text-parchment-500">{pvpProblem}</p>}
         <ErrorNotice message={startError} onClose={onClearStartError} />
-        <div className="flex gap-2 justify-end pt-2 border-t border-stone-700 mt-4">
+        <div data-tour="e-start" className="flex gap-2 justify-end pt-2 border-t border-stone-700 mt-4">
           <button onClick={onClose} className="btn-secondary">Cancelar</button>
           <button
             onClick={start}
@@ -764,7 +787,8 @@ function GoldXpAdjuster({ characterId, token, onChanged }: any) {
   );
 }
 
-function PlayerDetailModal({ campaignId, finished, member, token, itemTemplates, raceTemplates, classTemplates, backgrounds, onClose, onAdjustHp, onItemGranted, onKick }: any) {
+function PlayerDetailModal({ campaignId, finished, inCombat, member, token, itemTemplates, raceTemplates, classTemplates, backgrounds, onClose, onAdjustHp, onItemGranted, onKick }: any) {
+  useTutorial('master-jugador', inCombat);
   const hpChange = useQuantity(1_000_000, 10);
   const mpChange = useQuantity(1_000_000, 10);
   const [itemId, setItemId] = useState('');
@@ -821,7 +845,10 @@ function PlayerDetailModal({ campaignId, finished, member, token, itemTemplates,
               <p className="text-xs font-mono text-parchment-700">{member.user?.displayName} · {localizeName(raceTemplates, c.raceId)} · {localizeName(classTemplates, c.classId)}{c.backgroundId && ` · ${localizeName(backgrounds, c.backgroundId)}`}</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
+          <div className="flex items-center gap-3 shrink-0">
+            <TutorialButton id="master-jugador" />
+            <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
+          </div>
         </div>
 
         <CharacterBio character={c} />
@@ -843,27 +870,31 @@ function PlayerDetailModal({ campaignId, finished, member, token, itemTemplates,
 
         {finished && <p className="text-sm text-gold-500">La campaña ha terminado: reábrela para cambiar su ficha.</p>}
         <fieldset disabled={finished} className="space-y-5 min-w-0">
-          <div>
-            <p className="text-sm text-parchment-500 mb-2">Daño / curación narrativa (sin necesidad de combate)</p>
-            <div className="flex items-center gap-2">
-              {hpChange.input('Cantidad de vida', 'w-20')}
-              <button disabled={!!hpChange.error} onClick={() => onAdjustHp(c.id, -hpChange.quantity)} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Dañar</button>
-              <button disabled={!!hpChange.error} onClick={() => onAdjustHp(c.id, hpChange.quantity)} className="px-3 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-sm">Curar</button>
+          <div data-tour="p-vitals" className="space-y-5">
+            <div>
+              <p className="text-sm text-parchment-500 mb-2">Daño / curación narrativa (sin necesidad de combate)</p>
+              <div className="flex items-center gap-2">
+                {hpChange.input('Cantidad de vida', 'w-20')}
+                <button disabled={!!hpChange.error} onClick={() => onAdjustHp(c.id, -hpChange.quantity)} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Dañar</button>
+                <button disabled={!!hpChange.error} onClick={() => onAdjustHp(c.id, hpChange.quantity)} className="px-3 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-sm">Curar</button>
+              </div>
+            </div>
+
+            <div>
+              <p className="text-sm text-parchment-500 mb-2">{resourceName} (por ejemplo, tras un descanso)</p>
+              <div className="flex items-center gap-2">
+                {mpChange.input(`Cantidad de ${resourceName}`, 'w-20')}
+                <button disabled={!!mpChange.error} onClick={() => adjustMp(-1)} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Quitar</button>
+                <button disabled={!!mpChange.error} onClick={() => adjustMp(1)} className="px-3 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-sm">Devolver</button>
+              </div>
             </div>
           </div>
 
-          <div>
-            <p className="text-sm text-parchment-500 mb-2">{resourceName} (por ejemplo, tras un descanso)</p>
-            <div className="flex items-center gap-2">
-              {mpChange.input(`Cantidad de ${resourceName}`, 'w-20')}
-              <button disabled={!!mpChange.error} onClick={() => adjustMp(-1)} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Quitar</button>
-              <button disabled={!!mpChange.error} onClick={() => adjustMp(1)} className="px-3 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-sm">Devolver</button>
-            </div>
+          <div data-tour="p-rewards">
+            <GoldXpAdjuster characterId={c.id} token={token} onChanged={onItemGranted} />
           </div>
 
-          <GoldXpAdjuster characterId={c.id} token={token} onChanged={onItemGranted} />
-
-          <div>
+          <div data-tour="p-inventory">
             <p className="text-sm text-parchment-500 mb-2">Inventario</p>
             <ul className="text-sm font-mono space-y-1 mb-3">
               {c.inventory?.length ? c.inventory.map((it: any) => {
@@ -1068,6 +1099,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, statusTem
       <div className="flex items-center justify-between">
         <p className="text-parchment-500">Ronda {combatState.round} · Turno de {participantName(currentParticipant)}</p>
         <button
+          data-tour="c-map"
           onClick={() => setShowMap(!showMap)}
           className="text-xs px-2 py-1 rounded-sm border border-stone-600 hover:border-gold-500 text-parchment-500 hover:text-gold-500"
         >
@@ -1096,7 +1128,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, statusTem
 
       <CombatFeed entries={combatLog} />
 
-      <ul className="space-y-2 max-h-64 overflow-y-auto">
+      <ul data-tour="c-participants" className="space-y-2 max-h-64 overflow-y-auto">
         {combatState.participants.map((p: any) => (
           <ParticipantHpRow key={p.id} participant={p} guardian={guardianOf(p, combatState.participants)} showTeam={combatState.pvp?.mode === 'teams'} offline={isOffline(p, presence)} statusTemplates={statusTemplates} onAdjustHp={onAdjustHp} onSetStatus={onSetStatus} />
         ))}
@@ -1107,7 +1139,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, statusTem
           {latecomers.map((c: any) => <button key={c.id} onClick={() => onAddCharacter(c.id)} className="btn-secondary px-2 py-1">{c.name}</button>)}
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
+      <div data-tour="c-controls" className="flex flex-wrap gap-2">
         <button onClick={onEndTurn} className="btn-secondary text-sm">Forzar avance de turno</button>
         <button onClick={onFinish} className="px-3 py-2 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Finalizar combate</button>
       </div>
@@ -1183,6 +1215,7 @@ function DicePanel({ onRoll, rolls, players }: DicePanelProps) {
 }
 
 function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
+  useTutorial('master-narrativa');
   const [text, setText] = useState('');
   const [isDecision, setIsDecision] = useState(false);
   const [optionLabels, setOptionLabels] = useState<string[]>(['', '']);
@@ -1222,14 +1255,15 @@ function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
       <div className="panel w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-8 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl text-gold-500">Nuevo evento narrativo</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl text-gold-500 mr-auto">Nuevo evento narrativo</h2>
+          <TutorialButton id="master-narrativa" />
           <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
         </div>
 
-        <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Oís un ruido detrás de la puerta…" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-24 text-sm" />
+        <textarea data-tour="n-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Oís un ruido detrás de la puerta…" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-24 text-sm" />
 
-        <label className="flex items-center gap-2 text-sm text-parchment-500">
+        <label data-tour="n-decision" className="flex items-center gap-2 text-sm text-parchment-500">
           <input type="checkbox" checked={isDecision} onChange={(e) => setIsDecision(e.target.checked)} />
           Es una decisión con opciones
         </label>

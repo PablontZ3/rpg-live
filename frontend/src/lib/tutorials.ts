@@ -1,0 +1,238 @@
+/**
+ * Un tutorial por pantalla. Cada paso señala el elemento con ese `data-tour`; si
+ * no está a la vista (no hay compañeros, no hay botín...), sale en el centro.
+ * Si cambia una pantalla, cambia aquí su tutorial y, en `lib/guide.ts`, su capítulo.
+ */
+export interface TutorialStep {
+  target?: string;
+  title: string;
+  text: string;
+}
+
+export interface Tutorial {
+  /** Cómo se llama la pantalla: "Tutorial: Inventario" */
+  name: string;
+  /** Capítulo de la guía que lo cuenta con más detalle (`lib/guide.ts`) */
+  chapter: string;
+  steps: TutorialStep[];
+}
+
+const TUTORIALS = {
+  'lobby-personajes': {
+    name: 'Tus personajes',
+    chapter: 'empezar',
+    steps: [
+      { title: 'Te damos la bienvenida a RPG Live', text: 'Aquí se juega a rol por turnos con más gente: una persona dirige la historia, el máster, y las demás llevan cada una a su personaje. Con la misma cuenta puedes hacer las dos cosas.' },
+      { target: 'lobby-tabs', title: 'Tres pestañas', text: 'Personajes: los tuyos. Mis Campañas: las que diriges tú. Unirse: entrar en la partida de otra persona.' },
+      { target: 'create-character', title: 'Empieza por aquí', text: 'Crea un personaje. Lo necesitas para unirte a cualquier partida, y puedes tener varios.' },
+      { target: 'account', title: 'Tu cuenta', text: 'Cambia tu contraseña o crea el código que te deja recuperarla. Guárdalo: no mandamos correos.' },
+      { target: 'help', title: 'Si no te acuerdas de algo', text: '«Tutorial» repite la explicación de la pantalla en la que estás. «Guía» lo cuenta todo, con buscador.' },
+    ],
+  },
+  'lobby-campanas': {
+    name: 'Mis Campañas',
+    chapter: 'dirigir',
+    steps: [
+      { target: 'create-campaign', title: 'Dirige tu propia partida', text: 'Crea una campaña y serás su máster. Si es pública, sale en la lista de «Unirse» hasta que empieza; si es privada, solo se entra con el código. También puedes ponerle contraseña.' },
+      { title: 'Comparte el código', text: 'Cada campaña tiene un código, como DRAGON-7248. Quien lo escriba en «Unirse» entra en tu sala de espera.' },
+      { title: 'Los botones de cada campaña', text: '«Entrar» abre tu panel de máster. «Cerrar» impide que se una más gente, sin echar a nadie. «Editar» guarda los cambios sola.' },
+    ],
+  },
+  'lobby-unirse': {
+    name: 'Unirse a una partida',
+    chapter: 'unirse',
+    steps: [
+      { target: 'join-character', title: 'Primero, tu personaje', text: 'Elige con quién vas a jugar. Una vez dentro no puedes cambiarlo tú; el máster sí puede.' },
+      { target: 'join-code', title: 'Con código', text: 'Si te han pasado uno, escríbelo aquí. La contraseña solo hace falta si la campaña la tiene.' },
+      { target: 'join-public', title: 'O elige una abierta', text: 'Estas son las campañas públicas que todavía no han empezado y admiten jugadores.' },
+      { title: 'Para volver', text: 'Las partidas en las que ya juegas salen arriba, en «Tus partidas». No hace falta que recuerdes el código.' },
+    ],
+  },
+  'crear-personaje': {
+    name: 'Crear un personaje',
+    chapter: 'personaje',
+    steps: [
+      { title: 'Seis pasos', text: 'Nombre, raza, clase, trasfondo, aspecto y personalidad. Puedes volver atrás en cualquier momento, y no se crea nada hasta el final.' },
+      { title: 'La clase es lo que más cambia', text: 'Decide tu vida, tus habilidades y el equipo con el que empiezas. Si es tu primera vez, Guerrero aguanta golpes y es fácil de llevar.' },
+      { title: 'Raza y trasfondo', text: 'Suman puntos a tus atributos. Van mejor los que suben el atributo principal de tu clase: Fuerza para un Guerrero, Inteligencia para un Mago. El trasfondo también cambia tu equipo.' },
+      { title: 'Aspecto y personalidad', text: 'Son opcionales y no dan ventaja. Podrás cambiarlos después; la raza, la clase y el trasfondo, no. El último paso te enseña con qué empezarás.' },
+    ],
+  },
+  espera: {
+    name: 'Sala de espera',
+    chapter: 'unirse',
+    steps: [
+      { target: 'ready', title: 'Di que estás', text: 'Márcate como preparado. El máster no puede empezar hasta que todos lo estén.' },
+      { target: 'waiting-players', title: 'Quién ha llegado', text: 'Aquí ves a los demás y si están preparados.' },
+      { target: 'chat', title: 'Hablad mientras tanto', text: 'Escribe al grupo o en privado al máster. Con /d20 tiras un dado.' },
+    ],
+  },
+  personaje: {
+    name: 'Tu ficha',
+    chapter: 'ficha',
+    steps: [
+      { target: 'vitals', title: 'Vida, recurso y experiencia', text: 'Si tu vida llega a 0, caes. El recurso (maná, furia, energía...) se gasta con las habilidades. Al llenar la experiencia, subes de nivel.' },
+      { target: 'player-tabs', title: 'Todo está en estas pestañas', text: 'Cambian según lo que pase: en combate aparece «mapa», y si el máster abre una tienda, «tienda». La primera vez que entres en cada una te la explicaremos.' },
+      { target: 'stats', title: 'Tus atributos', text: 'El número grande es tu puntuación y, en verde azulado, lo que suma tu equipo. «mod.» es lo que se añade de verdad a tus tiradas.' },
+      { target: 'party', title: 'Tu grupo', text: 'Cuando haya compañeros, debajo de tus atributos verás su vida, su nivel y si están conectados.' },
+      { target: 'turn-sound', title: 'Te avisamos cuando te toca', text: 'Suena, vibra en algunos móviles y cambia el título de la pestaña. Aquí lo silencias.' },
+      { title: 'Lo que cuenta el máster', text: 'Su narración sale encima de las pestañas, y si te pide una tirada, también. Estés donde estés, no te la pierdes.' },
+    ],
+  },
+  inventario: {
+    name: 'Inventario',
+    chapter: 'objetos',
+    steps: [
+      { target: 'equipment', title: 'Lo que llevas puesto', text: 'Hay nueve huecos. Un arma a dos manos ocupa también la mano secundaria.' },
+      { target: 'backpack', title: 'Tu mochila', text: '«Equipar» te lo pone y «Usar» gasta una poción o parecido. «Dar / tirar» sirve para pasárselo a un compañero.' },
+      { title: 'En combate', text: 'Usar un objeto o cambiar de equipo gasta tu acción secundaria, y solo puedes en tu turno.' },
+    ],
+  },
+  habilidades: {
+    name: 'Habilidades',
+    chapter: 'niveles',
+    steps: [
+      { target: 'skill-tree', title: 'Tu árbol de habilidades', text: 'Tiene cuatro tramos, que se abren en los niveles 5, 10, 15 y 20, con tres opciones cada uno.' },
+      { title: 'Puntos de habilidad', text: 'Ganas uno cada dos niveles. Gástalo en aprender una habilidad nueva o en subir de rango una que ya tengas.' },
+      { title: 'Mira antes de gastar', text: 'Toca una que puedas aprender o mejorar: verás qué hace ahora y qué ganas. No se gasta nada hasta que confirmas.' },
+      { title: 'En combate', text: 'Esta misma pestaña es desde donde atacas y usas lo aprendido.' },
+    ],
+  },
+  nivel: {
+    name: 'Nivel',
+    chapter: 'niveles',
+    steps: [
+      { target: 'stat-points', title: 'Sube tus atributos', text: 'Cada nivel te da dos puntos. Pulsa + en el que quieras. En pleno combate no se puede.' },
+      { target: 'point-history', title: 'Qué elegiste', text: 'Aquí queda en qué gastaste los puntos de cada nivel.' },
+      { target: 'point-history', title: '¿Te has equivocado?', text: 'Desde el nivel 2 puedes reiniciar tus puntos y repartirlos otra vez. Hace falta estar fuera de combate, con la vida y el recurso al máximo.' },
+    ],
+  },
+  misiones: {
+    name: 'Misiones',
+    chapter: 'historia',
+    steps: [
+      { target: 'quests', title: 'Lo que tenéis pendiente', text: 'El máster añade las misiones y las marca como completadas. Si dan recompensa, la ves aquí.' },
+      { title: 'Hay que estar', text: 'La recompensa solo la recibe quien está conectado al completarla, o se ha ido hace menos de un minuto.' },
+    ],
+  },
+  chat: {
+    name: 'Chat',
+    chapter: 'historia',
+    steps: [
+      { target: 'chat', title: 'Habla con el grupo', text: 'Elige el canal antes de escribir. «Privado al máster» solo lo leéis tú y el máster.' },
+      { title: 'Tira dados', text: 'Escribe /d20 para tirar uno. Valen d4, d6, d8, d10, d12, d20 y d100, de uno en uno.' },
+      { title: 'Demasiadas tiradas', text: 'Cuando haya tiradas, arriba podrás elegir si las ves todas, solo las hechas a mano o ninguna.' },
+    ],
+  },
+  tienda: {
+    name: 'Tienda',
+    chapter: 'objetos',
+    steps: [
+      { target: 'shop', title: 'Compra y vende', text: 'Cambia entre «Comprar» y «Vender». Cada objeto dice lo que hace y lo que cuesta.' },
+      { title: 'Para vender algo que llevas puesto', text: 'Quítatelo antes en el inventario.' },
+      { title: 'No está siempre', text: 'La tienda la abre el máster cuando llegáis a un sitio que la tiene, y se cierra al iros o al empezar un combate.' },
+    ],
+  },
+  fabricar: {
+    name: 'Fabricar',
+    chapter: 'objetos',
+    steps: [
+      { target: 'crafting', title: 'Convierte materiales en objetos', text: 'Cada receta dice qué necesitas y cuánto tienes. Las que ya puedes hacer salen primero, con el borde dorado.' },
+      { title: 'De dónde salen los materiales', text: 'Del botín de los combates, de las tiendas o de lo que os dé el máster. Lo que llevas puesto no se gasta.' },
+    ],
+  },
+  'combate-mapa': {
+    name: 'El mapa de combate',
+    chapter: 'combate',
+    steps: [
+      { target: 'combat-grid', title: 'Dónde está cada uno', text: 'Borde dorado: a quién le toca. Tu nombre va subrayado. En rojo y con ▲, los enemigos; en gris y con ✕, los caídos.' },
+      { target: 'combat-grid', title: 'Muévete', text: 'En tu turno, toca una casilla iluminada. Puedes hacerlo en varias veces mientras te quede movimiento. En diagonal son 2 casillas.' },
+      { title: 'Cuidado al alejarte', text: 'Si te apartas de un enemigo que tienes al lado, te pega gratis. Te lo preguntamos antes.' },
+      { target: 'player-tabs', title: 'Para atacar', text: 'Ve a la pestaña «habilidades». Si el objetivo está lejos, te acercas solo mientras te llegue el movimiento.' },
+      { target: 'combat-feed', title: 'Qué ha pasado', text: 'Aquí se cuenta cada golpe, con su tirada.' },
+    ],
+  },
+  'combate-acciones': {
+    name: 'Tu turno en combate',
+    chapter: 'combate',
+    steps: [
+      { target: 'action-tracker', title: 'Lo que puedes hacer en un turno', text: 'Una acción principal (atacar, usar una habilidad o defenderte), una secundaria (un objeto o cambiar de equipo) y moverte. En el orden que quieras.' },
+      { target: 'combat-target', title: 'Elige objetivo y ataca', text: 'Sale marcado el enemigo más cercano. El ataque básico es gratis; casi todas las habilidades gastan tu recurso. Si pasas el ratón por una, ves qué hace.' },
+      { target: 'guard', title: 'O aguanta', text: 'Defenderte reduce el daño a la mitad. Proteger a un aliado hace que te lleves tú sus golpes. Los dos duran hasta tu próximo turno.' },
+      { target: 'end-turn', title: 'Termina tu turno', text: 'No acaba solo: pulsa «Terminar turno» cuando ya no quieras hacer nada más. Sale aquí cuando te toca.' },
+      { title: 'Si caes', text: 'Cada turno se tira un dado por ti. Con tres éxitos te levantas; con tres fallos tendrá que reanimarte un compañero. En los combates entre jugadores no hay estas tiradas.' },
+    ],
+  },
+  'master-espera': {
+    name: 'Tu sala de espera',
+    chapter: 'dirigir',
+    steps: [
+      { target: 'room-code', title: 'Invita a tus jugadores', text: 'Pásales este código. Lo escriben en «Unirse», dentro del lobby.' },
+      { target: 'waiting-players', title: 'Quién ha llegado', text: 'Ves quién está preparado. Si entra alguien que no debía, puedes expulsarlo, y readmitirlo después.' },
+      { target: 'start-game', title: 'Empieza', text: 'El botón se activa cuando todos se han marcado como preparados. Quien llegue más tarde podrá unirse con el código mientras la campaña esté abierta.' },
+    ],
+  },
+  master: {
+    name: 'Tu panel de máster',
+    chapter: 'dirigir',
+    steps: [
+      { title: 'Desde aquí diriges la partida', text: 'Cada recuadro es una herramienta y lo que hagas llega al momento a los jugadores. No hay un orden: usa lo que pida la historia.' },
+      { target: 'm-narrative', title: 'Narrativa', text: 'Cuenta lo que ocurre o plantea una decisión con opciones. A los jugadores les sale en grande.' },
+      { target: 'm-encounter', title: 'Encuentro', text: 'Prepara un combate: quién lucha, contra qué enemigos y dónde empieza cada uno. También combates entre jugadores.' },
+      { target: 'm-combat', title: 'Combate activo', text: 'Mientras dura, ajustas la vida, pones estados, ves el mapa y llevas a tus NPC.' },
+      { target: 'm-players', title: 'Jugadores', text: 'Pulsa un nombre para abrir su ficha y darle oro, experiencia u objetos. Debajo están el descanso del grupo y, tras una victoria, el botín por repartir.' },
+      { target: 'm-check', title: 'Pedir una tirada', text: '¿Consiguen abrir la puerta? Elige atributo, dificultad y quién tira. La dificultad puede ser secreta.' },
+      { target: 'm-npc', title: 'NPC', text: 'Tus personajes. Si les pones vida, pueden luchar junto al grupo, manejados por ti o solos.' },
+      { target: 'm-shop', title: 'Tienda', text: 'Ábrela cuando el grupo llegue a un sitio que la tenga y ciérrala cuando se vayan.' },
+      { target: 'm-quests', title: 'Misiones', text: 'Apunta los objetivos y su recompensa. Se entrega al completarlas, a quien esté conectado.' },
+      { target: 'm-status', title: 'Pausar o terminar', text: 'En pausa no se puede empezar un combate. Una campaña terminada solo se consulta, y puedes reabrirla.' },
+    ],
+  },
+  'master-encuentro': {
+    name: 'Preparar un encuentro',
+    chapter: 'encuentros',
+    steps: [
+      { target: 'e-type', title: 'Qué tipo de combate', text: 'Contra enemigos, o entre jugadores con tus reglas: por equipos o todos contra todos, a muerte o no.' },
+      { target: 'e-players', title: 'Marca quién lucha', text: 'Quien esté a 0 de vida no puede entrar: cúralo antes. La ventaja de iniciativa ayuda a actuar antes.' },
+      { target: 'e-enemies', title: 'Enemigos', text: 'Marca los que ya has colocado. Puedes ponerles nombre y guardar el grupo para usarlo en cualquiera de tus campañas.' },
+      { target: 'e-proposal', title: '¿No sabes qué poner?', text: 'Con los jugadores marcados, pide una propuesta a su medida. No se coloca nada hasta que la aceptas.' },
+      { target: 'e-catalog', title: 'O elígelos tú', text: 'Busca en el catálogo, añádelos a la campaña y márcalos arriba para que participen.' },
+      { target: 'e-positions', title: 'Colócalos en el mapa', text: 'Es opcional: si no lo haces, se reparten solos, cada bando en un lado.' },
+      { target: 'e-start', title: 'Mira la dificultad y empieza', text: 'La estimación sale encima de estos botones cuando hay jugadores y enemigos marcados.' },
+    ],
+  },
+  'master-combate': {
+    name: 'Dirigir un combate',
+    chapter: 'encuentros',
+    steps: [
+      { target: 'm-combat', title: 'El combate avanza solo', text: 'Cada jugador juega su turno y los enemigos actúan por su cuenta. Tú solo juegas los NPC que lleves.' },
+      { target: 'c-map', title: 'El mapa', text: 'Ábrelo para ver las posiciones. En el turno de un NPC tuyo, toca una casilla para moverlo.' },
+      { target: 'c-participants', title: 'Corrige lo que haga falta', text: 'Escribe una cantidad para dañar o curar a cualquiera. En «Estados» pones o quitas veneno, aturdimiento y demás.' },
+      { target: 'c-controls', title: 'Si se atasca', text: '«Forzar avance de turno» pasa al siguiente. «Finalizar combate» lo corta sin vencedor y sin experiencia.' },
+      { title: 'Al ganar', text: 'La experiencia se reparte sola entre los conectados. El botín te espera en «Jugadores» para que lo repartas.' },
+    ],
+  },
+  'master-jugador': {
+    name: 'La ficha de un jugador',
+    chapter: 'recompensas',
+    steps: [
+      { target: 'p-vitals', title: 'Vida y recurso', text: 'Una trampa, una caída, una bendición: cámbialos cuando lo pida la historia, sin combate.' },
+      { target: 'p-rewards', title: 'Oro y experiencia', text: 'Escribe la cantidad y usa + o −. Si con ella sube de nivel, recibe sus puntos al momento.' },
+      { target: 'p-inventory', title: 'Objetos', text: 'Quítale los que quieras o dale uno del catálogo.' },
+      { title: 'Más abajo', text: 'Puedes cambiarle el personaje por otro de los suyos o expulsarlo de la campaña.' },
+    ],
+  },
+  'master-narrativa': {
+    name: 'Narrar',
+    chapter: 'historia',
+    steps: [
+      { target: 'n-text', title: 'Cuenta lo que ocurre', text: 'Al lanzarlo, les sale a todos los jugadores por encima de sus pestañas.' },
+      { target: 'n-decision', title: 'O plantea una decisión', text: 'Añade al menos dos opciones. Cada una puede dar oro, experiencia o un objeto.' },
+      { title: 'Tú decides el resultado', text: 'Los jugadores ven las opciones y lo habláis. Después eliges en tu panel qué ha pasado y a quién va la recompensa.' },
+    ],
+  },
+} satisfies Record<string, Tutorial>;
+
+export type TutorialId = keyof typeof TUTORIALS;
+
+export const tutorial = (id: TutorialId): Tutorial => TUTORIALS[id];

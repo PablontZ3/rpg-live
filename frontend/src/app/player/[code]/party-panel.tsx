@@ -18,7 +18,7 @@ export function PartyPanel({ members, ownCharacterId, characterHp, presence, cla
   if (companions.length === 0) return null;
 
   return (
-    <section aria-label="Tu grupo">
+    <section data-tour="party" aria-label="Tu grupo">
       <h2 className="text-sm text-parchment-500 mb-2">Tu grupo</h2>
       <ul className="grid gap-2 sm:grid-cols-2">
         {companions.map(({ id, userId, character }) => {

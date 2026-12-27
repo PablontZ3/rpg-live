@@ -31,6 +31,8 @@ import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
 import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
+import { useTutorial } from '@/hooks/useHelp';
+import { HelpButtons, TutorialOffer } from '@/components/help/HelpButtons';
 import { itemDefinition } from '@/lib/economy';
 import { StatBar } from '@/components/shared/StatBar';
 import { ActionTracker } from '@/components/shared/ActionTracker';
@@ -260,6 +262,7 @@ function JoinPrompt({ code, token, myCharacters, onJoined }: any) {
 }
 
 function WaitingRoom({ campaign, membership, members, socket }: any) {
+  useTutorial('espera');
   const { setReadyLive, actionError, clearActionError, connectionLost, presence, messages, diceRolls, chatError, sendMessage, rollDice } = socket;
 
   return (
@@ -269,7 +272,10 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
           <p className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Esperando a que el Máster inicie la partida…</p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <HelpButtons id="espera" />
           <SessionButtons />
+        </div>
       </header>
 
       <ConnectionNotice lost={connectionLost} />
@@ -277,7 +283,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
       <div className="mb-4 empty:hidden"><ErrorNotice message={actionError} onClose={clearActionError} /></div>
       <AbsentNotice campaign={campaign} presence={presence} className="mb-4" />
 
-      <div className="panel p-4 mb-4">
+      <div data-tour="ready" className="panel p-4 mb-4">
         <p className="text-sm text-parchment-500 mb-1">Tu personaje en esta partida</p>
         <p className="text-parchment-100 font-display text-lg mb-3">{membership.character?.name ?? 'Sin personaje asignado'}</p>
         <button onClick={() => setReadyLive(campaign.id, !membership.isReady)} className={membership.isReady ? 'btn-secondary' : 'btn-primary'}>
@@ -285,7 +291,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
         </button>
       </div>
 
-      <div className="panel p-4">
+      <div data-tour="waiting-players" className="panel p-4">
         <p className="text-sm text-parchment-500 mb-3">Jugadores en la sala</p>
         <ul className="space-y-1 text-sm font-mono">
           {members.map((m: any) => (
@@ -391,6 +397,10 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   }, [combatState, character]);
   const { muted, toggleMuted } = useTurnAlert(myTurn);
 
+  // En combate no se abre ninguno solo: taparía el turno
+  const screen = tab === 'mapa' ? 'combate-mapa' : tab === 'habilidades' && myParticipant ? 'combate-acciones' : tab;
+  useTutorial(screen, !!combatState);
+
   return (
     <main className="min-h-screen flex flex-col">
       <header className="panel m-4 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -409,6 +419,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             </div>
           )}
           <TurnSoundButton muted={muted} onToggle={toggleMuted} />
+          <HelpButtons id={screen} />
           <SessionButtons />
         </div>
       </header>
@@ -419,7 +430,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
       <CheckNotice checks={socket.checks} characterId={character.id} error={socket.checkError} onClearError={socket.clearCheckError} onRoll={(checkId) => socket.sendCheck('roll_check', { checkId })} />
 
-      <div className="mx-4 mb-4 grid grid-cols-2 gap-3">
+      <div data-tour="vitals" className="mx-4 mb-4 grid grid-cols-2 gap-3">
         {/* Al subir de nivel, la vida nueva llega antes que su máximo: nunca se enseña por encima */}
         <StatBar label="Vida" current={liveHp} max={Math.max(fullStats?.maxHp ?? 0, liveHp)} color="ember" />
         <StatBar label={resourceName} current={liveMp} max={Math.max(fullStats?.maxMp ?? 0, liveMp)} color="arcane" />
@@ -469,7 +480,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
       <StoryPanel events={events} />
 
-      <nav className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap">
+      <nav data-tour="player-tabs" className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap">
         {tabs.map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`px-3 sm:px-4 py-2 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
         ))}
@@ -478,6 +489,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       <div className="flex-1 m-4 panel p-4 sm:p-6">
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
           <div className="space-y-3 mb-4 empty:hidden">
+            {myParticipant && <TutorialOffer id={screen} />}
             {combatError && (
               <button onClick={clearCombatError} className="block w-full text-left text-sm text-ember-400 bg-ember-600/10 border border-ember-600 rounded-sm px-3 py-2">
                 {combatError} (toca para cerrar)
@@ -535,7 +547,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         )}
         {tab === 'nivel' && <LevelPanel character={character} inCombat={!!myParticipant} token={token} onChanged={onCharacterChanged} />}
         {tab === 'misiones' && (
-          <ul className="space-y-2 text-sm text-parchment-500">
+          <ul data-tour="quests" className="space-y-2 text-sm text-parchment-500">
             {campaign.quests?.length ? campaign.quests.map((q: any) => (
               <li key={q.id} className="border border-stone-700 rounded-sm p-3">
                 <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
@@ -706,13 +718,13 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
           {blocked ?? (itemsBanned ? 'En este combate no se pueden usar objetos. Cambiar de equipo gasta tu acción secundaria de este turno.' : 'Usar un objeto o cambiar de equipo gasta tu acción secundaria de este turno.')}
         </p>
       )}
-      <div>
+      <div data-tour="equipment">
         <p className="text-sm text-parchment-500 mb-2">Equipamiento ({equippedItems.length}/9 slots)</p>
         <ul className="space-y-2">
           {EQUIPMENT_SLOTS.map(slot => EquipmentSlot(slot))}
         </ul>
       </div>
-      <div>
+      <div data-tour="backpack">
         <p className="text-sm text-parchment-500 mb-2">Resto del inventario</p>
         {restItems.length > 0 ? (
           <ul className="space-y-2">{restItems.map((item: any) => Row(item))}</ul>
@@ -749,7 +761,7 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
 
   return (
     <div className="space-y-6">
-      <div>
+      <div data-tour="stat-points">
         <p className="text-parchment-300 mb-1">Nivel {character.level} <span className="text-parchment-700 text-sm">(máximo 20)</span></p>
         <p className="text-xs text-parchment-700 mb-3">
           {character.unspentStatPoints > 0
@@ -772,7 +784,7 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
         </div>
       </div>
 
-      <div className="bg-stone-800 border border-stone-700 rounded-sm p-4">
+      <div data-tour="point-history" className="bg-stone-800 border border-stone-700 rounded-sm p-4">
         <p className="text-parchment-300 mb-1">Qué elegiste en cada nivel</p>
         <p className="text-xs text-parchment-700 mb-3">Se gastan primero los puntos del nivel más bajo. Si bajas de nivel, pierdes solo lo de los niveles perdidos.</p>
         <PointHistory characterId={character.id} token={token} version={`${character.level}-${character.unspentStatPoints}-${character.skillPoints}`} />
@@ -812,7 +824,7 @@ function StatsTab({ character, token, onChanged, fullStats, background }: { char
       {background && <p className="text-sm text-parchment-500"><span className="text-gold-500">{background.name}.</span> {background.description}</p>}
       <button onClick={() => setEditing(true)} className="btn-secondary text-sm">Personalizar</button>
       {editing && <CharacterEditModal character={character} token={token} onClose={() => setEditing(false)} onSaved={onChanged} />}
-      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 font-mono">
+      <div data-tour="stats" className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 font-mono">
         {rows.map(([label, key]) => {
           const base = fullStats?.base?.[key] ?? (character as any)[key];
           const bonus = fullStats?.bonus?.[key] ?? 0;
@@ -963,33 +975,35 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
           : `Elige un objetivo: ataque básico (gratis) o una habilidad${learnedSkills.some((s: any) => s.cost > 0) ? ` (gasta ${resourceName})` : ''}. Te acercas solo si te llega el movimiento. Un enemigo en diagonal está a 2 casillas.`}
       </p>
       {guardian && <p className="text-sm text-arcane-400">{participantName(guardian)} te protege mientras siga a tu lado.</p>}
-      {myTurn && <button onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
+      {myTurn && <button data-tour="end-turn" onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
       {myTurn && isStanding(myParticipant) && <GuardControls actor={myParticipant} participants={combatState.participants} onGuard={onGuard} />}
-      {targets.length > 0 && <TargetSelect actor={myParticipant} targets={targets} value={target?.id ?? ''} onChange={onTargetChange} />}
-      {target && (
-        <div className={`border rounded-sm p-3 space-y-3 ${isMate ? 'border-arcane-600' : 'border-stone-700'}`}>
-          <p className="text-sm text-parchment-300">
-            <ParticipantIcon participant={target} className={`inline w-6 h-6 mr-2 align-text-bottom ${sideColor(target)}`} />
-            {participantName(target)}{isOffline(target, presence) && ' (sin conexión)'} ({participantEntity(target)?.currentHp} HP)
-            <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}</span>
-            <StatusList statuses={target.statuses} />
-          </p>
-          {isMate && supportSkills(target, allySkills).length > 0 && (
-            <div className="flex flex-wrap gap-2">{supportSkills(target, allySkills).map((skill: any) => renderSkillButton(skill, target))}</div>
-          )}
-          {isStanding(target) && (
-            <>
-              {isMate && <p className="text-xs text-ember-400">Atacarle, aunque es de tu bando (te pedirá confirmación):</p>}
-              <div className="flex flex-wrap gap-2">
-                <button disabled={!actionAvailable} onClick={() => attack('Ataque básico', target, () => onBasicAttack(target.id))} className="btn-secondary text-xs disabled:opacity-40">
-                  Ataque básico
-                </button>
-                {attackSkills.map((skill: any) => renderSkillButton(skill, target))}
-              </div>
-            </>
-          )}
-        </div>
-      )}
+      <div data-tour="combat-target" className="space-y-4 empty:hidden">
+        {targets.length > 0 && <TargetSelect actor={myParticipant} targets={targets} value={target?.id ?? ''} onChange={onTargetChange} />}
+        {target && (
+          <div className={`border rounded-sm p-3 space-y-3 ${isMate ? 'border-arcane-600' : 'border-stone-700'}`}>
+            <p className="text-sm text-parchment-300">
+              <ParticipantIcon participant={target} className={`inline w-6 h-6 mr-2 align-text-bottom ${sideColor(target)}`} />
+              {participantName(target)}{isOffline(target, presence) && ' (sin conexión)'} ({participantEntity(target)?.currentHp} HP)
+              <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}</span>
+              <StatusList statuses={target.statuses} />
+            </p>
+            {isMate && supportSkills(target, allySkills).length > 0 && (
+              <div className="flex flex-wrap gap-2">{supportSkills(target, allySkills).map((skill: any) => renderSkillButton(skill, target))}</div>
+            )}
+            {isStanding(target) && (
+              <>
+                {isMate && <p className="text-xs text-ember-400">Atacarle, aunque es de tu bando (te pedirá confirmación):</p>}
+                <div className="flex flex-wrap gap-2">
+                  <button disabled={!actionAvailable} onClick={() => attack('Ataque básico', target, () => onBasicAttack(target.id))} className="btn-secondary text-xs disabled:opacity-40">
+                    Ataque básico
+                  </button>
+                  {attackSkills.map((skill: any) => renderSkillButton(skill, target))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+      </div>
       {ownSkills.length > 0 && (
         <div className="border border-arcane-600 rounded-sm p-3">
           <p className="text-sm text-parchment-300 mb-2">Sobre ti ({myParticipant.character.currentHp} HP)<StatusList statuses={myParticipant.statuses} /></p>

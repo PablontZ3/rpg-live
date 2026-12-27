@@ -1,0 +1,503 @@
+/**
+ * La guía de la web (`/guia` y el botón «Guía»). Cuenta las reglas como están en
+ * el juego: si cambia una, cambia aquí su apartado. No pongas aquí cuántas clases
+ * u objetos hay: eso sale de los JSON y se quedaría viejo.
+ */
+export interface GuideSection {
+  title: string;
+  text?: string[];
+  list?: string[];
+}
+
+export interface GuideChapter {
+  id: string;
+  title: string;
+  audience: 'Para todos' | 'Si juegas' | 'Si diriges';
+  sections: GuideSection[];
+}
+
+export const GUIDE: GuideChapter[] = [
+  {
+    id: 'empezar',
+    title: 'Empezar',
+    audience: 'Para todos',
+    sections: [
+      {
+        title: 'Qué es RPG Live',
+        text: [
+          'Un juego de rol por turnos para varias personas a la vez. Una dirige la historia, el máster: cuenta lo que pasa, prepara los combates y reparte premios. Las demás llevan cada una a un personaje.',
+          'No hay cuentas de jugador y de máster: con la misma puedes jugar en unas partidas y dirigir otras.',
+        ],
+      },
+      {
+        title: 'Para jugar',
+        list: [
+          'Crea un personaje en la pestaña «Personajes» del lobby.',
+          'Ve a «Unirse», elige ese personaje y escribe el código que te haya pasado el máster, o entra en una campaña pública.',
+          'En la sala de espera, márcate como preparado. El máster empieza cuando lo estén todos.',
+        ],
+      },
+      {
+        title: 'Para dirigir',
+        list: [
+          'Crea una campaña en «Mis Campañas».',
+          'Pasa su código a tus jugadores y entra en ella.',
+          'Cuando estén todos preparados, pulsa «Iniciar partida».',
+        ],
+      },
+      {
+        title: 'Tu cuenta y el código de recuperación',
+        text: [
+          'Al registrarte recibes un código de recuperación. Guárdalo: es la única forma de entrar si olvidas la contraseña, porque la web no manda correos. Se enseña una sola vez, y cuando lo usas se cambia por otro.',
+          'En «Mi cuenta», dentro del lobby, cambias la contraseña y creas un código nuevo si has perdido el anterior.',
+          'La sesión dura 7 días. Si caduca, vuelves a entrar y sigues donde estabas.',
+        ],
+      },
+      {
+        title: 'Los tutoriales',
+        text: ['La primera vez que entras en una pantalla te la explicamos. Para repetirlo, pulsa «Tutorial». Si no quieres que salgan solos, pulsa «No mostrar más tutoriales» en cualquiera de ellos. Lo que ya has visto se recuerda en cada navegador, así que en otro dispositivo volverán a salir.'],
+      },
+    ],
+  },
+  {
+    id: 'personaje',
+    title: 'Crear tu personaje',
+    audience: 'Si juegas',
+    sections: [
+      {
+        title: 'Los seis pasos',
+        list: [
+          'Nombre.',
+          'Raza: suma y a veces resta atributos.',
+          'Clase: decide tu vida, tu recurso, tus habilidades y tu equipo inicial.',
+          'Trasfondo: lo que hacías antes. Suma atributos y cambia parte del equipo o del oro.',
+          'Aspecto: retrato, color, título y descripción. Opcional.',
+          'Personalidad: hasta tres rasgos y tu historia. Opcional. Aquí ves también con qué empezarás.',
+        ],
+      },
+      {
+        title: 'Qué hace cada atributo',
+        list: [
+          'Fuerza (FUE): acertar y hacer daño con las armas pesadas.',
+          'Destreza (DES): lo mismo con arcos, dagas y otras armas ligeras. También te hace más difícil de alcanzar y te da más golpes críticos.',
+          'Constitución (CON): más vida, y más cada nivel.',
+          'Inteligencia (INT), Sabiduría (SAB) y Carisma (CAR): los hechizos, según tu clase. La Sabiduría, además, te defiende de la magia.',
+          'Velocidad (VEL): cuántas casillas te mueves y lo pronto que te toca en combate.',
+        ],
+        text: ['Lo que se suma a las tiradas no es la puntuación, sino su modificador: con 10 es 0 y sube uno cada 2 puntos. A partir de 20, uno cada 4.'],
+      },
+      {
+        title: 'Qué puedes cambiar después',
+        text: [
+          'El nombre, el aspecto y la personalidad, siempre, en «Personalizar». Algunos títulos se consiguen al subir de nivel. Nada de esto da ventaja.',
+          'La raza, la clase y el trasfondo no se cambian. Si te arrepientes, crea otro personaje: puedes tener varios.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'unirse',
+    title: 'Entrar en una partida',
+    audience: 'Si juegas',
+    sections: [
+      {
+        title: 'Unirse',
+        text: [
+          'En «Unirse», elige primero el personaje. Luego escribe el código o elige una campaña pública. Las públicas solo salen en la lista hasta que empiezan; después se entra con el código, si el máster la mantiene abierta.',
+          'Una vez dentro, no puedes cambiar de personaje. El máster sí puede cambiártelo por otro de los tuyos.',
+        ],
+      },
+      {
+        title: 'Un personaje en varias partidas',
+        text: ['Puedes llevar el mismo a varias. Conserva en todas su nivel, su experiencia, su oro y sus objetos. Lo único que no puede es estar en dos combates a la vez.'],
+      },
+      {
+        title: 'Salir y volver',
+        text: [
+          '«← Lobby» te saca de la sala sin abandonar la partida. Para volver, entra desde «Tus partidas».',
+          '«Abandonar» sí te quita de la campaña. Tu personaje sigue siendo tuyo, pero tendrías que unirte otra vez.',
+        ],
+      },
+      {
+        title: 'Si se te va la conexión',
+        text: [
+          'Tienes un minuto para volver sin perder nada. Después, tu turno pasa solo si hay otro jugador esperando, y no recibes la experiencia de los combates ni las recompensas de las misiones que terminen mientras faltas.',
+          'Al volver recuperas tu sitio, y te contamos qué ha cambiado en tu personaje.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ficha',
+    title: 'Tu ficha',
+    audience: 'Si juegas',
+    sections: [
+      {
+        title: 'Lo que ves arriba',
+        list: [
+          'Vida: a 0, caes.',
+          'Recurso: maná, furia, energía o como se llame en tu clase. Se gasta con las habilidades.',
+          'Experiencia: no se pierde al subir de nivel; se va acumulando.',
+          'Los avisos: quién falta, la narración del máster, las tiradas que te pide y los regalos.',
+        ],
+      },
+      {
+        title: 'Las pestañas',
+        list: [
+          'Personaje: tus atributos y cómo están tus compañeros.',
+          'Inventario: lo que llevas puesto y tu mochila.',
+          'Habilidades: tu árbol y, en combate, tus ataques.',
+          'Nivel: repartir puntos de atributo.',
+          'Misiones y chat.',
+          'Mapa: solo en combate.',
+          'Fabricar: cuando no hay combate. Tienda: solo si el máster ha abierto una.',
+        ],
+      },
+      {
+        title: 'Recuperar vida y recurso',
+        list: [
+          'Con pociones y habilidades de curación.',
+          'Subiendo de nivel: se llenan los dos, salvo que estés caído.',
+          'Con un descanso, que lo da el máster. El corto devuelve la mitad y no levanta a los caídos. El largo lo devuelve todo y los levanta.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'combate',
+    title: 'Combate',
+    audience: 'Para todos',
+    sections: [
+      {
+        title: 'De quién es el turno',
+        text: [
+          'Al empezar, cada uno tira un dado de 20 y le suma su Velocidad. Ese es el orden durante todo el combate.',
+          'Cuando te toca, suena un aviso, sale «¡Tu turno!» y cambia el título de la pestaña del navegador. Los navegadores no dejan que suene hasta que tocas la página una vez.',
+        ],
+      },
+      {
+        title: 'Qué puedes hacer en tu turno',
+        list: [
+          'Una acción principal: ataque básico, una habilidad, defenderte o proteger a alguien.',
+          'Una acción secundaria: usar un objeto o cambiar de equipo, en «inventario».',
+          'Moverte tantas casillas como tu Velocidad, en una o en varias veces, antes o después de atacar.',
+        ],
+        text: ['El turno no se acaba solo: pulsa «Terminar turno».'],
+      },
+      {
+        title: 'El mapa',
+        text: [
+          'Cada uno sale con su retrato o su dibujo. Los enemigos van en rojo y con ▲; los NPC y las criaturas de vuestro bando, con ◆; los personajes, sin símbolo. Los caídos están en gris y con ✕. El borde dorado marca de quién es el turno.',
+          'Las distancias se cuentan en horizontal y en vertical, así que en diagonal son 2 casillas. Se rodea a quien está en pie: no se le atraviesa.',
+          'Para moverte, toca una casilla iluminada. Al atacar a alguien que está lejos te acercas solo; si no te llega el movimiento, te avisa y no gastas nada. Las armas a distancia, como los arcos, disparan sin acercarse.',
+        ],
+      },
+      {
+        title: 'Ataques de oportunidad',
+        text: ['Si te alejas de un enemigo que tienes al lado, te ataca gratis. Antes de moverte te lo preguntamos. A los enemigos les pasa lo mismo al alejarse de ti.'],
+      },
+      {
+        title: 'Cómo se decide si aciertas',
+        text: [
+          'Se tira un dado de 20 y se le suma tu modificador y los bonos de tu clase o de la habilidad. Si iguala o supera la Armadura del objetivo, aciertas. Los hechizos van contra su defensa mágica.',
+          'La Armadura solo sirve para que fallen: no reduce el daño del golpe que acierta.',
+          'Un golpe crítico hace un 50 % más de daño. Lo es siempre que sale un 20 en el dado y, si no, con una probabilidad que sube con la Destreza.',
+          'En el registro del combate ves cada tirada con sus cuentas.',
+        ],
+      },
+      {
+        title: 'Defenderse y proteger',
+        text: [
+          'Defenderte reduce a la mitad el daño que recibes. Proteger a un aliado te coloca a su lado y hace que recibas tú los golpes que le dirijan, salvo los de área.',
+          'Los dos gastan la acción principal y duran hasta tu próximo turno.',
+        ],
+      },
+      {
+        title: 'Estados',
+        text: ['Veneno, quemaduras, aturdimiento, escudos... Duran un número de turnos de quien los lleva. Si te ponen otra vez el mismo, se renueva en vez de acumularse. Al acabar el combate se quitan todos.'],
+      },
+      {
+        title: 'Si caes a 0',
+        text: [
+          'En cada turno tuyo se tira solo un dado de 20. Con 10 o más es un éxito; con menos, un fallo. Un 1 cuenta como dos fallos, y un 20 te levanta en el acto.',
+          'Con tres éxitos te levantas con un 10 % de tu vida y actúas a partir del turno siguiente. Con tres fallos dejas de tirar, y un compañero tiene que reanimarte con una habilidad o un objeto.',
+          'El personaje nunca se borra. Si caéis todos, habéis perdido el combate, y el máster puede levantaros con un descanso largo o curándoos.',
+        ],
+      },
+      {
+        title: 'Atacar a un aliado',
+        text: ['Se puede: elígelo en el desplegable de objetivos y confirma. Las habilidades de área solo alcanzan a los enemigos.'],
+      },
+      {
+        title: 'Cómo termina',
+        text: [
+          'Ganáis cuando caen todos los enemigos. La experiencia se reparte entre los que están conectados, también los caídos, y el máster reparte el botín.',
+          'Si llegas con el combate empezado, el máster puede meterte.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'niveles',
+    title: 'Niveles y habilidades',
+    audience: 'Si juegas',
+    sections: [
+      {
+        title: 'Subir de nivel',
+        text: ['El nivel máximo es el 20. Cada nivel te da más vida, más recurso y 2 puntos de atributo, y cada dos niveles, un punto de habilidad.'],
+      },
+      {
+        title: 'El árbol de habilidades',
+        text: [
+          'Tiene cuatro tramos, en los niveles 5, 10, 15 y 20, con tres opciones cada uno. Un punto sirve para aprender una habilidad o para subir un rango a una que ya tienes. Muchas llegan al rango X; las únicas se aprenden y no mejoran.',
+          'La habilidad con la que empiezas se puede mejorar desde el nivel 2. Tendrás 10 puntos en total, así que no da para todo: elige.',
+        ],
+      },
+      {
+        title: 'Cambiar de idea',
+        text: ['En la pestaña «nivel», «Reiniciar mis puntos» te devuelve todos los gastados. Tienes que estar fuera de combate, con la vida y el recurso al máximo.'],
+      },
+      {
+        title: 'Bajar de nivel',
+        text: ['Pasa si el máster te quita experiencia. Pierdes solo lo que elegiste con los puntos de esos niveles, y al volver a subir los repartes de nuevo.'],
+      },
+    ],
+  },
+  {
+    id: 'objetos',
+    title: 'Objetos, tienda y fabricación',
+    audience: 'Si juegas',
+    sections: [
+      {
+        title: 'Equiparte',
+        text: ['Hay nueve huecos: cabeza, torso, dos accesorios, dos anillos, cuello y las dos manos. Con un arma a dos manos no puedes llevar nada en la otra.'],
+      },
+      {
+        title: 'Usar, dar y tirar',
+        text: [
+          'Fuera de combate usas los objetos cuando quieras. En combate gastan tu acción secundaria, y algunos, como las bombas, solo sirven ahí.',
+          'Puedes dar objetos a tus compañeros cuando no hay combate. Lo que tiras no se recupera.',
+        ],
+      },
+      {
+        title: 'Tienda',
+        text: ['Aparece cuando el máster la abre. Lo normal es que un objeto se venda por la mitad de lo que cuesta. Para vender o dar algo que llevas puesto, quítatelo antes.'],
+      },
+      {
+        title: 'Fabricar',
+        text: ['En «fabricar» están todas las recetas, con lo que necesitas y lo que tienes. Las que ya puedes hacer salen primero. Algunas piden también oro.'],
+      },
+      {
+        title: 'Botín',
+        text: ['Al ganar un combate, el registro dice qué habéis encontrado. Lo reparte el máster y te llega un aviso con lo tuyo.'],
+      },
+    ],
+  },
+  {
+    id: 'historia',
+    title: 'Historia, tiradas y chat',
+    audience: 'Para todos',
+    sections: [
+      {
+        title: 'La narración',
+        text: ['Lo que cuenta el máster sale en grande encima de las pestañas de los jugadores. Si plantea una decisión, habladlo: el resultado lo marca el máster en su panel. «Ver lo anterior» enseña todo lo que ha pasado.'],
+      },
+      {
+        title: 'Tiradas contra una dificultad',
+        text: [
+          'El máster pide una tirada, por ejemplo de Destreza para no hacer ruido, y a los jugadores que elige les sale el botón «Tirar». Es un dado de 20 más el modificador de ese atributo, contando el equipo, y se supera si iguala o pasa la dificultad.',
+          'Si la dificultad es secreta, solo ves si lo has conseguido.',
+        ],
+      },
+      {
+        title: 'Chat y dados',
+        list: [
+          'Grupo, Global y Combate los leen todos los de la partida.',
+          '«Privado al máster» solo lo leéis tú y el máster, que puede contestarte también en privado.',
+          'Escribe /d20 para tirar un dado. Valen d4, d6, d8, d10, d12, d20 y d100, de uno en uno.',
+          'Con el desplegable «Tiradas» eliges cuáles se mezclan con los mensajes.',
+        ],
+      },
+      {
+        title: 'Misiones',
+        text: ['Las crea el máster y las ves en su pestaña. Pueden dar experiencia, oro y objetos: cada uno recibe la recompensa entera, si está conectado cuando se completa o se ha ido hace menos de un minuto.'],
+      },
+    ],
+  },
+  {
+    id: 'dirigir',
+    title: 'Dirigir una campaña',
+    audience: 'Si diriges',
+    sections: [
+      {
+        title: 'Crearla',
+        text: [
+          'En «Mis Campañas» le pones nombre, descripción, imagen y máximo de jugadores. Pública sale en la lista de «Unirse» hasta que empieza; privada, solo con el código. La contraseña es opcional en las dos.',
+          '«Cerrar» impide que entre más gente sin echar a nadie. «Eliminar» la borra para siempre.',
+        ],
+      },
+      {
+        title: 'Tu panel',
+        list: [
+          'Encuentro y Combate activo: preparar y dirigir combates.',
+          'Narrativa: contar lo que pasa y plantear decisiones.',
+          'Dados: tira a la vista de todos, solo para ti o para un jugador.',
+          'Jugadores: sus fichas, el descanso y el botín.',
+          'Pedir una tirada, NPC, Tienda, Misiones y Chat.',
+        ],
+      },
+      {
+        title: 'Una sesión, paso a paso',
+        list: [
+          'Cuenta dónde están y qué ven, con «Nuevo evento narrativo».',
+          'Cuando intenten algo que pueda salir mal, pide una tirada.',
+          'Si llega la pelea, prepara un encuentro.',
+          'Al ganar, reparte el botín en «Jugadores».',
+          'Dales un descanso, abre una tienda si llegan a un pueblo y completa la misión.',
+        ],
+      },
+      {
+        title: 'Pausar y terminar',
+        text: ['En pausa no se puede empezar un combate. Terminada, la campaña solo se consulta: se puede hablar y tirar dados, pero para cambiar algo hay que reabrirla. No se pierde nada.'],
+      },
+      {
+        title: 'Problemas con un jugador',
+        text: [
+          'Desde su ficha puedes expulsarlo; no podrá volver hasta que lo readmitas. En combate no se puede expulsar a quien está luchando.',
+          'También puedes cambiarle el personaje por otro de los suyos.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'encuentros',
+    title: 'Preparar y dirigir combates',
+    audience: 'Si diriges',
+    sections: [
+      {
+        title: 'Montar un encuentro',
+        list: [
+          'Pulsa «Nuevo encuentro» y marca qué jugadores luchan. Quien esté a 0 de vida no puede entrar.',
+          'Pon enemigos: del catálogo, de un encuentro guardado o de una propuesta a la medida del grupo.',
+          'Márcalos. Añadirlos a la campaña no los mete en el combate: solo entran los marcados.',
+          'Si quieres, colócalos a todos en el mapa. Si no, se reparten solos.',
+          'Pulsa «Iniciar combate».',
+        ],
+      },
+      {
+        title: 'La dificultad',
+        text: ['Con jugadores y enemigos marcados sale una estimación: fácil, equilibrado, difícil o muy peligroso. Cuenta con el grupo descansado y sin ayuda de NPC, así que si llegan heridos será más duro.'],
+      },
+      {
+        title: 'Encuentros guardados',
+        text: ['Marca un grupo de enemigos, ponle nombre y guárdalo. Podrás colocarlo en cualquiera de tus campañas, con los nombres que les pusieras y toda la vida.'],
+      },
+      {
+        title: 'Durante el combate',
+        list: [
+          'Los enemigos juegan solos. Cada uno tiene su forma de luchar.',
+          'Puedes dañar, curar y poner o quitar estados a cualquiera.',
+          'Si alguien llega tarde, sale un botón para meterlo.',
+          '«Forzar avance de turno» pasa al siguiente si alguien se ha quedado parado.',
+          '«Finalizar combate» lo corta: nadie gana y no hay experiencia.',
+        ],
+      },
+      {
+        title: 'NPC',
+        text: [
+          'Son personajes tuyos. Sin vida, solo están en la historia. Con vida, los marcas en un encuentro y luchan junto al grupo, jugando tú sus turnos o solos.',
+          'Puedes elegirles un retrato. Su daño se escribe con dados: 1d8 es una espada normal, y 2d6+3, un golpe fuerte. Para alguien hostil, usa un enemigo del catálogo y cámbiale el nombre.',
+        ],
+      },
+      {
+        title: 'Combates entre jugadores',
+        text: [
+          'En «Nuevo encuentro», elige «Entre jugadores» y marca al menos a dos. Pueden ir todos contra todos o por equipos, hasta cuatro. Gana el último en pie o el último equipo.',
+          'Si no es a muerte, al acabar todos recuperan la vida y el recurso con que entraron. Si es a muerte, nadie recupera nada y los caídos se quedan a 0 hasta que los cures. El personaje no se borra nunca.',
+          'También decides si se pueden usar objetos, que no se devuelven, y cuánta experiencia se lleva cada ganador. No hay tiradas para levantarse, y nadie entra una vez empezado.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'recompensas',
+    title: 'Premios, descanso y tiendas',
+    audience: 'Si diriges',
+    sections: [
+      {
+        title: 'La ficha de un jugador',
+        text: ['Pulsa su nombre en «Jugadores». Ahí cambias su vida, su recurso, su oro, su experiencia y sus objetos, y ves qué eligió en cada nivel.'],
+      },
+      {
+        title: 'Botín',
+        text: ['Tras una victoria aparece «Botín por repartir» en «Jugadores», con una propuesta a partes iguales entre los conectados. Cámbiala si quieres y pulsa «Repartir». Lo que no asignes a nadie se pierde.'],
+      },
+      {
+        title: 'Descanso',
+        text: ['Corto: la mitad de la vida y del recurso, sin levantar a los caídos. Largo: todo, y los levanta. Es para todo el grupo y no se puede en combate.'],
+      },
+      {
+        title: 'Misiones',
+        text: ['Al crear una, abre «Recompensa» para añadir experiencia, oro u objetos, y elige quién la recibe. Se entrega al pulsar «Completar», una sola vez aunque la reabras. Solo llega a quien está conectado o se ha ido hace menos de un minuto; te decimos quién se la ha perdido.'],
+      },
+      {
+        title: 'Tiendas',
+        text: ['Abre la que encaje con el sitio al que han llegado: cada una vende cosas distintas. Solo puede haber una abierta. Se comercia mientras no haya combate y la partida no esté en pausa.'],
+      },
+    ],
+  },
+  {
+    id: 'problemas',
+    title: 'Si algo no va',
+    audience: 'Para todos',
+    sections: [
+      {
+        title: 'La web tarda en abrirse',
+        text: ['Si nadie la usa durante un rato, el servidor se duerme. La primera visita puede tardar cerca de un minuto en despertarlo; después va normal.'],
+      },
+      {
+        title: 'Pone «sin conexión»',
+        text: ['Espera unos segundos: vuelve sola y se pone al día. Si no, recarga la página. No pierdes nada: el combate, el chat y la historia están guardados.'],
+      },
+      {
+        title: 'No me deja atacar',
+        list: [
+          'Mira si es tu turno y si ya has gastado la acción principal.',
+          '«Fuera de alcance»: no te llega el movimiento. Acércate y ataca en el siguiente turno.',
+          'Una habilidad apagada pide más recurso del que tienes o un nivel más alto.',
+          'El miedo y otros estados te quitan el ataque, pero no el movimiento.',
+        ],
+      },
+      {
+        title: 'El combate está parado',
+        text: ['Arriba pone de quién es el turno. Si esa persona se ha ido, pasa solo al cabo de un minuto si hay otro jugador esperando. El máster también puede forzarlo.'],
+      },
+      {
+        title: 'No suena cuando me toca',
+        text: ['Toca la página una vez al entrar, mira que no ponga «Turno en silencio» y sube el volumen. En algunos móviles no vibra.'],
+      },
+      {
+        title: 'He olvidado la contraseña',
+        text: ['En la pantalla de entrada, «He olvidado mi contraseña» te pide el código de recuperación. Sin él no podemos recuperar la cuenta.'],
+      },
+    ],
+  },
+];
+
+export const AUDIENCES: GuideChapter['audience'][] = ['Para todos', 'Si juegas', 'Si diriges'];
+
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Apartados que contienen todas las palabras, sin mirar tildes ni mayúsculas. Primero los que las llevan en el título */
+export function searchGuide(query: string): { chapter: GuideChapter; section: GuideSection }[] {
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const inTitle = (r: { section: GuideSection }) => words.every((w) => plain(r.section.title).includes(w));
+  return GUIDE
+    .flatMap((chapter) => chapter.sections.map((section) => ({ chapter, section })))
+    .filter(({ chapter, section }) => {
+      const all = plain([chapter.title, section.title, ...(section.text ?? []), ...(section.list ?? [])].join(' '));
+      return words.every((w) => all.includes(w));
+    })
+    .sort((a, b) => Number(inTitle(b)) - Number(inTitle(a)));
+}

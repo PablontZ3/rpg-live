@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { useHelp } from '@/hooks/useHelp';
 import { useOnce } from '@/hooks/useOnce';
 import { SessionExpiredNotice } from './Notices';
 import { RecoveryCode } from './RecoveryCode';
@@ -28,6 +29,7 @@ export function AuthGate({ title, subtitle, expired, onAuth }: AuthGateProps) {
   const [recoveryCode, setRecoveryCode] = useState('');
   const [issued, setIssued] = useState<{ token: string; code: string } | null>(null); // código nuevo, antes de entrar
   const [error, setError] = useState<string | null>(null);
+  const openGuide = useHelp((s) => s.openGuide);
   const once = useOnce();
 
   function changeMode(next: Mode) {
@@ -96,6 +98,7 @@ export function AuthGate({ title, subtitle, expired, onAuth }: AuthGateProps) {
             {error && <p role="alert" className="text-ember-400 text-sm">{error}</p>}
             <button className="btn-primary w-full">{SUBMIT[mode]}</button>
             {mode === 'login' && <button type="button" onClick={() => changeMode('recover')} className="w-full text-sm text-parchment-500 hover:text-gold-500 underline">He olvidado mi contraseña</button>}
+            <button type="button" onClick={() => openGuide('empezar')} className="w-full text-sm text-parchment-500 hover:text-gold-500 underline">¿Primera vez? Lee la guía</button>
           </>
         )}
       </form>

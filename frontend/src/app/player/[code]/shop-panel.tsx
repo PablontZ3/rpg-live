@@ -41,7 +41,7 @@ export function ShopPanel({ shop, campaignId, character, itemTemplates, token, o
   const tabClass = (active: boolean) => `px-3 py-1 rounded-sm border text-sm ${active ? 'border-gold-500 text-gold-500 bg-stone-800' : 'border-stone-700 text-parchment-700'}`;
 
   return (
-    <div className="space-y-4">
+    <div data-tour="shop" className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-56">
           <h2 className="text-xl text-gold-500">{shop.name}</h2>

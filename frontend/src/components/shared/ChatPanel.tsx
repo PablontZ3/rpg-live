@@ -69,7 +69,7 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = fa
   }
 
   return (
-    <div className={`flex flex-col ${fill ? 'grow min-h-0' : ''}`}>
+    <div data-tour="chat" className={`flex flex-col ${fill ? 'grow min-h-0' : ''}`}>
       {rolls.length > 0 && (
         <label className="mb-2 flex items-center justify-end gap-2 text-xs text-parchment-500">
           Tiradas

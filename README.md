@@ -14,6 +14,7 @@ Monorepo con dos aplicaciones:
   - `/lobby`  → Hub unificado (personajes + campañas + unirse)
   - `/player/[code]`  → Interfaz de Jugador durante la partida (con mapa táctico integrado)
   - `/master/[code]`  → Interfaz del Máster (DM) durante la partida (con vista de mapa)
+  - `/guia`  → Guía de cómo funciona todo, sin iniciar sesión
   - ~~`/screen/[code]`~~  → **DEPRECATED** — Pantalla grande sin actualizaciones (mantenido solo por compatibilidad)
 
 ## Arquitectura y decisiones clave
@@ -171,6 +172,7 @@ Gana el último en pie o el último equipo. No entran enemigos ni NPC.
 
 ## Detalles de uso
 
+- **Ayuda**: cada pantalla se explica sola la primera vez. «Tutorial» lo repite y «Guía» abre la guía completa, con buscador
 - **Crear personaje**: 6 pasos (nombre, raza, clase, trasfondo, aspecto y personalidad), con vuelta atrás
 - **Auto-guardado**: personajes y campañas se guardan al pulsar **Enter** o al salir del campo. **Escape** descarta los cambios de un personaje
 - **Salir de una partida**: "← Lobby" no cierra la sesión; "Cerrar sesión" sí. La sesión caduca a los 7 días

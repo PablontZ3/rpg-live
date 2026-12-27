@@ -57,7 +57,7 @@ export function SkillTree({ characterId, token, version, onSkillChosen }: SkillT
   const improvesAt = selectedSkill && selectedSkill.currentRank > 0 ? nextImprovedRank(selectedSkill, selectedSkill.currentRank) : null;
 
   return (
-    <div className="space-y-6">
+    <div data-tour="skill-tree" className="space-y-6">
       {/* Header con puntos disponibles */}
       <div className="panel p-4 border-gold-600">
         <div className="flex items-center justify-between mb-2">
