@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { CheckNotice } from './check-notice';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { rankStats, skillAtRank, skillRequiredLevel, skillWarnings } from '@/lib/skills';
@@ -10,7 +11,7 @@ import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
 import { formatItemStatsMultiline } from '@/lib/itemStats';
-import { describePvp, distanceBetween, isOffline, isStanding, participantEntity, participantName, sameSide } from '@/lib/combat';
+import { deathSaveText, guardianOf, describePvp, distanceBetween, isOffline, isStanding, participantEntity, participantName, sameSide } from '@/lib/combat';
 import { cellKey, reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
@@ -37,6 +38,8 @@ import { SessionButtons } from '@/components/shared/SessionButtons';
 import { CampaignImage } from '@/components/shared/CampaignImage';
 import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
 import { TargetSelect, sortTargets } from '@/components/shared/TargetSelect';
+import { questReward } from '@/lib/quests';
+import { GuardControls } from '@/components/shared/GuardControls';
 import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFireDialog';
 import { StatusList } from '@/components/shared/StatusList';
 import { Character, CombatParticipant, CombatState, Shop } from '@/lib/types';
@@ -309,7 +312,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   const [tab, setTab] = useState<Tab>('personaje');
   const [targetId, setTargetId] = useState(''); // aquí, para no perder el objetivo al ir al mapa y volver
   const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number; maxMp: number; critChance: number } | null>(null);
-  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError, characterHp, combatLog, combatOutcome, combatSummary, clearCombatOutcome, chatError, connectionLost, itemGranted, presence } = socket;
+  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, guard, endTurn, combatError, clearCombatError, characterHp, combatLog, combatOutcome, combatSummary, clearCombatOutcome, chatError, connectionLost, itemGranted, presence } = socket;
   const liveHp = characterHp[character.id]?.currentHp ?? character.currentHp;
 
   const myParticipant = combatState?.participants.find((p: any) => p.character?.id === character.id);
@@ -405,6 +408,8 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       <ConnectionNotice lost={connectionLost} />
       <CampaignStatusNotice status={campaign.status} className="mx-4 mb-4" />
       <AbsentNotice campaign={campaign} presence={presence} className="mx-4 mb-4" />
+
+      <CheckNotice checks={socket.checks} characterId={character.id} error={socket.checkError} onClearError={socket.clearCheckError} onRoll={(checkId) => socket.sendCheck('roll_check', { checkId })} />
 
       <div className="mx-4 mb-4 grid grid-cols-2 gap-3">
         {/* Al subir de nivel, la vida nueva llega antes que su máximo: nunca se enseña por encima */}
@@ -512,6 +517,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               if (!actor) return;
               basicAttack({ combatId: combatState.id, actorParticipantId: actor.id, targetParticipantId: targetId });
             }}
+            onGuard={(targetParticipantId?: string) => {
+              if (myParticipant) guard({ combatId: combatState.id, actorParticipantId: myParticipant.id, targetParticipantId });
+            }}
             onEndTurn={() => combatState && endTurn(combatState)}
             token={token}
             onCharacterChanged={onCharacterChanged}
@@ -524,7 +532,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               <li key={q.id} className="border border-stone-700 rounded-sm p-3">
                 <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
                 {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
-                {q.xpReward && <p className="text-xs text-arcane-400 mt-1">{q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar, si estás conectado o te has ido hace menos de un minuto'}</p>}
+                {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">{questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar, si estás conectado o te has ido hace menos de un minuto'}</p>}
               </li>
             )) : <li className="text-parchment-700">Sin misiones activas todavía.</li>}
           </ul>
@@ -819,7 +827,7 @@ function StatsTab({ character, fullStats, background }: { character: Character; 
   );
 }
 
-function SkillsTab({ resourceName, presence, myTurn, combatState, character, skillTemplates, klass, masterId, targetId, onTargetChange, onUseSkill, onBasicAttack, onEndTurn, token, onCharacterChanged }: any) {
+function SkillsTab({ resourceName, presence, myTurn, combatState, character, skillTemplates, klass, masterId, targetId, onTargetChange, onUseSkill, onBasicAttack, onGuard, onEndTurn, token, onCharacterChanged }: any) {
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   useEffect(() => {
     api.getContent('status_effects').then(setStatusTemplates as any).catch(() => {});
@@ -883,6 +891,7 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
   // Si el elegido ha caído o aún no hay ninguno, el enemigo más cercano; nunca un aliado sin haberlo elegido
   const target = targets.find((p) => p.id === targetId) ?? targets.find((p) => !sameSide(myParticipant, p));
 
+  const guardian = guardianOf(myParticipant, combatState.participants);
   const isMate = !!target && sameSide(myParticipant, target);
 
   function attack(actionName: string, victim: CombatParticipant, act: () => void) {
@@ -933,7 +942,7 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
 
       <p className="text-sm text-parchment-500">
         {myParticipant?.character.currentHp <= 0
-          ? combatState.pvp?.mode === 'ffa' ? 'Has caído.' : 'Has caído. Un aliado puede reanimarte.'
+          ? combatState.pvp?.mode === 'ffa' ? 'Has caído.' : `Has caído. Un aliado puede reanimarte. ${deathSaveText(myParticipant) ?? ''}`
           : !myTurn
           ? `Turno de ${participantName(combatState.participants[combatState.turnIndex])}${isOffline(combatState.participants[combatState.turnIndex], presence, masterId) ? ' (sin conexión)' : ''}. Espera al tuyo…`
           : attackBlock && myParticipant?.usedMainAction
@@ -942,7 +951,9 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
           ? 'Ya has actuado este turno — termina el turno cuando quieras.'
           : `Elige un objetivo: ataque básico (gratis) o una habilidad${learnedSkills.some((s: any) => s.cost > 0) ? ` (gasta ${resourceName})` : ''}. Te acercas solo si te llega el movimiento. Un enemigo en diagonal está a 2 casillas.`}
       </p>
+      {guardian && <p className="text-sm text-arcane-400">{participantName(guardian)} te protege mientras siga a tu lado.</p>}
       {myTurn && <button onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
+      {myTurn && isStanding(myParticipant) && <GuardControls actor={myParticipant} participants={combatState.participants} onGuard={onGuard} />}
       {targets.length > 0 && <TargetSelect actor={myParticipant} targets={targets} value={target?.id ?? ''} onChange={onTargetChange} />}
       {target && (
         <div className={`border rounded-sm p-3 space-y-3 ${isMate ? 'border-arcane-600' : 'border-stone-700'}`}>

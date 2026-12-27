@@ -22,14 +22,17 @@ import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { MAX_XP_AWARD, localizeName } from '@/lib/stats';
 import { slotName } from '@/lib/equipment';
-import { describePvp, isOffline, participantEntity, participantName } from '@/lib/combat';
+import { deathSaveText, describePvp, guardianOf, isOffline, participantEntity, participantName } from '@/lib/combat';
 import { reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
 import { CombatParticipant, CombatState, DiceRollResult } from '@/lib/types';
+import { CheckPanel } from './check-panel';
+import { encounterDifficulty } from '@/lib/encounters';
 import { EncounterEnemies } from './encounter-enemies';
+import { EncounterProposal } from './encounter-proposal';
 import { ItemReward, ItemRewards } from './item-rewards';
 import { LootPanel } from './loot-panel';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
@@ -37,6 +40,7 @@ import { RestControl } from './rest-control';
 import { StatusEditor } from './status-editor';
 import { ShopControl } from './shop-control';
 import { getItemStats } from '@/lib/itemStats';
+import { questReward } from '@/lib/quests';
 
 // Lazy load componentes de combate (solo se usan durante combate)
 const TacticalGrid = dynamic(() => import('./tactical-grid').then(mod => ({ default: mod.TacticalGrid })), {
@@ -79,12 +83,12 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const isMaster = !!token && campaign?.masterId === decodeUserId(token);
   const socket = useCampaignSocket({ token: isMaster ? token : null, campaignCode: code });
   const {
-    combatState, events, presence, diceRolls, lobby, gameStarted, combatOutcome,
+    combatState, events, presence, diceRolls, checks, checkError, clearCheckError, sendCheck, lobby, gameStarted, combatOutcome,
     startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
     combatLog, clearCombatOutcome, combatError, clearCombatError,
-    basicAttack, move, messages, sendMessage, chatError, hydrateEvents, hydrateChat,
+    basicAttack, guard, move, messages, sendMessage, chatError, hydrateEvents, hydrateChat,
     actionError, clearActionError, connectionLost,
   } = socket;
 
@@ -301,6 +305,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
               clearCombatError();
               basicAttack({ combatId: combatState.id, actorParticipantId, targetParticipantId });
             }}
+            onNpcGuard={(actorParticipantId: string, targetParticipantId?: string) => {
+              clearCombatError();
+              guard({ combatId: combatState.id, actorParticipantId, targetParticipantId });
+            }}
             onNpcMove={(participantId: string, toX: number, toY: number) => {
               clearCombatError();
               move({ combatId: combatState.id, participantId, toX, toY });
@@ -352,6 +360,20 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         )}
         <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
         <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
+      </section>
+
+      <section className="panel p-4 lg:col-span-3">
+        <h2 className="text-parchment-300 mb-3">Pedir una tirada</h2>
+        <fieldset disabled={finished} className="contents">
+          <CheckPanel
+            checks={checks}
+            characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name }))}
+            error={checkError}
+            onClearError={clearCheckError}
+            onRequest={(check) => sendCheck('request_check', check)}
+            onClose={(checkId) => sendCheck('close_check', { checkId })}
+          />
+        </fieldset>
       </section>
 
       <section className="lg:col-span-2 panel p-4">
@@ -514,6 +536,10 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
   const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
 
+  const fighters = playerCharacters.filter((c: any) => selectedChars.includes(c.id));
+  const foes = (campaign.enemies ?? []).filter((e: any) => selectedEnemies.includes(e.id));
+  const difficulty = !isPvp && fighters.length > 0 && foes.length > 0 && encounterDifficulty(foes.map((e: any) => e.enemyId), fighters.map((c: any) => c.level), enemyTemplates);
+
   const pvpProblem = isPvp ? pvpMissing(pvp, selectedChars) : null;
   const ready = isPvp ? !pvpProblem : selectedChars.length > 0 && selectedEnemies.length > 0;
 
@@ -594,7 +620,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           )}
         </div>
 
-        {isPvp && <PvpSetup fighters={playerCharacters.filter((c: any) => selectedChars.includes(c.id))} choice={pvp} onChange={setPvp} />}
+        {isPvp && <PvpSetup fighters={fighters} choice={pvp} onChange={setPvp} />}
 
         {!isPvp && availableNpcs.length > 0 && (
           <div>
@@ -616,6 +642,9 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
         {!isPvp && <div>
           <div className="mb-3">
             <EncounterEnemies campaignId={campaign.id} enemies={campaign.enemies ?? []} enemyTemplates={enemyTemplates} selected={selectedEnemies} onSelect={setSelectedEnemies} token={token} onChanged={onCampaignChanged} />
+          </div>
+          <div className="mb-3">
+            <EncounterProposal campaignId={campaign.id} characters={fighters} enemyTemplates={enemyTemplates} token={token} onPlaced={(ids) => { setSelectedEnemies((prev) => [...prev, ...ids]); onCampaignChanged(); }} />
           </div>
           {selectedEnemies.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-3">
@@ -650,15 +679,21 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
 
           {showPositioning && ready && (
             <TacticalGrid
-              characters={playerCharacters.filter((c: any) => selectedChars.includes(c.id))}
+              characters={fighters}
               npcs={isPvp ? [] : availableNpcs.filter((n: any) => selectedNpcs.includes(n.id))}
-              enemies={isPvp ? [] : campaign.enemies.filter((e: any) => selectedEnemies.includes(e.id))}
+              enemies={isPvp ? [] : foes}
               positions={positions}
               onPositionChange={setPositions}
             />
           )}
         </div>
 
+        {difficulty && (
+          <p className="text-sm text-parchment-500">
+            Dificultad estimada: <span className={difficulty.color}>{difficulty.label}</span>
+            <span className="block text-xs text-parchment-700">Cuenta con el grupo descansado y sin ayuda de NPC.</span>
+          </p>
+        )}
         {pvpProblem && <p className="text-sm text-parchment-500">{pvpProblem}</p>}
         <ErrorNotice message={startError} onClose={onClearStartError} />
         <div className="flex gap-2 justify-end pt-2 border-t border-stone-700 mt-4">
@@ -1008,15 +1043,6 @@ function QuestsPanel({ campaign, itemTemplates, token, onChanged }: any) {
 }
 
 /** Quién se ha llevado la experiencia de una misión y quién no, por no estar */
-/** Lo que da una misión: "50 XP, 20 de oro, 2 × Poción de Vida" */
-function questReward(quest: any, itemTemplates: any[]): string {
-  return [
-    ...(quest.xpReward ? [`${quest.xpReward} XP`] : []),
-    ...(quest.goldReward ? [`${quest.goldReward} de oro`] : []),
-    ...((quest.itemRewards ?? []) as ItemReward[]).map((r) => `${r.quantity > 1 ? `${r.quantity} × ` : ''}${localizeName(itemTemplates, r.itemId)}`),
-  ].join(', ');
-}
-
 function describeReward({ text, rewarded, absent }: { text: string; rewarded: string[]; absent: string[] }): string {
   const names = new Intl.ListFormat('es', { type: 'conjunction' });
   if (rewarded.length === 0) return `Nadie ha recibido la recompensa (${text}): ninguno está conectado. Reabre la misión y complétala cuando vuelvan.`;
@@ -1024,7 +1050,7 @@ function describeReward({ text, rewarded, absent }: { text: string; rewarded: st
   return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
-function CombatControl({ combatState, combatLog, presence, latecomers, statusTemplates, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcMove }: any) {
+function CombatControl({ combatState, combatLog, presence, latecomers, statusTemplates, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
   const [showMap, setShowMap] = useState(false);
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const npcTurn = currentParticipant?.npc?.controlledByMaster && currentParticipant.npc.currentHp > 0 ? currentParticipant : null;
@@ -1049,6 +1075,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, statusTem
           combatState={combatState}
           participant={npcTurn}
           onAttack={(targetId) => onNpcAttack(npcTurn.id, targetId)}
+          onGuard={(allyId) => onNpcGuard(npcTurn.id, allyId)}
           onEndTurn={onEndTurn}
         />
       )}
@@ -1063,7 +1090,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, statusTem
 
       <ul className="space-y-2 max-h-64 overflow-y-auto">
         {combatState.participants.map((p: any) => (
-          <ParticipantHpRow key={p.id} participant={p} showTeam={combatState.pvp?.mode === 'teams'} offline={isOffline(p, presence)} statusTemplates={statusTemplates} onAdjustHp={onAdjustHp} onSetStatus={onSetStatus} />
+          <ParticipantHpRow key={p.id} participant={p} guardian={guardianOf(p, combatState.participants)} showTeam={combatState.pvp?.mode === 'teams'} offline={isOffline(p, presence)} statusTemplates={statusTemplates} onAdjustHp={onAdjustHp} onSetStatus={onSetStatus} />
         ))}
       </ul>
       {latecomers.length > 0 && (
@@ -1080,7 +1107,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, statusTem
   );
 }
 
-function ParticipantHpRow({ participant: p, showTeam, offline, statusTemplates, onAdjustHp, onSetStatus }: any) {
+function ParticipantHpRow({ participant: p, guardian, showTeam, offline, statusTemplates, onAdjustHp, onSetStatus }: any) {
   const [editing, setEditing] = useState(false);
   const { quantity: n, error, input } = useQuantity(1_000_000, 10);
   const hp = participantEntity(p)?.currentHp ?? 0;
@@ -1098,6 +1125,8 @@ function ParticipantHpRow({ participant: p, showTeam, offline, statusTemplates, 
       {editing && hp > 0
         ? <StatusEditor participant={p} name={participantName(p)} statusTemplates={statusTemplates} onSetStatus={onSetStatus} />
         : p.statuses?.length > 0 && <div className="basis-full -mt-1"><StatusList statuses={p.statuses} /></div>}
+      {guardian && <span className="basis-full -mt-1 text-xs text-arcane-400">Lo protege {participantName(guardian)}</span>}
+      {deathSaveText(p) && <span className="basis-full -mt-1 text-xs text-ember-400">{deathSaveText(p)}</span>}
     </li>
   );
 }

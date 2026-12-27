@@ -133,7 +133,7 @@ export class EnemyAiService {
     return {
       ...trimAction(result),
       actorName: self.name,
-      targetName: target.name,
+      targetName: result.target.name, // puede haberse puesto otro delante
       skillName: skill?.name,
       isAlly: self.isParty,
     } as EnemyTurnSummary;

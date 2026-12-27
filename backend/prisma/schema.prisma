@@ -103,6 +103,7 @@ model Campaign {
   chatMessages ChatMessage[]
   quests       Quest[]
   diceRolls    DiceRoll[]
+  checks       AbilityCheck[]
 
   @@index([masterId])
   @@index([status])
@@ -371,6 +372,13 @@ model CombatParticipant {
   isSummon        Boolean @default(false) // no da XP y desaparece al acabar el combate
   summonTurnsLeft Int? // turnos propios que le quedan; null = hasta que caiga
 
+  // Quién lo protege: se lleva los golpes dirigidos a él hasta su próximo turno
+  guardedById String?
+
+  // Tiradas de salvación mientras está a 0 de vida (combat.death.ts)
+  deathSuccesses Int @default(0)
+  deathFailures  Int @default(0)
+
   // Posición en el mapa de combate
   posX Int?
   posY Int?
@@ -469,6 +477,40 @@ model ChatMessage {
 }
 
 // Tiradas de dados hechas a mano (las de combate están en CombatLogEntry)
+/// El máster pide una tirada de atributo contra una dificultad
+model AbilityCheck {
+  id           String   @id @default(uuid())
+  campaignId   String
+  campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  label        String // para qué es: "Saltar el foso"
+  stat         String // "str" | "dex" | "con" | "int" | "wis" | "cha" | "spd"
+  difficulty   Int
+  hidden       Boolean  @default(false) // los jugadores no ven la dificultad
+  characterIds String[] // a quién se le pide
+  isOpen       Boolean  @default(true) // se cierra cuando han tirado todos, o el máster
+  createdAt    DateTime @default(now())
+
+  rolls CheckRoll[]
+
+  @@index([campaignId, createdAt])
+  @@map("ability_checks")
+}
+
+model CheckRoll {
+  id            String       @id @default(uuid())
+  checkId       String
+  check         AbilityCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+  characterId   String
+  characterName String // su nombre en ese momento
+  die           Int
+  modifier      Int
+  success       Boolean
+  createdAt     DateTime     @default(now())
+
+  @@unique([checkId, characterId]) // una sola tirada cada uno
+  @@map("check_rolls")
+}
+
 model DiceRoll {
   id           String   @id @default(uuid())
   campaignId   String

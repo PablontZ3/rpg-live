@@ -138,6 +138,26 @@ export interface DiceRollResult {
   targetName?: string | null; // a qué jugador se la enseñó el máster
 }
 
+/** Tirada de atributo que pide el máster */
+export interface AbilityCheck {
+  id: string;
+  label: string;
+  stat: string;
+  difficulty: number | null; // null = el máster no la enseña
+  hidden: boolean;
+  characterIds: string[];
+  isOpen: boolean;
+  rolls: { id: string; characterId: string; characterName: string; die: number; modifier: number; success: boolean }[];
+}
+
+export interface CheckRequest {
+  label: string;
+  stat: string;
+  difficulty: number;
+  hidden: boolean;
+  characterIds: string[];
+}
+
 export interface ChatMessage {
   id: string;
   channel: 'GLOBAL' | 'GROUP' | 'COMBAT' | 'MASTER_PRIVATE';
@@ -171,6 +191,9 @@ export interface CombatParticipant {
   team?: number | null; // equipo en un combate entre jugadores
   usedMainAction: boolean;
   usedSecondaryAction: boolean;
+  guardedById?: string | null; // quién lo protege
+  deathSuccesses?: number; // tiradas de salvación mientras está a 0
+  deathFailures?: number;
   posX: number | null;
   posY: number | null;
   currentHp?: number;

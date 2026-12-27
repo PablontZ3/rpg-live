@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAction } from '@/hooks/useAction';
 import { api } from '@/lib/api';
-import { localizeName } from '@/lib/stats';
+import { summarizeEnemies } from '@/lib/encounters';
 
 const INPUT = 'bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm min-w-0 flex-1';
 
@@ -121,7 +121,7 @@ function SavedEncounters({ campaignId, enemyTemplates, selected, onLoaded, token
         <div key={s.id} className="flex items-center justify-between gap-2 text-sm">
           <div className="min-w-0">
             <p className="break-words">{s.name}</p>
-            <p className="text-xs text-parchment-700 break-words">{summary(s.enemies, enemyTemplates)}</p>
+            <p className="text-xs text-parchment-700 break-words">{summarizeEnemies(s.enemies, enemyTemplates)}</p>
           </div>
           <div className="flex gap-3 text-xs shrink-0">
             <button onClick={() => place(s.id)} disabled={busy} className="text-gold-500 hover:underline disabled:opacity-40">Colocar</button>
@@ -140,14 +140,4 @@ function SavedEncounters({ campaignId, enemyTemplates, selected, onLoaded, token
       {notice}
     </div>
   );
-}
-
-/** "3 Goblin, Grunk el Tuerto" */
-function summary(enemies: { enemyId: string; displayName?: string }[], templates: any[]): string {
-  const counts = new Map<string, number>();
-  for (const e of enemies) {
-    const label = e.displayName ?? localizeName(templates, e.enemyId);
-    counts.set(label, (counts.get(label) ?? 0) + 1);
-  }
-  return [...counts].map(([label, count]) => (count > 1 ? `${count} ${label}` : label)).join(', ');
 }
