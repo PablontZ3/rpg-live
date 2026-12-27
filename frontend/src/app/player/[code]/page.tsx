@@ -11,13 +11,17 @@ import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
 import { formatItemStatsMultiline } from '@/lib/itemStats';
-import { deathSaveText, guardianOf, describePvp, distanceBetween, isOffline, isStanding, participantEntity, participantName, sameSide } from '@/lib/combat';
+import { deathSaveText, guardianOf, describePvp, distanceBetween, isFightElsewhere, isOffline, isOut, isStanding, participantEntity, participantName, sameSide } from '@/lib/combat';
 import { cellKey, reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { AbsentNotice } from '@/components/shared/AbsentNotice';
 import { CharacterSwitchNotice } from '@/components/shared/CharacterSwitchNotice';
 import { ChatPanel } from '@/components/shared/ChatPanel';
+import { HealingPanel } from './healing-panel';
+import { CheerControls } from '@/components/shared/CheerControls';
+import { CombatObjectives } from '@/components/shared/CombatObjectives';
+import { otherScene } from '@/lib/scenes';
 import { StoryPanel } from './story-panel';
 import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
 import { ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
@@ -324,20 +328,28 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   const [tab, setTab] = useState<Tab>('personaje');
   const [targetId, setTargetId] = useState(''); // aquí, para no perder el objetivo al ir al mapa y volver
   const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number; maxMp: number; critChance: number } | null>(null);
-  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, guard, endTurn, combatError, clearCombatError, acting, characterHp, combatLog, combatOutcome, combatSummary, clearCombatOutcome, chatError, connectionLost, itemGranted, presence } = socket;
+  const { events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, guard, endTurn, combatError, clearCombatError, acting, characterHp, combatLog, combatSummary, clearCombatOutcome, chatError, connectionLost, itemGranted, presence } = socket;
+  // Con el grupo separado, el combate de la otra escena no le afecta: es como si no lo hubiera
+  const fightElsewhere = !!socket.combatState && isFightElsewhere(socket.combatState.participants, campaign.members, character.id);
+  const combatState: CombatState | null = fightElsewhere ? null : socket.combatState;
+  const wasElsewhere = useRef(false);
+  if (socket.combatState) wasElsewhere.current = fightElsewhere;
+  const combatOutcome = wasElsewhere.current ? null : socket.combatOutcome;
+  const ownScene = campaign.members.find((m: any) => m.character?.id === character.id)?.scene ?? null;
+  const splitScene = otherScene(campaign.members);
   const liveHp = characterHp[character.id]?.currentHp ?? character.currentHp;
 
   const myParticipant = combatState?.participants.find((p: any) => p.character?.id === character.id);
   const klass = classTemplates.find((c) => c.id === character.classId);
   const resourceName = klass?.resourceName ?? 'Recurso';
-  const liveMp = myParticipant?.character.currentMp ?? character.currentMp;
+  const liveMp = myParticipant?.character?.currentMp ?? character.currentMp;
 
   // Lo que el máster tiene abierto ahora; en combate no se comercia ni se fabrica
   const [shops, setShops] = useState<Shop[]>([]);
   useEffect(() => {
     api.getShops().then(setShops).catch((error) => console.error('No se pudieron cargar las tiendas:', error));
   }, []);
-  const canTrade = !combatState && campaign.status === 'EXPLORATION';
+  const canTrade = !combatState && (campaign.status === 'EXPLORATION' || fightElsewhere);
   const shop = canTrade ? shops.find((s) => s.id === campaign.openShopId) : undefined;
   const tabs: Tab[] = [
     // En combate, el mapa va primero: en el móvil la última pestaña queda fuera de la pantalla
@@ -358,7 +370,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   useAutoClear(shopNotice, () => setShopNotice(null));
 
   // Al empezar un combate, o al volver en mitad de uno, lo primero es verlo
-  const fightingIn = myParticipant ? combatState.id : null;
+  const fightingIn = combatState && myParticipant ? combatState.id : null;
   useEffect(() => {
     if (fightingIn) setTab('mapa');
   }, [fightingIn]);
@@ -403,8 +415,20 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   const screen = tab === 'mapa' ? 'combate-mapa' : tab === 'habilidades' && myParticipant ? 'combate-acciones' : tab;
   useTutorial(screen, !!combatState);
 
+  // Luchando con el móvil, lo primero son los avisos, la vida y las pestañas: `UP_FRONT` pasa por delante de lo demás
+  const front = myParticipant ? UP_FRONT : '';
+  const lastEvent = events[0];
+
   return (
     <main className="min-h-screen flex flex-col">
+      {combatState && myParticipant && (
+        <div className={`sm:hidden mx-4 my-3 space-y-2 ${front}`}>
+          <p role="status" className={`px-3 py-2 rounded-sm text-sm font-mono ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
+            {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round} · ${participantName(combatState.participants[combatState.turnIndex])}`}
+          </p>
+          {lastEvent && <a href="#historia" className="block truncate text-xs text-gold-500">📜 {lastEvent.text}</a>}
+        </div>
+      )}
       <header className="panel m-4 p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <CharacterPortrait character={character} className="w-14 h-14" />
@@ -426,13 +450,13 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         </div>
       </header>
 
-      <ConnectionNotice lost={connectionLost} />
+      <div className={front}><ConnectionNotice lost={connectionLost} /></div>
       <CampaignStatusNotice status={campaign.status} className="mx-4 mb-4" />
       <AbsentNotice campaign={campaign} presence={presence} className="mx-4 mb-4" />
 
-      <CheckNotice checks={socket.checks} characterId={character.id} error={socket.checkError} onClearError={socket.clearCheckError} onRoll={(checkId) => socket.sendCheck('roll_check', { checkId })} />
+      <div className={front}><CheckNotice checks={socket.checks} characterId={character.id} error={socket.checkError} onClearError={socket.clearCheckError} onRoll={(checkId) => socket.sendCheck('roll_check', { checkId })} /></div>
 
-      <div data-tour="vitals" className="mx-4 mb-4 grid grid-cols-2 gap-3">
+      <div data-tour="vitals" className={`mx-4 mb-4 grid grid-cols-2 gap-3 ${front}`}>
         {/* Al subir de nivel, la vida nueva llega antes que su máximo: nunca se enseña por encima */}
         <StatBar label="Vida" current={liveHp} max={Math.max(fullStats?.maxHp ?? 0, liveHp)} color="ember" />
         <StatBar label={resourceName} current={liveMp} max={Math.max(fullStats?.maxMp ?? 0, liveMp)} color="arcane" />
@@ -480,15 +504,22 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         </div>
       )}
 
-      <StoryPanel events={events} onLoadOlder={socket.hasOlderEvents ? () => socket.loadOlderEvents(campaign.id) : undefined} />
+      {splitScene && (
+        <p role="status" className="mx-4 mb-4 text-sm text-parchment-300 bg-stone-900 border border-stone-600 rounded-sm px-3 py-2">
+          {ownScene ? `Os habéis separado: estás en «${ownScene}».` : `Os habéis separado: parte del grupo está en «${splitScene}».`} El canal del grupo solo llega a quienes están contigo.
+          {fightElsewhere && ' Los demás están luchando; mientras, puedes seguir con lo tuyo.'}
+        </p>
+      )}
 
-      <nav data-tour="player-tabs" className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap">
+      <StoryPanel events={events} members={campaign.members} userId={decodeUserId(token)!} onVote={campaign.status === 'FINISHED' ? undefined : socket.voteEvent} onLoadOlder={socket.hasOlderEvents ? () => socket.loadOlderEvents(campaign.id) : undefined} />
+
+      <nav data-tour="player-tabs" className={`mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap ${front}`}>
         {tabs.map((t) => (
           <button key={t} onClick={() => setTab(t)} className={`px-3 sm:px-4 py-2 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
         ))}
       </nav>
 
-      <div className="flex-1 m-4 panel p-4 sm:p-6">
+      <div className={`flex-1 m-4 panel p-4 sm:p-6 flex flex-col ${front}`}>
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
           <div className="space-y-3 mb-4 empty:hidden">
             {myParticipant && <TutorialOffer id={screen} />}
@@ -503,8 +534,14 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               </p>
             )}
             {!myTurn && <OfflineTurnNotice current={combatState.participants[combatState.turnIndex]} presence={presence} masterId={campaign.masterId} />}
-            <CombatFeed entries={combatLog} />
           </div>
+        )}
+        {/* En el móvil, primero el mapa y luego lo que ha pasado */}
+        {combatState && (tab === 'habilidades' || tab === 'mapa') && (
+          <fieldset disabled={acting} className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'max-sm:order-last max-sm:mt-4 max-sm:mb-0' : ''}`}>
+            <CombatObjectives objectives={combatState.objectives} actor={myTurn ? myParticipant : null} onAttempt={(objectiveId) => socket.attemptObjective({ combatId: combatState.id, actorParticipantId: myParticipant!.id, objectiveId })} />
+            <CombatFeed entries={combatLog} />
+          </fieldset>
         )}
         {tab === 'personaje' && (
           <div className="space-y-6">
@@ -541,8 +578,14 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               basicAttack({ combatId: combatState.id, actorParticipantId: actor.id, targetParticipantId: targetId });
             }}
             onGuard={(targetParticipantId?: string) => {
-              if (myParticipant) guard({ combatId: combatState.id, actorParticipantId: myParticipant.id, targetParticipantId });
+              if (combatState && myParticipant) guard({ combatId: combatState.id, actorParticipantId: myParticipant.id, targetParticipantId });
             }}
+            onCheer={(targetParticipantId: string) => {
+              if (combatState && myParticipant) socket.cheer({ combatId: combatState.id, actorParticipantId: myParticipant.id, targetParticipantId });
+            }}
+            healing={!myParticipant && !['PAUSED', 'FINISHED'].includes(campaign.status) && (
+              <HealingPanel campaignId={campaign.id} character={character} members={campaign.members} characterHp={characterHp} skillTemplates={skillTemplates} klass={klass} token={token} onChanged={onCharacterChanged} />
+            )}
             onEndTurn={() => combatState && endTurn(combatState)}
             token={token}
             onCharacterChanged={onCharacterChanged}
@@ -578,6 +621,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     </main>
   );
 }
+
+/** En el móvil, por delante de lo que no lo lleve */
+const UP_FRONT = 'max-sm:-order-1';
 
 /** Quita un aviso pasado un rato, por si nadie lo toca */
 function useAutoClear(notice: unknown, clear: () => void) {
@@ -854,7 +900,7 @@ function StatsTab({ character, token, onChanged, fullStats, background }: { char
   );
 }
 
-function SkillsTab({ resourceName, presence, myTurn, acting, combatState, character, skillTemplates, klass, masterId, targetId, onTargetChange, onUseSkill, onBasicAttack, onGuard, onEndTurn, token, onCharacterChanged }: any) {
+function SkillsTab({ resourceName, presence, myTurn, acting, combatState, character, skillTemplates, klass, masterId, targetId, onTargetChange, onUseSkill, onBasicAttack, onGuard, onCheer, healing, onEndTurn, token, onCharacterChanged }: any) {
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   useEffect(() => {
     api.getContent('status_effects').then(setStatusTemplates as any).catch(() => {});
@@ -872,6 +918,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
     return (
       <div className="space-y-4">
         <p className="text-parchment-500 text-sm text-center">Fuera de combate. Puedes revisar y mejorar tus habilidades.</p>
+        {healing}
         {skillTree}
       </div>
     );
@@ -882,6 +929,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
     return (
       <div className="space-y-4">
         <p className="text-parchment-500 text-sm text-center">No estás en este combate. Mientras tanto, puedes revisar y mejorar tus habilidades.</p>
+        {healing}
         {skillTree}
       </div>
     );
@@ -981,6 +1029,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
       {guardian && <p className="text-sm text-arcane-400">{participantName(guardian)} te protege mientras siga a tu lado.</p>}
       {/* Mientras el servidor contesta, apagado todo a la vez: lo pulsado ahora no se enviaría */}
       <fieldset disabled={acting} className="min-w-0 space-y-4">
+        {isOut(myParticipant) && <CheerControls actor={myParticipant} participants={combatState.participants} round={combatState.round} onCheer={onCheer} />}
         {myTurn && <button data-tour="end-turn" onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
         {myTurn && isStanding(myParticipant) && <GuardControls actor={myParticipant} participants={combatState.participants} onGuard={onGuard} />}
         <div data-tour="combat-target" className="space-y-4 empty:hidden">
@@ -1101,6 +1150,7 @@ function MapTab({ combatState, characterId, presence, masterId, acting, movePart
         participants={combatState.participants}
         currentTurnParticipantId={currentParticipant?.id}
         ownParticipantId={myParticipant?.id}
+        objectives={combatState.objectives}
         reachable={reachable}
         onCellClick={canMove ? handleCellClick : undefined}
       />

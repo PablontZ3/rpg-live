@@ -1,0 +1,37 @@
+/**
+ * scenes.ts — reglas puras de un grupo separado en dos escenas. Quien se va a
+ * la otra lleva su nombre en `CampaignMember.scene`; los demás siguen en la
+ * principal (`null`). Lo que se narra o se dice guarda a quién le llegó
+ * (`recipientIds`), para que al reunirse cada uno conserve su historia.
+ */
+import { BadRequestException } from '@nestjs/common';
+
+export interface SceneMember {
+  userId: string;
+  scene: string | null;
+}
+
+/** A quién habla el máster: a todos, a la escena principal o a la otra */
+export type Audience = 'all' | 'main' | 'apart';
+
+export const isSplit = (members: SceneMember[]) => members.some((m) => m.scene !== null);
+
+/** Vacío = a todos */
+export function audienceIds(members: SceneMember[], audience: unknown): string[] {
+  if (audience !== 'main' && audience !== 'apart') return [];
+  if (!isSplit(members)) throw new BadRequestException('El grupo ya vuelve a estar junto: elige a todos.');
+  const ids = members.filter((m) => (m.scene === null) === (audience === 'main')).map((m) => m.userId);
+  if (ids.length === 0) throw new BadRequestException('No hay nadie en esa escena.');
+  return ids;
+}
+
+/** Con quién habla un jugador en el canal del grupo. Vacío = con todos */
+export function companionIds(members: SceneMember[], userId: string): string[] {
+  const me = members.find((m) => m.userId === userId);
+  return me && isSplit(members) ? members.filter((m) => m.scene === me.scene).map((m) => m.userId) : [];
+}
+
+/** Filtro de Prisma: lo que le llegó a un jugador. El máster lo ve todo */
+export const receivedBy = (userId: string | null) => ({
+  OR: [{ recipientIds: { isEmpty: true } }, ...(userId ? [{ recipientIds: { has: userId } }] : [])],
+});

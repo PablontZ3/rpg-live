@@ -12,7 +12,8 @@ import { BadRequestException, HttpException, UseGuards } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { CombatService } from './combat.service';
-import { CombatOutcome, CombatState } from './combat-lifecycle.service';
+import { CombatOutcome, CombatState, WayOut } from './combat-lifecycle.service';
+import { ObjectiveSetup } from './combat.objectives';
 import { CombatLogEvent, trimAction } from './combat.log';
 import { ABSENT_AFTER_MS, RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
@@ -249,6 +250,26 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
   }
 
+  /** Intentar un objetivo del combate */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('attempt_objective')
+  async attemptObjective(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; actorParticipantId: string; objectiveId: string }) {
+    return this.run(client, 'attempt_objective', async () => {
+      const { id, code } = await this.access.assertCanAct(body.combatId, body.actorParticipantId, client.data.user.sub);
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, body.combatId, await this.combat.attemptObjective(body.combatId, body.actorParticipantId, body.objectiveId)));
+    });
+  }
+
+  /** Un caído que ya no tira para levantarse anima a un compañero */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('cheer')
+  async cheer(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; actorParticipantId: string; targetParticipantId: string }) {
+    return this.run(client, 'cheer', async () => {
+      const { id, code } = await this.access.assertCanAct(body.combatId, body.actorParticipantId, client.data.user.sub);
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, body.combatId, await this.combat.cheer(body.combatId, body.actorParticipantId, body.targetParticipantId)));
+    });
+  }
+
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('move')
   async move(@ConnectedSocket() client: Socket, @MessageBody() dto: MoveDto) {
@@ -320,6 +341,37 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         const message = await this.combat.dmSetStatus(body.participantId, body.statusId, body.duration);
         await this.broadcastNotice(campaign.code, combatId, message);
       });
+    });
+  }
+
+  /** Un enemigo se rinde o huye */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_enemy_leaves')
+  async dmEnemyLeaves(@ConnectedSocket() client: Socket, @MessageBody() body: { participantId: string; how: WayOut }) {
+    return this.run(client, 'dm_enemy_leaves', async () => {
+      const { combatId, campaign } = await this.access.assertParticipantMaster(body.participantId, client.data.user.sub);
+      await this.lock.campaign(campaign.id, async () => {
+        const { message, combatEnded } = await this.combat.enemyLeaves(body.participantId, body.how);
+        await this.broadcastNotice(campaign.code, combatId, message, combatEnded);
+      });
+    });
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_add_objective')
+  async dmAddObjective(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; name: string } & ObjectiveSetup) {
+    return this.run(client, 'dm_add_objective', async () => {
+      const { id, code } = await this.access.assertCombatMaster(body.combatId, client.data.user.sub);
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, body.combatId, await this.combat.addObjective(body.combatId, body)));
+    });
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_remove_objective')
+  async dmRemoveObjective(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; objectiveId: string }) {
+    return this.run(client, 'dm_remove_objective', async () => {
+      const { id, code } = await this.access.assertCombatMaster(body.combatId, client.data.user.sub);
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, body.combatId, await this.combat.removeObjective(body.combatId, body.objectiveId)));
     });
   }
 

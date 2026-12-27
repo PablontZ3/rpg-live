@@ -12,7 +12,11 @@ export function skillAtRank(skill: any, rank: number): any {
   return { ...skill, ...bonuses };
 }
 
-const STAT_NAMES: Record<string, string> = { str: 'FUE', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR', spd: 'VEL' };
+/** Se puede usar fuera de combate. Réplica de backend/src/combat/combat.skills.ts:healsOutsideCombat */
+export const healsOutsideCombat = (skill: any): boolean =>
+  !skill.damageSource && (skill.target ?? 'self') !== 'enemy' && (skill.effects ?? []).some((e: any) => e.type === 'heal' || e.type === 'revive');
+
+export const STAT_NAMES: Record<string, string> = { str: 'FUE', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR', spd: 'VEL' };
 
 const signed = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
 

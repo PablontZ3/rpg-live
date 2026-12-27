@@ -141,6 +141,7 @@ model CampaignMember {
 
   isReady  Boolean @default(false)
   kicked   Boolean @default(false)
+  scene    String? // el grupo está separado y juega en esa otra escena; null = en la principal (campaigns/scenes.ts)
   joinedAt DateTime @default(now())
   leftAt   DateTime? @default(now()) // cuándo cerró su última pantalla; null = la tiene abierta (ver RoomService)
 
@@ -337,6 +338,7 @@ model Combat {
   turnIndex  Int          @default(0) // índice dentro de `participants` ordenados por iniciativa
   turnStarted Boolean     @default(false) // ya se han repuesto sus acciones y aplicado sus estados: si el servidor se para, no se repiten
 
+  objectives Json? // lo que hay que conseguir en mitad del combate (combat.objectives.ts:Objective[])
   pvp        Json? // reglas de un combate entre jugadores (combat.pvp.ts:PvpRules); null = contra enemigos
 
   participants CombatParticipant[]
@@ -394,6 +396,12 @@ model CombatParticipant {
   isSummon        Boolean @default(false) // no da XP y desaparece al acabar el combate
   summonTurnsLeft Int? // turnos propios que le quedan; null = hasta que caiga
 
+  // Un enemigo que se ha rendido o ha huido ("surrendered" | "fled"): cuenta como vencido, con la vida guardada en `startHp`
+  leftAs String?
+
+  damageSinceTurn Int  @default(0) // lo que le han quitado desde su último turno (combat.formulas.ts:endure)
+  cheeredRound    Int? // última ronda en que animó desde el suelo
+
   // Quién lo protege: se lleva los golpes dirigidos a él hasta su próximo turno
   guardedById String?
 
@@ -448,6 +456,8 @@ model GameEvent {
   text       String
   options    Json? // ["Abrir", "Escuchar", "Forzar", "Ignorar"]
   resolution String? // decidido por el máster
+  votes      Json? // qué opción prefiere cada jugador: { userId: opción }. Solo orienta al máster
+  recipientIds String[] @default([]) // a qué jugadores va, con el grupo separado; vacío = a todos
   createdAt  DateTime      @default(now())
 
   @@map("game_events")
@@ -492,6 +502,8 @@ model ChatMessage {
   recipient   User?       @relation("ChatRecipient", fields: [recipientId], references: [id])
   characterId String?
   character   Character?  @relation(fields: [characterId], references: [id])
+  speaker     String? // el máster habla como ese personaje
+  recipientIds String[]   @default([]) // quién estaba en la misma escena, con el grupo separado; vacío = todos
   text        String
   createdAt   DateTime    @default(now())
 

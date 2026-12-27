@@ -8,7 +8,8 @@ import { createNamespaceSocket } from '@/lib/socket';
 import { reportExpiredSession } from '@/lib/session';
 import { decodeUserId } from '@/lib/token';
 import { CombatEvent, CombatLogEntry, actionToDiceRolls, describeEvent, flattenAction } from '@/lib/combatLog';
-import { AbilityCheck, ChatMessage, CheckRequest, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus, CombatOutcome, PvpRules } from '@/lib/types';
+import { Audience } from '@/lib/scenes';
+import { AbilityCheck, ChatMessage, CheckRequest, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus, CombatObjective, CombatOutcome, PvpRules } from '@/lib/types';
 
 /** Une por id lo que ya había con lo que llega del historial, sin duplicar lo recibido mientras se cargaba y en su orden */
 function mergeById<T extends { id: string; createdAt: string }>(history: T[], live: T[]): T[] {
@@ -53,6 +54,8 @@ const COMBAT_LABELS = {
   basic_attack: 'Atacando…',
   use_skill: 'Usando la habilidad…',
   guard: 'Preparando la defensa…',
+  attempt_objective: 'Intentándolo…',
+  cheer: 'Animando…',
   move: 'Moviendo…',
   end_turn: 'Pasando el turno…',
 };
@@ -276,6 +279,9 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     });
 
     narrativeSocket.current.on('narrative_event', (event: GameEvent) => setEvents((prev) => [event, ...prev]));
+    narrativeSocket.current.on('narrative_voted', ({ id, votes }: Pick<GameEvent, 'id' | 'votes'>) =>
+      setEvents((prev) => prev.map((e) => (e.id === id ? { ...e, votes } : e))),
+    );
     narrativeSocket.current.on('narrative_resolved', (event: GameEvent) =>
       setEvents((prev) => prev.map((e) => (e.id === event.id ? event : e))),
     );
@@ -336,6 +342,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       diceSocket.current?.off('check_updated');
       diceSocket.current?.off('exception');
       narrativeSocket.current?.off('narrative_event');
+      narrativeSocket.current?.off('narrative_voted');
       narrativeSocket.current?.off('narrative_resolved');
       narrativeSocket.current?.off('exception');
       lobbySocket.current?.off('exception');
@@ -358,7 +365,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   }, [token, campaignCode]);
 
   const sendMessage = useCallback(
-    (payload: { campaignId: string; channel: ChatMessage['channel']; text: string; characterId?: string; recipientId?: string }) => {
+    (payload: { campaignId: string; channel: ChatMessage['channel']; text: string; characterId?: string; recipientId?: string; speaker?: string; audience?: Audience }) => {
       setChatError(null);
       return send(chatSocket.current, 'send_message', { ...payload, campaignCode }, setChatError);
     },
@@ -434,6 +441,18 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     [act],
   );
 
+  /** Gasta la acción principal en un objetivo del combate */
+  const attemptObjective = useCallback(
+    (payload: { combatId: string; actorParticipantId: string; objectiveId: string }) => act('attempt_objective', payload),
+    [act],
+  );
+
+  /** Un caído que ya no tira para levantarse anima a un compañero */
+  const cheer = useCallback(
+    (payload: { combatId: string; actorParticipantId: string; targetParticipantId: string }) => act('cheer', payload),
+    [act],
+  );
+
   const move = useCallback(
     (payload: { combatId: string; participantId: string; toX: number; toY: number }) => {
       act('move', payload);
@@ -469,6 +488,15 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const dmSetStatus = useCallback((participantId: string, statusId: string, duration: number) => {
     adjust('dm_set_status', { participantId, statusId, duration });
   }, [adjust]);
+
+  /** Un enemigo se rinde o huye */
+  const dmEnemyLeaves = useCallback((participantId: string, how: 'surrendered' | 'fled') => adjust('dm_enemy_leaves', { participantId, how }), [adjust]);
+
+  const dmAddObjective = useCallback(
+    (combatId: string, objective: Omit<CombatObjective, 'id' | 'done'>) => adjust('dm_add_objective', { combatId, ...objective }),
+    [adjust],
+  );
+  const dmRemoveObjective = useCallback((combatId: string, objectiveId: string) => adjust('dm_remove_objective', { combatId, objectiveId }), [adjust]);
 
   /** La vida recién leída de la API manda sobre la que llegó antes por eventos (subir de nivel, pociones...) */
   const syncCharacterHp = useCallback((members: CampaignMember[]) => {
@@ -529,12 +557,17 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   );
 
   const raiseEvent = useCallback(
-    (payload: { campaignId: string; type: GameEvent['type']; text: string; options?: any[] }) => {
+    (payload: { campaignId: string; type: GameEvent['type']; text: string; options?: any[]; audience?: Audience }) => {
       setActionError(null);
       send(narrativeSocket.current, 'raise_event', { ...payload, campaignCode }, setActionError);
     },
     [campaignCode],
   );
+
+  const voteEvent = useCallback((eventId: string, option: string) => {
+    setActionError(null);
+    send(narrativeSocket.current, 'vote_event', { eventId, option }, setActionError);
+  }, []);
 
   const resolveEventLive = useCallback(
     (eventId: string, resolution: string) => {
@@ -596,12 +629,17 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     useSkill,
     guard,
     basicAttack,
+    attemptObjective,
+    cheer,
     move,
     endTurn,
     startCombat,
     addToCombat,
     dmAdjustHp,
     dmSetStatus,
+    dmEnemyLeaves,
+    dmAddObjective,
+    dmRemoveObjective,
     forceEndCombat,
     syncCharacterHp,
     hydrateEvents,
@@ -620,6 +658,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     campaignChangedAt,
     notifyCampaignChanged,
     raiseEvent,
+    voteEvent,
     resolveEventLive,
     setReadyLive,
     kickPlayerLive,

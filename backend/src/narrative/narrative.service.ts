@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { requireText } from '../common/validators/text';
+import { Audience, audienceIds, receivedBy } from '../campaigns/scenes';
 import { olderThan } from '../common/history';
 import { PrismaService } from '../prisma.service';
 
@@ -17,6 +18,8 @@ interface RaiseEventInput {
   type: 'NARRATION' | 'DECISION' | 'REWARD' | 'SYSTEM';
   text: string;
   options?: (string | DecisionOption)[];
+  /** Con el grupo separado, a qué escena va */
+  audience?: Audience;
 }
 
 const labelOf = (option: unknown) => (typeof option === 'string' ? option : (option as DecisionOption | null)?.label);
@@ -40,31 +43,47 @@ function readOption(option: string | DecisionOption): DecisionOption {
 export class NarrativeService {
   constructor(private readonly prisma: PrismaService) {}
 
-  raiseEvent(input: RaiseEventInput) {
+  async raiseEvent(input: RaiseEventInput) {
     const text = requireText(input.text, 'El texto', 5000);
     const options = Array.isArray(input.options) ? input.options.map(readOption) : [];
     if (input.type === 'DECISION' && new Set(options.map((o) => o.label)).size < Math.max(2, options.length)) {
       throw new BadRequestException('Una decisión necesita al menos dos opciones distintas.');
     }
+    const recipientIds = audienceIds(await this.members(input.campaignId), input.audience);
     return this.prisma.gameEvent.create({
       data: {
         campaignId: input.campaignId,
         type: input.type,
         text,
+        recipientIds,
         options: options.length > 0 ? (options as unknown as Prisma.InputJsonValue) : undefined,
       },
     });
   }
 
-  /** Lo narrado, del más nuevo al más antiguo: lo último, o lo anterior a `before` */
-  history(campaignId: string, before?: string) {
-    return this.prisma.gameEvent.findMany({ where: { campaignId }, ...olderThan(before) });
+  private members(campaignId: string) {
+    return this.prisma.campaignMember.findMany({ where: { campaignId, kicked: false }, select: { userId: true, scene: true } });
+  }
+
+  /** Lo narrado, del más nuevo al más antiguo: lo último, o lo anterior a `before`. `playerId`: solo lo que le llegó a ese jugador */
+  history(campaignId: string, before?: string, playerId?: string) {
+    return this.prisma.gameEvent.findMany({ where: { campaignId, ...(playerId ? receivedBy(playerId) : {}) }, ...olderThan(before) });
   }
 
   async campaignIdOf(eventId: string): Promise<string> {
     const event = await this.prisma.gameEvent.findUnique({ where: { id: eventId }, select: { campaignId: true } });
     if (!event) throw new NotFoundException('Evento no encontrado.');
     return event.campaignId;
+  }
+
+  /** Solo orienta: el resultado lo sigue fijando el máster. Hay que llamarlo dentro de la cola de la campaña */
+  async vote(eventId: string, userId: string, option: string) {
+    const { campaignId, type, options, resolution, votes, recipientIds } = await this.prisma.gameEvent.findUniqueOrThrow({ where: { id: eventId } });
+    if (type !== 'DECISION' || resolution !== null) throw new BadRequestException('Esa decisión ya está resuelta.');
+    if (!Array.isArray(options) || !options.some((o) => labelOf(o) === option)) throw new BadRequestException('Esa opción no estaba en la decisión.');
+    const plays = (await this.members(campaignId)).some((m) => m.userId === userId);
+    if (!plays || (recipientIds.length > 0 && !recipientIds.includes(userId))) throw new BadRequestException('Esa decisión no es para ti.');
+    return this.prisma.gameEvent.update({ where: { id: eventId }, data: { votes: { ...(votes as Record<string, string> | null), [userId]: option } } });
   }
 
   /** El resultado de una decisión lo fija siempre el máster */

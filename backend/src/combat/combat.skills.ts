@@ -50,6 +50,11 @@ export function isSpell(skill: any): boolean {
   return !!skill.school && skill.school !== 'physical';
 }
 
+/** Se puede usar fuera de combate: no ataca, y cura o reanima. Réplica en frontend/src/lib/skills.ts */
+export function healsOutsideCombat(skill: any): boolean {
+  return !dealsDamage(skill) && skillTarget(skill) !== 'enemy' && skillEffects(skill).some((e) => e.type === 'heal' || e.type === 'revive');
+}
+
 /** Con el arma se llega hasta donde llegue el arma, aunque la habilidad marque menos */
 export function skillRange(skill: any, weaponRange = 1): number {
   if (skill.damageSource === 'weapon') return Math.max(skill.range ?? 1, weaponRange);

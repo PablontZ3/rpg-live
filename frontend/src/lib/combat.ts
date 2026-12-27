@@ -1,4 +1,4 @@
-import { CombatParticipant, PvpRules } from './types';
+import { CampaignMember, CombatObjective, CombatParticipant, PvpRules } from './types';
 
 /** Un participante es un personaje, un enemigo o un NPC: devuelve el que sea */
 export function participantEntity(p?: CombatParticipant | null) {
@@ -55,6 +55,26 @@ export function distanceBetween(a: CombatParticipant, b: CombatParticipant): num
   if (a.posX === null || a.posY === null || b.posX === null || b.posY === null) return 0;
   return Math.abs(a.posX - b.posX) + Math.abs(a.posY - b.posY);
 }
+
+/** El combate es de la otra escena: a este personaje no le afecta. Réplica de backend/src/access/access.service.ts:isFightElsewhere */
+export function isFightElsewhere(participants: CombatParticipant[], members: CampaignMember[], characterId: string): boolean {
+  const me = members.find((m) => m.character?.id === characterId);
+  if (!me) return false;
+  const fighting = new Set(participants.map((p) => p.character?.id));
+  return members.every((m) => (m.scene ?? null) !== (me.scene ?? null) || !fighting.has(m.character?.id));
+}
+
+/** Está encima o al lado de su casilla, o no tiene ninguna. Réplica de combat.objectives.ts:isWithinReach */
+export function isWithinReach(objective: CombatObjective, p: CombatParticipant): boolean {
+  if (objective.posX === null || objective.posY === null || p.posX === null || p.posY === null) return true;
+  return Math.abs(objective.posX - p.posX) + Math.abs(objective.posY - p.posY) <= 1;
+}
+
+/** Ya no pelea sin que lo hayan derribado */
+export const wayOutText = (p: CombatParticipant) => (p.leftAs === 'surrendered' ? 'se ha rendido' : p.leftAs === 'fled' ? 'ha huido' : null);
+
+/** Quien ha fallado las tres salvaciones: ya no tira, pero puede animar */
+export const isOut = (p: CombatParticipant) => !!p.character && !isStanding(p) && p.team == null && (p.deathFailures ?? 0) >= 3;
 
 /** Quién se lleva los golpes que le dirijan, si sigue en pie y a su lado */
 export function guardianOf(p: CombatParticipant, participants: CombatParticipant[]): CombatParticipant | undefined {

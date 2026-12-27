@@ -138,6 +138,16 @@ export class AccessService {
     if (fighting > 0) throw new BadRequestException(message);
   }
 
+  /** Con el grupo separado, el combate puede ser de la otra escena: a ese personaje no le afecta */
+  async isFightElsewhere(campaignId: string, characterId: string): Promise<boolean> {
+    const members = await this.prisma.campaignMember.findMany({
+      where: { campaignId, kicked: false, characterId: { not: null } },
+      select: { characterId: true, scene: true, character: { select: { combatants: { where: { combat: { campaignId, status: 'ACTIVE' } }, select: { id: true } } } } },
+    });
+    const me = members.find((m) => m.characterId === characterId);
+    return !!me && members.every((m) => m.scene !== me.scene || m.character!.combatants.length === 0);
+  }
+
   // --- Combate -----------------------------------------------------------------
 
   private async campaignOfCombat(combatId: unknown): Promise<CampaignRef> {

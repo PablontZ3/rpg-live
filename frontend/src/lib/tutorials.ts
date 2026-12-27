@@ -71,12 +71,12 @@ const TUTORIALS = {
     name: 'Tu ficha',
     chapter: 'ficha',
     steps: [
-      { target: 'vitals', title: 'Vida, recurso y experiencia', text: 'Si tu vida llega a 0, caes. El recurso (maná, furia, energía...) se gasta con las habilidades. Al llenar la experiencia, subes de nivel.' },
+      { target: 'vitals', title: 'Vida, recurso y experiencia', text: 'Si tu vida llega a 0, caes. El recurso (maná, furia, energía...) se gasta con las habilidades. Al llenar la experiencia, subes de nivel, pero eso no te cura.' },
       { target: 'player-tabs', title: 'Todo está en estas pestañas', text: 'Cambian según lo que pase: en combate aparece «mapa», y si el máster abre una tienda, «tienda». La primera vez que entres en cada una te la explicaremos.' },
       { target: 'stats', title: 'Tus atributos', text: 'El número grande es tu puntuación y, en verde azulado, lo que suma tu equipo. «mod.» es lo que se añade de verdad a tus tiradas.' },
       { target: 'party', title: 'Tu grupo', text: 'Cuando haya compañeros, debajo de tus atributos verás su vida, su nivel y si están conectados.' },
       { target: 'turn-sound', title: 'Te avisamos cuando te toca', text: 'Suena, vibra en algunos móviles y cambia el título de la pestaña. Aquí lo silencias.' },
-      { title: 'Lo que cuenta el máster', text: 'Su narración sale encima de las pestañas, y si te pide una tirada, también. Estés donde estés, no te la pierdes.' },
+      { title: 'Lo que cuenta el máster', text: 'Su narración sale encima de las pestañas, y si te pide una tirada, también. Si plantea una decisión, toca la opción que prefieras.' },
     ],
   },
   inventario: {
@@ -145,7 +145,7 @@ const TUTORIALS = {
     name: 'El mapa de combate',
     chapter: 'combate',
     steps: [
-      { target: 'combat-grid', title: 'Dónde está cada uno', text: 'Borde dorado: a quién le toca. Tu nombre va subrayado. En rojo y con ▲, los enemigos; en gris y con ✕, los caídos.' },
+      { target: 'combat-grid', title: 'Dónde está cada uno', text: 'Borde dorado: a quién le toca. Tu nombre va subrayado. En rojo y con ▲, los enemigos; en gris y con ✕, los caídos. Un ⚑ es un objetivo.' },
       { target: 'combat-grid', title: 'Muévete', text: 'En tu turno, toca una casilla iluminada. Puedes hacerlo en varias veces mientras te quede movimiento. En diagonal son 2 casillas.' },
       { title: 'Cuidado al alejarte', text: 'Si te apartas de un enemigo que tienes al lado, te pega gratis. Te lo preguntamos antes.' },
       { target: 'player-tabs', title: 'Para atacar', text: 'Ve a la pestaña «habilidades». Si el objetivo está lejos, te acercas solo mientras te llegue el movimiento.' },
@@ -160,7 +160,7 @@ const TUTORIALS = {
       { target: 'combat-target', title: 'Elige objetivo y ataca', text: 'Sale marcado el enemigo más cercano. El ataque básico es gratis; casi todas las habilidades gastan tu recurso. Si pasas el ratón por una, ves qué hace.' },
       { target: 'guard', title: 'O aguanta', text: 'Defenderte reduce el daño a la mitad. Proteger a un aliado hace que te lleves tú sus golpes. Los dos duran hasta tu próximo turno.' },
       { target: 'end-turn', title: 'Termina tu turno', text: 'No acaba solo: pulsa «Terminar turno» cuando ya no quieras hacer nada más. Sale aquí cuando te toca.' },
-      { title: 'Si caes', text: 'Cada turno se tira un dado por ti. Con tres éxitos te levantas; con tres fallos tendrá que reanimarte un compañero. En los combates entre jugadores no hay estas tiradas.' },
+      { title: 'Si caes', text: 'Cada turno se tira un dado por ti. Con tres éxitos te levantas; con tres fallos tendrá que reanimarte un compañero, y mientras tanto podrás animar a los demás. En los combates entre jugadores no hay estas tiradas.' },
     ],
   },
   'master-espera': {
@@ -177,10 +177,11 @@ const TUTORIALS = {
     chapter: 'dirigir',
     steps: [
       { title: 'Desde aquí diriges la partida', text: 'Cada recuadro es una herramienta y lo que hagas llega al momento a los jugadores. No hay un orden: usa lo que pida la historia.' },
-      { target: 'm-narrative', title: 'Narrativa', text: 'Cuenta lo que ocurre o plantea una decisión con opciones. A los jugadores les sale en grande.' },
+      { target: 'm-tabs', title: 'En el móvil, por pestañas', text: 'Historia, Combate, Grupo, y Chat y dados. En una pantalla ancha se ve todo a la vez.' },
+      { target: 'm-narrative', title: 'Narrativa', text: 'Cuenta lo que ocurre o plantea una decisión con opciones. Los jugadores votan y tú decides.' },
       { target: 'm-encounter', title: 'Encuentro', text: 'Prepara un combate: quién lucha, contra qué enemigos y dónde empieza cada uno. También combates entre jugadores.' },
       { target: 'm-combat', title: 'Combate activo', text: 'Mientras dura, ajustas la vida, pones estados, ves el mapa y llevas a tus NPC.' },
-      { target: 'm-players', title: 'Jugadores', text: 'Pulsa un nombre para abrir su ficha y darle oro, experiencia u objetos. Debajo están el descanso del grupo y, tras una victoria, el botín por repartir.' },
+      { target: 'm-players', title: 'Jugadores', text: 'Pulsa un nombre para abrir su ficha y darle oro, experiencia u objetos. Debajo están el descanso, separar al grupo en dos escenas y, tras una victoria, el botín por repartir.' },
       { target: 'm-check', title: 'Pedir una tirada', text: '¿Consiguen abrir la puerta? Elige atributo, dificultad y quién tira. La dificultad puede ser secreta.' },
       { target: 'm-npc', title: 'NPC', text: 'Tus personajes. Si les pones vida, pueden luchar junto al grupo, manejados por ti o solos.' },
       { target: 'm-shop', title: 'Tienda', text: 'Ábrela cuando el grupo llegue a un sitio que la tenga y ciérrala cuando se vayan.' },
@@ -207,7 +208,8 @@ const TUTORIALS = {
     steps: [
       { target: 'm-combat', title: 'El combate avanza solo', text: 'Cada jugador juega su turno y los enemigos actúan por su cuenta. Tú solo juegas los NPC que lleves.' },
       { target: 'c-map', title: 'El mapa', text: 'Ábrelo para ver las posiciones. En el turno de un NPC tuyo, toca una casilla para moverlo.' },
-      { target: 'c-participants', title: 'Corrige lo que haga falta', text: 'Escribe una cantidad para dañar o curar a cualquiera. En «Estados» pones o quitas veneno, aturdimiento y demás.' },
+      { target: 'c-participants', title: 'Corrige lo que haga falta', text: 'Escribe una cantidad para dañar o curar a cualquiera. En «Estados» pones o quitas veneno, aturdimiento y demás. Un enemigo también puede rendirse o huir.' },
+      { target: 'c-objective', title: 'Objetivos', text: 'Además de pelear, pueden tener que golpear una campana o cerrar un portal. Cada intento gasta la acción principal.' },
       { target: 'c-controls', title: 'Si se atasca', text: '«Forzar avance de turno» pasa al siguiente. «Finalizar combate» lo corta sin vencedor y sin experiencia.' },
       { title: 'Al ganar', text: 'La experiencia se reparte sola entre los conectados. El botín te espera en «Jugadores» para que lo repartas.' },
     ],
@@ -228,7 +230,7 @@ const TUTORIALS = {
     steps: [
       { target: 'n-text', title: 'Cuenta lo que ocurre', text: 'Al lanzarlo, les sale a todos los jugadores por encima de sus pestañas.' },
       { target: 'n-decision', title: 'O plantea una decisión', text: 'Añade al menos dos opciones. Cada una puede dar oro, experiencia o un objeto.' },
-      { title: 'Tú decides el resultado', text: 'Los jugadores ven las opciones y lo habláis. Después eliges en tu panel qué ha pasado y a quién va la recompensa.' },
+      { title: 'Tú decides el resultado', text: 'Los jugadores votan la que prefieren y ves quién quiere cada una. Después eliges en tu panel qué ha pasado y a quién va la recompensa.' },
     ],
   },
 } satisfies Record<string, Tutorial>;

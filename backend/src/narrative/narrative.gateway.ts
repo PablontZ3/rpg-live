@@ -12,6 +12,7 @@ import type { GameEvent } from '@prisma/client';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { DecisionOption, NarrativeService } from './narrative.service';
+import type { Audience } from '../campaigns/scenes';
 import { GameLockService } from '../realtime/game-lock.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
@@ -52,15 +53,30 @@ export class NarrativeGateway implements OnGatewayConnection {
   @SubscribeMessage('raise_event')
   async raiseEvent(
     @ConnectedSocket() client: Socket,
-    @MessageBody() body: { campaignId: string; type: 'NARRATION' | 'DECISION' | 'REWARD' | 'SYSTEM'; text: string; options?: (string | DecisionOption)[] },
+    @MessageBody() body: { campaignId: string; type: 'NARRATION' | 'DECISION' | 'REWARD' | 'SYSTEM'; text: string; options?: (string | DecisionOption)[]; audience?: Audience },
   ) {
     return runForClient(client, async () => {
       const campaign = await this.access.assertMaster({ id: body.campaignId }, client.data.user.sub);
       return this.lock.campaign(campaign.id, async () => {
         await this.access.assertNotFinished(campaign.id);
         const event = await this.narrative.raiseEvent(body);
-        this.server.to(this.rooms.campaignRoom(campaign.code)).emit('narrative_event', event);
+        this.rooms.emitToAudience(campaign, event.recipientIds, '/narrative', 'narrative_event', event);
         return event;
+      });
+    });
+  }
+
+  /** Un jugador dice qué opción prefiere; puede cambiarla hasta que el máster decida */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('vote_event')
+  async voteEvent(@ConnectedSocket() client: Socket, @MessageBody() body: { eventId: string; option: string }) {
+    return runForClient(client, async () => {
+      const userId = client.data.user.sub;
+      const campaign = await this.access.assertMember({ id: await this.narrative.campaignIdOf(body.eventId) }, userId);
+      return this.lock.campaign(campaign.id, async () => {
+        await this.access.assertNotFinished(campaign.id);
+        const event = await this.narrative.vote(body.eventId, userId, body.option);
+        this.rooms.emitToAudience(campaign, event.recipientIds, '/narrative', 'narrative_voted', { id: event.id, votes: event.votes });
       });
     });
   }
@@ -77,7 +93,7 @@ export class NarrativeGateway implements OnGatewayConnection {
       return this.lock.campaign(campaign.id, async () => {
         await this.access.assertNotFinished(campaign.id);
         const event = await this.narrative.resolveEvent(body.eventId, body.resolution);
-        this.server.to(this.rooms.campaignRoom(campaign.code)).emit('narrative_resolved', event);
+        this.rooms.emitToAudience(campaign, event.recipientIds, '/narrative', 'narrative_resolved', event);
         return event;
       });
     });

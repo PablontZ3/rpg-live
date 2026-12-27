@@ -18,6 +18,8 @@ import { CampaignListUpdatedEvent } from './events/campaign-list-updated.event';
 import { CampaignDeletedEvent } from './events/campaign-deleted.event';
 import { UpdateCampaignStatusDto } from './dto/campaign-status.dto';
 import { AccessService } from '../access/access.service';
+import { SplitPartyDto } from './dto/split-party.dto';
+import { isSplit, receivedBy } from './scenes';
 import { GameLockService } from '../realtime/game-lock.service';
 import { RoomService } from '../realtime/room.service';
 import { RestType } from '../characters/rest.rules';
@@ -299,6 +301,33 @@ export class CampaignsService {
     }, campaignId);
   }
 
+  /** Dos escenas a la vez: `userIds` va a la otra. Sin nadie, el grupo se reúne */
+  async splitParty(campaignId: string, masterId: string, { userIds, scene }: SplitPartyDto) {
+    return this.change(campaignId, masterId, async () => {
+      const members = await this.prisma.campaignMember.findMany({
+        where: { campaignId, kicked: false },
+        select: { userId: true, scene: true, character: { select: { name: true } }, campaign: { select: { code: true } } },
+      });
+      const leaving = members.filter((m) => userIds.includes(m.userId));
+      if (leaving.length !== new Set(userIds).size) throw new BadRequestException('Alguno de esos jugadores ya no está en la campaña.');
+      if (leaving.length > 0 && leaving.length === members.length) throw new BadRequestException('Deja al menos a un jugador en la escena principal.');
+      if (leaving.length === 0 && !isSplit(members)) throw new BadRequestException('El grupo ya está junto.');
+
+      const text = leaving.length === 0
+        ? 'El grupo vuelve a estar junto.'
+        : `El grupo se separa. En «${scene}»: ${leaving.map((m) => m.character?.name ?? 'un jugador').join(', ')}.`;
+      const [, , event] = await this.prisma.$transaction([
+        this.prisma.campaignMember.updateMany({ where: { campaignId }, data: { scene: null } }),
+        this.prisma.campaignMember.updateMany({ where: { campaignId, userId: { in: userIds } }, data: { scene } }),
+        this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text } }),
+      ]);
+      const campaignCode = members[0].campaign.code;
+      this.eventEmitter.emit('narrative.raised', { campaignCode, event });
+      this.eventEmitter.emit('lobby.campaignChanged', { campaignCode });
+      return { message: text };
+    });
+  }
+
   // ---------------------------------------------------------------------
   // NPC: personajes del máster. Con vida pueden entrar en combate del lado
   // del grupo; sin ella (null) solo existen en la historia.
@@ -462,7 +491,9 @@ export class CampaignsService {
     return memberships.map(({ campaign, character }) => ({ ...withoutPassword(campaign), character }));
   }
 
-  async findByCode(code: string) {
+  /** `viewer`: a quién se le enseña. Sin él, solo lo narrado a todos; el máster lo ve todo */
+  async findByCode(code: string, viewer?: string) {
+    const master = viewer && (await this.prisma.campaign.count({ where: { code, masterId: viewer } })) > 0;
     const campaign = await this.prisma.campaign.findUnique({
       where: { code },
       include: {
@@ -476,7 +507,7 @@ export class CampaignsService {
         },
         enemies: { where: { isAlive: true } },
         npcs: { orderBy: { name: 'asc' } },
-        events: { orderBy: { createdAt: 'desc' }, take: 20 },
+        events: { where: master ? {} : receivedBy(viewer ?? null), orderBy: { createdAt: 'desc' }, take: 20 },
         quests: true,
       },
     });
@@ -495,7 +526,7 @@ export class CampaignsService {
    * solo la portada (para poder unirse): sin miembros, enemigos ni misiones.
    */
   async findForUser(code: string, userId: string) {
-    const campaign = await this.findByCode(code);
+    const campaign = await this.findByCode(code, userId);
     if (campaign.masterId === userId) {
       const kickedMembers = await this.prisma.campaignMember.findMany({
         where: { campaignId: campaign.id, kicked: true },

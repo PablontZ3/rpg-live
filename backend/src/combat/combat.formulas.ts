@@ -120,6 +120,20 @@ export function critChance(stats: CoreStats): number {
  */
 export const CRIT_DAMAGE_MULTIPLIER = 1.5;
 
+/** Parte de la vida máxima que se pierde entera entre un turno y el siguiente; de ahí en adelante, se aguanta */
+const ENDURE_AFTER = 0.5;
+const ENDURED_DAMAGE = 0.5;
+
+/**
+ * Aguante de un personaje: si desde su último turno ya ha perdido media vida,
+ * lo que le quiten de más cuenta la mitad. Así un grupo de enemigos no lo tumba
+ * sin que llegue a actuar. `lost` es lo perdido antes de este golpe.
+ */
+export function endure(damage: number, lost: number, maxHp: number): number {
+  const full = Math.max(0, Math.ceil(maxHp * ENDURE_AFTER) - lost);
+  return damage <= full ? damage : Math.max(1, full + Math.round((damage - full) * ENDURED_DAMAGE));
+}
+
 /**
  * Calcula la probabilidad de esquiva del personaje.
  * Fórmula: DEX × 0.3%
