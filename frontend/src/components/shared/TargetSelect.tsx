@@ -1,13 +1,13 @@
 'use client';
 
-import { distanceBetween, isPartySide, isStanding, participantEntity, participantName } from '@/lib/combat';
+import { distanceBetween, sameSide, isStanding, participantEntity, participantName } from '@/lib/combat';
 import { CombatParticipant } from '@/lib/types';
 
 /** Los posibles objetivos de `actor`, con los enemigos delante y los más cercanos primero */
 export function sortTargets(actor: CombatParticipant, participants: CombatParticipant[]): CombatParticipant[] {
   return participants
     .filter((p) => p.id !== actor.id)
-    .sort((a, b) => Number(isPartySide(a)) - Number(isPartySide(b)) || distanceBetween(actor, a) - distanceBetween(actor, b));
+    .sort((a, b) => Number(sameSide(actor, a)) - Number(sameSide(actor, b)) || distanceBetween(actor, a) - distanceBetween(actor, b));
 }
 
 interface TargetSelectProps {
@@ -21,8 +21,8 @@ interface TargetSelectProps {
 /** Desplegable para elegir a quién se dirige una acción de combate */
 export function TargetSelect({ actor, targets, value, onChange }: TargetSelectProps) {
   const groups = [
-    { label: 'Enemigos', members: targets.filter((p) => !isPartySide(p)) },
-    { label: 'Aliados', members: targets.filter(isPartySide) },
+    { label: actor.team ? 'Rivales' : 'Enemigos', members: targets.filter((p) => !sameSide(actor, p)) },
+    { label: 'Aliados', members: targets.filter((p) => sameSide(actor, p)) },
   ];
   function describe(p: CombatParticipant) {
     const distance = distanceBetween(actor, p);

@@ -299,10 +299,12 @@ model Combat {
   turnIndex  Int          @default(0) // índice dentro de `participants` ordenados por iniciativa
   turnStarted Boolean     @default(false) // ya se han repuesto sus acciones y aplicado sus estados: si el servidor se para, no se repiten
 
+  pvp        Json? // reglas de un combate entre jugadores (combat.pvp.ts:PvpRules); null = contra enemigos
+
   participants CombatParticipant[]
   log          CombatLogEntry[]
 
-  outcome    String? // "victory" | "defeat"; null mientras dura o si lo cierra el máster
+  outcome    String? // "victory" | "defeat" | "pvp"; null mientras dura o si lo cierra el máster
   summary    String? // reparto de la experiencia, ya redactado
   createdAt  DateTime  @default(now())
   finishedAt DateTime?
@@ -342,6 +344,11 @@ model CombatParticipant {
   movementLeft        Int     @default(0)
   usedMainAction      Boolean @default(false)
   usedSecondaryAction Boolean @default(false)
+
+  // Combates entre jugadores
+  team    Int? // solo se está del lado de los del mismo equipo; null = combate normal
+  startHp Int? // lo que tenía al empezar, para devolvérselo si no es a muerte
+  startMp Int?
 
   // Criaturas invocadas por una habilidad
   isAlly          Boolean @default(false) // un enemigo de enemies.json que lucha con el grupo

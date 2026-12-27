@@ -10,7 +10,7 @@ import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
 import { formatItemStatsMultiline } from '@/lib/itemStats';
-import { distanceBetween, isOffline, isPartySide, isStanding, participantEntity, participantName } from '@/lib/combat';
+import { describePvp, distanceBetween, isOffline, isStanding, participantEntity, participantName, sameSide } from '@/lib/combat';
 import { cellKey, reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
@@ -521,6 +521,11 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
                 {combatError} (toca para cerrar)
               </button>
             )}
+            {combatState.pvp && (
+              <p className="text-sm text-gold-500 border border-gold-600 rounded-sm px-3 py-2">
+                Combate entre jugadores{myParticipant?.team && combatState.pvp.mode === 'teams' ? ` · vas en el equipo ${myParticipant.team}` : ''}: {describePvp(combatState.pvp)}.
+              </p>
+            )}
             {!myTurn && <OfflineTurnNotice current={combatState.participants[combatState.turnIndex]} presence={presence} masterId={campaign.masterId} />}
             <CombatFeed entries={combatLog} />
           </div>
@@ -612,6 +617,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
 
   // En combate, usar un objeto o cambiar de equipo es la acción secundaria del turno propio
   const me = combatState?.participants.find((p: any) => p.character?.id === character.id);
+  const itemsBanned = !!me && combatState.pvp?.allowItems === false;
   const blocked = !me ? null
     : combatState.participants[combatState.turnIndex]?.id !== me.id ? 'Podrás usar objetos o cambiar de equipo cuando te toque.'
     : me.usedSecondaryAction ? 'Ya has usado tu acción secundaria en este turno.'
@@ -631,11 +637,11 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
   function targetOptions(def: any): { id: string; name: string }[] | null {
     if (def?.usable?.target === 'enemy') {
       return (combatState?.participants ?? [])
-        .filter((p: any) => p.enemy && !p.isAlly && p.enemy.currentHp > 0)
-        .map((p: any) => ({ id: p.enemy.id, name: p.enemy.displayName ?? 'Enemigo' }));
+        .filter((p: any) => me && !sameSide(me, p) && isStanding(p))
+        .map((p: any) => ({ id: participantEntity(p)!.id, name: participantName(p) }));
     }
     if (def?.usable?.target === 'fallen_ally') {
-      const allies = combatState ? combatState.participants.map((p: any) => p.character) : members.map((m: any) => m.character);
+      const allies = combatState ? combatState.participants.filter((p: any) => me && sameSide(me, p)).map((p: any) => p.character) : members.map((m: any) => m.character);
       return allies.filter((c: any) => c && c.id !== character.id && c.currentHp <= 0).map((c: any) => ({ id: c.id, name: c.name }));
     }
     return null;
@@ -678,7 +684,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
               </select>
             )}
             {usable && (
-              <button onClick={() => use(item, targetId)} disabled={busy || !!blocked || options?.length === 0} className="btn-secondary px-2 py-1 disabled:opacity-40">Usar</button>
+              <button onClick={() => use(item, targetId)} disabled={busy || !!blocked || itemsBanned || options?.length === 0} className="btn-secondary px-2 py-1 disabled:opacity-40">Usar</button>
             )}
             {canTrade && (
               <button onClick={() => setOpenActions(openActions === item.id ? null : item.id)} aria-expanded={openActions === item.id} aria-label={`Dar o tirar ${name}`} className="btn-secondary px-2 py-1">Dar / tirar</button>
@@ -727,7 +733,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
       {notice}
       {me && (
         <p className="text-xs text-gold-500 border border-gold-500 rounded-sm px-3 py-2">
-          {blocked ?? 'Usar un objeto o cambiar de equipo gasta tu acción secundaria de este turno.'}
+          {blocked ?? (itemsBanned ? 'En este combate no se pueden usar objetos. Cambiar de equipo gasta tu acción secundaria de este turno.' : 'Usar un objeto o cambiar de equipo gasta tu acción secundaria de este turno.')}
         </p>
       )}
       <div>
@@ -906,12 +912,14 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
   const ownSkills = supportSkills(myParticipant, [...selfSkills, ...allySkills]);
   // A un caído solo se le puede elegir para reanimarlo
   const targets = sortTargets(myParticipant, combatState.participants)
-    .filter((p) => isStanding(p) || (p.character && supportSkills(p, allySkills).length > 0));
+    .filter((p) => isStanding(p) || (p.character && sameSide(myParticipant, p) && supportSkills(p, allySkills).length > 0));
   // Si el elegido ha caído o aún no hay ninguno, el enemigo más cercano; nunca un aliado sin haberlo elegido
-  const target = targets.find((p) => p.id === targetId) ?? targets.find((p) => !isPartySide(p));
+  const target = targets.find((p) => p.id === targetId) ?? targets.find((p) => !sameSide(myParticipant, p));
+
+  const isMate = !!target && sameSide(myParticipant, target);
 
   function attack(actionName: string, victim: CombatParticipant, act: () => void) {
-    if (isPartySide(victim)) setFriendlyFire({ targetName: participantName(victim), actionName, attack: act });
+    if (sameSide(myParticipant, victim)) setFriendlyFire({ targetName: participantName(victim), actionName, attack: act });
     else act();
   }
 
@@ -958,7 +966,7 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
 
       <p className="text-sm text-parchment-500">
         {myParticipant?.character.currentHp <= 0
-          ? 'Has caído. Un aliado puede reanimarte.'
+          ? combatState.pvp?.mode === 'ffa' ? 'Has caído.' : 'Has caído. Un aliado puede reanimarte.'
           : !myTurn
           ? `Turno de ${participantName(combatState.participants[combatState.turnIndex])}${isOffline(combatState.participants[combatState.turnIndex], presence, masterId) ? ' (sin conexión)' : ''}. Espera al tuyo…`
           : attackBlock && myParticipant?.usedMainAction
@@ -970,18 +978,18 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
       {myTurn && <button onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
       {targets.length > 0 && <TargetSelect actor={myParticipant} targets={targets} value={target?.id ?? ''} onChange={onTargetChange} />}
       {target && (
-        <div className={`border rounded-sm p-3 space-y-3 ${isPartySide(target) ? 'border-arcane-600' : 'border-stone-700'}`}>
+        <div className={`border rounded-sm p-3 space-y-3 ${isMate ? 'border-arcane-600' : 'border-stone-700'}`}>
           <p className="text-sm text-parchment-300">
             {participantName(target)}{isOffline(target, presence) && ' (sin conexión)'} ({participantEntity(target)?.currentHp} HP)
             <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}</span>
             <StatusList statuses={target.statuses} />
           </p>
-          {isPartySide(target) && supportSkills(target, allySkills).length > 0 && (
+          {isMate && supportSkills(target, allySkills).length > 0 && (
             <div className="flex flex-wrap gap-2">{supportSkills(target, allySkills).map((skill: any) => renderSkillButton(skill, target))}</div>
           )}
           {isStanding(target) && (
             <>
-              {isPartySide(target) && <p className="text-xs text-ember-400">Atacarle, aunque es de tu bando (te pedirá confirmación):</p>}
+              {isMate && <p className="text-xs text-ember-400">Atacarle, aunque es de tu bando (te pedirá confirmación):</p>}
               <div className="flex flex-wrap gap-2">
                 <button disabled={!actionAvailable} onClick={() => attack('Ataque básico', target, () => onBasicAttack(target.id))} className="btn-secondary text-xs disabled:opacity-40">
                   Ataque básico
@@ -1025,7 +1033,7 @@ function MapTab({ combatState, characterId, presence, masterId, moveParticipant 
     const fromY = myParticipant.posY!;
 
     // Buscar enemigos adyacentes a la posición actual
-    const enemies = combatState.participants.filter((p: any) => p.enemy && !p.isAlly && p.enemy.currentHp > 0);
+    const enemies = combatState.participants.filter((p) => !sameSide(myParticipant, p) && isStanding(p));
     const adjacentEnemies = enemies.filter((e: any) => {
       const dist = Math.abs(e.posX - fromX) + Math.abs(e.posY - fromY);
       return dist <= 1;
@@ -1115,7 +1123,7 @@ function MapTab({ combatState, characterId, presence, masterId, moveParticipant 
       )}
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>● Personajes · ◆ NPC e invocaciones aliadas · ▲ Enemigos · ✕ Caídos · Tu nombre va subrayado</p>
+        <p>{combatState.pvp ? '● Personajes · ◆ Invocaciones · ✕ Caídos · En rojo, tus rivales' : '● Personajes · ◆ NPC e invocaciones aliadas · ▲ Enemigos · ✕ Caídos'} · Tu nombre va subrayado</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>

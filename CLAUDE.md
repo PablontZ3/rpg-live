@@ -119,6 +119,14 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 - Un combate activo por campaña, y un personaje en un solo combate aunque juegue en varias
 - Frontend: `useOnce` evita que un doble toque cree dos veces lo mismo. En `useCampaignSocket` los envíos usan `send`, que no guarda nada para después si no hay conexión. Al volver de un corte se piden otra vez la campaña y el chat
 
+## Combates entre jugadores
+
+- El máster los prepara en el mismo constructor de encuentros (`master/[code]/pvp-setup.tsx`): todos contra todos o por equipos, y las reglas (a muerte, objetos, experiencia para cada ganador). Sin enemigos ni NPC
+- `Combat.pvp` guarda las reglas (`combat.pvp.ts:PvpRules`; `null` = combate normal) y `CombatParticipant.team`, el equipo. En todos contra todos cada uno es su propio equipo
+- **Quién va con quién lo decide siempre `combat.sides.ts:sameSide`** (réplica en `frontend/src/lib/combat.ts`), no `isPartySide`: de ahí salen áreas, curas, ataques de oportunidad, objetos e IA de las invocaciones
+- Acaba (`outcome: 'pvp'`) cuando queda un equipo con algún personaje en pie. Si no es a muerte, todos recuperan la vida y el recurso con que entraron (`startHp`, `startMp`), también si lo cierra el máster. A muerte, nadie recupera nada y los caídos se quedan a 0; el personaje nunca se borra
+- Nadie entra en uno ya empezado
+
 ## NPC
 
 - `NpcInstance.currentHp` `null` = no combate; con vida, puede entrar en un encuentro (`npcIds` en `start_combat`)
@@ -266,7 +274,7 @@ El sistema emite eventos de Socket.IO para mantener todas las pantallas sincroni
 - **`campaign_list_updated`**: Emitido globalmente a todos los clientes del lobby cuando se crea, edita o elimina una campaña — permite sincronización instantánea de las listas sin recargar
 - **`combat_sync`**: El combate activo (o `null`), enviado a cada cliente al conectar — así se recupera tras recargar o perder la red
 - **`combat_log`**: Justo después de `combat_sync`, el registro del combate en curso o, si no hay, del último, con su `outcome` y `summary`
-- **`combat_finished`**: Fin del combate con `outcome` (`victory` | `defeat`) y `summary` (quién recibe la XP); sin `outcome` si lo cierra el máster
+- **`combat_finished`**: Fin del combate con `outcome` (`victory` | `defeat` | `pvp`) y `summary` (quién gana y quién recibe la XP); sin `outcome` si lo cierra el máster
 - **`player_kicked`** / **`campaign_deleted`**: cada pantalla vuelve a pedir la campaña y descubre si ya no puede estar en ella
 - **`character_hp_updated`**: Actualización de HP de un personaje (incluye `characterId`, `currentHp`, `isAlive` y, fuera de los golpes, `currentMp`) — permite que los jugadores vean su HP actualizado en tiempo real cuando reciben daño de enemigos
 

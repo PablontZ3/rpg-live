@@ -7,7 +7,7 @@ import { createNamespaceSocket } from '@/lib/socket';
 import { reportExpiredSession } from '@/lib/session';
 import { decodeUserId } from '@/lib/token';
 import { CombatEvent, CombatLogEntry, actionToDiceRolls, describeEvent, flattenAction } from '@/lib/combatLog';
-import { ChatMessage, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus } from '@/lib/types';
+import { ChatMessage, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus, CombatOutcome, PvpRules } from '@/lib/types';
 
 /** Une por id lo que ya había con lo que llega del historial, sin duplicar lo recibido mientras se cargaba y en su orden */
 function mergeById<T extends { id: string; createdAt: string }>(history: T[], live: T[]): T[] {
@@ -81,7 +81,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [presence, setPresence] = useState<{ id: string; displayName: string }[]>([]);
   const [lobby, setLobby] = useState<{ status: CampaignStatus; members: CampaignMember[] } | null>(null);
   const [gameStarted, setGameStarted] = useState<{ status: CampaignStatus } | null>(null);
-  const [combatOutcome, setCombatOutcome] = useState<'victory' | 'defeat' | 'ended' | null>(null);
+  const [combatOutcome, setCombatOutcome] = useState<CombatOutcome | null>(null);
   const [combatSummary, setCombatSummary] = useState<string | null>(null); // quién recibe la experiencia
   const [combatLog, setCombatLog] = useState<CombatLogEntry[]>([]);
   const logId = useRef(0);
@@ -143,7 +143,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       setCombatState(state);
       setCombatOutcome(null); // el del anterior: si este acaba igual, también tiene que notarse
     };
-    const showOutcome = (outcome: 'victory' | 'defeat' | null | undefined, summary?: string | null) => {
+    const showOutcome = (outcome: CombatOutcome | null | undefined, summary?: string | null) => {
       inCombat.current = false;
       setCombatState(null);
       setCombatSummary(summary || null);
@@ -175,7 +175,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       }
     });
     // Justo después de `combat_sync`: el registro del combate en curso o, si no hay, del último
-    combatSocket.current.on('combat_log', (past: { id: string; status: string; outcome: 'victory' | 'defeat' | null; summary: string | null; events: CombatEvent[] } | null) => {
+    combatSocket.current.on('combat_log', (past: { id: string; status: string; outcome: CombatOutcome | null; summary: string | null; events: CombatEvent[] } | null) => {
       if (!past) return;
       setCombatLog(toLog(past.events).slice(-MAX_LOG));
       setDiceRolls((prev) => mergeRolls(prev.filter((r) => r.id), toRolls(past.events)));
@@ -369,7 +369,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   }, [act]);
 
   const startCombat = useCallback(
-    (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; npcIds?: string[]; initiativeModifiers?: Record<string, number>; initialPositions?: Record<string, { x: number; y: number }> }) => {
+    (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; npcIds?: string[]; initiativeModifiers?: Record<string, number>; initialPositions?: Record<string, { x: number; y: number }>; pvp?: PvpRules & { teams: Record<string, number> } }) => {
       act('start_combat', payload);
     },
     [act],

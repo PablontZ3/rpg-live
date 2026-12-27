@@ -9,6 +9,7 @@ function build({ active = 0, busy = null as string | null, closed = 1, hp = 5 } 
     combat: { count: jest.fn().mockResolvedValue(active), create: jest.fn(), updateMany: jest.fn().mockResolvedValue({ count: closed }) },
     combatParticipant: { findFirst: jest.fn().mockResolvedValue(busy && { character: { name: busy } }) },
   };
+  Object.assign(prisma, { $transaction: (run: any) => run(prisma) });
   return { service: new CombatLifecycleService(prisma as any, {} as any, {} as any, {} as any), prisma };
 }
 

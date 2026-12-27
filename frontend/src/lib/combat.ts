@@ -1,4 +1,4 @@
-import { CombatParticipant } from './types';
+import { CombatParticipant, PvpRules } from './types';
 
 /** Un participante es un personaje, un enemigo o un NPC: devuelve el que sea */
 export function participantEntity(p?: CombatParticipant | null) {
@@ -13,6 +13,19 @@ export const isStanding = (p: CombatParticipant) => (participantEntity(p)?.curre
 
 /** Del bando de los jugadores. Réplica de backend/src/combat/combat.sides.ts:isPartySide */
 export const isPartySide = (p: CombatParticipant) => !p.enemy || !!p.isAlly;
+
+/** Luchan juntos. Réplica de backend/src/combat/combat.sides.ts:sameSide: entre jugadores, solo los del mismo equipo */
+export const sameSide = (a: CombatParticipant, b: CombatParticipant) => isPartySide(a) === isPartySide(b) && (a.team ?? null) === (b.team ?? null);
+
+/** Las reglas de un combate entre jugadores, en una línea */
+export function describePvp(rules: PvpRules): string {
+  return [
+    rules.mode === 'teams' ? 'por equipos' : 'todos contra todos',
+    rules.lethal ? 'a muerte: al acabar nadie recupera la vida' : 'al acabar todos recuperan la vida y el recurso que tenían',
+    rules.allowItems ? null : 'sin objetos',
+    rules.xpPrize > 0 ? `${rules.xpPrize} de experiencia para quien gane` : null,
+  ].filter(Boolean).join(' · ');
+}
 
 export function distanceBetween(a: CombatParticipant, b: CombatParticipant): number {
   if (a.posX === null || a.posY === null || b.posX === null || b.posY === null) return 0;

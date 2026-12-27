@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useOnce } from '@/hooks/useOnce';
 import { api } from '@/lib/api';
-import { isPartySide, isStanding, participantName } from '@/lib/combat';
+import { isStanding, participantName, sameSide } from '@/lib/combat';
 import { TargetSelect, sortTargets } from '@/components/shared/TargetSelect';
 import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFireDialog';
 import { CombatParticipant, CombatState, NpcInstance } from '@/lib/types';
@@ -174,11 +174,11 @@ export function NpcTurnControls({ combatState, participant, onAttack, onEndTurn 
   const [targetId, setTargetId] = useState('');
   const [friendlyFire, setFriendlyFire] = useState<FriendlyFire | null>(null);
   const targets = sortTargets(participant, combatState.participants).filter(isStanding);
-  const target = targets.find((p) => p.id === targetId) ?? targets.find((p) => !isPartySide(p));
+  const target = targets.find((p) => p.id === targetId) ?? targets.find((p) => !sameSide(participant, p));
 
   function attack(victim: CombatParticipant) {
     const act = () => onAttack(victim.id);
-    if (isPartySide(victim)) setFriendlyFire({ targetName: participantName(victim), actionName: 'Ataque básico', attack: act });
+    if (sameSide(participant, victim)) setFriendlyFire({ targetName: participantName(victim), actionName: 'Ataque básico', attack: act });
     else act();
   }
 

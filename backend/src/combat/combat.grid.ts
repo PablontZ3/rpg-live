@@ -131,6 +131,38 @@ export function cellFarthestFrom(threats: Cell[], occupied: Cell[]): Cell | null
   return best;
 }
 
+/** Reparte a los equipos por el borde del mapa, lo más separados posible y cada uno junto a los suyos */
+export function placeTeams(teams: string[][], manual: Record<string, Cell>): Record<string, Cell> {
+  const result: Record<string, Cell> = {};
+  const taken: Cell[] = [];
+  const place = (id: string, cell: Cell) => {
+    result[id] = { x: cell.x, y: cell.y };
+    taken.push(cell);
+  };
+  for (const id of teams.flat()) {
+    const cell = manual[id];
+    if (cell && isInsideMap(cell) && !isOccupied(cell, taken)) place(id, cell);
+  }
+
+  // El borde, casilla a casilla en el sentido del reloj desde el centro de la izquierda
+  const last = MAP_SIZE - 1;
+  const corners = [{ x: 0, y: last }, { x: 0, y: 0 }, { x: last, y: 0 }, { x: last, y: last }];
+  const border = corners.flatMap((from, side) => {
+    const to = corners[(side + 1) % 4];
+    return Array.from({ length: last }, (_, i) => ({ x: from.x + Math.sign(to.x - from.x) * i, y: from.y + Math.sign(to.y - from.y) * i }));
+  });
+  teams.forEach((team, i) => {
+    const anchor = border[(Math.floor(MAP_SIZE / 2) + Math.round((i * border.length) / teams.length)) % border.length];
+    for (const id of team) {
+      if (result[id]) continue;
+      const cell = nearestFreeCell(anchor, taken);
+      if (!cell) throw new Error('No caben más combatientes en el mapa.');
+      place(id, cell);
+    }
+  });
+  return result;
+}
+
 /**
  * Coloca a los combatientes: respeta las posiciones manuales válidas y reparte
  * al resto en casillas libres (personajes en x=0-2, enemigos en x=7-9).

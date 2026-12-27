@@ -24,7 +24,7 @@ import {
 } from './combat.formulas';
 import { SkillEffect, applySkillRank, dealsDamage, isSpell, skillEffects, skillRange, skillRequiredLevel, skillTarget } from './combat.skills';
 import { StatusApplication, StatusTraits, addStats, combineStatuses, damageTaken } from './combat.status';
-import { NPC_STATS, canStrike, isFoe, isPartySide } from './combat.sides';
+import { NPC_STATS, canStrike, isFoe, isPartySide, sameSide } from './combat.sides';
 import { nearestFreeCell } from './combat.grid';
 import { StatusOwner, absorbWithShields, applyStatusEffect, clearStatusEffects } from './status-effects.util';
 
@@ -34,6 +34,8 @@ export interface ParticipantSnapshot {
   refId: string;
   name: string;
   isParty: boolean;
+  /** Equipo en un combate entre jugadores; null en los demás */
+  team: number | null;
   /** Lo que cambian los estados alterados; `stats` ya lo incluye */
   traits: StatusTraits;
   stats: CoreStats;
@@ -117,6 +119,7 @@ export class CombatAttackService {
         refId: c.id,
         name: c.name,
         isParty: true,
+        team: p.team,
         traits,
         stats: addStats(equipped.stats, traits.stats),
         armor: c.armor + equipped.armorBonus,
@@ -141,6 +144,7 @@ export class CombatAttackService {
         refId: p.enemy.id,
         name: p.enemy.displayName ?? template.name,
         isParty: isPartySide(p),
+        team: p.team,
         traits,
         stats: addStats({ str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, spd: template.speed }, traits.stats),
         armor: template.defense,
@@ -161,6 +165,7 @@ export class CombatAttackService {
         refId: p.npc.id,
         name: p.npc.name,
         isParty: true,
+        team: p.team,
         traits,
         stats: addStats(NPC_STATS, traits.stats),
         armor: 0,
@@ -267,7 +272,7 @@ export class CombatAttackService {
       if (target.hp <= 0) throw new BadRequestException('El objetivo ya está fuera de combate.');
       return;
     }
-    if (actor.isParty !== target.isParty) throw new BadRequestException(`"${skill.name}" solo se puede usar sobre un aliado.`);
+    if (!sameSide(actor, target)) throw new BadRequestException(`"${skill.name}" solo se puede usar sobre un aliado.`);
     const revives = skillEffects(skill).some((e) => e.type === 'revive');
     if (revives && target.hp > 0) throw new BadRequestException(`"${skill.name}" solo sirve con un aliado caído.`);
     if (!revives && target.hp <= 0) throw new BadRequestException('Ese aliado ha caído: hay que reanimarlo.');
@@ -339,7 +344,7 @@ export class CombatAttackService {
     const recipients = {
       target: dealsDamage(skill) ? struck : [target],
       self: [actor],
-      allies: alive.filter((o) => o.isParty === actor.isParty),
+      allies: alive.filter((o) => sameSide(o, actor)),
       enemies: alive.filter((o) => isFoe(actor, o)),
     }[effect.on ?? 'target']
       .filter((r) => (effect.type === 'revive' ? r.hp <= 0 : r.hp > 0));
@@ -426,6 +431,7 @@ export class CombatAttackService {
           posX: cell?.x,
           posY: cell?.y,
           isAlly: actor.isParty,
+          team: actor.team,
           isSummon: true,
           summonTurnsLeft: effect.duration,
         },

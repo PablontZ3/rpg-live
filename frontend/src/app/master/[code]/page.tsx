@@ -7,6 +7,8 @@ import { StatusList } from '@/components/shared/StatusList';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
+import { DEFAULT_PVP, PvpChoice, PvpSetup, pvpMissing, teamsFor } from './pvp-setup';
+import { teamStyle } from '@/lib/teams';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { useAction } from '@/hooks/useAction';
@@ -17,7 +19,7 @@ import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { localizeName } from '@/lib/stats';
 import { slotName } from '@/lib/equipment';
-import { isOffline, participantEntity, participantName } from '@/lib/combat';
+import { describePvp, isOffline, participantEntity, participantName } from '@/lib/combat';
 import { reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
@@ -274,7 +276,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             combatState={combatState}
             combatLog={combatLog}
             presence={presence}
-            latecomers={members.map((m: any) => m.character).filter((c: any) => c && c.currentHp > 0 && !combatState.participants.some((p) => p.character?.id === c.id))}
+            latecomers={combatState.pvp ? [] : members.map((m: any) => m.character).filter((c: any) => c && c.currentHp > 0 && !combatState.participants.some((p) => p.character?.id === c.id))}
             onAddCharacter={(characterId: string) => addToCombat(combatState.id, characterId)}
             onAdjustHp={(participantId: string, delta: number) => dmAdjustHp(participantId, combatState.id, delta)}
             onEndTurn={() => endTurn(combatState)}
@@ -368,8 +370,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           onClearStartError={clearCombatError}
           onClose={() => setShowEncounterModal(false)}
           onCampaignChanged={() => { refresh(token); notifyCampaignChanged(); }}
-          onStart={(characterIds: string[], enemyInstanceIds: string[], npcIds: string[], initiativeModifiers: Record<string, number>, initialPositions: Record<string, { x: number; y: number }>) => {
-            startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, npcIds, initiativeModifiers, initialPositions });
+          onStart={(characterIds: string[], enemyInstanceIds: string[], npcIds: string[], initiativeModifiers: Record<string, number>, initialPositions: Record<string, { x: number; y: number }>, pvp?: PvpChoice) => {
+            startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, npcIds, initiativeModifiers, initialPositions, pvp });
           }}
         />
       )}
@@ -532,6 +534,8 @@ function KickedPlayers({ players = [], onReadmit }: { players?: { userId: string
 function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, startError, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
   const [selectedChars, setSelectedChars] = useState<string[]>([]);
   const [selectedEnemies, setSelectedEnemies] = useState<string[]>([]);
+  const [isPvp, setIsPvp] = useState(false);
+  const [pvp, setPvp] = useState<PvpChoice>(DEFAULT_PVP);
   const [selectedNpcs, setSelectedNpcs] = useState<string[]>([]);
   const [modifiers, setModifiers] = useState<Record<string, number>>({});
   const [addingEnemyId, setAddingEnemyId] = useState('');
@@ -540,6 +544,14 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const [showPositioning, setShowPositioning] = useState(false);
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
   const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
+
+  const pvpProblem = isPvp ? pvpMissing(pvp, selectedChars) : null;
+  const ready = isPvp ? !pvpProblem : selectedChars.length > 0 && selectedEnemies.length > 0;
+
+  function start() {
+    if (isPvp) onStart(selectedChars, [], [], modifiers, positions, { ...pvp, teams: teamsFor(pvp, selectedChars) });
+    else onStart(selectedChars, selectedEnemies, selectedNpcs, modifiers, positions);
+  }
 
   const availableNpcs = (campaign.npcs ?? []).filter((n: any) => n.currentHp > 0);
 
@@ -590,6 +602,12 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
         </div>
 
+        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de combate">
+          {[{ label: 'Contra enemigos', value: false }, { label: 'Entre jugadores', value: true }].map(({ label, value }) => (
+            <button key={label} type="button" aria-pressed={isPvp === value} onClick={() => setIsPvp(value)} className={`px-3 py-2 rounded-sm border text-sm ${isPvp === value ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-700 text-parchment-700 hover:text-parchment-500'}`}>{label}</button>
+          ))}
+        </div>
+
         <div>
           <p className="text-parchment-300 mb-2">Jugadores (vida actual)</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -618,7 +636,9 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           )}
         </div>
 
-        {availableNpcs.length > 0 && (
+        {isPvp && <PvpSetup fighters={playerCharacters.filter((c: any) => selectedChars.includes(c.id))} choice={pvp} onChange={setPvp} />}
+
+        {!isPvp && availableNpcs.length > 0 && (
           <div>
             <p className="text-parchment-300 mb-2">NPC que luchan junto al grupo (opcional)</p>
             <div className="grid grid-cols-2 gap-2">
@@ -635,7 +655,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           </div>
         )}
 
-        <div>
+        {!isPvp && <div>
           <p className="text-parchment-300 mb-2">Enemigos ya colocados en la campaña</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
             {campaign.enemies?.map((e: any) => (
@@ -667,35 +687,36 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           <button onClick={addEnemyFromCatalog} disabled={!addingEnemyId} className="btn-secondary text-sm disabled:opacity-40">Añadir a la campaña</button>
           {added && <p role="status" className="text-sm text-arcane-400 mt-2">Añadido: {added}. Márcalo arriba para que participe.</p>}
           <div className="mt-2 empty:hidden"><ErrorNotice message={error} onClose={() => setError(null)} /></div>
-        </div>
+        </div>}
 
         <div className="border-t border-stone-700 pt-4 mt-4">
           <button
             type="button"
             onClick={() => setShowPositioning(!showPositioning)}
-            disabled={!selectedChars.length || !selectedEnemies.length}
+            disabled={!ready}
             className="text-sm text-parchment-700 hover:text-parchment-500 disabled:opacity-40 mb-3"
           >
             {showPositioning ? '▼' : '▶'} Posicionamiento táctico (opcional)
           </button>
 
-          {showPositioning && selectedChars.length > 0 && selectedEnemies.length > 0 && (
+          {showPositioning && ready && (
             <TacticalGrid
               characters={playerCharacters.filter((c: any) => selectedChars.includes(c.id))}
-              npcs={availableNpcs.filter((n: any) => selectedNpcs.includes(n.id))}
-              enemies={campaign.enemies.filter((e: any) => selectedEnemies.includes(e.id))}
+              npcs={isPvp ? [] : availableNpcs.filter((n: any) => selectedNpcs.includes(n.id))}
+              enemies={isPvp ? [] : campaign.enemies.filter((e: any) => selectedEnemies.includes(e.id))}
               positions={positions}
               onPositionChange={setPositions}
             />
           )}
         </div>
 
+        {pvpProblem && <p className="text-sm text-parchment-500">{pvpProblem}</p>}
         <ErrorNotice message={startError} onClose={onClearStartError} />
         <div className="flex gap-2 justify-end pt-2 border-t border-stone-700 mt-4">
           <button onClick={onClose} className="btn-secondary">Cancelar</button>
           <button
-            onClick={() => onStart(selectedChars, selectedEnemies, selectedNpcs, modifiers, positions)}
-            disabled={!selectedChars.length || !selectedEnemies.length}
+            onClick={start}
+            disabled={!ready}
             className="btn-primary disabled:opacity-40"
           >
             Iniciar combate
@@ -1050,6 +1071,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, onAddChar
         </button>
       </div>
 
+      {combatState.pvp && <p className="text-gold-500">Entre jugadores: {describePvp(combatState.pvp)}.</p>}
       <OfflineTurnNotice current={currentParticipant} presence={presence} />
 
       {npcTurn && (
@@ -1071,7 +1093,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, onAddChar
 
       <ul className="space-y-2 max-h-64 overflow-y-auto">
         {combatState.participants.map((p: any) => (
-          <ParticipantHpRow key={p.id} participant={p} offline={isOffline(p, presence)} onAdjustHp={onAdjustHp} />
+          <ParticipantHpRow key={p.id} participant={p} showTeam={combatState.pvp?.mode === 'teams'} offline={isOffline(p, presence)} onAdjustHp={onAdjustHp} />
         ))}
       </ul>
       {latecomers.length > 0 && (
@@ -1088,13 +1110,13 @@ function CombatControl({ combatState, combatLog, presence, latecomers, onAddChar
   );
 }
 
-function ParticipantHpRow({ participant: p, offline, onAdjustHp }: any) {
+function ParticipantHpRow({ participant: p, showTeam, offline, onAdjustHp }: any) {
   const { quantity: n, error, input } = useQuantity(1_000_000, 10);
   const hp = participantEntity(p)?.currentHp ?? 0;
 
   return (
     <li className="flex flex-wrap items-center justify-between font-mono gap-2">
-      <span className="flex-1 min-w-0 truncate">{participantName(p)}{offline && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
+      <span className="flex-1 min-w-0 truncate">{participantName(p)}{showTeam && p.team && <span className={`text-xs ${teamStyle(p.team).text}`}> · equipo {p.team}</span>}{offline && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
       <span className="flex items-center gap-1 shrink-0">
         <span className="text-parchment-300">{hp} HP</span>
         {input(`Vida para ${participantName(p)}`)}
@@ -1346,7 +1368,7 @@ function MapTab({ combatState, mover, onCellClick }: { combatState: CombatState;
       />
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>● Personajes · ◆ NPC e invocaciones aliadas · ▲ Enemigos · ✕ Caídos</p>
+        <p>{combatState.pvp ? '● Personajes · ◆ Invocaciones · ✕ Caídos · Un color por equipo' : '● Personajes · ◆ NPC e invocaciones aliadas · ▲ Enemigos · ✕ Caídos'}</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>
