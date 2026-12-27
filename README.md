@@ -72,7 +72,8 @@ depende solo de los enemigos y la derrota solo de los personajes. Para alguien h
 a rooms de Socket.IO (`campaign:<code>`). Los namespaces están separados por dominio (`/`, `/combat`, `/chat`, `/dice`, `/narrative`, `/lobby`).
 
 **Autenticación**: JWT para usuarios vía HTTP y WS (guard `WsJwtGuard` que valida el token
-en el `handshake.auth.token`).
+en el `handshake.auth.token`). La contraseña se cambia en "Mi cuenta", en el lobby, y si se olvida se recupera con el
+código que se entrega al crear la cuenta. No se manda ningún correo: sin el código no hay forma de recuperarla.
 
 **Sistema de roles unificado**: `User.role` (`PLAYER` | `MASTER`) funciona como capacidad auto-otorgada:
 - Registro → todos empiezan como `PLAYER`

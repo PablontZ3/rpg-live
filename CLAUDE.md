@@ -209,6 +209,13 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
 
 Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuario con role `PLAYER` puede crear personajes, y si crea una campaña se convierte automáticamente en `MASTER`.
 
+## Cuentas y contraseñas
+
+- No hay correo: la contraseña se recupera con un código (`User.recoveryCodeHash`, reglas en `auth/credentials.ts`). Se enseña una sola vez, al registrarse, al usarlo (se cambia por otro) o al crearlo en "Mi cuenta". Las cuentas anteriores no tienen, y el lobby se lo recuerda
+- El correo no distingue mayúsculas: se guarda en minúsculas y se busca con `AuthService.findByEmail`
+- Equivocarse en la contraseña actual es un 400: un 401 cerraría la sesión
+- `AuthGate` es la única pantalla de entrada, para el lobby y las salas
+
 ## Patrones de frontend
 
 - Cada página de interfaz (`player`, `master`) usa el hook compartido `useCampaignSocket` (`frontend/src/hooks/useCampaignSocket.ts`) para todos los namespaces de Socket.IO (`/`, `/combat`, `/chat`, `/dice`, `/narrative`, `/lobby`). No crear sockets sueltos fuera de ese hook.

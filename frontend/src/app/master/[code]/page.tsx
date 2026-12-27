@@ -1,8 +1,9 @@
 'use client';
 
+import { AuthGate } from '@/components/shared/AuthGate';
 import { SessionButtons } from '@/components/shared/SessionButtons';
 import { CampaignImage } from '@/components/shared/CampaignImage';
-import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable, SessionExpiredNotice } from '@/components/shared/Notices';
+import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
 import { StatusList } from '@/components/shared/StatusList';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
@@ -153,7 +154,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     if (campaignChangedAt && token) refresh(token);
   }, [campaignChangedAt, token, refresh]);
 
-  if (!token) return <MasterLogin code={code} expired={expired} onAuth={setToken} />;
+  if (!token) return <AuthGate title={`Panel de Máster · ${code}`} subtitle="Inicia sesión para dirigir esta campaña." expired={expired} onAuth={setToken} />;
   if (!campaign) {
     if (loadError) return <RoomUnavailable message={loadError} onRetry={() => { setLoadError(null); refresh(token); }} />;
     return <main className="min-h-screen flex items-center justify-center"><p className="text-parchment-500">Cargando…</p></main>;
@@ -421,64 +422,6 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           }}
         />
       )}
-    </main>
-  );
-}
-
-function MasterLogin({ code, expired, onAuth }: { code: string; expired: boolean; onAuth: (t: string) => void }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    try {
-      const result: any =
-        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName });
-      localStorage.setItem('rpg_token', result.accessToken);
-      onAuth(result.accessToken);
-    } catch (err: any) {
-      setError(err.message);
-    }
-  }
-
-  return (
-    <main className="min-h-screen flex items-center justify-center px-4">
-      <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
-        <h1 className="text-2xl text-gold-500">Panel de Máster · {code}</h1>
-        <p className="text-sm text-parchment-700">Inicia sesión para dirigir esta campaña.</p>
-
-        {expired && <SessionExpiredNotice />}
-
-        {/* Selector de modo más visible */}
-        <div className="flex gap-2 border-b border-stone-700 pb-3">
-          <button
-            type="button"
-            onClick={() => setMode('login')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'login' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('register')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'register' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Crear cuenta
-          </button>
-        </div>
-
-        {mode === 'register' && (
-          <input placeholder="Nombre" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" required />
-        )}
-        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" type="email" required />
-        <input placeholder="Contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" minLength={8} required />
-        {error && <p className="text-ember-400 text-sm">{error}</p>}
-        <button className="btn-primary w-full">{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
-      </form>
     </main>
   );
 }

@@ -36,6 +36,7 @@ model User {
   email        String   @unique
   passwordHash String
   displayName  String
+  recoveryCodeHash String? // para recuperar la contraseña sin correo; null = todavía no lo ha creado
   role         UserRole @default(PLAYER)
   createdAt    DateTime @default(now())
 

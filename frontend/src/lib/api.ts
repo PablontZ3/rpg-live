@@ -1,4 +1,4 @@
-import { ChatMessage, DiceRollResult, NpcInstance, PointHistoryData, Shop, StartingState } from './types';
+import { AuthPayload, ChatMessage, DiceRollResult, NpcInstance, PointHistoryData, Shop, StartingState } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -131,13 +131,25 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
   return executeRequest();
 }
 
+/** El código de recuperación solo llega al crear la cuenta o al usar el anterior */
+type AuthResult = AuthPayload & { recoveryCode?: string };
+
 export const api = {
   // --- Auth ---------------------------------------------------------------
   register: (data: { email: string; password: string; displayName: string }) =>
-    request('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+    request<AuthResult>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
 
   login: (data: { email: string; password: string }) =>
-    request('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+    request<AuthResult>('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+
+  recoverPassword: (data: { email: string; recoveryCode: string; newPassword: string }) =>
+    request<AuthResult>('/auth/recover', { method: 'POST', body: JSON.stringify(data) }),
+
+  getAccount: (token: string) => request<{ email: string; displayName: string; hasRecoveryCode: boolean }>('/auth/account', {}, token),
+  changePassword: (data: { currentPassword: string; newPassword: string }, token: string) =>
+    request<{ message: string }>('/auth/change-password', { method: 'POST', body: JSON.stringify(data) }, token),
+  createRecoveryCode: (password: string, token: string) =>
+    request<{ recoveryCode: string }>('/auth/recovery-code', { method: 'POST', body: JSON.stringify({ password }) }, token),
 
   // --- Contenido ------------------------------------------------------------
   getContent: (type: string) => request(`/content/${type}`, {}, undefined, true),
