@@ -458,6 +458,10 @@ export const GUIDE: GuideChapter[] = [
         text: ['Si nadie la usa durante un rato, el servidor se duerme. La primera visita puede tardar cerca de un minuto en despertarlo; después va normal.'],
       },
       {
+        title: 'Sale una rueda girando',
+        text: ['El servidor está trabajando en lo que has pedido, o resolviendo los turnos de los enemigos. No recargues ni vuelvas a pulsar: los botones del combate se encienden solos al terminar.'],
+      },
+      {
         title: 'Pone «sin conexión»',
         text: ['Espera unos segundos: vuelve sola y se pone al día. Si no, recarga la página. No pierdes nada: el combate, el chat y la historia están guardados.'],
       },

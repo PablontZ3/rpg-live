@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
 import { nextImprovedRank, rankStats, skillAtRank, skillWarnings } from '@/lib/skills';
 import { useOnce } from '@/hooks/useOnce';
+import { LoadingText } from '@/components/shared/Working';
 
 interface SkillTreeProps {
   characterId: string;
@@ -50,7 +51,7 @@ export function SkillTree({ characterId, token, version, onSkillChosen }: SkillT
     }
   });
 
-  if (!tree) return <div className="text-center text-parchment-500">Cargando árbol de habilidades...</div>;
+  if (!tree) return <LoadingText text="Cargando árbol de habilidades…" />;
 
   const hasSkillPoints = tree.skillPoints > 0;
 

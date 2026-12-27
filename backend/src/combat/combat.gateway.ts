@@ -279,9 +279,16 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         // Lo termina el máster o quien lleva al personaje que está jugando ahora
         await this.access.assertCanAct(dto.combatId, current?.id, client.data.user.sub);
 
-        const state = await this.combat.endTurn(dto.combatId);
-        await this.broadcastTurns(code, dto.combatId, state);
-        return state;
+        // Los turnos de los enemigos llegan todos juntos al final: mientras, que nadie crea que se ha parado
+        const room = this.server.to(this.rooms.campaignRoom(code));
+        room.emit('turns_resolving', true);
+        try {
+          const state = await this.combat.endTurn(dto.combatId);
+          await this.broadcastTurns(code, dto.combatId, state);
+          return state;
+        } finally {
+          room.emit('turns_resolving', false);
+        }
       });
     });
   }

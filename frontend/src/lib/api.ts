@@ -2,6 +2,7 @@ import { Account, CharacterStyle, AuthPayload, ChatMessage, DiceRollResult, Logi
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
+import { startActivity } from './activity';
 import { reportExpiredSession } from './session';
 
 // Helper para retry con backoff exponencial
@@ -117,11 +118,18 @@ function defaultMessage(status: number): string {
 
 async function request<T>(path: string, options: RequestInit = {}, token?: string, useRetry = false): Promise<T> {
   const isGetRequest = !options.method || options.method === 'GET';
-  if (!isGetRequest && token) return sendOnce<T>(path, options, token);
+  if (!isGetRequest) {
+    const finish = startActivity('Un momento…');
+    try {
+      return await (token ? sendOnce<T>(path, options, token) : call<T>(path, options).then((r) => r.body));
+    } finally {
+      finish();
+    }
+  }
   const executeRequest = async () => (await call<T>(path, options, token)).body;
 
   // Solo reintentar operaciones GET y solo en errores 5xx o de red
-  if (useRetry && isGetRequest) {
+  if (useRetry) {
     return retryWithBackoff(executeRequest, 3, 1000, (error: any) => {
       // Reintentar solo en errores de red o 5xx
       return !error.status || error.status >= 500;

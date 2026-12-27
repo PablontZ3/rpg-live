@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Socket } from 'socket.io-client';
+import { startActivity } from '@/lib/activity';
 import { api } from '@/lib/api';
 import { createNamespaceSocket } from '@/lib/socket';
 import { reportExpiredSession } from '@/lib/session';
@@ -45,8 +46,16 @@ function send(socket: Socket | null, event: string, payload: unknown, onError: (
   return true;
 }
 
-/** Lo que se espera a la respuesta de una acción de combate antes de dejar enviar otra */
-const ACTION_TIMEOUT_MS = 1500;
+/** Lo que se espera a la respuesta de una acción de combate antes de darla por perdida y dejar enviar otra */
+const ACTION_TIMEOUT_MS = 20_000;
+const COMBAT_LABELS = {
+  start_combat: 'Preparando el combate…',
+  basic_attack: 'Atacando…',
+  use_skill: 'Usando la habilidad…',
+  guard: 'Preparando la defensa…',
+  move: 'Moviendo…',
+  end_turn: 'Pasando el turno…',
+};
 const MAX_ROLLS = 100;
 const MAX_LOG = 400;
 
@@ -86,7 +95,10 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [combatSummary, setCombatSummary] = useState<string | null>(null); // quién recibe la experiencia
   const [combatLog, setCombatLog] = useState<CombatLogEntry[]>([]);
   const logId = useRef(0);
-  const actingUntil = useRef(0); // hay una acción de combate esperando respuesta
+  const acting = useRef(false); // hay una acción de combate esperando respuesta; legible antes de pintar de nuevo
+  const [waitingFor, setWaitingFor] = useState<string | null>(null); // lo mismo, y los ajustes del máster: qué decir mientras
+  const [isActing, setIsActing] = useState(false);
+  const [turnsResolving, setTurnsResolving] = useState(false); // alguien ha pasado el turno y juegan los enemigos
   const [rejoinedAt, setRejoinedAt] = useState(0); // al volver de un corte
   const inCombat = useRef(false); // legible desde los listeners
   const [characterHp, setCharacterHp] = useState<Record<string, { currentHp: number; isAlive: boolean }>>({});
@@ -128,9 +140,17 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     rootSocket.current.on('disconnect', () => {
       lost = true;
       setConnectionLost(true);
+      settle();
+      setTurnsResolving(false);
     });
     rootSocket.current.on('presence_update', (p) => setPresence(p.connected));
 
+    /** El servidor ha contestado, o ya no va a hacerlo */
+    const settle = () => {
+      acting.current = false;
+      setIsActing(false);
+      setWaitingFor(null);
+    };
     const toLog = (events: CombatEvent[]) => events.flatMap(describeEvent).map((e) => ({ ...e, id: ++logId.current }));
     // Las tiradas de combate también se ven en el panel de dados
     const toRolls = (events: CombatEvent[]) => events.flatMap((e) => actionToDiceRolls(e.lastAction, e.at));
@@ -146,16 +166,17 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       setCombatOutcome(null); // el del anterior: si este acaba igual, también tiene que notarse
     };
     const showOutcome = (outcome: CombatOutcome | null | undefined, summary?: string | null) => {
+      setTurnsResolving(false);
       inCombat.current = false;
       setCombatState(null);
       setCombatSummary(summary || null);
       setCombatOutcome(outcome ?? 'ended');
-      actingUntil.current = 0;
+      settle();
       setCombatError(null); // era de una acción de este combate
     };
 
     combatSocket.current.on('combat_started', (state: any) => {
-      actingUntil.current = 0;
+      settle();
       setCombatError(null);
       setCombatOutcome(null);
       setCombatLog([]);
@@ -163,10 +184,11 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       record({ turnLog: state.turnLog, statusLog: state.statusLog });
     });
     combatSocket.current.on('combat_state_updated', (state: any) => {
-      actingUntil.current = 0;
+      settle();
       showCombat({ ...state, lastAction: flattenAction(state.lastAction) });
       record(state);
     });
+    combatSocket.current.on('turns_resolving', setTurnsResolving);
     // Llega al conectar (recarga o corte de red): estado actual, sin acción nueva que contar
     combatSocket.current.on('combat_sync', (state: any | null) => {
       if (state) {
@@ -192,7 +214,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       record({ lastAction: attack, at: attack.at });
     });
     combatSocket.current.on('exception', (err: any) => {
-      actingUntil.current = 0;
+      settle();
       setCombatError(typeof err === 'string' ? err : err?.message ?? 'No se pudo realizar esa acción.');
     });
     combatSocket.current.on('combat_finished', (payload: any) => {
@@ -221,6 +243,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       }
     });
     combatSocket.current.on('character_hp_updated', (payload: { characterId: string; currentHp: number; currentMp?: number; isAlive: boolean }) => {
+      if (!acting.current) setWaitingFor(null); // el máster ajusta la vida fuera de combate: es la única respuesta
       setCharacterHp((prev) => ({ ...prev, [payload.characterId]: { currentHp: payload.currentHp, isAlive: payload.isAlive } }));
       // El máster también puede ajustar la vida desde "Jugadores" en pleno combate
       setCombatState((prev: any) => prev && {
@@ -296,6 +319,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       for (const socket of sockets) socket.current?.off('session_expired');
       combatSocket.current?.off('combat_started');
       combatSocket.current?.off('combat_state_updated');
+      combatSocket.current?.off('turns_resolving');
       combatSocket.current?.off('opportunity_attack');
       combatSocket.current?.off('combat_sync');
       combatSocket.current?.off('combat_log');
@@ -357,11 +381,35 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   );
 
   /** Una acción de combate cada vez: un doble toque no ataca ni termina el turno dos veces */
-  const act = useCallback((event: string, payload: unknown) => {
-    if (Date.now() < actingUntil.current) return;
+  const act = useCallback((event: keyof typeof COMBAT_LABELS, payload: unknown) => {
+    if (acting.current) return;
     setCombatError(null);
-    if (send(combatSocket.current, event, payload, setCombatError)) actingUntil.current = Date.now() + ACTION_TIMEOUT_MS;
+    if (!send(combatSocket.current, event, payload, setCombatError)) return;
+    acting.current = true;
+    setIsActing(true);
+    setWaitingFor(COMBAT_LABELS[event]);
   }, []);
+
+  /** Un ajuste del máster: se dice que está en marcha, pero no impide hacer otra cosa */
+  const adjust = useCallback((event: string, payload: unknown) => {
+    setCombatError(null);
+    if (send(combatSocket.current, event, payload, setCombatError)) setWaitingFor((current) => current ?? 'Un momento…');
+  }, []);
+
+  // Sin respuesta no se queda esperando para siempre
+  useEffect(() => {
+    if (!waitingFor) return;
+    const timer = setTimeout(() => {
+      acting.current = false;
+      setIsActing(false);
+      setWaitingFor(null);
+      setCombatError('El servidor no ha contestado. Mira en el registro si ha llegado a hacerse antes de repetirlo.');
+    }, ACTION_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [waitingFor]);
+
+  const working = turnsResolving ? 'Resolviendo los turnos…' : waitingFor;
+  useEffect(() => (working ? startActivity(working) : undefined), [working]);
 
   const useSkill = useCallback(
     (payload: { combatId: string; actorParticipantId: string; skillId: string; targetParticipantId: string }) => {
@@ -406,22 +454,20 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
   /** Mete en el combate en curso a quien llegó cuando ya había empezado */
   const addToCombat = useCallback((combatId: string, characterId: string) => {
-    setCombatError(null);
-    send(combatSocket.current, 'add_to_combat', { combatId, characterId }, setCombatError);
-  }, []);
+    adjust('add_to_combat', { combatId, characterId });
+  }, [adjust]);
 
   const dmAdjustHp = useCallback(
     (participantId: string, combatId: string, delta: number) => {
-      send(combatSocket.current, 'dm_adjust_hp', { participantId, combatId, delta, campaignCode }, setCombatError);
+      adjust('dm_adjust_hp', { participantId, combatId, delta, campaignCode });
     },
-    [campaignCode],
+    [adjust, campaignCode],
   );
 
   /** Pone un estado a un combatiente, o se lo quita con 0 turnos */
   const dmSetStatus = useCallback((participantId: string, statusId: string, duration: number) => {
-    setCombatError(null);
-    send(combatSocket.current, 'dm_set_status', { participantId, statusId, duration }, setCombatError);
-  }, []);
+    adjust('dm_set_status', { participantId, statusId, duration });
+  }, [adjust]);
 
   /** La vida recién leída de la API manda sobre la que llegó antes por eventos (subir de nivel, pociones...) */
   const syncCharacterHp = useCallback((members: CampaignMember[]) => {
@@ -454,16 +500,16 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
 
   const forceEndCombat = useCallback(
     (combatId: string) => {
-      send(combatSocket.current, 'force_end_combat', { combatId, campaignCode }, setCombatError);
+      adjust('force_end_combat', { combatId, campaignCode });
     },
-    [campaignCode],
+    [adjust, campaignCode],
   );
 
   const dmAdjustCharacterHp = useCallback(
     (characterId: string, delta: number) => {
-      send(combatSocket.current, 'dm_adjust_character_hp', { characterId, delta, campaignCode }, setCombatError);
+      adjust('dm_adjust_character_hp', { characterId, delta, campaignCode });
     },
-    [campaignCode],
+    [adjust, campaignCode],
   );
 
   const raiseEvent = useCallback(
@@ -549,6 +595,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     characterHp,
     combatError,
     clearCombatError: () => setCombatError(null),
+    /** Una acción de combate espera respuesta, o se están jugando los turnos de los enemigos: todavía no se puede hacer otra */
+    acting: isActing || turnsResolving,
     campaignChangedAt,
     notifyCampaignChanged,
     raiseEvent,

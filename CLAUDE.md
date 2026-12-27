@@ -268,6 +268,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `PointHistory` — En qué se gastaron los puntos de cada nivel
   - `ItemStatsLine` — Efectos reales de un objeto (`lib/itemStats.ts`)
   - `Notices`, `AbsentNotice`, `OfflineTurnNotice`, `CharacterSwitchNotice` — Avisos
+  - `Working` — La rueda de carga: `WorkingNotice` (abajo, en `layout.tsx`) y `LoadingText` (dentro de una sección)
   - `EquipmentSlots`, `DetailTooltip` y `DetailModal` existen pero **no se usan**: los huecos del equipo y las ventanas de detalle están escritos dentro de cada página
 - **Middleware deshabilitado** — `frontend/src/middleware.ts` existe pero está deshabilitado (retorna `NextResponse.next()` para todas las rutas). La autenticación se maneja a nivel de página, no en middleware. No usar middleware para auth.
 - **No guardar `rpg_role` en localStorage** — la sesión es solo `rpg_token`. El rol viene en el JWT y se resuelve en el backend.
@@ -280,12 +281,14 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 - **Compañeros**: `PartyPanel` enseña su vida y nivel; los miembros de una campaña traen `maxHp` y `maxMp` (`findByCode`)
 - **Listas que crecen por abajo** (chat, dados): `useScrollToLatest`
 - **Avisos**: toda acción que pueda fallar enseña el motivo (`components/shared/Notices.tsx`). Los fallos de los sockets de sala y narración llegan por `actionError`, y la pérdida de conexión por `connectionLost`, del hook `useCampaignSocket`.
+- **Rueda de carga**: lo que tarda más de 0,3 segundos la enseña sola. Las peticiones que cambian algo la activan en `lib/api.ts` y las acciones de combate, en `useCampaignSocket` (`acting`, que además apaga los botones hasta que contesta el servidor). Para otra cosa lenta, `startActivity` de `lib/activity.ts`; una sección que carga usa `LoadingText`, nunca el texto de lista vacía
 
 ## Sincronización en tiempo real
 
 El sistema emite eventos de Socket.IO para mantener todas las pantallas sincronizadas:
 
 - **`combat_state_updated`**: Emitido después de cada acción de combate (ataque, habilidad, movimiento, fin de turno) — todas las pantallas se actualizan
+- **`turns_resolving`**: `true` al empezar a resolver un fin de turno y `false` al acabar, para enseñar la rueda de carga a toda la sala
 - **`combat_started`**: Empieza un combate, con el estado completo
 - **`campaign_changed`**: Algo de la campaña ha cambiado fuera de combate (misiones, enemigos, tienda...). El hook lo refleja en `campaignChangedAt` y cada pantalla vuelve a pedir la campaña
 - **`character_resource_updated`** / **`character_item_granted`**: Oro o XP, y objetos dados por el máster (`resourceUpdate` e `itemGranted` en el hook)
