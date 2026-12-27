@@ -19,12 +19,14 @@ import {
   rollAttack,
   rollDice,
   rollWeaponDamage,
+  sortByInitiative,
   statAbbr,
   weaponAttackStat,
 } from './combat.formulas';
 import { SkillEffect, applySkillRank, dealsDamage, isSpell, skillEffects, skillRange, skillRequiredLevel, skillTarget } from './combat.skills';
 import { StatusApplication, StatusTraits, addStats, combineStatuses, damageTaken } from './combat.status';
-import { NPC_STATS, canStrike, isFoe, isPartySide, sameSide } from './combat.sides';
+import { NPC_STATS, canStrike, combatOutcome, isFoe, isPartySide, sameSide } from './combat.sides';
+import { COMBATANT, Combatant, Field, findCombatant, inReadingOrder, loadField } from './combat.field';
 import { nearestFreeCell } from './combat.grid';
 import { StatusOwner, absorbWithShields, applyStatusEffect, clearStatusEffects } from './status-effects.util';
 
@@ -42,6 +44,7 @@ export interface ParticipantSnapshot {
   armor: number;
   equipment: number;
   hp: number;
+  maxHp: number;
   mp?: number;
   classId?: string;
   classAccuracyBonus: number;
@@ -112,21 +115,23 @@ export class CombatAttackService {
     return skill.mainStat ?? actor.classMainStat ?? 'int';
   }
 
-  /** Construye la instantánea de estadísticas de un participante para resolver ataques */
+  /** Las estadísticas de un combatiente, leyéndolo de la base. Si ya se tiene el combate leído, `snapshotOf` */
   async snapshot(participantId: string): Promise<ParticipantSnapshot> {
-    const p = await this.prisma.combatParticipant.findUnique({
-      where: { id: participantId },
-      include: { character: { include: { statusEffects: true } }, enemy: { include: { statusEffects: true } }, npc: { include: { statusEffects: true } } },
-    });
+    const p = await this.prisma.combatParticipant.findUnique({ where: { id: participantId }, include: COMBATANT });
     if (!p) throw new NotFoundException('Participante no encontrado en este combate.');
+    return this.snapshotOf(p);
+  }
 
+  /** Construye la instantánea de estadísticas de un participante para resolver ataques */
+  snapshotOf(p: Combatant): ParticipantSnapshot {
+    const participantId = p.id;
     const statuses = p.character?.statusEffects ?? p.enemy?.statusEffects ?? p.npc?.statusEffects ?? [];
     const traits = combineStatuses(statuses.map((s) => this.content.findById('status_effects', s.statusId)));
 
     if (p.character) {
       const c = p.character;
       const klass = this.content.findById('classes', c.classId);
-      const equipped = await this.characters.getEquippedEffects(c.id);
+      const equipped = this.characters.equippedEffects(c);
       traits.onWeaponHit.push(...equipped.onWeaponHit);
       return {
         participantId,
@@ -140,6 +145,7 @@ export class CombatAttackService {
         armor: c.armor + equipped.armorBonus,
         equipment: c.equipment + equipped.equipmentBonus,
         hp: c.currentHp,
+        maxHp: this.characters.maxVitals(c).hp,
         mp: c.currentMp,
         classId: c.classId,
         classAccuracyBonus: klass.accuracyBonus ?? 0,
@@ -165,6 +171,7 @@ export class CombatAttackService {
         armor: template.defense,
         equipment: template.defense,
         hp: p.enemy.currentHp,
+        maxHp: template.hp,
         classAccuracyBonus: template.accuracy ?? 0,
         weaponDamage: traits.weaponDamage ?? enemyWeaponDamage(template.damage),
         weaponRange: template.range ?? 1,
@@ -186,6 +193,7 @@ export class CombatAttackService {
         armor: 0,
         equipment: 0,
         hp: p.npc.currentHp ?? 0,
+        maxHp: p.maxHp ?? p.npc.currentHp ?? 0,
         classAccuracyBonus: p.npc.accuracy,
         weaponDamage: traits.weaponDamage ?? p.npc.weaponDamage ?? undefined,
         weaponRange: 1,
@@ -197,31 +205,45 @@ export class CombatAttackService {
     throw new BadRequestException('Este participante ya no existe.');
   }
 
-  async assertMainAction(combatId: string, actorParticipantId: string) {
-    const combat = await this.lifecycle.getCombatState(combatId);
-    if (combat.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
-    const current = combat.participants[combat.turnIndex];
+  private assertMainAction(field: Field, actorParticipantId: string) {
+    if (field.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    const current = sortByInitiative(field.participants)[field.turnIndex];
     if (!current || current.id !== actorParticipantId) {
       throw new BadRequestException('No es tu turno todavía.');
     }
     if (current.usedMainAction) {
-      const block = current.statuses.find((s) => this.content.findById('status_effects', s.id).numericEffect?.type === 'cannot_use_main_action');
+      const statuses = (current.character ?? current.enemy ?? current.npc)?.statusEffects ?? [];
+      const block = statuses.map((s) => this.content.findById('status_effects', s.statusId)).find((s) => s.numericEffect?.type === 'cannot_use_main_action');
       if (block) throw new BadRequestException(`${block.name}: este turno no puedes atacar ni usar habilidades, pero sí moverte y usar un objeto.`);
       throw new BadRequestException('Ya has usado tu acción principal este turno.');
     }
   }
 
-  async consumeMainAction(actorParticipantId: string) {
+  /** Todos los combatientes. Los que intervienen en una acción salen siempre de la misma lista, para que compartan la vida actual */
+  private snapshotsOf(field: Field) {
+    const all = inReadingOrder(field).map((p) => this.snapshotOf(p));
+    const find = (id: string) => {
+      const found = all.find((s) => s.participantId === id);
+      if (!found) throw new NotFoundException('Participante no encontrado en este combate.');
+      return found;
+    };
+    return { all, find };
+  }
+
+  private async consumeMainAction(actorParticipantId: string) {
     await this.prisma.combatParticipant.update({
       where: { id: actorParticipantId },
       data: { usedMainAction: true },
     });
   }
 
-  async useSkill(dto: UseSkillDto) {
-    await this.assertMainAction(dto.combatId, dto.actorParticipantId);
+  /** `field`: el combate, si quien llama ya lo ha leído y no ha cambiado desde entonces */
+  async useSkill(dto: UseSkillDto, field?: Field) {
+    field ??= await loadField(this.prisma, dto.combatId);
+    this.assertMainAction(field, dto.actorParticipantId);
 
-    const actor = await this.snapshot(dto.actorParticipantId);
+    const { all: others, find } = this.snapshotsOf(field);
+    const actor = find(dto.actorParticipantId);
     if (actor.hp <= 0) {
       throw new BadRequestException('No puedes actuar mientras estás inconsciente (HP ≤ 0).');
     }
@@ -232,15 +254,15 @@ export class CombatAttackService {
     this.assertCanPay(actor, skill);
 
     const onSelf = skillTarget(skill) === 'self' || dto.targetParticipantId === dto.actorParticipantId;
-    const aimed = onSelf ? actor : await this.snapshot(dto.targetParticipantId);
+    const aimed = onSelf ? actor : find(dto.targetParticipantId);
     this.assertValidTarget(actor, aimed, skill);
 
     const movement = onSelf
       ? { inRange: true, moved: 0, distanceRemaining: 0 }
-      : await this.movement.moveIntoRange(dto.actorParticipantId, dto.targetParticipantId, skillRange(skill, actor.weaponRange));
+      : await this.movement.moveIntoRange(field, dto.actorParticipantId, dto.targetParticipantId, skillRange(skill, actor.weaponRange));
     const effects: string[] = [];
     // Un área alcanza igual a los dos: contra ella no vale ponerse delante
-    const target = movement.inRange && dealsDamage(skill) && !skill.area ? await this.interceptedBy(actor, aimed, effects) : aimed;
+    const target = movement.inRange && dealsDamage(skill) && !skill.area ? this.interceptedBy(field, actor, aimed, others, effects) : aimed;
     const base = {
       isSupport: !dealsDamage(skill),
       hit: false,
@@ -260,7 +282,6 @@ export class CombatAttackService {
     await this.payCost(actor, skill);
     await this.consumeMainAction(dto.actorParticipantId);
 
-    const others = await this.combatants(dto.combatId, [actor, target]);
     const outcome = dealsDamage(skill)
       ? await this.resolveDamageSkill(actor, target, skill, others, base.effects)
       : { hit: false, struck: [] as ParticipantSnapshot[] };
@@ -278,8 +299,14 @@ export class CombatAttackService {
       hit: base.isSupport ? landed : outcome.hit,
       ...(base.isSupport ? { healing: Math.max(0, target.hp - hpBefore) } : {}),
       targetHpAfter: target.hp,
-      combatEnded: await this.lifecycle.checkAndFinishCombat(dto.combatId),
+      combatEnded: await this.finishIfDecided(dto.combatId, others),
     };
+  }
+
+  /** Se mira con la vida que ha dejado el golpe, sin volver a leer: la base solo se consulta si de verdad acaba */
+  private async finishIfDecided(combatId: string, all: ParticipantSnapshot[]): Promise<CombatOutcome> {
+    const standing = all.map((s) => ({ [s.kind]: { currentHp: s.hp }, isAlly: s.isParty, team: s.team }));
+    return combatOutcome(standing) ? this.lifecycle.checkAndFinishCombat(combatId) : null;
   }
 
   private assertValidTarget(actor: ParticipantSnapshot, target: ParticipantSnapshot, skill: any) {
@@ -294,16 +321,6 @@ export class CombatAttackService {
     const revives = skillEffects(skill).some((e) => e.type === 'revive');
     if (revives && target.hp > 0) throw new BadRequestException(`"${skill.name}" solo sirve con un aliado caído.`);
     if (!revives && target.hp <= 0) throw new BadRequestException('Ese aliado ha caído: hay que reanimarlo.');
-  }
-
-  /** Todos los combatientes, reutilizando las instantáneas ya cargadas para que compartan la vida actual */
-  private async combatants(combatId: string, loaded: ParticipantSnapshot[]): Promise<ParticipantSnapshot[]> {
-    const rows = await this.prisma.combatParticipant.findMany({ where: { combatId }, orderBy: { id: 'asc' } });
-    const result: ParticipantSnapshot[] = [];
-    for (const row of rows) {
-      result.push(loaded.find((s) => s.participantId === row.id) ?? (await this.snapshot(row.id)));
-    }
-    return result;
   }
 
   /** Golpea al objetivo y a los enemigos que pille el área (los aliados solo reciben si son el objetivo); con un hechizo repetido, dos veces */
@@ -395,19 +412,19 @@ export class CombatAttackService {
           // Un enemigo cura con el `damage` de su ficha, igual que pega: así sirve a cualquier nivel
           const rolled = actor.kind === 'enemy' ? rollWeaponDamage(actor.weaponDamage, actor.stats).total : rollDice(effect.dice ?? 8) + modifier;
           const amount = effect.maxHpRatio
-            ? Math.round((await this.maxHpOf(recipient)) * effect.maxHpRatio)
+            ? Math.round(recipient.maxHp * effect.maxHpRatio)
             : Math.max(1, Math.round(rolled * (effect.multiplier ?? 1)));
           await this.healParticipant(recipient, amount);
           notes.push(`${recipient.name} recupera ${recipient.hp - before} de vida`);
           break;
         }
         case 'revive':
-          await this.healParticipant(recipient, Math.max(1, Math.round((await this.maxHpOf(recipient)) * effect.maxHpRatio)));
+          await this.healParticipant(recipient, Math.max(1, Math.round(recipient.maxHp * effect.maxHpRatio)));
           notes.push(`${recipient.name} vuelve en pie con ${recipient.hp} de vida`);
           break;
         case 'lose_hp': {
           // Un sacrificio nunca derriba a quien lo hace
-          const loss = Math.min(recipient.hp - 1, Math.round((await this.maxHpOf(recipient)) * effect.maxHpRatio));
+          const loss = Math.min(recipient.hp - 1, Math.round(recipient.maxHp * effect.maxHpRatio));
           await this.applyDamageToParticipant(recipient, loss);
           notes.push(`${recipient.name} sacrifica ${loss} de vida`);
           break;
@@ -611,19 +628,9 @@ export class CombatAttackService {
     await this.prisma.character.update({ where: { id: actor.refId }, data: { currentMp: { decrement: cost } } });
   }
 
-  async maxHpOf(target: ParticipantSnapshot): Promise<number> {
-    if (target.kind === 'character') return this.characters.getMaxHp(target.refId);
-    if (target.kind === 'npc') {
-      const participant = await this.prisma.combatParticipant.findUnique({ where: { id: target.participantId } });
-      return participant?.maxHp ?? target.hp;
-    }
-    const enemy = await this.prisma.enemyInstance.findUniqueOrThrow({ where: { id: target.refId } });
-    return this.content.findById('enemies', enemy.enemyId).hp;
-  }
-
   /** Cura (o reanima) a un combatiente sin pasar de su vida máxima */
   private async healParticipant(target: ParticipantSnapshot, amount: number): Promise<void> {
-    const newHp = Math.max(target.hp, Math.min(await this.maxHpOf(target), target.hp + amount));
+    const newHp = Math.max(target.hp, Math.min(target.maxHp, target.hp + amount));
     await this.setHp(target, newHp);
   }
 
@@ -645,9 +652,11 @@ export class CombatAttackService {
    * enemigo adyacente. No requiere turno del atacante ni consume acción.
    */
   async opportunityAttack(dto: BasicAttackDto) {
-    const actor = await this.snapshot(dto.actorParticipantId);
+    const field = await loadField(this.prisma, dto.combatId);
+    const { all, find } = this.snapshotsOf(field);
+    const actor = find(dto.actorParticipantId);
     const effects: string[] = [];
-    const target = await this.interceptedBy(actor, await this.snapshot(dto.targetParticipantId), effects);
+    const target = this.interceptedBy(field, actor, find(dto.targetParticipantId), all, effects);
 
     // No se mueve ni se verifica alcance (el ataque se ejecuta desde la posición actual)
     const result = await this.strike(actor, target, null, effects);
@@ -657,15 +666,18 @@ export class CombatAttackService {
       actor,
       target,
       effects,
-      combatEnded: await this.lifecycle.checkAndFinishCombat(dto.combatId),
+      combatEnded: await this.finishIfDecided(dto.combatId, all),
     };
   }
 
-  async basicAttack(dto: BasicAttackDto) {
-    await this.assertMainAction(dto.combatId, dto.actorParticipantId);
+  /** `field`: como en `useSkill` */
+  async basicAttack(dto: BasicAttackDto, field?: Field) {
+    field ??= await loadField(this.prisma, dto.combatId);
+    this.assertMainAction(field, dto.actorParticipantId);
 
-    const actor = await this.snapshot(dto.actorParticipantId);
-    const target = await this.snapshot(dto.targetParticipantId);
+    const { all, find } = this.snapshotsOf(field);
+    const actor = find(dto.actorParticipantId);
+    const target = find(dto.targetParticipantId);
 
     // Validar que el actor esté vivo
     if (actor.hp <= 0) {
@@ -678,7 +690,7 @@ export class CombatAttackService {
     }
     if (!canStrike(actor, target)) throw new BadRequestException(`No puedes atacar a ${actor.participantId === target.participantId ? 'tu propio personaje' : target.name}.`);
 
-    const movement = await this.movement.moveIntoRange(dto.actorParticipantId, dto.targetParticipantId, actor.weaponRange);
+    const movement = await this.movement.moveIntoRange(field, dto.actorParticipantId, dto.targetParticipantId, actor.weaponRange);
     if (!movement.inRange) {
       return {
         hit: false,
@@ -696,7 +708,7 @@ export class CombatAttackService {
     await this.consumeMainAction(dto.actorParticipantId);
 
     const effects: string[] = [];
-    const struck = await this.interceptedBy(actor, target, effects);
+    const struck = this.interceptedBy(field, actor, target, all, effects);
     const result = await this.strike(actor, struck, null, effects);
     return {
       ...result,
@@ -705,15 +717,15 @@ export class CombatAttackService {
       actor,
       target: struck,
       effects,
-      combatEnded: await this.lifecycle.checkAndFinishCombat(dto.combatId),
+      combatEnded: await this.finishIfDecided(dto.combatId, all),
     };
   }
 
   /** Quien se ha puesto delante del objetivo se lleva el golpe, si sigue a su lado y puede reaccionar */
-  private async interceptedBy(actor: ParticipantSnapshot, target: ParticipantSnapshot, notes: string[]): Promise<ParticipantSnapshot> {
-    const row = await this.prisma.combatParticipant.findUnique({ where: { id: target.participantId }, select: { guardedById: true } });
-    if (!row?.guardedById || row.guardedById === actor.participantId) return target;
-    const guard = await this.snapshot(row.guardedById);
+  private interceptedBy(field: Field, actor: ParticipantSnapshot, target: ParticipantSnapshot, all: ParticipantSnapshot[], notes: string[]): ParticipantSnapshot {
+    const { guardedById } = findCombatant(field, target.participantId);
+    const guard = guardedById && guardedById !== actor.participantId ? all.find((s) => s.participantId === guardedById) : null;
+    if (!guard) return target;
     if (guard.hp <= 0 || guard.traits.cannotReact || !sameSide(guard, target) || this.movement.distanceBetween(guard, target) > 1) return target;
     notes.push(`${guard.name} protege a ${target.name} y recibe el golpe`);
     return guard;
@@ -725,8 +737,10 @@ export class CombatAttackService {
    * a su lado y recibe los golpes que le dirijan. Los dos, hasta su próximo turno.
    */
   async guard({ combatId, actorParticipantId, targetParticipantId }: GuardDto): Promise<string> {
-    await this.assertMainAction(combatId, actorParticipantId);
-    const actor = await this.snapshot(actorParticipantId);
+    const field = await loadField(this.prisma, combatId);
+    this.assertMainAction(field, actorParticipantId);
+    const { find } = this.snapshotsOf(field);
+    const actor = find(actorParticipantId);
     if (actor.hp <= 0) throw new BadRequestException('No puedes actuar mientras estás inconsciente (HP ≤ 0).');
 
     if (!targetParticipantId || targetParticipantId === actorParticipantId) {
@@ -737,12 +751,10 @@ export class CombatAttackService {
       return `${actor.name} se defiende.`;
     }
 
-    const row = await this.prisma.combatParticipant.findUnique({ where: { id: targetParticipantId }, select: { combatId: true } });
-    if (row?.combatId !== combatId) throw new BadRequestException('Ese combatiente no está en este combate.');
-    const ally = await this.snapshot(targetParticipantId);
+    const ally = find(targetParticipantId);
     if (!sameSide(actor, ally)) throw new BadRequestException('Solo puedes proteger a alguien de tu bando.');
     if (ally.hp <= 0) throw new BadRequestException(`${ally.name} ha caído: hay que reanimarlo.`);
-    const { inRange } = await this.movement.moveIntoRange(actorParticipantId, targetParticipantId, 1);
+    const { inRange } = await this.movement.moveIntoRange(field, actorParticipantId, targetParticipantId, 1);
     if (!inRange) throw new BadRequestException(`No llegas junto a ${ally.name} para protegerlo.`);
     await this.consumeMainAction(actorParticipantId);
     await this.prisma.combatParticipant.update({ where: { id: targetParticipantId }, data: { guardedById: actorParticipantId } });
@@ -790,7 +802,7 @@ export class CombatAttackService {
     if (!Number.isSafeInteger(delta)) throw new BadRequestException('La cantidad debe ser un número entero.');
     const target = await this.snapshot(participantId);
     const before = target.hp;
-    await this.setHp(target, Math.max(0, Math.min(await this.maxHpOf(target), target.hp + delta)));
+    await this.setHp(target, Math.max(0, Math.min(target.maxHp, target.hp + delta)));
 
     const participant = await this.prisma.combatParticipant.findUniqueOrThrow({
       where: { id: participantId },

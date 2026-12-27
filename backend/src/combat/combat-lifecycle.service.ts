@@ -24,6 +24,7 @@ export interface StartCombatDto {
 /** Sin la descripción: son notas del máster y este estado lo reciben todos */
 export const NPC_IN_COMBAT = { id: true, name: true, portraitId: true, controlledByMaster: true, currentHp: true, statusEffects: true } as const;
 
+export type CombatState = Awaited<ReturnType<CombatLifecycleService['getCombatState']>>;
 export type CombatOutcome = 'victory' | 'defeat' | 'pvp' | null;
 
 @Injectable()
@@ -179,6 +180,16 @@ export class CombatLifecycleService {
     return { ...combat, participants };
   }
 
+  /** De quién es el turno, sin leer las fichas */
+  async currentTurn(combatId: string) {
+    const combat = await this.prisma.combat.findUnique({
+      where: { id: combatId },
+      select: { status: true, round: true, turnIndex: true, participants: { select: { id: true, initiative: true }, orderBy: { id: 'asc' } } },
+    });
+    if (!combat) throw new NotFoundException('Combate no encontrado.');
+    return { status: combat.status, round: combat.round, participantId: sortByInitiative(combat.participants)[combat.turnIndex]?.id };
+  }
+
   async findActiveByCampaign(campaignId: string) {
     const combat = await this.prisma.combat.findFirst({
       where: { campaignId, status: 'ACTIVE' },
@@ -241,14 +252,24 @@ export class CombatLifecycleService {
    * Comprueba si el combate ha terminado (victoria o derrota) y lo cierra
    * automáticamente, repartiendo XP en caso de victoria.
    *
-   * Usa transaction para prevenir race conditions cuando múltiples enemigos
-   * actúan simultáneamente.
+   * Se mira después de cada golpe y casi siempre sigue: por eso primero se lee
+   * solo la vida, y la transacción que lo cierra se abre si de verdad acaba.
    */
   async checkAndFinishCombat(combatId: string): Promise<CombatOutcome> {
+    if (!(await this.isDecided(combatId))) return null;
     const { outcome, rewards, restored } = await this.closeIfDecided(combatId);
     for (const id of restored) await this.characters.clampVitals(id);
     for (const reward of rewards) await this.characters.announceXp(reward);
     return outcome;
+  }
+
+  private async isDecided(combatId: string): Promise<boolean> {
+    const hp = { select: { currentHp: true } } as const;
+    const participants = await this.prisma.combatParticipant.findMany({
+      where: { combatId },
+      select: { team: true, isAlly: true, character: hp, enemy: hp, npc: hp },
+    });
+    return combatOutcome(participants) !== null;
   }
 
   /** Cierra el combate si un bando ha caído y entrega la XP, todo o nada: si el servidor se para en medio, se repite entero al volver */

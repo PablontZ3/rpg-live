@@ -7,6 +7,7 @@ function build() {
   const pause = () => new Promise((resolve) => setTimeout(resolve, 1));
   const service = {
     getCombatState: jest.fn(async () => ({ ...combat })),
+    currentTurn: jest.fn(async () => ({ status: combat.status, round: combat.round, participantId: combat.participants[combat.turnIndex].id })),
     endTurn: jest.fn(async () => {
       const next = combat.turnIndex + 1;
       await pause();

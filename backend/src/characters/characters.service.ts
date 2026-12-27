@@ -690,13 +690,8 @@ export class CharactersService implements OnApplicationBootstrap {
   }
 
   /** Bonificadores de defensa/arma actualmente equipados (para el motor de combate) */
-  async getEquippedEffects(characterId: string) {
-    const character = await this.findById(characterId);
-    const base: CoreStats = {
-      str: character.str, dex: character.dex, con: character.con,
-      int: character.int, wis: character.wis, cha: character.cha, spd: character.spd,
-    };
-    return resolveEquippedEffects(base, character.inventory, this.content);
+  equippedEffects({ str, dex, con, int, wis, cha, spd, inventory }: Character & { inventory: InventoryItem[] }) {
+    return resolveEquippedEffects({ str, dex, con, int, wis, cha, spd }, inventory, this.content);
   }
 
   /**

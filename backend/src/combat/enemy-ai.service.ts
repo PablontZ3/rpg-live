@@ -5,6 +5,7 @@ import { CombatAttackService, ParticipantSnapshot } from './combat-attack.servic
 import { CombatMovementService } from './combat-movement.service';
 import { CombatOutcome } from './combat-lifecycle.service';
 import { trimAction } from './combat.log';
+import { Field, findCombatant, inReadingOrder, loadField } from './combat.field';
 import { participantHp, sameSide } from './combat.sides';
 import { dealsDamage, isSpell, skillEffects, skillRange, skillTarget } from './combat.skills';
 import { COWARD_FLEES_BELOW, EnemyTargetCandidate, HELPS_ALLIES, KEEPS_DISTANCE, resolveEnemyBehavior, skillChanceFor } from './enemy-ai';
@@ -34,6 +35,7 @@ const HEAL_BELOW_RATIO = 0.6;
 const pickOne = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
 interface Battlefield {
+  combat: Field;
   self: ParticipantSnapshot;
   hpRatios: Map<string, number>; // participante → fracción de su vida máxima
   allies: ParticipantSnapshot[]; // incluye a `self`
@@ -55,30 +57,30 @@ export class EnemyAiService {
 
   /**
    * Resuelve el turno de una criatura de la IA: un enemigo, o una invocada por
-   * el grupo. Devuelve qué ha hecho, con sus tiradas.
+   * el grupo. Devuelve qué ha hecho, con sus tiradas. `read`: el combate, si
+   * quien llama ya lo ha leído y no ha cambiado desde entonces.
    */
-  async resolveEnemyTurn(combatId: string, enemyParticipantId: string): Promise<EnemyTurnSummary | null> {
-    const participant = await this.prisma.combatParticipant.findUnique({ where: { id: enemyParticipantId }, include: { enemy: true } });
-    if (!participant?.enemy) return null;
-    const template = this.content.findById('enemies', participant.enemy.enemyId);
-
-    const field = await this.readBattlefield(combatId, enemyParticipantId);
+  async resolveEnemyTurn(combatId: string, enemyParticipantId: string, read?: Field): Promise<EnemyTurnSummary | null> {
+    const field = this.battlefield(read ?? (await loadField(this.prisma, combatId)), enemyParticipantId);
     if (!field || field.foes.length === 0) return null;
-    const { self } = field;
+    const { self, combat } = field;
+    const participant = findCombatant(combat, enemyParticipantId);
+    if (!participant.enemy) return null;
+    const template = this.content.findById('enemies', participant.enemy.enemyId);
     const selfHpRatio = field.hpRatios.get(self.participantId)!;
     const keepsDistance = KEEPS_DISTANCE.has(template.behavior);
 
     try {
       const cornered = template.behavior === 'coward' && selfHpRatio < COWARD_FLEES_BELOW;
-      if (cornered && (await this.movement.flee(enemyParticipantId, field.foes)) > 0) {
+      if (cornered && (await this.movement.flee(combat, enemyParticipantId, field.foes)) > 0) {
         return this.moveSummary(self, 'huye malherido');
       }
 
       const skill = this.pickSkill(template, field);
       if (skill && skillTarget(skill) !== 'enemy') {
         const target = skillTarget(skill) === 'self' ? self : this.weakestAlly(field);
-        if (keepsDistance) await this.movement.keepDistance(self.participantId, target, skillRange(skill, self.weaponRange), field.foes);
-        return await this.act(combatId, self, target, skill);
+        if (keepsDistance) await this.movement.keepDistance(combat, self.participantId, target, skillRange(skill, self.weaponRange), field.foes);
+        return await this.act(combat, self, target, skill);
       }
 
       const range = skill ? skillRange(skill, self.weaponRange) : self.weaponRange;
@@ -98,14 +100,14 @@ export class EnemyAiService {
 
       if (candidates.length === 0) {
         // Nadie a tiro este turno: se acerca al más próximo en vez de quedarse quieto
-        return await this.approach(self, this.closestFoe(field));
+        return await this.approach(combat, self, this.closestFoe(field));
       }
 
       const chosenId = resolveEnemyBehavior(template.behavior)(candidates, cornered ? {} : { selfHpRatio }); // acorralado, pelea
       const target = field.foes.find((f) => f.participantId === chosenId);
       if (!target) return null;
-      if (keepsDistance) await this.movement.keepDistance(self.participantId, target, range, field.foes);
-      return await this.act(combatId, self, target, skill);
+      if (keepsDistance) await this.movement.keepDistance(combat, self.participantId, target, range, field.foes);
+      return await this.act(combat, self, target, skill);
     } catch (error: any) {
       this.logger.error(`Falló el turno de ${template.name}: ${error.message}`, error.stack);
       return null;
@@ -113,22 +115,22 @@ export class EnemyAiService {
   }
 
   /** Turno de un NPC que no lleva el máster: se acerca al hostil más próximo y lo ataca si llega */
-  async resolveNpcTurn(combatId: string, npcParticipantId: string): Promise<EnemyTurnSummary | null> {
-    const field = await this.readBattlefield(combatId, npcParticipantId);
+  async resolveNpcTurn(combatId: string, npcParticipantId: string, read?: Field): Promise<EnemyTurnSummary | null> {
+    const field = this.battlefield(read ?? (await loadField(this.prisma, combatId)), npcParticipantId);
     if (!field || field.foes.length === 0) return null;
     const { self } = field;
     try {
-      return await this.act(combatId, self, this.closestFoe(field), null);
+      return await this.act(field.combat, self, this.closestFoe(field), null);
     } catch (error: any) {
       this.logger.error(`Falló el turno de ${self.name}: ${error.message}`, error.stack);
       return null;
     }
   }
 
-  private async act(combatId: string, self: ParticipantSnapshot, target: ParticipantSnapshot, skill: any | null): Promise<EnemyTurnSummary | null> {
-    const action = { combatId, actorParticipantId: self.participantId, targetParticipantId: target.participantId };
-    const result: any = skill ? await this.attack.useSkill({ ...action, skillId: skill.id }) : await this.attack.basicAttack(action);
-    if (result.outOfRange) return this.approach(self, target); // lejos o rodeado: no ha llegado a atacar
+  private async act(combat: Field, self: ParticipantSnapshot, target: ParticipantSnapshot, skill: any | null): Promise<EnemyTurnSummary | null> {
+    const action = { combatId: combat.id, actorParticipantId: self.participantId, targetParticipantId: target.participantId };
+    const result: any = skill ? await this.attack.useSkill({ ...action, skillId: skill.id }, combat) : await this.attack.basicAttack(action, combat);
+    if (result.outOfRange) return this.approach(combat, self, target); // lejos o rodeado: no ha llegado a atacar
 
     return {
       ...trimAction(result),
@@ -140,8 +142,8 @@ export class EnemyAiService {
   }
 
   /** Nadie a tiro este turno: se acerca en vez de quedarse quieto */
-  private async approach(self: ParticipantSnapshot, target: ParticipantSnapshot): Promise<EnemyTurnSummary | null> {
-    const { moved } = await this.movement.moveIntoRange(self.participantId, target.participantId, self.weaponRange, { approach: true });
+  private async approach(combat: Field, self: ParticipantSnapshot, target: ParticipantSnapshot): Promise<EnemyTurnSummary | null> {
+    const { moved } = await this.movement.moveIntoRange(combat, self.participantId, target.participantId, self.weaponRange, { approach: true });
     return moved > 0 ? this.moveSummary(self, `se acerca a ${target.name}`) : null;
   }
 
@@ -154,20 +156,10 @@ export class EnemyAiService {
     return [...field.foes].sort((a, b) => distance(a) - distance(b))[0];
   }
 
-  private async readBattlefield(combatId: string, selfId: string): Promise<Battlefield | null> {
-    const rows = await this.prisma.combatParticipant.findMany({
-      where: { combatId },
-      include: { npc: { include: { statusEffects: true } }, character: { include: { statusEffects: true } }, enemy: { include: { statusEffects: true } } },
-      orderBy: { id: 'asc' },
-    });
-    const alive = rows.filter((p) => participantHp(p) > 0);
-    const snapshots: ParticipantSnapshot[] = [];
-    const hpRatios = new Map<string, number>();
-    for (const p of alive) {
-      const snapshot = await this.attack.snapshot(p.id);
-      snapshots.push(snapshot);
-      hpRatios.set(p.id, snapshot.hp / (await this.attack.maxHpOf(snapshot)));
-    }
+  private battlefield(combat: Field, selfId: string): Battlefield | null {
+    const alive = inReadingOrder(combat).filter((p) => participantHp(p) > 0);
+    const snapshots = alive.map((p) => this.attack.snapshotOf(p));
+    const hpRatios = new Map(snapshots.map((s) => [s.participantId, s.hp / s.maxHp]));
 
     const self = snapshots.find((s) => s.participantId === selfId);
     if (!self) return null;
@@ -176,6 +168,7 @@ export class EnemyAiService {
     const foes = self.traits.turnsAgainstAllies ? ownSide.filter((s) => s !== self) : snapshots.filter((s) => !sameSide(s, self));
 
     return {
+      combat,
       self,
       hpRatios,
       allies: self.traits.turnsAgainstAllies ? [self] : ownSide,

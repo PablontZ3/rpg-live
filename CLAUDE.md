@@ -64,6 +64,8 @@ Enemigos y objetos usan el campo `category` para agruparse en el frontend. Añad
 - **`enemy-ai.service.ts`** — Turnos de la IA: enemigos, criaturas invocadas y NPC que no lleva el máster
 - **`enemy-ai.ts`** — Registro de comportamientos puros (a quién ataca cada `behavior`, quién guarda la distancia y quién cuida de los suyos; la tabla está en `backend/content/README.md`)
 
+**El combate se lee una vez por acción** (`combat.field.ts:loadField`) y se pasa a los servicios como `Field`; quien cambia algo lo cambia también ahí. No leas a los participantes de uno en uno: eran cientos de consultas por turno, y Render tiene muy poca CPU. Si se recorren para elegir o repartir algo, usa `inReadingOrder`, porque el orden decide los desempates.
+
 Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`** (sin NestJS, sin Prisma, solo matemáticas — `abilityModifier`, `rollAttack`, `rollWeaponDamage`, `cumulativeXpForLevel`, `maxResource`...). También son puros `combat.grid.ts` (mapa), `combat.sides.ts` (bandos), `combat.skills.ts`, `combat.status.ts`, `combat.items.ts` y `combat.log.ts`. Los servicios orquestan (leen/escriben DB, deciden turnos); las fórmulas calculan. No mezclar las dos cosas en el mismo archivo.
 
 ## Sistema de combate: reglas de diseño ya decididas (no las reinventes)
