@@ -836,7 +836,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
         {/* Detail Modal */}
         {showDetailModal && (
           <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setShowDetailModal(null)}>
-            <div className="panel w-full max-w-lg p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="panel w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
               <div className="flex justify-between items-start">
                 <h3 className="text-xl text-gold-500 font-bold">{showDetailModal.data.name}</h3>
                 <button onClick={() => setShowDetailModal(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">×</button>

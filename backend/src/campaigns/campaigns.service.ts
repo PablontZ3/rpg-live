@@ -472,6 +472,7 @@ export class CampaignsService {
             user: { select: { displayName: true } },
           },
           where: { kicked: false },
+          orderBy: { joinedAt: 'asc' },
         },
         enemies: { where: { isAlive: true } },
         npcs: { orderBy: { name: 'asc' } },

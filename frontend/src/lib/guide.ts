@@ -221,7 +221,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Si caes a 0',
         text: [
-          'En cada turno tuyo se tira solo un dado de 20. Con 10 o más es un éxito; con menos, un fallo. Un 1 cuenta como dos fallos, y un 20 te levanta en el acto.',
+          'En cada turno tuyo se hace sola una tirada de salvación, con un dado de 20. Con 10 o más es un éxito; con menos, un fallo. Un 1 cuenta como dos fallos, y un 20 te levanta en el acto.',
           'Con tres éxitos te levantas con un 10 % de tu vida y actúas a partir del turno siguiente. Con tres fallos dejas de tirar, y un compañero tiene que reanimarte con una habilidad o un objeto.',
           'El personaje nunca se borra. Si caéis todos, habéis perdido el combate, y el máster puede levantaros con un descanso largo o curándoos.',
         ],
