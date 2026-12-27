@@ -5,10 +5,15 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { forgetPlayed } from '@/lib/characterChanges';
 import { api } from '@/lib/api';
 import { Character, StartingState } from '@/lib/types';
+import { EMPTY_STYLE } from '@/lib/customization';
 import { localizeName } from '@/lib/stats';
 import { STAT_LABELS } from '@/lib/itemStats';
 import { CampaignImage } from '@/components/shared/CampaignImage';
 import { StartingSummary } from '@/components/shared/StartingSummary';
+import { CharacterEditModal } from '@/components/shared/CharacterEditModal';
+import { CharacterPortrait } from '@/components/shared/CharacterPortrait';
+import { CharacterTitle } from '@/components/shared/CharacterBio';
+import { LookFields, PersonalityFields } from '@/components/shared/StyleFields';
 import { AuthGate } from '@/components/shared/AuthGate';
 import { ErrorNotice } from '@/components/shared/Notices';
 import { Account, AccountModal } from './account-modal';
@@ -291,33 +296,7 @@ function UnifiedHub() {
 
 function CharacterCard({ character, token, races, classes, backgrounds, onChanged }: { character: Character; token: string; races: any[]; classes: any[]; backgrounds: any[]; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(character.name);
-  const [appearance, setAppearance] = useState(character.appearance ?? '');
   const [error, setError] = useState<string | null>(null);
-
-  useUnsavedWarning(editing && (name.trim() !== character.name || appearance !== (character.appearance ?? '')));
-
-  function startEditing() {
-    setName(character.name);
-    setAppearance(character.appearance ?? '');
-    setError(null);
-    setEditing(true);
-  }
-
-  async function save() {
-    const changes: { name?: string; appearance?: string } = {};
-    if (name.trim() && name.trim() !== character.name) changes.name = name.trim();
-    if (appearance !== (character.appearance ?? '')) changes.appearance = appearance;
-    try {
-      if (Object.keys(changes).length > 0) {
-        await api.updateCharacter(character.id, changes, token);
-        onChanged();
-      }
-      setEditing(false);
-    } catch (err: any) {
-      setError(err.message);
-    }
-  }
 
   async function remove() {
     if (!confirm(`¿Eliminar a ${character.name}? También saldrá de las campañas en las que juega. Esta acción no se puede deshacer.`)) return;
@@ -330,63 +309,29 @@ function CharacterCard({ character, token, races, classes, backgrounds, onChange
     }
   }
 
-  // Enter guarda (en la apariencia, Mayús+Enter salta de línea) y Escape descarta
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Enter' && !e.shiftKey && !(e.target instanceof HTMLButtonElement)) {
-      e.preventDefault();
-      save();
-    } else if (e.key === 'Escape') {
-      setEditing(false);
-    }
-  }
-
-  // Autoguardado al salir de la tarjeta; pasar de un campo a otro o pulsar "Cancelar" no cuenta como salir
-  function handleBlur(e: React.FocusEvent<HTMLDivElement>) {
-    if (!e.currentTarget.contains(e.relatedTarget)) save();
-  }
-
   const race = races.find((r: any) => r.id === character.raceId);
   const klass = classes.find((c: any) => c.id === character.classId);
 
   return (
     <div className="panel p-3">
-      {editing ? (
-        <div className="space-y-2" tabIndex={-1} onBlur={handleBlur} onKeyDown={handleKeyDown}>
-          <input
-            aria-label="Nombre"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoFocus
-            className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm"
-          />
-          <textarea
-            aria-label="Apariencia"
-            placeholder="Apariencia"
-            value={appearance}
-            onChange={(e) => setAppearance(e.target.value)}
-            className="w-full h-16 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs"
-          />
-          {error && <p className="text-ember-400 text-xs">{error}</p>}
-          <div className="flex gap-2">
-            <button onClick={save} className="btn-primary text-xs px-2 py-1">Guardar</button>
-            <button onClick={() => setEditing(false)} className="btn-secondary text-xs px-2 py-1">Cancelar</button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <p className="text-parchment-100 font-display">{character.name}</p>
+      <div className="flex gap-3">
+        <CharacterPortrait character={character} />
+        <div className="min-w-0">
+          <p className="text-parchment-100 font-display break-words">{character.name}</p>
+          <CharacterTitle character={character} className="text-xs" />
           <p className="text-xs text-parchment-700">
             {race?.name ?? character.raceId} {klass?.name ?? character.classId}
             {character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · Nv.{character.level}
           </p>
-          {character.appearance && <p className="text-xs italic text-parchment-500 mt-1 line-clamp-2" title={character.appearance}>{character.appearance}</p>}
-          <div className="flex gap-1 mt-2 text-xs">
-            <button onClick={startEditing} className="btn-secondary px-2 py-1">Editar</button>
-            <button onClick={remove} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
-          </div>
-          {error && <p role="alert" className="text-ember-400 text-xs mt-2">{error}</p>}
-        </>
-      )}
+        </div>
+      </div>
+      {character.appearance && <p className="text-xs italic text-parchment-500 mt-1 line-clamp-2" title={character.appearance}>{character.appearance}</p>}
+      <div className="flex gap-1 mt-2 text-xs">
+        <button onClick={() => setEditing(true)} className="btn-secondary px-2 py-1">Personalizar</button>
+        <button onClick={remove} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
+      </div>
+      {error && <p role="alert" className="text-ember-400 text-xs mt-2">{error}</p>}
+      {editing && <CharacterEditModal character={character} token={token} onClose={() => setEditing(false)} onSaved={onChanged} />}
     </div>
   );
 }
@@ -613,13 +558,13 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
 }
 
 function CreateCharacterModal({ token, onClose, onCreated }: any) {
-  const [step, setStep] = useState<'name' | 'race' | 'class' | 'background' | 'appearance'>('name');
+  const [step, setStep] = useState<'name' | 'race' | 'class' | 'background' | 'look' | 'personality'>('name');
   const [name, setName] = useState('');
   const [raceId, setRaceId] = useState('');
   const [classId, setClassId] = useState('');
   const [backgroundId, setBackgroundId] = useState('');
   const [start, setStart] = useState<StartingState | null>(null);
-  const [appearance, setAppearance] = useState('');
+  const [style, setStyle] = useState(EMPTY_STYLE);
   const [races, setRaces] = useState<any[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
@@ -638,7 +583,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
 
   // El último paso enseña con qué empezará el personaje, antes de confirmar
   useEffect(() => {
-    if (step !== 'appearance') return;
+    if (step !== 'personality') return;
     let current = true;
     setStart(null);
     setError(null);
@@ -656,7 +601,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
       return;
     }
     try {
-      await api.createCharacter({ name, raceId, classId, backgroundId, appearance }, token);
+      await api.createCharacter({ name, raceId, classId, backgroundId, ...style }, token);
       onCreated();
     } catch (err: any) {
       setError(err.message);
@@ -705,7 +650,9 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
           <span>→</span>
           <span className={step === 'background' ? 'text-gold-500' : backgroundId ? 'text-arcane-500' : ''}>4. Trasfondo</span>
           <span>→</span>
-          <span className={step === 'appearance' ? 'text-gold-500' : ''}>5. Apariencia</span>
+          <span className={step === 'look' ? 'text-gold-500' : step === 'personality' ? 'text-arcane-500' : ''}>5. Aspecto</span>
+          <span>→</span>
+          <span className={step === 'personality' ? 'text-gold-500' : ''}>6. Personalidad</span>
         </div>
 
         {step === 'name' && (
@@ -817,15 +764,28 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
             </div>
             <div className="flex gap-2">
               <button onClick={() => setStep('class')} className="btn-secondary flex-1">← Volver</button>
-              <button onClick={() => backgroundId && setStep('appearance')} disabled={!backgroundId} className="btn-primary flex-1 disabled:opacity-40">
-                Siguiente: Apariencia
+              <button onClick={() => backgroundId && setStep('look')} disabled={!backgroundId} className="btn-primary flex-1 disabled:opacity-40">
+                Siguiente: Aspecto
               </button>
             </div>
           </div>
         )}
 
-        {step === 'appearance' && (
+        {step === 'look' && (
           <div className="space-y-4">
+            <p className="text-sm text-parchment-500">¿Qué aspecto tiene {name}? Todo es opcional y podrás cambiarlo cuando quieras.</p>
+            <LookFields character={{ name, classId, raceId, level: 1 }} style={style} onChange={setStyle} />
+            <div className="flex gap-2">
+              <button onClick={() => setStep('background')} className="btn-secondary flex-1">← Volver</button>
+              <button onClick={() => setStep('personality')} className="btn-primary flex-1">Siguiente: Personalidad</button>
+            </div>
+          </div>
+        )}
+
+        {step === 'personality' && (
+          <div className="space-y-4">
+            <p className="text-sm text-parchment-500">¿Cómo es {name}? También es opcional.</p>
+            <PersonalityFields style={style} onChange={setStyle} />
             <div className="panel p-4 bg-stone-900 border-gold-600">
               <h3 className="text-lg text-gold-500 mb-2">Resumen</h3>
               <div className="grid grid-cols-2 gap-2 text-sm">
@@ -844,16 +804,9 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
                 </div>
               )}
             </div>
-            <p className="text-sm text-parchment-500">Describe la apariencia de tu personaje (opcional):</p>
-            <textarea
-              placeholder="Ej: Elfo alto de pelo plateado, con una cicatriz sobre el ojo izquierdo..."
-              value={appearance}
-              onChange={(e) => setAppearance(e.target.value)}
-              className="w-full bg-stone-800 border border-stone-600 rounded-sm px-4 py-3 h-24"
-            />
             {error && <p className="text-ember-400 text-sm">{error}</p>}
             <div className="flex gap-2">
-              <button onClick={() => setStep('background')} className="btn-secondary flex-1">← Volver</button>
+              <button onClick={() => setStep('look')} className="btn-secondary flex-1">← Volver</button>
               <button onClick={create} className="btn-primary flex-1">✓ Crear Personaje</button>
             </div>
           </div>

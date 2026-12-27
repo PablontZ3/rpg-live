@@ -143,7 +143,13 @@ model Character {
   raceId     String // referencia a content/races.json
   classId    String // referencia a content/classes.json
   backgroundId String? // referencia a content/backgrounds.json (null = creado antes de que existieran)
-  appearance String? // descripción libre / seed de avatar
+  appearance String? // descripción libre
+  // Aspecto y personalidad: solo narrativos. Los ids son de content/customization.json
+  portraitId String?
+  colorId    String?
+  titleId    String?
+  traitIds   String[] @default([])
+  backstory  String?
 
   level      Int @default(1)
   experience Int @default(0)

@@ -4,6 +4,7 @@
  * Grid de combate compartido para visualizar posiciones de participantes
  */
 import { participantEntity, participantName, sameSide } from '@/lib/combat';
+import { PortraitIcon } from './CharacterPortrait';
 import { teamStyle } from '@/lib/teams';
 import { cellKey } from '@/lib/grid';
 
@@ -87,7 +88,9 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                     isDead ? 'text-parchment-700' : team ? team.text : isFriendly ? 'text-arcane-400' : isNpc ? 'text-parchment-300' : 'text-ember-400'
                   }`}
                 >
-                  <span className="block">{isDead ? '✕' : isCharacter ? '●' : participant.isAlly || isNpc ? '◆' : '▲'}{number}</span>
+                  {isCharacter && !isDead
+                    ? <PortraitIcon character={participant.character} className="block mx-auto w-[62%] aspect-square" />
+                    : <span className="block">{isDead ? '✕' : participant.isAlly || isNpc ? '◆' : '▲'}{number}</span>}
                   <span className={`block truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
                     {name}
                   </span>

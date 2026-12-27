@@ -1,4 +1,4 @@
-import { AuthPayload, ChatMessage, DiceRollResult, NpcInstance, PointHistoryData, Shop, StartingState } from './types';
+import { CharacterStyle, AuthPayload, ChatMessage, DiceRollResult, NpcInstance, PointHistoryData, Shop, StartingState } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -159,9 +159,9 @@ export const api = {
   getGlobalStats: (token: string) => request('/characters/mine/stats', {}, token),
   previewCharacter: (choice: { raceId: string; classId: string; backgroundId: string }, token: string) =>
     request<StartingState>(`/characters/preview?${new URLSearchParams(choice)}`, {}, token),
-  createCharacter: (data: { name: string; raceId: string; classId: string; backgroundId: string; appearance?: string }, token: string) =>
+  createCharacter: (data: { name: string; raceId: string; classId: string; backgroundId: string } & CharacterStyle, token: string) =>
     request('/characters', { method: 'POST', body: JSON.stringify(data) }, token),
-  updateCharacter: (id: string, data: { name?: string; appearance?: string }, token: string) =>
+  updateCharacter: (id: string, data: { name?: string } & Partial<CharacterStyle>, token: string) =>
     request(`/characters/${id}`, { method: 'PATCH', body: JSON.stringify(data) }, token),
   deleteCharacter: (id: string, token: string) =>
     request(`/characters/${id}`, { method: 'DELETE' }, token),

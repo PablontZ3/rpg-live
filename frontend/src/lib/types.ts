@@ -13,6 +13,16 @@ export interface CoreStats {
   int: number; wis: number; cha: number; spd: number;
 }
 
+/** Aspecto y personalidad: solo narrativos (content/customization.json) */
+export interface CharacterStyle {
+  portraitId: string | null;
+  colorId: string | null;
+  titleId: string | null;
+  traitIds: string[];
+  appearance: string;
+  backstory: string;
+}
+
 export interface Character extends CoreStats {
   id: string;
   name: string;
@@ -20,6 +30,11 @@ export interface Character extends CoreStats {
   classId: string;
   backgroundId: string | null; // null = creado antes de que hubiera trasfondos
   appearance: string | null;
+  portraitId: string | null;
+  colorId: string | null;
+  titleId: string | null;
+  traitIds: string[];
+  backstory: string | null;
   level: number;
   experience: number;
   unspentStatPoints: number;
@@ -166,7 +181,7 @@ export interface ChatMessage {
   characterId: string | null;
   author?: { displayName: string } | null;
   recipient?: { displayName: string } | null; // a quién contesta el máster en privado
-  character?: { name: string } | null;
+  character?: { name: string; classId: string; portraitId: string | null; colorId: string | null } | null;
   createdAt: string;
 }
 

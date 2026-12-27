@@ -1,3 +1,5 @@
+import { CharacterBio, CharacterTitle, hasBio } from '@/components/shared/CharacterBio';
+import { CharacterPortrait } from '@/components/shared/CharacterPortrait';
 import { StatBar } from '@/components/shared/StatBar';
 import { localizeName } from '@/lib/stats';
 import { CampaignMember } from '@/lib/types';
@@ -25,13 +27,25 @@ export function PartyPanel({ members, ownCharacterId, characterHp, presence, cla
           const away = presence.length > 0 && !presence.some((p) => p.id === userId);
           return (
             <li key={id} className="bg-stone-800 border border-stone-700 rounded-sm p-3 min-w-0">
-              <p className="text-parchment-100 break-words">
-                {name}
-                {hp <= 0 && <span className="text-xs text-ember-400"> · caído</span>}
-                {away && <span className="text-xs text-parchment-700"> · sin conexión</span>}
-              </p>
-              <p className="text-xs font-mono text-parchment-700 mb-2">Nv.{level} · {localizeName(classTemplates, classId)}</p>
+              <div className="flex gap-3 mb-2">
+                <CharacterPortrait character={character!} />
+                <div className="min-w-0">
+                  <p className="text-parchment-100 break-words">
+                    {name}
+                    {hp <= 0 && <span className="text-xs text-ember-400"> · caído</span>}
+                    {away && <span className="text-xs text-parchment-700"> · sin conexión</span>}
+                  </p>
+                  <CharacterTitle character={character!} className="text-xs" />
+                  <p className="text-xs font-mono text-parchment-700">Nv.{level} · {localizeName(classTemplates, classId)}</p>
+                </div>
+              </div>
               <StatBar label="Vida" current={hp} max={Math.max(maxHp, hp)} color="ember" />
+              {hasBio(character!) && (
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-xs text-parchment-500 mb-2">Conocer a {name}</summary>
+                  <CharacterBio character={character!} />
+                </details>
+              )}
             </li>
           );
         })}

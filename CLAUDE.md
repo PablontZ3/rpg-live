@@ -34,6 +34,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `classes.json` | 17 | Clases, con equipo inicial y árbol de habilidades |
 | `races.json` | 14 | Razas |
 | `backgrounds.json` | 20 | Trasfondos: suman atributos y cambian el equipo inicial |
+| `customization.json` | 123 | 64 retratos, 13 colores, 22 títulos y 24 rasgos: solo narrativos |
 | `enemies.json` | 73 | 64 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
 | `items.json` | 247 | 81 armas (con 13 escudos y otros objetos de mano secundaria), 38 armaduras (con 15 yelmos), 54 accesorios, 33 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros |
 | `skills.json` | 296 | 205 de las clases (166 mejorables y 39 únicas) y 91 solo de enemigos |
@@ -108,7 +109,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?) son la ÚNICA posición en combate; las de `Character`, `EnemyInstance` y `NpcInstance` no intervienen (la geometría pura está en `combat.grid.ts`)
 - **Movimiento manual**: Click en celda vacía durante tu turno (valida distancia vs `movementLeft`)
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
-- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (● personajes, ◆ NPC y criaturas aliadas, ▲ enemigos, ✕ caídos)
+- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (el retrato de cada personaje en su color, ◆ NPC y criaturas aliadas, ▲ enemigos, ✕ caídos)
 
 ## Varios jugadores a la vez
 
@@ -243,6 +244,9 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `ChatPanel` — Chat de la campaña con canales
   - `SkillTree` — Árbol de habilidades interactivo
   - `CombatFeed` y `CombatOutcomeBanner` — Registro y final del combate
+  - `CharacterPortrait` y `PortraitIcon` — Retrato de un personaje, con y sin recuadro
+  - `CharacterBio` y `CharacterTitle` — Rasgos, apariencia, historia y título
+  - `CharacterEditModal` — Cambiar nombre, aspecto y personalidad, desde el lobby o la ficha
   - `StartingSummary` — Con qué empieza un personaje
   - `PointHistory` — En qué se gastaron los puntos de cada nivel
   - `ItemStatsLine` — Efectos reales de un objeto (`lib/itemStats.ts`)
@@ -250,7 +254,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `EquipmentSlots`, `DetailTooltip` y `DetailModal` existen pero **no se usan**: los huecos del equipo y las ventanas de detalle están escritos dentro de cada página
 - **Middleware deshabilitado** — `frontend/src/middleware.ts` existe pero está deshabilitado (retorna `NextResponse.next()` para todas las rutas). La autenticación se maneja a nivel de página, no en middleware. No usar middleware para auth.
 - **No guardar `rpg_role` en localStorage** — la sesión es solo `rpg_token`. El rol viene en el JWT y se resuelve en el backend.
-- **Auto-guardado**: Los formularios de edición (personajes y campañas) guardan al salir del campo o al pulsar Enter; Escape descarta los cambios de un personaje. "Editar campaña" guarda además al dejar de escribir. `useUnsavedWarning` pregunta antes de recargar o cerrar con algo sin guardar.
+- **Auto-guardado**: Los formularios de edición (personajes y campañas) guardan al salir del campo o al pulsar Enter; "Cancelar" o Escape descartan los cambios de un personaje. "Editar campaña" guarda además al dejar de escribir. `useUnsavedWarning` pregunta antes de recargar o cerrar con algo sin guardar.
 - **Salir**: `SessionButtons` en el header de cada sala: "← Lobby" no cierra la sesión, "Cerrar sesión" sí.
 - **Sesión**: cada página usa `useSession`. Si el servidor rechaza el token (401 o el evento `session_expired` de cualquier socket), vuelve al inicio de sesión y dice por qué
 - **Quién falta**: `AbsentNotice` lo dice en todas las pestañas del jugador, máster incluido, y `OfflineTurnNotice` qué pasará con su turno
@@ -339,15 +343,18 @@ Hay **9 slots**:
 
 ## Creación de personaje
 
-La creación de personaje en `/lobby` usa un asistente de 5 pasos:
+La creación de personaje en `/lobby` usa un asistente de 6 pasos:
 
 1. **Nombre**: Input con validación y autoenfoque
 2. **Raza**: Tarjetas visuales de 14 razas con preview de stats, flavor text y modal de detalles
 3. **Clase**: Tarjetas visuales de 17 clases con HP, recurso, stats y modal de detalles
 4. **Trasfondo**: Tarjetas de `content/backgrounds.json` con los atributos, objetos y oro que cambia sobre la clase elegida
-5. **Apariencia**: Textarea opcional y resumen de con qué empezará (`GET /characters/preview`)
+5. **Aspecto** (opcional): retrato, color, título y apariencia
+6. **Personalidad** (opcional): hasta 3 rasgos, historia y resumen de con qué empezará (`GET /characters/preview`)
 
 `characters.service.ts:startingState` calcula el personaje inicial y lo usan tanto ese resumen como la creación: no repitas esas cuentas en el frontend. Las reglas puras del trasfondo están en `characters/background.rules.ts` y el formato, en `backend/content/README.md`. `Character.backgroundId` es `null` en los personajes anteriores a los trasfondos.
+
+**Personalización**: las opciones están en `content/customization.json` y no cambian ninguna regla. El servidor las comprueba en `characters/customization.rules.ts` (tipo, máximo de rasgos y nivel de los títulos); la web las carga con `useCustomization` (`frontend/src/lib/customization.ts`). Quien no ha elegido retrato lleva el sugerido para su clase.
 
 El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raza y clase tiene un botón "Ver detalles" que abre un modal completo con toda la información.
 
