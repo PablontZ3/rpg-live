@@ -23,12 +23,12 @@ Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Dest
 | Campo | Qué hace |
 | --- | --- |
 | `flavor` | Frase de ambientación |
-| `mainStat` | Atributo principal que se enseña al elegirla |
+| `mainStat` | Atributo principal: el que se enseña al elegirla y el que usan sus habilidades `"stat"` |
 | `statModifiers` | Se suman a los 10 de partida |
 | `accuracyBonus` | Se suma a todas sus tiradas para acertar |
 | `baseHp`, `hpPerLevel` | Vida a nivel 1 y la que gana en cada nivel. A las dos se les suma el modificador de Constitución |
 | `resourceName` | Cómo se llama su recurso: Maná, Furia... |
-| `resourceStat`, `resourceBaseAtLevel1`, `resourcePerLevel` | Lo mismo que la vida, con el atributo que se indique |
+| `resourceStat`, `resourceBaseAtLevel1`, `resourcePerLevel` | Recurso a nivel 1 y el que gana en cada nivel. El modificador del atributo indicado se suma una sola vez |
 | `startingSkills` | Habilidades con las que empieza |
 | `startingItems`, `startingGold` | [Equipo inicial](#equipo-inicial-classesjson) |
 | `skillTiers` | Habilidades que puede aprender en los niveles `"5"`, `"10"`, `"15"` y `"20"` |
@@ -50,7 +50,7 @@ Una habilidad hace daño (`damageSource`), tiene `effects`, o las dos cosas.
 | `area` | Casillas alrededor del objetivo que también reciben el golpe, o `"all"` para todos los enemigos |
 | `school` | `"magic"` se compara con la defensa mágica; las demás, con la Armadura. Un silencio impide todas menos las `"physical"` y las que no tienen `school` |
 | `cost` | Recurso que gasta un personaje. Los enemigos no pagan |
-| `mainStat` | Atributo con el que acierta y suma daño una habilidad `"stat"` |
+| `mainStat` | Atributo con el que acierta y suma daño una habilidad `"stat"`. Si falta, el principal de la clase |
 | `type` | `"main"` o `"secondary"`. Solo informa: toda habilidad gasta la acción principal |
 | `owner` | De quién es (`"class:warrior"`). Solo informa: la reparten `classes.json` y `enemies.json` |
 | `upgradeable`, `maxRank` | Si se puede mejorar y hasta qué rango |
@@ -95,7 +95,8 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 
 | Campo | Qué hace |
 | --- | --- |
-| `numericEffect` | `damage_per_turn`, `heal_per_turn`, `skip_turn` (pierde el turno entero) o `cannot_use_main_action` (no puede atacar, pero sí moverse y usar un objeto), con su `value` |
+| `numericEffect` | `damage_per_turn`, `heal_per_turn`, `skip_turn` (pierde el turno entero) o `cannot_use_main_action` (no puede atacar, pero sí moverse y usar un objeto), con su `value`. En los dos primeros, `maxHpRatio` lo hace crecer con la vida máxima y `maxValue` le pone tope |
+| `thenImmune` | `{ "statusId", "turns" }`: al aplicarlo pone también ese otro estado, que dura `turns` turnos más. Mientras lo lleve, no se le puede repetir. Lo usan los que quitan el turno |
 | `modifiers` | `stats` (`{"str": 4}`), `armor`, `magicArmor`, `accuracy` (puntos de d20), `crit` (puntos de %), `movement`, `damageMultiplier`, `damageTakenMultiplier` y `weaponDamage` (sustituye al arma, para transformaciones). CON no cambia la vida máxima |
 | `absorb` | Daño que absorbe antes de perder vida |
 | `reflectDamage` | Fracción del daño recibido que vuelve al atacante |
@@ -110,8 +111,9 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 | Campo | Qué hace |
 | --- | --- |
 | `category` | Sección del catálogo del máster. Una nueva aparece sola |
+| `level` | Nivel del grupo para el que está pensado. Lo ve el máster |
 | `hp` | Vida |
-| `damage` | Su golpe máximo: con 12 tira 1d12, también en sus hechizos |
+| `damage` | Su golpe máximo: con 12 tira 2d6, también en sus hechizos. Mejor par: con 13 también tira 2d6 |
 | `defense` | Su protección. Los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4 |
 | `accuracy` | Lo que suma a cada tirada para acertar (0 si falta) |
 | `speed` | Iniciativa y casillas que se mueve por turno |
@@ -126,6 +128,10 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 | `tank` | Al más cercano |
 | `boss` | Al que más vida tiene |
 | `coward` | Al que menos vida tiene; con menos del 30 % de la suya, huye |
+
+### Cuántos poner en un combate
+
+Un combate equilibrado suma, entre todos los enemigos, unos `jugadores × 100 × (2 × nivel − 1) ÷ 6` de `xpReward`, y con unos seis así se sube de nivel. Por ejemplo, para 5 jugadores: 750 a nivel 5, 1.580 a nivel 10 y 3.250 a nivel 20. Con la mitad más, un grupo con poco equipo suele perder. Un jefe da la experiencia de varios enemigos de su nivel y vale por ellos.
 
 La IA no repite mejoras activas, se cura solo si está herida e invoca solo si no le quedan invocados.
 

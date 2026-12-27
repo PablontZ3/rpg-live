@@ -5,7 +5,7 @@
     "category": "Consumibles",
     "price": 25,
     "description": "Líquido carmesí con aroma a hierbas de montaña. Cura heridas moderadas al instante.",
-    "usable": { "effect": "heal", "value": 40 }
+    "usable": { "effect": "heal", "value": 30 }
   },
   {
     "id": "greater_health_potion",
@@ -13,7 +13,7 @@
     "category": "Consumibles",
     "price": 60,
     "description": "Versión mejorada de la poción estándar. Brilla con energía vital.",
-    "usable": { "effect": "heal", "value": 80 }
+    "usable": { "effect": "heal", "value": 70 }
   },
   {
     "id": "mana_potion",
@@ -388,7 +388,13 @@
     "category": "Armas",
     "price": 125,
     "description": "Hoja envenenada. Silenciosa y mortal.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+DES", "onWeaponHit": { "statusId": "poisoned", "duration": 2 }, "handedness": "one", "weaponCategory": "dagger" },
+    "equipable": {
+      "slot": "mainHand",
+      "weaponDamage": "1d6+DES",
+      "onWeaponHit": { "statusId": "poisoned", "duration": 2 },
+      "handedness": "one",
+      "weaponCategory": "dagger"
+    },
     "statModifiers": { "dex": 3 }
   },
   {
@@ -1302,5 +1308,86 @@
     "sellPrice": 1000,
     "description": "Diamante perfecto del tamaño de un puño.",
     "eventTag": "treasure_legendary"
+  },
+  {
+    "id": "wild_wand",
+    "name": "Varita Indómita",
+    "category": "Armas",
+    "price": 60,
+    "description": "Chisporrotea sola. Obedece a la voluntad más que a los libros.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d4+CAR", "handedness": "one", "weaponCategory": "wand" },
+    "statModifiers": { "cha": 2, "spd": 1 }
+  },
+  {
+    "id": "lute",
+    "name": "Laúd de Viaje",
+    "category": "Armas",
+    "price": 60,
+    "description": "Gastado, afinado y más duro de lo que parece.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+CAR", "handedness": "one", "weaponCategory": "instrument" },
+    "statModifiers": { "cha": 2 }
+  },
+  {
+    "id": "storm_scepter",
+    "name": "Cetro de la Tormenta",
+    "category": "Armas",
+    "price": 185,
+    "description": "Quien lo empuña siente el trueno antes de oírlo.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+CAR", "handedness": "one", "weaponCategory": "wand" },
+    "statModifiers": { "cha": 3, "con": 1 }
+  },
+  {
+    "id": "silver_harp",
+    "name": "Arpa de Plata",
+    "category": "Armas",
+    "price": 185,
+    "description": "Sus notas cortan el aire, y no es una forma de hablar.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+CAR", "handedness": "one", "weaponCategory": "instrument" },
+    "statModifiers": { "cha": 3, "dex": 1 }
+  },
+  {
+    "id": "sovereign_scepter",
+    "name": "Cetro del Soberano",
+    "category": "Armas",
+    "price": 600,
+    "description": "Hasta los dragones se callan cuando su dueño habla.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d10+CAR", "handedness": "one", "weaponCategory": "wand" },
+    "statModifiers": { "cha": 4 }
+  },
+  {
+    "id": "ring_of_charisma",
+    "name": "Anillo de Presencia",
+    "category": "Accesorios",
+    "price": 55,
+    "description": "Todos te miran al entrar.",
+    "equipable": { "slot": "ring1" },
+    "statModifiers": { "cha": 2 }
+  },
+  {
+    "id": "amulet_of_presence",
+    "name": "Amuleto de Presencia",
+    "category": "Accesorios",
+    "price": 105,
+    "description": "Tu voz suena más clara y más honda.",
+    "equipable": { "slot": "necklace" },
+    "statModifiers": { "cha": 3 }
+  },
+  {
+    "id": "cloak_of_the_star",
+    "name": "Capa de la Estrella",
+    "category": "Accesorios",
+    "price": 160,
+    "description": "Ondea aunque no haya viento.",
+    "equipable": { "slot": "accessory1" },
+    "statModifiers": { "cha": 3, "dex": 1 }
+  },
+  {
+    "id": "gloves_of_the_maestro",
+    "name": "Guantes del Maestro",
+    "category": "Accesorios",
+    "price": 105,
+    "description": "Dedos ligeros para cuerdas y hechizos.",
+    "equipable": { "slot": "accessory2" },
+    "statModifiers": { "cha": 3 }
   }
 ]

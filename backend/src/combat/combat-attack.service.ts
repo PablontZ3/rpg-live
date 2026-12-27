@@ -97,6 +97,11 @@ export class CombatAttackService {
     }
   }
 
+  /** Con qué atributo acierta y suma daño una habilidad `stat`: el suyo o, si no lo dice, el de la clase que la usa */
+  static spellStat(skill: any, actor: Pick<ParticipantSnapshot, 'classMainStat'>): keyof CoreStats {
+    return skill.mainStat ?? actor.classMainStat ?? 'int';
+  }
+
   /** Construye la instantánea de estadísticas de un participante para resolver ataques */
   async snapshot(participantId: string): Promise<ParticipantSnapshot> {
     const p = await this.prisma.combatParticipant.findUnique({
@@ -364,7 +369,10 @@ export class CombatAttackService {
       switch (effect.type) {
         case 'status': {
           const def = this.content.findById('status_effects', effect.statusId);
-          await this.applyStatus(recipient, effect);
+          if (!(await this.applyStatus(recipient, effect))) {
+            notes.push(`${recipient.name} aún está prevenido: ${def.name} no le afecta`);
+            break;
+          }
           notes.push(`${recipient.name}: ${def.name} (${effect.duration} ${effect.duration === 1 ? 'turno' : 'turnos'})`);
           break;
         }
@@ -402,7 +410,7 @@ export class CombatAttackService {
   }
 
   private overcomesResistance(actor: ParticipantSnapshot, recipient: ParticipantSnapshot, skill: any): boolean {
-    const stat: keyof CoreStats = skill.mainStat ?? actor.classMainStat ?? 'int';
+    const stat = CombatAttackService.spellStat(skill, actor);
     const bonus = (skill.accuracyBonus ?? 0) + actor.classAccuracyBonus + actor.traits.accuracy;
     return rollAttack(abilityModifier(actor.stats[stat]), bonus, magicalDefense(recipient.stats, recipient.equipment, recipient.traits.magicArmor)).hit;
   }
@@ -455,7 +463,7 @@ export class CombatAttackService {
       ? magicalDefense(target.stats, target.equipment, target.traits.magicArmor)
       : physicalDefense(target.stats, target.armor, target.traits.armor);
     const attackStatKey: keyof CoreStats =
-      damageSource === 'weapon' ? weaponAttackStat(actor.weaponDamage) : ((skill.mainStat ?? (isMagic ? 'int' : 'wis')) as keyof CoreStats);
+      damageSource === 'weapon' ? weaponAttackStat(actor.weaponDamage) : CombatAttackService.spellStat(skill, actor);
     const attackerModifier = abilityModifier(actor.stats[attackStatKey]);
     const bonus = (actor.classAccuracyBonus ?? 0) + (skill?.accuracyBonus ?? 0) + actor.traits.accuracy;
     const attack = rollAttack(attackerModifier, bonus, targetArmor);
@@ -517,8 +525,7 @@ export class CombatAttackService {
 
     if (skill?.damageSource !== 'stat') {
       for (const status of target.hp > 0 ? actor.traits.onWeaponHit : []) {
-        await this.applyStatus(target, status);
-        notes.push(`${target.name}: ${this.content.findById('status_effects', status.statusId).name}`);
+        if (await this.applyStatus(target, status)) notes.push(`${target.name}: ${this.content.findById('status_effects', status.statusId).name}`);
       }
     }
 
@@ -610,9 +617,8 @@ export class CombatAttackService {
     return target.kind === 'npc' ? { npcInstanceId: target.refId } : { enemyInstanceId: target.refId };
   }
 
-  private async applyStatus(target: ParticipantSnapshot, status: StatusApplication) {
-    const { absorb } = this.content.findById('status_effects', status.statusId);
-    await applyStatusEffect(this.prisma, this.ownerOf(target), { statusId: status.statusId, duration: status.duration, absorb });
+  private applyStatus(target: ParticipantSnapshot, status: StatusApplication): Promise<boolean> {
+    return applyStatusEffect(this.prisma, this.ownerOf(target), status, this.content.findById('status_effects', status.statusId));
   }
 
   private async removeStatuses(target: ParticipantSnapshot, statusIds: string[]) {

@@ -11,6 +11,7 @@ Se ejecutan desde `backend/`. Todos los de base de datos actúan sobre la de `DA
 | `npm run reset-game -- --confirm` | Borra personajes, campañas y combates, y **conserva las cuentas** | **Sí** |
 | `npm run reset-db -- --confirm` | Lo borra **todo**, cuentas incluidas | **Sí** |
 | `npm run prisma:seed` | Crea datos de ejemplo | No |
+| `npm run balance` | Simula miles de combates para medir el equilibrio. No usa la base de datos | No |
 
 ## Actualizar una base con partidas: `update-db`
 
@@ -42,3 +43,15 @@ Si añades una tabla a `schema.prisma`, comprueba que estos dos scripts también
 ## Datos de ejemplo: `prisma:seed`
 
 Crea la sala `DEMO-01`, un máster (`dm@example.com`) y un jugador (`player@example.com`), los dos con la contraseña `demo1234`. Como es pública, úsalo solo en una base de pruebas, nunca en la de internet. Cada vez que se ejecuta añade otros dos enemigos a la sala.
+
+## Medir el equilibrio: `balance`
+
+Juega en memoria los encuentros de `scripts/balance/encounters.json` con las reglas y el contenido reales, y enseña victorias, rondas, caídos y daño por clase y nivel.
+
+```bash
+npm run balance                 # 300 combates por encuentro, menos de un minuto
+npm run balance -- 1000 5,10    # 1000 por encuentro, solo niveles 5 y 10
+npm run balance -- 300 5 novatos   # con poco equipo y decisiones a medias
+```
+
+Mide siempre con los dos tipos de jugador: sin `novatos` eligen casi siempre lo mejor y llevan equipo de su nivel, y una mesa real queda más cerca de `novatos`. En los dos casos empiezan descansados. Con 300 combates, una diferencia entre clases de menos de 5 puntos es ruido. Junta varios cambios antes de volver a medir.

@@ -1,4 +1,5 @@
 import { Transform } from 'class-transformer';
+import { MAX_XP_AWARD } from '../../combat/combat.formulas';
 import { IsBoolean, IsString, IsOptional, IsInt, Min, Max, MinLength, MaxLength, IsArray } from 'class-validator';
 
 export class CreateQuestDto {
@@ -15,7 +16,7 @@ export class CreateQuestDto {
   @IsOptional()
   @IsInt({ message: 'La experiencia debe ser un número entero.' })
   @Min(0, { message: 'La experiencia no puede ser negativa.' })
-  @Max(10000, { message: 'Una misión puede dar 10.000 de experiencia como mucho.' })
+  @Max(MAX_XP_AWARD, { message: `Una misión puede dar ${MAX_XP_AWARD.toLocaleString('es-ES')} de experiencia como mucho.` })
   xpReward?: number;
 
   @IsOptional()

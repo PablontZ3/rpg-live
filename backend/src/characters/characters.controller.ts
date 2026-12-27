@@ -4,7 +4,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CharactersService } from './characters.service';
 import { CharacterPreviewDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
-import { GrantItemDto, AdjustHpDto, EquipItemDto, AdjustResourceDto } from './dto/grant-item.dto';
+import { GrantItemDto, AdjustHpDto, EquipItemDto, AdjustResourceDto, AdjustXpDto } from './dto/grant-item.dto';
 import { AllocateStatDto } from './dto/allocate-stat.dto';
 import { ChooseSkillDto } from './dto/choose-skill.dto';
 import { DmGuard } from '../auth/dm.guard';
@@ -126,7 +126,7 @@ export class CharactersController {
   // Solo el Máster: dar/quitar experiencia (recompensa narrativa o de combate)
   @UseGuards(DmGuard)
   @Patch(':id/xp')
-  async adjustXp(@Req() req, @Param('id') id: string, @Body() dto: AdjustResourceDto) {
+  async adjustXp(@Req() req, @Param('id') id: string, @Body() dto: AdjustXpDto) {
     return this.asMaster(req, id, () => this.characters.dmAdjustXp(id, dto.delta));
   }
 

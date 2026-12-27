@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { StatusOwner, absorbWithShields, clearStatusEffects } from './status-effects.util';
-import { combineStatuses, damageTaken } from './combat.status';
+import { combineStatuses, damageTaken, perTurnAmount } from './combat.status';
 
 export interface StatusEffectTick {
   targetName?: string; // lo rellena CombatTurnService, que conoce al combatiente
@@ -58,7 +58,8 @@ export class StatusEffectsService {
       const hpBefore = currentHp;
 
       if (effectDef.numericEffect) {
-        const { type, value } = effectDef.numericEffect;
+        const { type } = effectDef.numericEffect;
+        const value = perTurnAmount(effectDef.numericEffect, vitals.maxHp);
 
         if (type === 'damage_per_turn' && value) {
           currentHp = Math.max(0, currentHp - (await absorbWithShields(this.prisma, owner, damageTaken(value, traits))));

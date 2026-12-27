@@ -1,5 +1,6 @@
 'use client';
 
+import { MAX_XP_AWARD } from '@/lib/stats';
 import { PvpRules } from '@/lib/types';
 import { teamStyle } from '@/lib/teams';
 
@@ -78,7 +79,7 @@ export function PvpSetup({ fighters, choice, onChange }: PvpSetupProps) {
         </label>
         <label className="flex flex-wrap items-center gap-2">
           Experiencia para cada ganador
-          <input type="number" min={0} max={1000000} step={1} value={choice.xpPrize} onChange={(e) => set({ xpPrize: Math.min(1_000_000, Math.max(0, parseInt(e.target.value, 10) || 0)) })} className="w-28 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1" />
+          <input type="number" min={0} max={MAX_XP_AWARD} step={1} value={choice.xpPrize} onChange={(e) => set({ xpPrize: Math.min(MAX_XP_AWARD, Math.max(0, parseInt(e.target.value, 10) || 0)) })} className="w-28 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1" />
         </label>
       </fieldset>
     </div>

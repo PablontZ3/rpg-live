@@ -89,6 +89,19 @@ export class CharactersService implements OnApplicationBootstrap {
         this.logger.warn(`No se pudo reconstruir el historial de puntos de ${character.name}: ${(error as Error).message}`);
       }
     }
+    await this.trimVitals();
+  }
+
+  /** Un cambio de equilibrio puede haber bajado los máximos: nadie se queda con más vida o recurso de los que le caben */
+  private async trimVitals() {
+    for (const character of await this.prisma.character.findMany({ include: { inventory: true } })) {
+      try {
+        const max = this.maxVitals(character);
+        if (character.currentHp > max.hp || character.currentMp > max.mp) await this.clampVitals(character.id);
+      } catch (error) {
+        this.logger.warn(`No se pudo revisar la vida de ${character.name}: ${(error as Error).message}`);
+      }
+    }
   }
 
   /**

@@ -136,7 +136,9 @@ export class CombatItemsService {
         return {
           message: `${definition.name}${who} (${status.duration} turnos).`,
           apply: async () => {
-            for (const bearer of bearers) await applyStatusEffect(this.prisma, bearer, { ...status, absorb: definition.absorb });
+            const affected: boolean[] = [];
+            for (const bearer of bearers) affected.push(await applyStatusEffect(this.prisma, bearer, status, definition));
+            return affected.every(Boolean) ? [] : [`${definition.name} no afecta a quien aún está prevenido`];
           },
         };
       }

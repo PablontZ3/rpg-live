@@ -53,6 +53,13 @@ describe('retomar un combate que se quedó a medias', () => {
     await expect(service.passBlockedTurn('combat')).resolves.toMatchObject({ combatEnded: 'victory' });
   });
 
+  it('si se va la última criatura de los enemigos, el combate acaba en vez de quedarse esperando', async () => {
+    const minion = { ...goblin(true), summonTurnsLeft: 1 };
+    const { service, lifecycle } = build([minion, hero('Ana')]);
+    lifecycle.checkAndFinishCombat.mockResolvedValue('victory');
+    await expect(service.passBlockedTurn('combat')).resolves.toMatchObject({ combatEnded: 'victory' });
+  });
+
   it('el turno normal de quien está delante no se toca', async () => {
     const { service } = build([hero('Ana'), goblin()]);
     await expect(service.passBlockedTurn('combat')).resolves.toBeNull();
