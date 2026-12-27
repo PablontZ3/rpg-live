@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, OnApplicationBootstrap, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Character, InventoryItem, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
@@ -7,7 +7,7 @@ import { ContentService } from '../content/content.service';
 import { CharacterPreviewDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
-import { CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxResource, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
+import { CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxResource, reclaimStatPoints, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
 import { skillRequiredLevel } from '../combat/combat.skills';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
 import { startingKit } from './background.rules';
@@ -29,7 +29,9 @@ export interface XpGrant {
 }
 
 @Injectable()
-export class CharactersService {
+export class CharactersService implements OnApplicationBootstrap {
+  private readonly logger = new Logger(CharactersService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
@@ -44,17 +46,9 @@ export class CharactersService {
    * cambios del trasfondo (`startingKit`).
    */
   startingState(dto: CharacterPreviewDto) {
-    const race = this.content.findById('races', dto.raceId);
     const klass = this.content.findById('classes', dto.classId);
     const background = this.content.findById('backgrounds', dto.backgroundId);
-
-    const stats: CoreStats = {
-      str: BASE_STAT, dex: BASE_STAT, con: BASE_STAT,
-      int: BASE_STAT, wis: BASE_STAT, cha: BASE_STAT, spd: BASE_STAT,
-    };
-    for (const { statModifiers } of [race, klass, background]) {
-      for (const [key, mod] of Object.entries(statModifiers ?? {})) stats[key] += mod as number;
-    }
+    const stats = this.startingStats(dto);
 
     const { items, gold } = startingKit(klass, background);
     const inventory = startingInventory(items, (id) => this.content.findById('items', id));
@@ -67,6 +61,46 @@ export class CharactersService {
       mp: maxResource(klass.resourceBaseAtLevel1, klass.resourcePerLevel, 1, resourceStatMod),
       inventory,
     };
+  }
+
+  /** Los atributos recién creado. Los personajes anteriores a los trasfondos no tienen (`backgroundId: null`) */
+  private startingStats({ raceId, classId, backgroundId }: Pick<Character, 'raceId' | 'classId' | 'backgroundId'>): CoreStats {
+    const stats: CoreStats = {
+      str: BASE_STAT, dex: BASE_STAT, con: BASE_STAT,
+      int: BASE_STAT, wis: BASE_STAT, cha: BASE_STAT, spd: BASE_STAT,
+    };
+    const sources = [this.content.findById('races', raceId), this.content.findById('classes', classId)];
+    if (backgroundId) sources.push(this.content.findById('backgrounds', backgroundId));
+    for (const { statModifiers } of sources) {
+      for (const [key, mod] of Object.entries(statModifiers ?? {})) stats[key as keyof CoreStats] += mod as number;
+    }
+    return stats;
+  }
+
+  /** Tras sumar o quitar puntos: los que falten salen de los atributos en los que se gastaron */
+  private settleStatPoints(character: Character, unspentStatPoints: number): CoreStats & { unspentStatPoints: number } {
+    const { str, dex, con, int, wis, cha, spd } = character;
+    const stats = { str, dex, con, int, wis, cha, spd };
+    if (unspentStatPoints >= 0) return { ...stats, unspentStatPoints }; // lo normal: no hace falta mirar el catálogo
+    const settled = reclaimStatPoints(stats, this.startingStats(character), unspentStatPoints);
+    return { ...settled.stats, unspentStatPoints: settled.unspent };
+  }
+
+  /** Antes, bajar de nivel dejaba los atributos subidos y los puntos en negativo: se corrige al arrancar */
+  async onApplicationBootstrap() {
+    const owing = await this.prisma.character.findMany({ where: { unspentStatPoints: { lt: 0 } } });
+    for (const character of owing) {
+      try {
+        const settled = this.settleStatPoints(character, character.unspentStatPoints);
+        if (settled.unspentStatPoints === character.unspentStatPoints) continue; // no hay de dónde quitar
+        await this.prisma.character.update({ where: { id: character.id }, data: settled });
+        await this.clampVitals(character.id);
+        this.logger.log(`${character.name}: atributos ajustados a su nivel ${character.level}`);
+      } catch (error) {
+        // Un personaje de una raza o clase que ya no está en el catálogo no impide arrancar
+        this.logger.warn(`No se pudieron ajustar los atributos de ${character.name}: ${(error as Error).message}`);
+      }
+    }
   }
 
   /** Crea un personaje desde el lobby, SIN campaña asociada */
@@ -285,14 +319,15 @@ export class CharactersService {
     if (!before) throw new NotFoundException('Personaje no encontrado.');
     const progress = xpProgress(before, Math.min(delta, MAX_TOTAL - before.experience));
 
-    const max = this.maxVitals({ ...before, level: progress.level });
+    const points = this.settleStatPoints(before, before.unspentStatPoints + progress.statPointsGained);
+    const max = this.maxVitals({ ...before, ...points, level: progress.level });
     const levelUp = progress.levelsGained > 0;
     const character = await tx.character.update({
       where: { id: characterId },
       data: {
         experience: progress.experience,
         level: progress.level,
-        unspentStatPoints: { increment: progress.statPointsGained },
+        ...points,
         skillPoints: { increment: progress.skillPointsGained },
         // Subir de nivel restaura vida y recurso, pero no levanta a un caído
         currentHp: levelUp && before.currentHp > 0 ? max.hp : Math.max(0, Math.min(max.hp, before.currentHp)),

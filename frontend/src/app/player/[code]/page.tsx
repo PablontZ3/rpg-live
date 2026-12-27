@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { skillAtRank, skillRequiredLevel } from '@/lib/skills';
-import { characterSnapshot, describeChanges, forgetPlayed, lastSeen, rememberSeen } from '@/lib/characterChanges';
+import { characterSnapshot, describeChanges, forgetPlayed, lastSeen, lostAttributes, rememberSeen } from '@/lib/characterChanges';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
@@ -417,7 +417,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       const changes = describeChanges(before, now);
       if (changes) setAwayNotice(`Mientras no estabas: ${changes}.`);
     } else if (before && now.level !== before.level) {
-      setLevelNotice(now.level > before.level ? `¡Has subido al nivel ${now.level}! Mira tus puntos nuevos en las pestañas nivel y habilidades.` : `Has bajado al nivel ${now.level}.`);
+      setLevelNotice(now.level > before.level ? `¡Has subido al nivel ${now.level}! Mira tus puntos nuevos en las pestañas nivel y habilidades.` : `Has bajado al nivel ${now.level}.${lostAttributes(before, now) > 0 ? ' Pierdes los puntos de atributo de esos niveles; los recuperarás al volver a subir.' : ''}`);
     }
     wasAway.current = false;
     rememberSeen(character.id, now);

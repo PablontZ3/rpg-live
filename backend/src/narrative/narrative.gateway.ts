@@ -10,6 +10,7 @@ import { UseGuards } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { DecisionOption, NarrativeService } from './narrative.service';
+import { GameLockService } from '../realtime/game-lock.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { AccessService } from '../access/access.service';
@@ -32,6 +33,7 @@ export class NarrativeGateway implements OnGatewayConnection {
     private readonly rooms: RoomService,
     private readonly jwt: JwtService,
     private readonly access: AccessService,
+    private readonly lock: GameLockService,
   ) {}
 
   handleConnection(client: Socket) {
@@ -46,9 +48,12 @@ export class NarrativeGateway implements OnGatewayConnection {
   ) {
     return runForClient(client, async () => {
       const campaign = await this.access.assertMaster({ id: body.campaignId }, client.data.user.sub);
-      const event = await this.narrative.raiseEvent(body);
-      this.server.to(this.rooms.campaignRoom(campaign.code)).emit('narrative_event', event);
-      return event;
+      return this.lock.campaign(campaign.id, async () => {
+        await this.access.assertNotFinished(campaign.id);
+        const event = await this.narrative.raiseEvent(body);
+        this.server.to(this.rooms.campaignRoom(campaign.code)).emit('narrative_event', event);
+        return event;
+      });
     });
   }
 
@@ -61,9 +66,12 @@ export class NarrativeGateway implements OnGatewayConnection {
     return runForClient(client, async () => {
       const campaignId = await this.narrative.campaignIdOf(body.eventId);
       const campaign = await this.access.assertMaster({ id: campaignId }, client.data.user.sub);
-      const event = await this.narrative.resolveEvent(body.eventId, body.resolution);
-      this.server.to(this.rooms.campaignRoom(campaign.code)).emit('narrative_resolved', event);
-      return event;
+      return this.lock.campaign(campaign.id, async () => {
+        await this.access.assertNotFinished(campaign.id);
+        const event = await this.narrative.resolveEvent(body.eventId, body.resolution);
+        this.server.to(this.rooms.campaignRoom(campaign.code)).emit('narrative_resolved', event);
+        return event;
+      });
     });
   }
 }

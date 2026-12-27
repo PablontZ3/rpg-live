@@ -141,6 +141,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       inCombat.current = true;
       watchedCombat.set(campaignCode, state.id);
       setCombatState(state);
+      setCombatOutcome(null); // el del anterior: si este acaba igual, también tiene que notarse
     };
     const showOutcome = (outcome: 'victory' | 'defeat' | null | undefined, summary?: string | null) => {
       inCombat.current = false;

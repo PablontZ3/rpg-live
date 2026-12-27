@@ -40,7 +40,7 @@ export class CombatLifecycleService {
     });
     const { status } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: dto.campaignId }, select: { status: true } });
     if (status === 'PAUSED' || status === 'FINISHED') {
-      throw new BadRequestException(`La partida está ${status === 'PAUSED' ? 'en pausa' : 'terminada'}: reanúdala antes de empezar un combate.`);
+      throw new BadRequestException(status === 'PAUSED' ? 'La partida está en pausa: reanúdala antes de empezar un combate.' : 'La campaña ha terminado: reábrela antes de empezar un combate.');
     }
 
     if ((await this.prisma.combat.count({ where: { campaignId: dto.campaignId, status: 'ACTIVE' } })) > 0) {

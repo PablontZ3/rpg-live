@@ -6,6 +6,7 @@ interface Snapshot {
   level: number;
   experience: number;
   gold: number;
+  attributes?: number; // suma de lo que tiene en todos; falta en lo guardado por versiones anteriores
   items: Record<string, number>; // nombre → unidades
 }
 
@@ -15,7 +16,13 @@ export function characterSnapshot(character: Character & { inventory?: any[] }, 
     const name = itemDefinition(item, itemTemplates)?.name ?? item.itemId;
     items[name] = (items[name] ?? 0) + item.quantity;
   }
-  return { level: character.level, experience: character.experience, gold: character.gold, items };
+  const attributes = character.str + character.dex + character.con + character.int + character.wis + character.cha + character.spd;
+  return { level: character.level, experience: character.experience, gold: character.gold, attributes, items };
+}
+
+/** Puntos de atributo que se ha llevado una bajada de nivel */
+export function lostAttributes(before: Snapshot, after: Snapshot): number {
+  return Math.max(0, (before.attributes ?? 0) - (after.attributes ?? 0));
 }
 
 /** "subes al nivel 3, ganas 300 de experiencia y recibes Poción ×2", o null si todo sigue igual */
@@ -24,6 +31,8 @@ export function describeChanges(before: Snapshot, after: Snapshot): string | nul
   const xp = after.experience - before.experience;
   const gold = after.gold - before.gold;
   if (after.level !== before.level) parts.push(`${after.level > before.level ? 'subes' : 'bajas'} al nivel ${after.level}`);
+  const lost = lostAttributes(before, after);
+  if (lost > 0) parts.push(`pierdes ${lost} ${lost === 1 ? 'punto' : 'puntos'} de atributo`);
   if (xp !== 0) parts.push(`${xp > 0 ? 'ganas' : 'pierdes'} ${Math.abs(xp)} de experiencia`);
   if (gold !== 0) parts.push(`${gold > 0 ? 'ganas' : 'pierdes'} ${Math.abs(gold)} de oro`);
   for (const name of new Set([...Object.keys(before.items), ...Object.keys(after.items)])) {

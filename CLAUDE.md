@@ -87,7 +87,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Bandos**: `isPartySide` (`combat.sides.ts`). Las criaturas invocadas por un jugador son `EnemyInstance` con `isAlly`; las invocadas no dan XP y desaparecen al acabar el combate.
 - **La Velocidad del equipo cuenta** en la iniciativa y el movimiento: usa `getEffectiveStats`, nunca `character.spd`
 - **La vida máxima es por clase y nivel**, no una fórmula genérica: cada clase define `baseHp`/`hpPerLevel` en `content/classes.json`, más el modificador de Constitución.
-- **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que da los puntos y restaura vida y recurso al subir de nivel. No levanta a un caído. La XP de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
+- **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que da los puntos y restaura vida y recurso al subir de nivel. No levanta a un caído. Al bajar de nivel se pierden los puntos de atributo de esos niveles: primero los no repartidos y luego los puestos, del atributo que más tenga y sin bajar de los iniciales (`reclaimStatPoints`); al volver a subir se reparten de nuevo. La XP de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
 - **La XP es acumulativa de verdad** (nunca se resetea a 0 al subir de nivel): `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`.
 
 ## Sistema de combate táctico (mapa 10×10)
@@ -127,6 +127,8 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 ## Ciclo de una campaña y sus miembros
 
 - `Campaign.status`: `LOBBY` → `EXPLORATION` ⇄ `COMBAT`; fuera de combate el máster puede ponerla en `PAUSED` o `FINISHED` y volver (`PATCH /campaigns/:id/status`). En esos dos no se puede empezar un combate, y en `FINISHED` nadie se une
+- **Una campaña `FINISHED` solo se consulta**: todo cambio del máster (misiones, NPC, enemigos, eventos, tienda, personajes) pasa por `AccessService.assertNotFinished` o `assertCharacterMaster`, dentro de la cola. En `CampaignsService`, usa `change()`. Siguen valiendo el chat, los dados, editar los datos de la campaña y expulsar. En pantalla, un `<fieldset disabled>` por sección
+- `maxPlayers` no puede quedar por debajo de los jugadores que hay
 - Un expulsado (`CampaignMember.kicked`) no puede volver a unirse hasta que el máster lo readmite, que borra su fila
 - Expulsar, abandonar o borrar un personaje se rechaza si está en un combate activo (`AccessService.assertNotInCombat`): dejaría un hueco en los turnos
 - El máster puede cambiar el personaje de un jugador por otro de los suyos (`CharacterSwitch` en su ficha, `POST /campaigns/:id/reassign-character`). `CharacterSwitchNotice` se lo dice al jugador, también si no estaba
@@ -240,7 +242,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `DetailModal` — Versión modal de DetailTooltip para móvil
 - **Middleware deshabilitado** — `frontend/src/middleware.ts` existe pero está deshabilitado (retorna `NextResponse.next()` para todas las rutas). La autenticación se maneja a nivel de página, no en middleware. No usar middleware para auth.
 - **No guardar `rpg_role` en localStorage** — solo `rpg_token`. El rol viene en el JWT y se resuelve en el backend.
-- **Auto-guardado**: Los formularios de edición (nombres de personajes, configuración de campañas) guardan automáticamente al perder foco (onBlur) o al presionar Enter. El hook `useAutoSave` está disponible para componentes que necesiten auto-guardado con debounce.
+- **Auto-guardado**: Los formularios de edición (nombres de personajes, configuración de campañas) guardan automáticamente al perder foco (onBlur) o al presionar Enter. "Editar campaña" guarda además al dejar de escribir. `useUnsavedWarning` pregunta antes de recargar o cerrar con algo sin guardar.
 - **Salir**: `SessionButtons` en el header de cada sala: "← Lobby" no cierra la sesión, "Cerrar sesión" sí.
 - **Sesión**: cada página usa `useSession`. Si el servidor rechaza el token (401 o el evento `session_expired` de cualquier socket), vuelve al inicio de sesión y dice por qué
 - **Quién falta**: `AbsentNotice` lo dice en todas las pestañas del jugador, máster incluido, y `OfflineTurnNotice` qué pasará con su turno

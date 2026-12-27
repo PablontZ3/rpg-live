@@ -22,6 +22,10 @@
   .stat-bar-track {
     @apply h-3 w-full rounded-full bg-stone-800 overflow-hidden border border-stone-700;
   }
+  /* Un grupo de controles apagado de golpe, como en una campaña terminada */
+  fieldset:disabled :is(button, input, select, textarea) {
+    @apply opacity-40 cursor-not-allowed;
+  }
   .btn-primary {
     @apply px-4 py-2 rounded-sm bg-ember-500 hover:bg-ember-400 text-parchment-100 font-body font-semibold transition-colors;
   }

@@ -82,3 +82,34 @@ describe('gestión del máster', () => {
     await expect(build({}).service.setStatus('c', 'master', { status: 'PAUSED' })).resolves.toEqual({ status: 'PAUSED' });
   });
 });
+
+describe('campaña terminada', () => {
+  function finished() {
+    const { service, prisma } = build({ status: 'FINISHED' });
+    const access = (service as any).access;
+    access.assertNotFinished = jest.fn().mockRejectedValue(new BadRequestException('La campaña ha terminado'));
+    Object.assign(prisma, { quest: { create: jest.fn() }, npcInstance: { create: jest.fn() } });
+    return { service, prisma: prisma as any };
+  }
+
+  it('no admite misiones, NPC ni cambios de personaje', async () => {
+    const { service, prisma } = finished();
+    (service as any).access.assertCharacterOwner = jest.fn();
+    await expect(service.createQuest('c', 'master', { title: 'x', description: '' })).rejects.toThrow('ha terminado');
+    await expect(service.createNpc('c', 'master', { name: 'x' } as any)).rejects.toThrow('ha terminado');
+    await expect(service.masterReassignCharacter('c', 'master', 'ana', 'pj')).rejects.toThrow('ha terminado');
+    expect(prisma.quest.create).not.toHaveBeenCalled();
+    expect(prisma.npcInstance.create).not.toHaveBeenCalled();
+    expect(prisma.campaignMember.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('máximo de jugadores', () => {
+  it('no puede quedar por debajo de los que ya hay', async () => {
+    const { service, prisma } = build({});
+    Object.assign(prisma.campaignMember, { count: jest.fn().mockResolvedValue(5) });
+    Object.assign(prisma.campaign, { update: jest.fn().mockResolvedValue({ id: 'c', passwordHash: null }) });
+    await expect(service.update('c', 'master', { maxPlayers: 3 })).rejects.toThrow('Ya hay 5 jugadores');
+    await expect(service.update('c', 'master', { maxPlayers: 5 })).resolves.toMatchObject({ id: 'c' });
+  });
+});

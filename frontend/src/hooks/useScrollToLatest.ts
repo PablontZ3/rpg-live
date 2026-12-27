@@ -9,6 +9,15 @@ export function useScrollToLatest<T extends HTMLElement>(version: string) {
     if (box.current && following.current) box.current.scrollTop = box.current.scrollHeight;
   }, [version]);
 
+  // Si la caja cambia de alto (empieza o acaba un combate al lado), lo último sigue a la vista
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(() => {
+      if (box.current && following.current) box.current.scrollTop = box.current.scrollHeight;
+    });
+    if (box.current) observer.observe(box.current);
+    return () => observer.disconnect();
+  }, []);
+
   const onScroll = () => {
     const { scrollTop, scrollHeight, clientHeight } = box.current!;
     following.current = scrollHeight - scrollTop - clientHeight < 40;

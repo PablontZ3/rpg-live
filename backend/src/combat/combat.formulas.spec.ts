@@ -17,6 +17,7 @@ import {
   weaponAttackStat,
   CoreStats,
   isStaleTurn,
+  reclaimStatPoints,
 } from './combat.formulas';
 
 describe('Combat Formulas', () => {
@@ -260,6 +261,24 @@ describe('Combat Formulas', () => {
       expect(down.statPointsGained + up.statPointsGained).toBe(0);
       expect(down.skillPointsGained + up.skillPointsGained).toBe(0);
     });
+  });
+});
+
+describe('reclaimStatPoints', () => {
+  const starting: CoreStats = { str: 10, dex: 12, con: 10, int: 14, wis: 10, cha: 10, spd: 10 };
+
+  it('quita los puntos que faltan del atributo con más puntos puestos', () => {
+    const raised = { ...starting, int: 44, con: 18 };
+    expect(reclaimStatPoints(raised, starting, -30)).toEqual({ stats: { ...starting, int: 18, con: 14 }, unspent: 0 });
+  });
+
+  it('nunca baja de los atributos iniciales: lo que falta sigue pendiente', () => {
+    expect(reclaimStatPoints({ ...starting, str: 13 }, starting, -5)).toEqual({ stats: starting, unspent: -2 });
+  });
+
+  it('con puntos sin repartir no toca nada', () => {
+    const raised = { ...starting, int: 20 };
+    expect(reclaimStatPoints(raised, starting, 3)).toEqual({ stats: raised, unspent: 3 });
   });
 });
 

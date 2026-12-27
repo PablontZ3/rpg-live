@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import type { CampaignStatus } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 
 /** Papel real de un usuario en UNA campaña (no confundir con `User.role`, que solo dice si dirige alguna) */
@@ -10,6 +11,7 @@ export interface CampaignRef {
   masterId: string;
 }
 
+const FINISHED = 'La campaña ha terminado: reábrela para hacer cambios.';
 const CAMPAIGN_REF = { id: true, code: true, masterId: true } as const;
 
 /**
@@ -75,13 +77,19 @@ export class AccessService {
     return campaign;
   }
 
+  /** Terminada, la campaña solo se consulta: para cambiar algo de la partida hay que reabrirla */
+  async assertNotFinished(campaignId: string) {
+    const finished = await this.prisma.campaign.count({ where: { id: this.requireId(campaignId), status: 'FINISHED' } });
+    if (finished > 0) throw new BadRequestException(FINISHED);
+  }
+
   // --- Personajes --------------------------------------------------------------
 
   /** Campañas en las que el personaje está jugando ahora */
-  async campaignsOfCharacter(characterId: string): Promise<CampaignRef[]> {
+  async campaignsOfCharacter(characterId: string): Promise<(CampaignRef & { status: CampaignStatus })[]> {
     const memberships = await this.prisma.campaignMember.findMany({
       where: { characterId: this.requireId(characterId), kicked: false },
-      select: { campaign: { select: CAMPAIGN_REF } },
+      select: { campaign: { select: { ...CAMPAIGN_REF, status: true } } },
     });
     return memberships.map((m) => m.campaign);
   }
@@ -101,12 +109,11 @@ export class AccessService {
     }
   }
 
-  /** Recompensas y ajustes: solo el máster de una campaña en la que juega el personaje */
+  /** Recompensas y ajustes: solo el máster de una campaña sin terminar en la que juega el personaje */
   async assertCharacterMaster(characterId: string, userId: string) {
-    const campaigns = await this.campaignsOfCharacter(characterId);
-    if (!campaigns.some((c) => c.masterId === userId)) {
-      throw new ForbiddenException('Solo el máster de la campaña de este personaje puede hacer esto.');
-    }
+    const campaigns = (await this.campaignsOfCharacter(characterId)).filter((c) => c.masterId === userId);
+    if (campaigns.length === 0) throw new ForbiddenException('Solo el máster de la campaña de este personaje puede hacer esto.');
+    if (campaigns.every((c) => c.status === 'FINISHED')) throw new BadRequestException(FINISHED);
   }
 
   async assertCharacterOwnerOrMaster(characterId: string, userId: string) {

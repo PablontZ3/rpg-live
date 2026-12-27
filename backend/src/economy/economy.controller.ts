@@ -27,7 +27,10 @@ export class EconomyController {
   @Put('campaigns/:id/shop')
   async setShop(@Req() req, @Param('id') id: string, @Body() dto: SetShopDto) {
     await this.access.assertMaster({ id }, req.user.sub);
-    return this.lock.campaign(id, () => this.economy.setShop(id, dto.shopId ?? null));
+    return this.lock.campaign(id, async () => {
+      await this.access.assertNotFinished(id);
+      return this.economy.setShop(id, dto.shopId ?? null);
+    });
   }
 
   @UseGuards(AuthGuard('jwt'))
