@@ -1,5 +1,5 @@
 import { CoreStats } from '../combat/combat.formulas';
-import { NO_LEVEL, guessStatOrder, levelsOfNextPoints, pointsGivenBy } from './points.rules';
+import { NO_LEVEL, guessStatOrder, levelsOfNextPoints, missingSkillPoints, pointsGivenBy } from './points.rules';
 
 describe('pointsGivenBy', () => {
   it('dos de atributo por nivel y uno de habilidad en los pares', () => {
@@ -35,5 +35,16 @@ describe('guessStatOrder', () => {
 
   it('un atributo por debajo del inicial no cuenta', () => {
     expect(guessStatOrder({ ...starting, str: 8 }, starting)).toEqual([]);
+  });
+});
+
+describe('missingSkillPoints', () => {
+  it('devuelve el punto que se cobró dos veces', () => {
+    expect(missingSkillPoints(8, 3, 0)).toBe(1);
+    expect(missingSkillPoints(8, 9, -6)).toBe(1); // bajó de nivel debiendo puntos
+  });
+  it('no toca a quien tiene los suyos o más', () => {
+    expect(missingSkillPoints(8, 3, 1)).toBe(0);
+    expect(missingSkillPoints(8, 9, 0)).toBe(0);
   });
 });

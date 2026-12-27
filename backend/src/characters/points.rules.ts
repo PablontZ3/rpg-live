@@ -36,6 +36,14 @@ export function levelsOfNextPoints(kind: PointKind, spent: number[], characterLe
 }
 
 /**
+ * Puntos de habilidad que le faltan entre gastados y por gastar. Antes de la cola
+ * por personaje, dos toques a la vez cobraban dos puntos y subían un solo rango.
+ */
+export function missingSkillPoints(level: number, spent: number, unspent: number): number {
+  return Math.max(0, skillPointsAtLevel(level) - spent - unspent);
+}
+
+/**
  * En qué orden pudo repartir sus puntos un personaje de antes de anotarlos. No
  * se puede saber, así que se supone que lo último que subió fue el atributo que
  * más puntos lleva.
