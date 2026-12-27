@@ -9,7 +9,7 @@ function build(participants: any[], { turnStarted = true, away = [] as string[] 
   const prisma = {
     campaign: { findUniqueOrThrow: jest.fn().mockResolvedValue({ code: 'SALA', masterId: 'master' }) },
     combat: { update: jest.fn(async ({ data }) => Object.assign(combat, data)) },
-    combatParticipant: { update: jest.fn(async ({ where, data }) => Object.assign(participants.find((p) => p.id === where.id), data)) },
+    combatParticipant: { update: jest.fn(async ({ where, data }) => Object.assign(participants.find((p) => p.id === where.id), data)), updateMany: jest.fn() },
   };
   const lifecycle = { getCombatState: jest.fn(async () => ({ ...combat })), checkAndFinishCombat: jest.fn().mockResolvedValue(null) };
   const statusEffects = {

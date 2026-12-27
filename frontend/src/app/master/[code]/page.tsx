@@ -22,7 +22,7 @@ import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { localizeName } from '@/lib/stats';
 import { slotName } from '@/lib/equipment';
-import { describePvp, isOffline, participantEntity, participantName } from '@/lib/combat';
+import { deathSaveText, describePvp, guardianOf, isOffline, participantEntity, participantName } from '@/lib/combat';
 import { reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
@@ -38,6 +38,7 @@ import { RestControl } from './rest-control';
 import { StatusEditor } from './status-editor';
 import { ShopControl } from './shop-control';
 import { getItemStats } from '@/lib/itemStats';
+import { questReward } from '@/lib/quests';
 
 // Lazy load componentes de combate (solo se usan durante combate)
 const TacticalGrid = dynamic(() => import('./tactical-grid').then(mod => ({ default: mod.TacticalGrid })), {
@@ -85,7 +86,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
     combatLog, clearCombatOutcome, combatError, clearCombatError,
-    basicAttack, move, messages, sendMessage, chatError, hydrateEvents, hydrateChat,
+    basicAttack, guard, move, messages, sendMessage, chatError, hydrateEvents, hydrateChat,
     actionError, clearActionError, connectionLost,
   } = socket;
 
@@ -301,6 +302,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             onNpcAttack={(actorParticipantId: string, targetParticipantId: string) => {
               clearCombatError();
               basicAttack({ combatId: combatState.id, actorParticipantId, targetParticipantId });
+            }}
+            onNpcGuard={(actorParticipantId: string, targetParticipantId?: string) => {
+              clearCombatError();
+              guard({ combatId: combatState.id, actorParticipantId, targetParticipantId });
             }}
             onNpcMove={(participantId: string, toX: number, toY: number) => {
               clearCombatError();
@@ -1023,15 +1028,6 @@ function QuestsPanel({ campaign, itemTemplates, token, onChanged }: any) {
 }
 
 /** Quién se ha llevado la experiencia de una misión y quién no, por no estar */
-/** Lo que da una misión: "50 XP, 20 de oro, 2 × Poción de Vida" */
-function questReward(quest: any, itemTemplates: any[]): string {
-  return [
-    ...(quest.xpReward ? [`${quest.xpReward} XP`] : []),
-    ...(quest.goldReward ? [`${quest.goldReward} de oro`] : []),
-    ...((quest.itemRewards ?? []) as ItemReward[]).map((r) => `${r.quantity > 1 ? `${r.quantity} × ` : ''}${localizeName(itemTemplates, r.itemId)}`),
-  ].join(', ');
-}
-
 function describeReward({ text, rewarded, absent }: { text: string; rewarded: string[]; absent: string[] }): string {
   const names = new Intl.ListFormat('es', { type: 'conjunction' });
   if (rewarded.length === 0) return `Nadie ha recibido la recompensa (${text}): ninguno está conectado. Reabre la misión y complétala cuando vuelvan.`;
@@ -1039,7 +1035,7 @@ function describeReward({ text, rewarded, absent }: { text: string; rewarded: st
   return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
-function CombatControl({ combatState, combatLog, presence, latecomers, statusTemplates, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcMove }: any) {
+function CombatControl({ combatState, combatLog, presence, latecomers, statusTemplates, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
   const [showMap, setShowMap] = useState(false);
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const npcTurn = currentParticipant?.npc?.controlledByMaster && currentParticipant.npc.currentHp > 0 ? currentParticipant : null;
@@ -1064,6 +1060,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, statusTem
           combatState={combatState}
           participant={npcTurn}
           onAttack={(targetId) => onNpcAttack(npcTurn.id, targetId)}
+          onGuard={(allyId) => onNpcGuard(npcTurn.id, allyId)}
           onEndTurn={onEndTurn}
         />
       )}
@@ -1078,7 +1075,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, statusTem
 
       <ul className="space-y-2 max-h-64 overflow-y-auto">
         {combatState.participants.map((p: any) => (
-          <ParticipantHpRow key={p.id} participant={p} showTeam={combatState.pvp?.mode === 'teams'} offline={isOffline(p, presence)} statusTemplates={statusTemplates} onAdjustHp={onAdjustHp} onSetStatus={onSetStatus} />
+          <ParticipantHpRow key={p.id} participant={p} guardian={guardianOf(p, combatState.participants)} showTeam={combatState.pvp?.mode === 'teams'} offline={isOffline(p, presence)} statusTemplates={statusTemplates} onAdjustHp={onAdjustHp} onSetStatus={onSetStatus} />
         ))}
       </ul>
       {latecomers.length > 0 && (
@@ -1095,7 +1092,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, statusTem
   );
 }
 
-function ParticipantHpRow({ participant: p, showTeam, offline, statusTemplates, onAdjustHp, onSetStatus }: any) {
+function ParticipantHpRow({ participant: p, guardian, showTeam, offline, statusTemplates, onAdjustHp, onSetStatus }: any) {
   const [editing, setEditing] = useState(false);
   const { quantity: n, error, input } = useQuantity(1_000_000, 10);
   const hp = participantEntity(p)?.currentHp ?? 0;
@@ -1113,6 +1110,8 @@ function ParticipantHpRow({ participant: p, showTeam, offline, statusTemplates, 
       {editing && hp > 0
         ? <StatusEditor participant={p} name={participantName(p)} statusTemplates={statusTemplates} onSetStatus={onSetStatus} />
         : p.statuses?.length > 0 && <div className="basis-full -mt-1"><StatusList statuses={p.statuses} /></div>}
+      {guardian && <span className="basis-full -mt-1 text-xs text-arcane-400">Lo protege {participantName(guardian)}</span>}
+      {deathSaveText(p) && <span className="basis-full -mt-1 text-xs text-ember-400">{deathSaveText(p)}</span>}
     </li>
   );
 }

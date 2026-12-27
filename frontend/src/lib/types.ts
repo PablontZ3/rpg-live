@@ -191,6 +191,9 @@ export interface CombatParticipant {
   team?: number | null; // equipo en un combate entre jugadores
   usedMainAction: boolean;
   usedSecondaryAction: boolean;
+  guardedById?: string | null; // quién lo protege
+  deathSuccesses?: number; // tiradas de salvación mientras está a 0
+  deathFailures?: number;
   posX: number | null;
   posY: number | null;
   currentHp?: number;

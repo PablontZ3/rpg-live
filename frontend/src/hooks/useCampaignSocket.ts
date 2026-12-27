@@ -377,6 +377,14 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     [act],
   );
 
+  /** Sin objetivo se defiende; con un aliado, lo protege */
+  const guard = useCallback(
+    (payload: { combatId: string; actorParticipantId: string; targetParticipantId?: string }) => {
+      act('guard', payload);
+    },
+    [act],
+  );
+
   const move = useCallback(
     (payload: { combatId: string; participantId: string; toX: number; toY: number }) => {
       act('move', payload);
@@ -524,6 +532,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     sendMessage,
     rollDice,
     useSkill,
+    guard,
     basicAttack,
     move,
     endTurn,

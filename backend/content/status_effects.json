@@ -33,5 +33,6 @@
   {"id": "strengthened", "name": "Fuerza aumentada", "visualEffect": "red_glow", "modifiers": {"stats": {"str": 4}}, "defaultDuration": 10},
   {"id": "sharp_mind", "name": "Mente aguda", "visualEffect": "blue_glow", "modifiers": {"stats": {"int": 4}}, "defaultDuration": 10},
   {"id": "quick_reflexes", "name": "Reflejos felinos", "visualEffect": "green_glow", "modifiers": {"stats": {"dex": 4}}, "defaultDuration": 10},
-  {"id": "poisoned_weapon", "name": "Arma envenenada", "visualEffect": "green_drip", "onWeaponHit": {"statusId": "poisoned", "duration": 3}, "defaultDuration": 5}
+  {"id": "poisoned_weapon", "name": "Arma envenenada", "visualEffect": "green_drip", "onWeaponHit": {"statusId": "poisoned", "duration": 3}, "defaultDuration": 5},
+  {"id": "defending", "name": "En guardia", "visualEffect": "shield_glow", "defendAction": true, "modifiers": {"damageTakenMultiplier": 0.5}, "defaultDuration": 1}
 ]

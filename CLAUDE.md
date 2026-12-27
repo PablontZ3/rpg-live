@@ -37,7 +37,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `enemies.json` | 31 | 30 enemigos en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) y una criatura que invocan los jugadores (categoría Invocaciones) |
 | `items.json` | 151 | 49 armas (con 5 escudos), 24 armaduras (con 9 yelmos), 41 accesorios, 16 consumibles, 8 materiales, 7 objetos de misión y 6 tesoros |
 | `skills.json` | 195 | 132 de las clases (116 mejorables y 16 únicas) y 63 solo de enemigos |
-| `status_effects.json` | 35 | Estados alterados |
+| `status_effects.json` | 36 | Estados alterados |
 | `shops.json` | 5 | Tiendas que abre el máster |
 | `recipes.json` | 17 | Recetas de fabricación |
 | `loot.json` | 14 | Botín: 7 categorías y 7 enemigos con ficha propia |
@@ -82,6 +82,8 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Todo lo que hace una habilidad está en `skills.json`**: `target`, `area` y la lista `effects` (estados, curas, invocaciones...). Lo que hace un estado está en `status_effects.json`. El formato completo está en `backend/content/README.md`. El backend avisa al arrancar de las habilidades mal escritas. No añadas ids de contenido en el código: si falta un tipo de efecto, añádelo de forma genérica en `combat.skills.ts` y `combat-attack.service.ts`.
 - **Los estados duran N turnos de quien los lleva**, se renuevan en vez de acumularse y se borran al acabar el combate. Para aplicarlos desde otro módulo, usa `applyStatusEffect` (`status-effects.util.ts`).
 - **El máster pone y quita estados** con `dm_set_status` (turnos justos; 0 lo quita). En pantalla, `StatusEditor`
+- **Defenderse y proteger** (`guard`, acción principal): defenderse pone el estado marcado con `defendAction` en `status_effects.json`; proteger coloca al actor junto a un aliado (`CombatParticipant.guardedById`) y se lleva los golpes que le dirijan, salvo los de área (`combat-attack.service.ts:interceptedBy`). Los dos duran hasta su próximo turno. La IA no los usa
+- **Tirada de salvación** (`combat.death.ts`): un personaje a 0 tira 1d20 solo, al llegar su turno. Tres éxitos o un 20 lo levantan con el 10 % de la vida y actúa a partir del turno siguiente; tres fallos y solo lo levanta otro. No hay en los combates entre jugadores, y si caen todos sigue siendo derrota
 - **Bandos**: `isPartySide` (`combat.sides.ts`). Las criaturas invocadas por un jugador son `EnemyInstance` con `isAlly`; las invocadas no dan XP y desaparecen al acabar el combate.
 - **Se puede atacar a cualquiera menos a uno mismo**, también a un aliado (`combat.sides.ts:canStrike`), y la pantalla pide confirmación (`FriendlyFireDialog`). Un aliado solo recibe si es el objetivo elegido: las áreas, la IA y los ataques de oportunidad siguen yendo contra el enemigo (`isFoe`)
 - **El objetivo se elige en un desplegable** (`TargetSelect`), con el enemigo más cercano por defecto
