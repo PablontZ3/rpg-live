@@ -131,6 +131,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
 3. Otros jugadores desde `/lobby` → tab "Unirse" → introducen el código con uno de sus personajes
    → entran a la sala de espera.
 4. El máster inicia un encuentro:
+   - Puede poner nombre propio a un enemigo, quitarlos todos y guardar un grupo para usarlo en cualquiera de sus campañas
    - Selecciona jugadores, enemigos y, si quiere, NPC aliados, o elige un [combate entre jugadores](#combates-entre-jugadores)
    - (Opcional) Coloca en el mapa a todos los participantes antes de empezar
    - Confirma → se calcula iniciativa y se difunde el estado a todas las interfaces

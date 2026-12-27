@@ -249,6 +249,16 @@ export const api = {
     request<{ message: string }>(`/campaigns/${campaignId}/rest`, { method: 'POST', body: JSON.stringify({ type }) }, token),
   addEnemy: (campaignId: string, data: { enemyId: string; displayName?: string }, token: string) =>
     request(`/campaigns/${campaignId}/enemies`, { method: 'POST', body: JSON.stringify(data) }, token),
+  renameEnemy: (campaignId: string, enemyInstanceId: string, displayName: string, token: string) =>
+    request(`/campaigns/${campaignId}/enemies/${enemyInstanceId}`, { method: 'PATCH', body: JSON.stringify({ displayName }) }, token),
+  removeAllEnemies: (campaignId: string, token: string) =>
+    request(`/campaigns/${campaignId}/enemies`, { method: 'DELETE' }, token),
+  getEncounters: (token: string) => request('/encounters', {}, token),
+  saveEncounter: (data: { name: string; campaignId: string; enemyInstanceIds: string[] }, token: string) =>
+    request('/encounters', { method: 'POST', body: JSON.stringify(data) }, token),
+  deleteEncounter: (id: string, token: string) => request(`/encounters/${id}`, { method: 'DELETE' }, token),
+  loadEncounter: (id: string, campaignId: string, token: string) =>
+    request(`/encounters/${id}/load`, { method: 'POST', body: JSON.stringify({ campaignId }) }, token),
   removeEnemy: (campaignId: string, enemyInstanceId: string, token: string) =>
     request(`/campaigns/${campaignId}/enemies/${enemyInstanceId}`, { method: 'DELETE' }, token),
   createNpc: (campaignId: string, data: Omit<NpcInstance, 'id'>, token: string) =>

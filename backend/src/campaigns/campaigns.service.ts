@@ -19,6 +19,7 @@ import { AccessService } from '../access/access.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { RoomService } from '../realtime/room.service';
 import { RestType } from '../characters/rest.rules';
+import { nextEnemyName } from './enemy-names';
 import { withoutPassword } from './campaign.view';
 
 function randomCode(): string {
@@ -206,11 +207,7 @@ export class CampaignsService {
   /** "Goblin", "Goblin 2", "Goblin 3"...: con varios iguales hay que saber a cuál se ataca */
   private async nextEnemyName(campaignId: string, name: string): Promise<string> {
     const enemies = await this.prisma.enemyInstance.findMany({ where: { campaignId }, select: { displayName: true } });
-    const numbers = enemies
-      .map((e) => e.displayName ?? '')
-      .filter((n) => n === name || (n.startsWith(`${name} `) && /^\d+$/.test(n.slice(name.length + 1))))
-      .map((n) => (n === name ? 1 : Number(n.slice(name.length + 1))));
-    return numbers.length === 0 ? name : `${name} ${Math.max(...numbers) + 1}`;
+    return nextEnemyName(enemies.map((e) => e.displayName ?? ''), name);
   }
 
   /** El máster añade un enemigo nuevo a la campaña desde el catálogo — reutilizable a lo largo de toda la campaña, no solo en el primer combate */
@@ -230,13 +227,33 @@ export class CampaignsService {
     );
   }
 
+  private async assertIdleEnemy(campaignId: string, enemyInstanceId: string, message: string) {
+    const enemy = await this.prisma.enemyInstance.findUnique({ where: { id: enemyInstanceId } });
+    if (enemy?.campaignId !== campaignId) throw new NotFoundException('Enemigo no encontrado en esta campaña.');
+    const fighting = await this.prisma.combatParticipant.count({ where: { enemyId: enemyInstanceId, combat: { status: 'ACTIVE' } } });
+    if (fighting > 0) throw new BadRequestException(message);
+  }
+
+  async renameEnemy(campaignId: string, masterId: string, enemyInstanceId: string, displayName: string) {
+    return this.change(campaignId, masterId, async () => {
+      await this.assertIdleEnemy(campaignId, enemyInstanceId, 'No se puede cambiar el nombre de un enemigo que está en combate.');
+      return this.prisma.enemyInstance.update({ where: { id: enemyInstanceId }, data: { displayName } });
+    });
+  }
+
   async removeEnemy(campaignId: string, masterId: string, enemyInstanceId: string) {
     return this.change(campaignId, masterId, async () => {
-      const enemy = await this.prisma.enemyInstance.findUnique({ where: { id: enemyInstanceId } });
-      if (enemy?.campaignId !== campaignId) throw new NotFoundException('Enemigo no encontrado en esta campaña.');
-      const fighting = await this.prisma.combatParticipant.count({ where: { enemyId: enemyInstanceId, combat: { status: 'ACTIVE' } } });
-      if (fighting > 0) throw new BadRequestException('No se puede quitar un enemigo que está en combate.');
+      await this.assertIdleEnemy(campaignId, enemyInstanceId, 'No se puede quitar un enemigo que está en combate.');
       return this.prisma.enemyInstance.delete({ where: { id: enemyInstanceId } });
+    });
+  }
+
+  async removeAllEnemies(campaignId: string, masterId: string) {
+    return this.change(campaignId, masterId, async () => {
+      const { count } = await this.prisma.enemyInstance.deleteMany({
+        where: { campaignId, combatants: { none: { combat: { status: 'ACTIVE' } } } },
+      });
+      return { message: count === 1 ? 'Quitado 1 enemigo.' : `Quitados ${count} enemigos.` };
     });
   }
 

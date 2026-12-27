@@ -118,6 +118,12 @@ El combate se desarrolla en un mapa de cuadrícula:
 - Un combate activo por campaña, y un personaje en un solo combate aunque juegue en varias
 - Frontend: `useOnce` evita que un doble toque cree dos veces lo mismo. En `useCampaignSocket` los envíos usan `send`, que no guarda nada para después si no hay conexión. Al volver de un corte se piden otra vez la campaña y el chat
 
+## Encuentros guardados
+
+- `SavedEncounter` es del máster, no de la campaña: guarda `enemyId` y, solo si se lo puso él, el nombre (`campaigns/encounters.service.ts`, `/encounters`). Al colocarlo salen con toda la vida y marcados para el combate
+- A un enemigo que está luchando no se le cambia el nombre ni se le quita; "Quitar todos" lo respeta
+- Los números de los repetidos (Goblin 2) salen de `campaigns/enemy-names.ts`. En pantalla, `encounter-enemies.tsx`
+
 ## Combates entre jugadores
 
 - El máster los prepara en el mismo constructor de encuentros (`master/[code]/pvp-setup.tsx`): todos contra todos o por equipos, y las reglas (a muerte, objetos, experiencia para cada ganador). Sin enemigos ni NPC

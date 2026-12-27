@@ -29,6 +29,7 @@ import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
 import { CombatParticipant, CombatState, DiceRollResult } from '@/lib/types';
+import { EncounterEnemies } from './encounter-enemies';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
 import { RestControl } from './rest-control';
 import { StatusEditor } from './status-editor';
@@ -539,17 +540,6 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
     }
   });
 
-  async function removeEnemyInstance(enemyInstanceId: string) {
-    setError(null);
-    try {
-      await api.removeEnemy(campaign.id, enemyInstanceId, token);
-      setSelectedEnemies((prev) => prev.filter((id) => id !== enemyInstanceId));
-      onCampaignChanged();
-    } catch (err: any) {
-      setError(err.message);
-    }
-  }
-
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
       <div className="panel w-full max-w-3xl max-h-[90vh] overflow-y-auto p-4 sm:p-8 space-y-6">
@@ -612,23 +602,14 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
         )}
 
         {!isPvp && <div>
-          <p className="text-parchment-300 mb-2">Enemigos ya colocados en la campaña</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-            {campaign.enemies?.map((e: any) => (
-              <div key={e.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border ${selectedEnemies.includes(e.id) ? 'border-ember-500 bg-stone-800' : 'border-stone-700'}`}>
-                <label className="flex items-center gap-2 cursor-pointer flex-1">
-                  <input type="checkbox" checked={selectedEnemies.includes(e.id)} onChange={() => toggle(selectedEnemies, setSelectedEnemies, e.id)} />
-                  <span className="text-sm">{e.displayName} <span className="text-parchment-700 text-xs">({e.currentHp} HP)</span></span>
-                </label>
-                <button onClick={() => removeEnemyInstance(e.id)} className="text-ember-400 hover:underline text-xs ml-2">Quitar</button>
-              </div>
-            ))}
-            {(!campaign.enemies || campaign.enemies.length === 0) && <p className="text-parchment-700 text-sm col-span-full">Ningún enemigo colocado todavía — añade uno del catálogo abajo.</p>}
+          <div className="mb-3">
+            <EncounterEnemies campaignId={campaign.id} enemies={campaign.enemies ?? []} enemyTemplates={enemyTemplates} selected={selectedEnemies} onSelect={setSelectedEnemies} token={token} onChanged={onCampaignChanged} />
           </div>
           {selectedEnemies.length > 0 && (
             <div className="flex flex-wrap gap-2 mb-3">
               {selectedEnemies.map((id) => {
                 const e = campaign.enemies.find((x: any) => x.id === id);
+                if (!e) return null; // recién colocado: todavía no ha llegado la campaña nueva
                 return (
                   <button key={id} onClick={() => toggleModifier(id, 10)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === 10 ? 'border-ember-500 bg-stone-800 text-ember-400' : 'border-stone-700 text-parchment-700'}`}>
                     {e?.displayName}: Ventaja de iniciativa (+10) {modifiers[id] === 10 ? '✓' : ''}

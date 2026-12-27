@@ -45,6 +45,7 @@ model User {
   campaignMembers   CampaignMember[]
   chatMessages      ChatMessage[]    @relation("ChatAuthor")
   receivedMessages  ChatMessage[]    @relation("ChatRecipient")
+  savedEncounters   SavedEncounter[]
 
   @@map("users")
 }
@@ -238,6 +239,19 @@ model PointSpend {
 // ---------------------------------------------------------------------------
 // Enemigos y NPCs (instancias en una campaña concreta)
 // ---------------------------------------------------------------------------
+
+/// Grupo de enemigos que un máster guarda para usarlo en cualquiera de sus campañas
+model SavedEncounter {
+  id        String   @id @default(uuid())
+  masterId  String
+  master    User     @relation(fields: [masterId], references: [id], onDelete: Cascade)
+  name      String
+  enemies   Json // [{ enemyId, displayName? }]; el nombre, solo si el máster le puso uno
+  createdAt DateTime @default(now())
+
+  @@unique([masterId, name])
+  @@map("saved_encounters")
+}
 
 model EnemyInstance {
   id          String  @id @default(uuid())

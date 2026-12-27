@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { CampaignsService } from './campaigns.service';
 import { CampaignsController } from './campaigns.controller';
+import { EncountersService } from './encounters.service';
+import { EncountersController } from './encounters.controller';
 import { LobbyGateway } from './lobby.gateway';
 import { AuthModule } from '../auth/auth.module';
 import { ContentModule } from '../content/content.module';
@@ -9,8 +11,8 @@ import { IsValidContentIdConstraint } from '../common/validators/is-valid-conten
 
 @Module({
   imports: [AuthModule, ContentModule, CharactersModule],
-  providers: [CampaignsService, LobbyGateway, IsValidContentIdConstraint],
-  controllers: [CampaignsController],
+  providers: [CampaignsService, EncountersService, LobbyGateway, IsValidContentIdConstraint],
+  controllers: [CampaignsController, EncountersController],
   exports: [CampaignsService],
 })
 export class CampaignsModule {}
