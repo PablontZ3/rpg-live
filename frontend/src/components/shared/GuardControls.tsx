@@ -18,7 +18,7 @@ export function GuardControls({ actor, participants, onGuard }: GuardControlsPro
   const used = actor.usedMainAction;
 
   return (
-    <div className="space-y-1">
+    <div data-tour="guard" className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
         <button disabled={used} onClick={() => onGuard()} className="btn-secondary text-xs disabled:opacity-40">🛡 Defenderse</button>
         {ally && (

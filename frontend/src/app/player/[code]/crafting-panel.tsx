@@ -36,7 +36,7 @@ export function CraftingPanel({ campaignId, character, itemTemplates, token, onC
   const sorted = [...recipes].sort((a, b) => Number(isReady(b)) - Number(isReady(a)));
 
   return (
-    <div className="space-y-4">
+    <div data-tour="crafting" className="space-y-4">
       <p className="text-sm text-parchment-500">Junta los materiales y fabrica. Lo que llevas puesto no se gasta: quítatelo si quieres usarlo como ingrediente.</p>
       {notice}
       <ul className="grid gap-2 lg:grid-cols-2">

@@ -30,7 +30,7 @@ export function ActionTracker({ usedMainAction, usedSecondaryAction, movementLef
   ];
 
   return (
-    <div className="flex items-center gap-4 font-mono text-xs">
+    <div data-tour="action-tracker" className="flex items-center gap-4 font-mono text-xs">
       <div className="flex gap-2">
         {slots.map((slot) => (
           <div key={slot.key} className="flex flex-col items-center gap-1" title={slot.label}>

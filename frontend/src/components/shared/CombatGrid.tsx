@@ -31,6 +31,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
   return (
     <div>
       <div
+        data-tour="combat-grid"
         className="grid gap-0.5 sm:gap-1 bg-stone-950 p-1 sm:p-2 rounded-sm border border-stone-700 mx-auto"
         style={{
           gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))`,

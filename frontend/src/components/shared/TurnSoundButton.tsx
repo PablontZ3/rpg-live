@@ -2,6 +2,7 @@
 export function TurnSoundButton({ muted, onToggle }: { muted: boolean; onToggle: () => void }) {
   return (
     <button
+      data-tour="turn-sound"
       onClick={onToggle}
       aria-pressed={!muted}
       title={muted ? 'El aviso de tu turno está en silencio' : 'Suena y vibra cuando te toca'}

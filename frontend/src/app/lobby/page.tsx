@@ -16,13 +16,18 @@ import { CharacterTitle } from '@/components/shared/CharacterBio';
 import { LookFields, PersonalityFields } from '@/components/shared/StyleFields';
 import { AuthGate } from '@/components/shared/AuthGate';
 import { ErrorNotice } from '@/components/shared/Notices';
+import { HelpButtons, TutorialButton } from '@/components/help/HelpButtons';
 import { Account, AccountModal } from './account-modal';
 import { useSession } from '@/hooks/useSession';
 import { createNamespaceSocket } from '@/lib/socket';
 import { useOnce } from '@/hooks/useOnce';
+import { useTutorial } from '@/hooks/useHelp';
+import { TutorialId } from '@/lib/tutorials';
 import { useUnsavedWarning } from '@/hooks/useUnsavedWarning';
 
 type Tab = 'personajes' | 'mis-campañas' | 'unirse';
+
+const TAB_TUTORIALS: Record<Tab, TutorialId> = { personajes: 'lobby-personajes', 'mis-campañas': 'lobby-campanas', unirse: 'lobby-unirse' };
 
 // useSearchParams necesita un límite de Suspense para que `next build` pueda prerenderizar la página.
 export default function LobbyPage() {
@@ -138,7 +143,7 @@ function UnifiedHub() {
     <main className="min-h-screen p-4 max-w-5xl mx-auto">
       <header className="panel p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl text-gold-500">RPG Live</h1>
-        <div className="flex flex-1 items-center justify-between sm:justify-end gap-4">
+        <div className="flex flex-1 flex-wrap items-center justify-between sm:justify-end gap-x-4 gap-y-2">
           {stats && (
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-parchment-500">
               <span>{stats.totalCharacters} {stats.totalCharacters === 1 ? 'personaje' : 'personajes'}</span>
@@ -147,7 +152,9 @@ function UnifiedHub() {
               <span>{stats.campaignsPlayed} {stats.campaignsPlayed === 1 ? 'campaña jugada' : 'campañas jugadas'}</span>
             </div>
           )}
+          <HelpButtons id={TAB_TUTORIALS[tab]} />
           <button
+            data-tour="account"
             onClick={() => setShowAccount(true)}
             disabled={!account}
             className="text-xs text-parchment-700 hover:text-gold-500 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-gold-500 whitespace-nowrap"
@@ -164,7 +171,8 @@ function UnifiedHub() {
         </div>
       </header>
 
-      <nav className="flex gap-1 border-b border-stone-700 text-sm font-mono mb-4">
+      <TabTutorial key={tab} id={TAB_TUTORIALS[tab]} />
+      <nav data-tour="lobby-tabs" className="flex gap-1 border-b border-stone-700 text-sm font-mono mb-4">
         {(['personajes', 'mis-campañas', 'unirse'] as Tab[]).map((t) => (
           <button
             key={t}
@@ -199,7 +207,7 @@ function UnifiedHub() {
 
       {tab === 'personajes' && (
         <section className="space-y-4">
-          <button onClick={() => setShowCreateCharacter(true)} className="btn-primary text-sm">+ Crear personaje</button>
+          <button data-tour="create-character" onClick={() => setShowCreateCharacter(true)} className="btn-primary text-sm">+ Crear personaje</button>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {characters.map((c) => (
               <CharacterCard key={c.id} character={c} token={token} races={races} classes={classes} backgrounds={backgrounds} onChanged={() => refresh(token)} />
@@ -214,7 +222,7 @@ function UnifiedHub() {
 
       {tab === 'mis-campañas' && (
         <section className="space-y-4">
-          <button onClick={() => setShowCreateCampaign(true)} className="btn-primary text-sm">+ Crear campaña</button>
+          <button data-tour="create-campaign" onClick={() => setShowCreateCampaign(true)} className="btn-primary text-sm">+ Crear campaña</button>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {masteredCampaigns.map((c) => (
               <CampaignCard
@@ -252,7 +260,7 @@ function UnifiedHub() {
 
       {tab === 'unirse' && (
         <section className="space-y-6">
-          <div className="panel p-4">
+          <div data-tour="join-character" className="panel p-4">
             <p className="text-sm text-parchment-500 mb-2">Personaje con el que jugarás (no podrás cambiarlo después de unirte a una campaña)</p>
             <select value={joinCharacterId} onChange={(e) => setJoinCharacterId(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
               <option value="">Elige un personaje…</option>
@@ -261,7 +269,7 @@ function UnifiedHub() {
             {characters.length === 0 && <p className="text-xs text-ember-400 mt-2">No tienes personajes todavía. Crea uno en la pestaña "Personajes" primero.</p>}
           </div>
 
-          <div className="panel p-4">
+          <div data-tour="join-code" className="panel p-4">
             <h2 className="text-parchment-300 mb-3">Unirse con código</h2>
             <div className="flex gap-2 flex-wrap">
               <input value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder="Ej. DRAGON-7248" className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 font-mono uppercase" />
@@ -271,7 +279,7 @@ function UnifiedHub() {
             {joinError && <p className="text-ember-400 text-sm mt-2">{joinError}</p>}
           </div>
 
-          <div>
+          <div data-tour="join-public">
             <h2 className="text-parchment-300 mb-3">Campañas disponibles</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {publicCampaigns.map((c) => (
@@ -292,6 +300,12 @@ function UnifiedHub() {
       )}
     </main>
   );
+}
+
+/** Solo con la sesión iniciada: en la pantalla de entrada no hay nada que explicar */
+function TabTutorial({ id }: { id: TutorialId }) {
+  useTutorial(id);
+  return null;
 }
 
 function CharacterCard({ character, token, races, classes, backgrounds, onChanged }: { character: Character; token: string; races: any[]; classes: any[]; backgrounds: any[]; onChanged: () => void }) {
@@ -558,6 +572,7 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
 }
 
 function CreateCharacterModal({ token, onClose, onCreated }: any) {
+  useTutorial('crear-personaje');
   const [step, setStep] = useState<'name' | 'race' | 'class' | 'background' | 'look' | 'personality'>('name');
   const [name, setName] = useState('');
   const [raceId, setRaceId] = useState('');
@@ -635,8 +650,9 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
     // `my-auto` centra sin dejar el principio fuera de alcance cuando no cabe en la pantalla
     <div className="fixed inset-0 !mt-0 bg-black/70 flex items-start justify-center p-4 z-50 overflow-y-auto">
       <div className="panel w-full max-w-4xl p-6 my-auto space-y-4">
-        <div className="flex justify-between items-center">
-          <h2 className="text-2xl text-gold-500">Crear Personaje</h2>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl text-gold-500 mr-auto">Crear Personaje</h2>
+          <TutorialButton id="crear-personaje" />
           <button onClick={onClose} className="text-parchment-500 hover:text-parchment-300 text-3xl leading-none">×</button>
         </div>
 

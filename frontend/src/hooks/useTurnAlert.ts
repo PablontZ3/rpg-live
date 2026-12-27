@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { useHelp } from './useHelp';
 
 const MUTED_KEY = 'rpg_turn_sound_muted';
 /** Dos notas cortas que suben: [frecuencia en Hz, segundo en que empieza] */
@@ -48,13 +49,17 @@ export function useTurnAlert(myTurn: boolean) {
 
   useEffect(() => {
     if (!myTurn) return;
+    useHelp.setState({ myTurn: true }); // la guía y los tutoriales tapan la pantalla: lo dicen ellos
     if (localStorage.getItem(MUTED_KEY) !== '1') {
       if (audio.current?.state === 'running') playChime(audio.current);
       navigator.vibrate?.([200, 100, 200]);
     }
     const title = document.title;
     document.title = '⚔ ¡Tu turno!';
-    return () => { document.title = title; };
+    return () => {
+      document.title = title;
+      useHelp.setState({ myTurn: false });
+    };
   }, [myTurn]);
 
   function toggleMuted() {

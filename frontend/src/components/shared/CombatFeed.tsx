@@ -12,7 +12,7 @@ const TONE: Record<CombatLogEntry['tone'], string> = {
 export function CombatFeed({ entries }: { entries: CombatLogEntry[] }) {
   if (entries.length === 0) return null;
   return (
-    <ul aria-label="Registro del combate" aria-live="polite" className="bg-stone-800 border border-stone-700 rounded-sm p-2 space-y-1 text-xs max-h-40 overflow-y-auto">
+    <ul data-tour="combat-feed" aria-label="Registro del combate" aria-live="polite" className="bg-stone-800 border border-stone-700 rounded-sm p-2 space-y-1 text-xs max-h-40 overflow-y-auto">
       {[...entries].reverse().map((e) => (
         <li key={e.id}>
           <p className={TONE[e.tone]}>{e.text}</p>
