@@ -21,7 +21,7 @@ export function characterSnapshot(character: Character & { inventory?: any[] }, 
 }
 
 /** Puntos de atributo que se ha llevado una bajada de nivel */
-export function lostAttributes(before: Snapshot, after: Snapshot): number {
+function lostAttributes(before: Snapshot, after: Snapshot): number {
   return Math.max(0, (before.attributes ?? 0) - (after.attributes ?? 0));
 }
 

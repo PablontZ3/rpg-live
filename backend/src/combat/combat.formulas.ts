@@ -352,9 +352,7 @@ export interface XpProgress {
 /**
  * Qué cambia en un personaje al sumar (o restar) XP. Al bajar de nivel se
  * retiran los mismos puntos que dio, para que quitar y devolver XP no los
- * duplique. Si ya estaban gastados, los de atributo se quitan de donde se
- * pusieron (`reclaimStatPoints`) y los de habilidad quedan en negativo: esas
- * habilidades se bloquean solas hasta recuperar el nivel.
+ * duplique. Lo que se gastó con ellos se deshace en `CharactersService.grantXp`.
  */
 export function xpProgress(current: { experience: number; level: number }, delta: number): XpProgress {
   const experience = Math.max(0, current.experience + delta);
@@ -367,24 +365,6 @@ export function xpProgress(current: { experience: number; level: number }, delta
     statPointsGained: levelsGained * ATTRIBUTE_POINTS_PER_LEVEL,
     skillPointsGained: skillPointsAtLevel(level) - skillPointsAtLevel(current.level),
   };
-}
-
-/**
- * Salda los puntos de atributo que faltan (`unspent` negativo) quitándolos de
- * los atributos subidos, de uno en uno y siempre del que más puntos lleve
- * puestos. Nunca baja de lo que tenía al crearse (`starting`): si no hay de dónde
- * quitar, el resto sigue pendiente y se descuenta de los próximos niveles.
- */
-export function reclaimStatPoints(stats: CoreStats, starting: CoreStats, unspent: number): { stats: CoreStats; unspent: number } {
-  const result = { ...stats };
-  const added = (key: keyof CoreStats) => result[key] - starting[key];
-  while (unspent < 0) {
-    const key = (Object.keys(starting) as (keyof CoreStats)[]).reduce((most, k) => (added(k) > added(most) ? k : most));
-    if (added(key) <= 0) break;
-    result[key]--;
-    unspent++;
-  }
-  return { stats: result, unspent };
 }
 
 /** ¿El turno que se quiere terminar ya pasó? Sin datos de qué turno era, se entiende que es el actual */

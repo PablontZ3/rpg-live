@@ -12,6 +12,7 @@ import { useSession } from '@/hooks/useSession';
 import { useAction } from '@/hooks/useAction';
 import { useOnce } from '@/hooks/useOnce';
 import { useScrollToLatest } from '@/hooks/useScrollToLatest';
+import { PointHistory } from '@/components/shared/PointHistory';
 import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { localizeName } from '@/lib/stats';
@@ -819,6 +820,13 @@ function PlayerDetailModal({ campaignId, finished, member, token, itemTemplates,
           <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">Vida</p><p className={hp <= 0 ? 'text-ember-500' : ''}>{hp}</p></div>
           <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">{resourceName}</p><p>{c.currentMp}</p></div>
         </div>
+
+        {c.level > 1 && (
+          <details>
+            <summary className="cursor-pointer text-sm text-parchment-500 mb-2">Qué eligió en cada nivel</summary>
+            <PointHistory characterId={c.id} token={token} version={`${c.level}-${c.unspentStatPoints}-${c.skillPoints}`} />
+          </details>
+        )}
 
         {finished && <p className="text-sm text-gold-500">La campaña ha terminado: reábrela para cambiar su ficha.</p>}
         <fieldset disabled={finished} className="contents">

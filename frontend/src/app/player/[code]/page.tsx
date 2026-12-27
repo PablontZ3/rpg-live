@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { skillAtRank, skillRequiredLevel } from '@/lib/skills';
-import { characterSnapshot, describeChanges, forgetPlayed, lastSeen, lostAttributes, rememberSeen } from '@/lib/characterChanges';
+import { PointHistory } from '@/components/shared/PointHistory';
+import { characterSnapshot, describeChanges, forgetPlayed, lastSeen, rememberSeen } from '@/lib/characterChanges';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
@@ -417,7 +418,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       const changes = describeChanges(before, now);
       if (changes) setAwayNotice(`Mientras no estabas: ${changes}.`);
     } else if (before && now.level !== before.level) {
-      setLevelNotice(now.level > before.level ? `¡Has subido al nivel ${now.level}! Mira tus puntos nuevos en las pestañas nivel y habilidades.` : `Has bajado al nivel ${now.level}.${lostAttributes(before, now) > 0 ? ' Pierdes los puntos de atributo de esos niveles; los recuperarás al volver a subir.' : ''}`);
+      setLevelNotice(now.level > before.level ? `¡Has subido al nivel ${now.level}! Mira tus puntos nuevos en las pestañas nivel y habilidades.` : `Has bajado al nivel ${now.level}. Pierdes los puntos de los niveles que dejas y lo que elegiste con ellos; los tendrás otra vez para repartir cuando vuelvas a subir.`);
     }
     wasAway.current = false;
     rememberSeen(character.id, now);
@@ -782,6 +783,12 @@ function LevelPanel({ character, token, onChanged }: { character: any; token: st
             </div>
           ))}
         </div>
+      </div>
+
+      <div className="bg-stone-800 border border-stone-700 rounded-sm p-4">
+        <p className="text-parchment-300 mb-1">Qué elegiste en cada nivel</p>
+        <p className="text-xs text-parchment-700 mb-3">Se gastan primero los puntos del nivel más bajo. Si bajas de nivel, pierdes solo lo de los niveles perdidos.</p>
+        <PointHistory characterId={character.id} token={token} version={`${character.level}-${character.unspentStatPoints}-${character.skillPoints}`} />
       </div>
 
       <div className="bg-stone-800 border border-stone-700 rounded-sm p-4">
