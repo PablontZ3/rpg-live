@@ -829,7 +829,7 @@ function PlayerDetailModal({ campaignId, finished, member, token, itemTemplates,
         )}
 
         {finished && <p className="text-sm text-gold-500">La campaña ha terminado: reábrela para cambiar su ficha.</p>}
-        <fieldset disabled={finished} className="contents">
+        <fieldset disabled={finished} className="space-y-5 min-w-0">
           <div>
             <p className="text-sm text-parchment-500 mb-2">Daño / curación narrativa (sin necesidad de combate)</p>
             <div className="flex items-center gap-2">
