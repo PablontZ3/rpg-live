@@ -11,7 +11,7 @@ import { CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxResource,
 import { skillRequiredLevel } from '../combat/combat.skills';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
 import { startingKit } from './background.rules';
-import { PointKind, guessStatOrder, levelsOfNextPoints } from './points.rules';
+import { PointKind, guessStatOrder, levelsOfNextPoints, missingSkillPoints } from './points.rules';
 import { clearStatusEffects } from '../combat/status-effects.util';
 import { addItem, lockCharacters, startingInventory } from './inventory.util';
 import { fitsSlot, resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
@@ -112,7 +112,7 @@ export class CharactersService implements OnApplicationBootstrap {
         return { undone: targets.slice(kept.length), points: points + owed };
       };
       const attributes = await settle('ATTRIBUTE', stats, character.unspentStatPoints);
-      const learned = await settle('SKILL', skills, character.skillPoints);
+      const learned = await settle('SKILL', skills, character.skillPoints + missingSkillPoints(character.level, skills.length, character.skillPoints));
       await this.undoSkillRanks(tx, character.id, learned.undone);
       await tx.character.update({
         where: { id: character.id },
