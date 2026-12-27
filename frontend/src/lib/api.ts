@@ -159,6 +159,8 @@ export const api = {
     request(`/characters/${id}/full-stats`, {}, token),
   allocateStat: (id: string, stat: string, amount: number, token: string) =>
     request(`/characters/${id}/allocate-stat`, { method: 'POST', body: JSON.stringify({ stat, amount }) }, token),
+  resetPoints: (id: string, token: string) =>
+    request<{ message: string }>(`/characters/${id}/reset-points`, { method: 'POST' }, token),
   getPointHistory: (id: string, token: string) =>
     request<PointHistoryData>(`/characters/${id}/points`, {}, token),
   getSkillTree: (id: string, token: string) =>
@@ -231,6 +233,8 @@ export const api = {
     request(`/campaigns/${campaignId}/readmit/${userId}`, { method: 'POST' }, token),
   setCampaignStatus: (campaignId: string, status: 'EXPLORATION' | 'PAUSED' | 'FINISHED', token: string) =>
     request(`/campaigns/${campaignId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, token),
+  rest: (campaignId: string, type: 'short' | 'long', token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/rest`, { method: 'POST', body: JSON.stringify({ type }) }, token),
   addEnemy: (campaignId: string, data: { enemyId: string; displayName?: string }, token: string) =>
     request(`/campaigns/${campaignId}/enemies`, { method: 'POST', body: JSON.stringify(data) }, token),
   removeEnemy: (campaignId: string, enemyInstanceId: string, token: string) =>

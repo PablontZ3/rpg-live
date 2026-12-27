@@ -123,6 +123,10 @@ export class CombatService {
     }
   }
 
+  dmSetStatus(participantId: string, statusId: string, duration: number) {
+    return this.attack.dmSetStatus(participantId, statusId, duration);
+  }
+
   async move(dto: MoveDto) {
     try {
       this.logger.debug(`Movimiento manual en combate ${dto.combatId} a (${dto.toX}, ${dto.toY})`);

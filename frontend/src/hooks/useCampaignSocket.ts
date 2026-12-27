@@ -388,6 +388,12 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     [campaignCode],
   );
 
+  /** Pone un estado a un combatiente, o se lo quita con 0 turnos */
+  const dmSetStatus = useCallback((participantId: string, statusId: string, duration: number) => {
+    setCombatError(null);
+    send(combatSocket.current, 'dm_set_status', { participantId, statusId, duration }, setCombatError);
+  }, []);
+
   /** La vida recién leída de la API manda sobre la que llegó antes por eventos (subir de nivel, pociones...) */
   const syncCharacterHp = useCallback((members: CampaignMember[]) => {
     setCharacterHp((prev) => {
@@ -499,6 +505,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     startCombat,
     addToCombat,
     dmAdjustHp,
+    dmSetStatus,
     forceEndCombat,
     syncCharacterHp,
     hydrateEvents,

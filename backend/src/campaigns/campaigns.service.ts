@@ -18,6 +18,7 @@ import { UpdateCampaignStatusDto } from './dto/campaign-status.dto';
 import { AccessService } from '../access/access.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { RoomService } from '../realtime/room.service';
+import { RestType } from '../characters/rest.rules';
 import { withoutPassword } from './campaign.view';
 
 function randomCode(): string {
@@ -240,6 +241,43 @@ export class CampaignsService {
   }
 
   // ---------------------------------------------------------------------
+  // Descansos
+  // ---------------------------------------------------------------------
+
+  /** Descansa todo el grupo, esté conectado o no. Quien pelea en otra campaña se queda como está */
+  async rest(campaignId: string, masterId: string, type: RestType) {
+    const { code } = await this.assertMaster(campaignId, masterId);
+    const members = await this.prisma.campaignMember.findMany({
+      where: { campaignId, kicked: false, characterId: { not: null } },
+      select: { characterId: true, character: { select: { name: true } } },
+    });
+    if (members.length === 0) throw new BadRequestException('Todavía no hay personajes en la campaña.');
+
+    return this.lock.characters(members.map((m) => m.characterId!), async () => {
+      await this.access.assertNotFinished(campaignId);
+      const fights = await this.prisma.combatParticipant.findMany({
+        where: { characterId: { in: members.map((m) => m.characterId!) }, combat: { status: 'ACTIVE' } },
+        select: { characterId: true, combat: { select: { campaignId: true } } },
+      });
+      if (fights.some((f) => f.combat.campaignId === campaignId)) throw new BadRequestException('No se puede descansar en mitad de un combate.');
+
+      const busy = members.filter((m) => fights.some((f) => f.characterId === m.characterId));
+      const resting = members.filter((m) => !busy.includes(m));
+      for (const { characterId } of resting) await this.characters.rest(characterId!, type);
+
+      const skipped = busy.length > 0 ? ` ${busy.map((m) => m.character!.name).join(', ')}: en un combate de otra campaña, no descansa.` : '';
+      if (resting.length === 0) throw new BadRequestException(`Nadie puede descansar ahora.${skipped}`);
+      const text = type === 'long'
+        ? 'El grupo hace un descanso largo: recupera toda la vida y el recurso, y los caídos se levantan.'
+        : 'El grupo hace un descanso corto: quien está en pie recupera la mitad de la vida, y todos, la mitad del recurso.';
+      const event = await this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: text + skipped } });
+      this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
+      this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
+      return { message: text + skipped };
+    }, campaignId);
+  }
+
+  // ---------------------------------------------------------------------
   // NPC: personajes del máster. Con vida pueden entrar en combate del lado
   // del grupo; sin ella (null) solo existen en la historia.
   // ---------------------------------------------------------------------
@@ -393,7 +431,13 @@ export class CampaignsService {
       },
     });
     if (!campaign) throw new NotFoundException(`No existe ninguna campaña con código "${code}".`);
-    return withoutPassword(campaign);
+    // Los compañeros ven la vida de cada uno sobre su máximo
+    const members = campaign.members.map((m) => {
+      if (!m.character) return { ...m, character: null };
+      const { hp, mp } = this.characters.maxVitals(m.character);
+      return { ...m, character: { ...m.character, maxHp: hp, maxMp: mp } };
+    });
+    return { ...withoutPassword(campaign), members };
   }
 
   /**
@@ -571,13 +615,6 @@ export class CampaignsService {
       include: { participants: { include: { character: true, enemy: true, npc: true } } },
     });
 
-    // Obtener IDs de personajes y calcular maxHp en batch (evita N+1 queries)
-    const characterIds = campaign.members
-      .filter((m) => m.character)
-      .map((m) => m.character!.id);
-
-    const maxHpMap = await this.characters.getMaxHpBatch(characterIds);
-
     // En combate, la posición de cada uno vive en su participante
     const positionOf = (key: 'characterId' | 'enemyId', id: string) => {
       const participant = activeCombat?.participants.find((p) => p[key] === id);
@@ -592,7 +629,7 @@ export class CampaignsService {
         isAlive: m.character!.isAlive,
         ...positionOf('characterId', m.character!.id),
         currentHp: m.character!.currentHp,
-        maxHp: maxHpMap.get(m.character!.id) ?? 0,
+        maxHp: m.character!.maxHp,
         isReady: m.isReady,
         displayName: m.user?.displayName ?? m.character!.name,
       }));
