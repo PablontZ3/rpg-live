@@ -191,6 +191,7 @@ export interface NpcInstance {
   description: string | null;
   controlledByMaster: boolean; // en combate: true = sus turnos los juega el máster; false = la IA
   currentHp: number | null; // null = no combate
+  portraitId: string | null; // null = la silueta
   weaponDamage: string | null; // dados de su ataque; null = desarmado (1d4)
   accuracy: number;
 }

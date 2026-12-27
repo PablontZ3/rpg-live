@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { CustomizationOption, customizationProblems, styleError } from './customization.rules';
+import { CustomizationOption, NPC_PORTRAIT, customizationProblems, styleError } from './customization.rules';
 
 const load = (file: string) => JSON.parse(readFileSync(join(__dirname, '../../content', `${file}.json`), 'utf-8'));
 
@@ -21,7 +21,7 @@ describe('elegir una opción de personalización', () => {
 describe('content/customization.json', () => {
   const options: CustomizationOption[] = load('customization');
   const classes: string[] = load('classes').map((c: any) => c.id);
-  const owners = new Set([...classes, ...load('races').map((r: any) => r.id)]);
+  const owners = new Set([NPC_PORTRAIT, ...classes, ...load('races').map((r: any) => r.id)]);
 
   it('no tiene errores ni ids repetidos', () => {
     expect(options.flatMap((o) => customizationProblems(o, (id) => owners.has(id)).map((p) => `${o.id}: ${p}`))).toEqual([]);

@@ -3,7 +3,8 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { skillProblems } from '../combat/combat.skills';
 import { backgroundProblems } from '../characters/background.rules';
-import { customizationProblems } from '../characters/customization.rules';
+import { iconProblems } from './icons.rules';
+import { NPC_PORTRAIT, customizationProblems } from '../characters/customization.rules';
 import { economyProblems } from '../economy/economy.rules';
 import { lootProblems } from '../economy/loot.rules';
 
@@ -20,7 +21,7 @@ import { lootProblems } from '../economy/loot.rules';
  * clase/raza esparcidos), añadir contenido nuevo es solo editar el JSON.
  */
 
-export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization';
+export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons';
 
 const FILES: Record<ContentType, string> = {
   races: 'races.json',
@@ -34,6 +35,7 @@ const FILES: Record<ContentType, string> = {
   recipes: 'recipes.json',
   loot: 'loot.json',
   customization: 'customization.json',
+  icons: 'icons.json',
 };
 
 @Injectable()
@@ -51,6 +53,7 @@ export class ContentService implements OnModuleInit {
     recipes: new Map(),
     loot: new Map(),
     customization: new Map(),
+    icons: new Map(),
   };
 
   onModuleInit() {
@@ -82,12 +85,13 @@ export class ContentService implements OnModuleInit {
         this.logger.warn(`backgrounds.json, "${background.id}": ${problem}`);
       }
     }
-    const owners = new Set([...this.indexes.classes.keys(), ...this.indexes.races.keys()]);
+    const owners = new Set([NPC_PORTRAIT, ...this.indexes.classes.keys(), ...this.indexes.races.keys()]);
     for (const option of this.findAll('customization')) {
       for (const problem of customizationProblems(option, (id) => owners.has(id))) {
         this.logger.warn(`customization.json, "${option.id}": ${problem}`);
       }
     }
+    for (const problem of iconProblems(this.findAll('icons'), this.findAll('enemies'))) this.logger.warn(problem);
     const economy = { items: this.findAll('items'), shops: this.findAll('shops'), recipes: this.findAll('recipes'), classes: this.findAll('classes') };
     for (const problem of economyProblems(economy)) this.logger.warn(problem);
     for (const problem of lootProblems(this.findAll('loot'), this.findAll('enemies'), this.findAll('items'))) this.logger.warn(problem);

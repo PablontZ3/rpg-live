@@ -2,6 +2,7 @@
   {
     "id": "goblin",
     "name": "Goblin",
+    "icon": "goblin_head",
     "category": "Humanoides",
     "description": "Criatura cobarde pero astuta. Ataca en grupo y huye al primer signo de peligro.",
     "level": 1,
@@ -17,6 +18,7 @@
   {
     "id": "goblin_shaman",
     "name": "Chamán Goblin",
+    "icon": "voodoo_doll",
     "category": "Humanoides",
     "description": "Goblin que ha aprendido magia tribal. Maldice a sus enemigos desde la distancia.",
     "level": 2,
@@ -33,6 +35,7 @@
   {
     "id": "orc_warrior",
     "name": "Guerrero Orco",
+    "icon": "orc_head",
     "category": "Humanoides",
     "description": "Bruto de batalla. Prefiere cargar de frente y machacar cráneos con su hacha.",
     "level": 4,
@@ -48,6 +51,7 @@
   {
     "id": "bandit",
     "name": "Bandido",
+    "icon": "bandit",
     "category": "Humanoides",
     "description": "Ladrón de caminos. Ataca por sorpresa y se retira si la pelea se pone fea.",
     "level": 1,
@@ -63,6 +67,7 @@
   {
     "id": "cultist",
     "name": "Cultista",
+    "icon": "cultist",
     "category": "Humanoides",
     "description": "Fanático devoto de poderes oscuros. Invoca maldiciones con fervor demente.",
     "level": 3,
@@ -79,6 +84,7 @@
   {
     "id": "wild_wolf",
     "name": "Lobo Salvaje",
+    "icon": "wolf_head",
     "category": "Bestias",
     "description": "Depredador de manada. Ataca al más débil con ferocidad implacable.",
     "level": 1,
@@ -94,6 +100,7 @@
   {
     "id": "dire_wolf",
     "name": "Lobo Atroz",
+    "icon": "werewolf",
     "category": "Bestias",
     "description": "Lobo gigante con colmillos como dagas. Alfa de su manada, mucho más letal que sus hermanos menores.",
     "level": 5,
@@ -109,6 +116,7 @@
   {
     "id": "giant_spider",
     "name": "Araña Gigante",
+    "icon": "masked_spider",
     "category": "Bestias",
     "description": "Arácnido del tamaño de un caballo. Su veneno paraliza a sus presas antes de devorarlas.",
     "level": 3,
@@ -124,6 +132,7 @@
   {
     "id": "bear",
     "name": "Oso Pardo",
+    "icon": "bear_head",
     "category": "Bestias",
     "description": "Bestia territorial. Devasta con garras y fauces si invades su hogar.",
     "level": 5,
@@ -139,6 +148,7 @@
   {
     "id": "skeleton",
     "name": "Esqueleto",
+    "icon": "skeleton",
     "category": "No-muertos",
     "description": "Huesos animados por nigromancia. Lento pero incansable, nunca se rinde.",
     "level": 2,
@@ -154,6 +164,7 @@
   {
     "id": "zombie",
     "name": "Zombi",
+    "icon": "shambling_zombie",
     "category": "No-muertos",
     "description": "Cadáver putrefacto que camina. Lento pero resistente, se arrastra incluso desmembrado.",
     "level": 2,
@@ -169,6 +180,7 @@
   {
     "id": "ghoul",
     "name": "Necrófago",
+    "icon": "bone_gnawer",
     "category": "No-muertos",
     "description": "No-muerto hambriento. Devora carne fresca con voracidad demencial.",
     "level": 4,
@@ -184,6 +196,7 @@
   {
     "id": "wraith",
     "name": "Espectro",
+    "icon": "spectre",
     "category": "No-muertos",
     "description": "Espíritu vengativo. Drena la vida de los mortales con su toque gélido.",
     "level": 5,
@@ -199,6 +212,7 @@
   {
     "id": "lich",
     "name": "Liche",
+    "icon": "crowned_skull",
     "category": "No-muertos",
     "description": "Archimago que conquistó la muerte. Poder arcano sin límites en un cuerpo cadavérico.",
     "level": 13,
@@ -216,6 +230,7 @@
   {
     "id": "imp",
     "name": "Diablillo",
+    "icon": "imp",
     "category": "Demonios",
     "description": "Demonio menor travieso. Atormenta con magia y desaparece con risas.",
     "level": 1,
@@ -231,6 +246,7 @@
   {
     "id": "hellhound",
     "name": "Sabueso Infernal",
+    "icon": "hound",
     "category": "Demonios",
     "description": "Can demoníaco que escupe fuego. Sus ladridos suenan como gritos del infierno.",
     "level": 5,
@@ -246,6 +262,7 @@
   {
     "id": "succubus",
     "name": "Súcubo",
+    "icon": "female_vampire",
     "category": "Demonios",
     "description": "Demonio seductor. Encanta mentes y roba almas con igual placer.",
     "level": 6,
@@ -262,6 +279,7 @@
   {
     "id": "pit_fiend",
     "name": "Señor del Abismo",
+    "icon": "daemon_skull",
     "category": "Demonios",
     "description": "General de las legiones infernales. Poder demoníaco en su forma más aterradora.",
     "level": 17,
@@ -278,6 +296,7 @@
   {
     "id": "fire_elemental",
     "name": "Elemental de Fuego",
+    "icon": "fire_silhouette",
     "category": "Elementales",
     "description": "Llamas vivientes. Incendia todo lo que toca.",
     "level": 6,
@@ -293,6 +312,7 @@
   {
     "id": "ice_elemental",
     "name": "Elemental de Hielo",
+    "icon": "ice_golem",
     "category": "Elementales",
     "description": "Frío encarnado. Congela sangre con su toque.",
     "level": 6,
@@ -308,6 +328,7 @@
   {
     "id": "earth_elemental",
     "name": "Elemental de Tierra",
+    "icon": "rock",
     "category": "Elementales",
     "description": "Roca animada. Lento pero prácticamente indestructible.",
     "level": 7,
@@ -323,6 +344,7 @@
   {
     "id": "storm_elemental",
     "name": "Elemental de Tormenta",
+    "icon": "lightning_storm",
     "category": "Elementales",
     "description": "Tempestad con voluntad. Electrifica a múltiples enemigos.",
     "level": 6,
@@ -339,6 +361,7 @@
   {
     "id": "young_dragon",
     "name": "Dragón Joven",
+    "icon": "dragon_head",
     "category": "Dragones",
     "description": "Cría de dragón. Aún no en su apogeo, pero ya devastador.",
     "level": 9,
@@ -355,6 +378,7 @@
   {
     "id": "ancient_dragon",
     "name": "Dragón Ancestral",
+    "icon": "spiked_dragon_head",
     "category": "Dragones",
     "description": "Wyrm milenario. Calamidad con alas. Pocos sobreviven para contar el encuentro.",
     "level": 20,
@@ -371,6 +395,7 @@
   {
     "id": "beholder",
     "name": "Contemplador",
+    "icon": "eyestalk",
     "category": "Aberraciones",
     "description": "Aberración flotante con múltiples ojos. Cada uno dispara un rayo diferente de aniquilación.",
     "level": 11,
@@ -388,6 +413,7 @@
   {
     "id": "mind_flayer",
     "name": "Azotamentes",
+    "icon": "tentacles_skull",
     "category": "Aberraciones",
     "description": "Horror psiónico. Devora cerebros y esclaviza mentes con igual facilidad.",
     "level": 10,
@@ -405,6 +431,7 @@
   {
     "id": "dark_shaman",
     "name": "Chamán Oscuro",
+    "icon": "tribal_mask",
     "category": "Humanoides",
     "description": "Hechicero corrupto. Invoca maleficios con poder vil.",
     "level": 4,
@@ -421,6 +448,7 @@
   {
     "id": "ogre",
     "name": "Ogro",
+    "icon": "ogre",
     "category": "Humanoides",
     "description": "Gigante estúpido pero brutal. Aplasta huesos con garrotes del tamaño de árboles.",
     "level": 7,
@@ -436,6 +464,7 @@
   {
     "id": "troll",
     "name": "Trol",
+    "icon": "troll",
     "category": "Humanoides",
     "description": "Bestia regenerativa. Sus heridas se cierran mientras observas.",
     "level": 6,
@@ -451,6 +480,7 @@
   {
     "id": "vampire_lord",
     "name": "Señor Vampiro",
+    "icon": "vampire_dracula",
     "category": "No-muertos",
     "description": "Noble de la noche eterna. Seduce, domina y se alimenta de sangre con elegancia mortal.",
     "level": 15,
@@ -467,6 +497,7 @@
   {
     "id": "xuen",
     "name": "Xuen, el Tigre Celestial",
+    "icon": "tiger_head",
     "category": "Invocaciones",
     "description": "Espíritu del Tigre Blanco que acude a la llamada de los monjes.",
     "level": 20,
@@ -482,6 +513,7 @@
   {
     "id": "bone_guardian",
     "name": "Guardián de Hueso",
+    "icon": "skull_shield",
     "category": "Invocaciones",
     "description": "Restos de muchos guerreros unidos en uno solo. No descansa ni duda.",
     "level": 14,
@@ -497,6 +529,7 @@
   {
     "id": "abyssal_servant",
     "name": "Siervo del Abismo",
+    "icon": "imp_laugh",
     "category": "Invocaciones",
     "description": "Demonio atado por un pacto. Obedece mientras dure.",
     "level": 17,
@@ -512,6 +545,7 @@
   {
     "id": "giant_rat",
     "name": "Rata Gigante",
+    "icon": "rat",
     "category": "Bestias",
     "description": "Sola no es nada. Nunca viene sola.",
     "level": 1,
@@ -527,6 +561,7 @@
   {
     "id": "kobold_slinger",
     "name": "Kóbold Hondero",
+    "icon": "horned_reptile",
     "category": "Humanoides",
     "description": "Pequeño, cobarde y con muy buena puntería.",
     "level": 1,
@@ -543,6 +578,7 @@
   {
     "id": "goblin_archer",
     "name": "Goblin Arquero",
+    "icon": "bowman",
     "category": "Humanoides",
     "description": "Dispara, retrocede y se ríe.",
     "level": 2,
@@ -559,6 +595,7 @@
   {
     "id": "bramble",
     "name": "Zarza Viva",
+    "icon": "curling_vines",
     "category": "Plantas",
     "description": "Parece un arbusto hasta que pasas a su lado.",
     "level": 2,
@@ -576,6 +613,7 @@
   {
     "id": "spore_cap",
     "name": "Seta Andante",
+    "icon": "super_mushroom",
     "category": "Plantas",
     "description": "Camina despacio. Su nube, no.",
     "level": 3,
@@ -592,6 +630,7 @@
   {
     "id": "ooze",
     "name": "Limo Voraz",
+    "icon": "slime",
     "category": "Aberraciones",
     "description": "Lo que toca se disuelve. Lo que se disuelve, lo come.",
     "level": 3,
@@ -608,6 +647,7 @@
   {
     "id": "dark_acolyte",
     "name": "Acólito Oscuro",
+    "icon": "cowled",
     "category": "Humanoides",
     "description": "Reza por los suyos, y sus rezos funcionan.",
     "level": 3,
@@ -624,6 +664,7 @@
   {
     "id": "boar",
     "name": "Jabalí Furioso",
+    "icon": "boar",
     "category": "Bestias",
     "description": "Primero embiste y luego mira a quién.",
     "level": 3,
@@ -639,6 +680,7 @@
   {
     "id": "harpy",
     "name": "Arpía",
+    "icon": "harpy",
     "category": "Bestias",
     "description": "Su canto atrae a los marineros. Sus garras hacen el resto.",
     "level": 4,
@@ -654,6 +696,7 @@
   {
     "id": "skeleton_archer",
     "name": "Arquero Esqueleto",
+    "icon": "high_shot",
     "category": "No-muertos",
     "description": "Perdió los ojos hace siglos. La puntería, no.",
     "level": 4,
@@ -670,6 +713,7 @@
   {
     "id": "animated_armor",
     "name": "Armadura Animada",
+    "icon": "chest_armor",
     "category": "Constructos",
     "description": "Nadie dentro. Compruébalo si te atreves.",
     "level": 4,
@@ -685,6 +729,7 @@
   {
     "id": "floating_eye",
     "name": "Ojo Flotante",
+    "icon": "eyeball",
     "category": "Aberraciones",
     "description": "Cría de contemplador. Ya mira mal.",
     "level": 5,
@@ -701,6 +746,7 @@
   {
     "id": "orc_healer",
     "name": "Curandera Orca",
+    "icon": "healing",
     "category": "Humanoides",
     "description": "Remienda a sus guerreros sin dejar de gritarles.",
     "level": 5,
@@ -717,6 +763,7 @@
   {
     "id": "giant_scorpion",
     "name": "Escorpión Gigante",
+    "icon": "scorpion",
     "category": "Bestias",
     "description": "Dos pinzas para sujetar y un aguijón para acabar.",
     "level": 6,
@@ -733,6 +780,7 @@
   {
     "id": "frost_wyrmling",
     "name": "Cría de Dragón Blanco",
+    "icon": "sea_dragon",
     "category": "Dragones",
     "description": "Del tamaño de un caballo y con peor genio.",
     "level": 6,
@@ -749,6 +797,7 @@
   {
     "id": "young_treant",
     "name": "Ent Joven",
+    "icon": "evil_tree",
     "category": "Plantas",
     "description": "Doscientos años, casi un niño. No le gusta el fuego.",
     "level": 7,
@@ -765,6 +814,7 @@
   {
     "id": "minotaur",
     "name": "Minotauro",
+    "icon": "minotaur",
     "category": "Bestias",
     "description": "Conoce el laberinto. Tú no.",
     "level": 8,
@@ -780,6 +830,7 @@
   {
     "id": "stone_golem",
     "name": "Gólem de Piedra",
+    "icon": "rock_golem",
     "category": "Constructos",
     "description": "Cumple la última orden que le dieron, hace mil años.",
     "level": 8,
@@ -795,6 +846,7 @@
   {
     "id": "renegade_knight",
     "name": "Caballero Renegado",
+    "icon": "black_knight_helm",
     "category": "Humanoides",
     "description": "Rompió su juramento, pero no olvidó la esgrima.",
     "level": 9,
@@ -811,6 +863,7 @@
   {
     "id": "fallen_priest",
     "name": "Sacerdote Caído",
+    "icon": "sun_priest",
     "category": "Humanoides",
     "description": "Su dios dejó de escuchar. Otra cosa contestó.",
     "level": 9,
@@ -827,6 +880,7 @@
   {
     "id": "basilisk",
     "name": "Basilisco",
+    "icon": "snake_tongue",
     "category": "Bestias",
     "description": "No le mires a los ojos. Tampoco a los dientes.",
     "level": 10,
@@ -843,6 +897,7 @@
   {
     "id": "chain_devil",
     "name": "Demonio de las Cadenas",
+    "icon": "crossed_chains",
     "category": "Demonios",
     "description": "Cada eslabón fue una promesa rota.",
     "level": 11,
@@ -860,6 +915,7 @@
   {
     "id": "fire_giant",
     "name": "Gigante de Fuego",
+    "icon": "pyromaniac",
     "category": "Humanoides",
     "description": "Forja sus armas en volcanes y las prueba con quien pase.",
     "level": 12,
@@ -876,6 +932,7 @@
   {
     "id": "wyvern",
     "name": "Guiverno",
+    "icon": "wyvern",
     "category": "Dragones",
     "description": "Ni tan listo ni tan grande como un dragón. Casi igual de malo.",
     "level": 12,
@@ -892,6 +949,7 @@
   {
     "id": "war_mage",
     "name": "Archimaga Renegada",
+    "icon": "witch_face",
     "category": "Humanoides",
     "description": "La echaron de la academia. La academia ya no existe.",
     "level": 13,
@@ -909,6 +967,7 @@
   {
     "id": "void_elemental",
     "name": "Elemental del Vacío",
+    "icon": "vortex",
     "category": "Elementales",
     "description": "Un agujero con hambre donde debería haber algo.",
     "level": 14,
@@ -926,6 +985,7 @@
   {
     "id": "magma_elemental",
     "name": "Elemental de Magma",
+    "icon": "smoking_volcano",
     "category": "Elementales",
     "description": "Lento como la lava, y por lo mismo imparable.",
     "level": 11,
@@ -942,6 +1002,7 @@
   {
     "id": "death_knight",
     "name": "Caballero de la Muerte",
+    "icon": "overlord_helm",
     "category": "No-muertos",
     "description": "Fue un héroe. Eso es lo peor.",
     "level": 14,
@@ -958,6 +1019,7 @@
   {
     "id": "iron_golem",
     "name": "Gólem de Hierro",
+    "icon": "robot_golem",
     "category": "Constructos",
     "description": "Las espadas se mellan antes que él.",
     "level": 15,
@@ -974,6 +1036,7 @@
   {
     "id": "elder_treant",
     "name": "Ent Ancestral",
+    "icon": "deku_tree",
     "category": "Plantas",
     "description": "El bosque entero respira con él.",
     "level": 16,
@@ -991,6 +1054,7 @@
   {
     "id": "drake_guard",
     "name": "Guardia Dracónico",
+    "icon": "drakkar_dragon",
     "category": "Dragones",
     "description": "Medio hombre, medio dragón y entero leal.",
     "level": 17,
@@ -1007,6 +1071,7 @@
   {
     "id": "fallen_angel",
     "name": "Ángel Caído",
+    "icon": "angel_wings",
     "category": "Demonios",
     "description": "Todavía cura. Ya no elige bien a quién.",
     "level": 18,
@@ -1023,6 +1088,7 @@
   {
     "id": "star_horror",
     "name": "Horror Estelar",
+    "icon": "star_skull",
     "category": "Aberraciones",
     "description": "No vino de otro lugar. Vino de otra noche.",
     "level": 18,
@@ -1040,6 +1106,7 @@
   {
     "id": "storm_titan",
     "name": "Titán de la Tormenta",
+    "icon": "zeus_sword",
     "category": "Elementales",
     "description": "Cuando se enfada, los mapas hay que dibujarlos otra vez.",
     "level": 19,
@@ -1057,6 +1124,7 @@
   {
     "id": "awakened_bramble",
     "name": "Zarza Despierta",
+    "icon": "carnivorous_plant",
     "category": "Invocaciones",
     "description": "Brotó hace un momento y ya está enfadada.",
     "level": 16,
@@ -1072,6 +1140,7 @@
   {
     "id": "arcane_turret",
     "name": "Torreta Arcana",
+    "icon": "tesla_turret",
     "category": "Invocaciones",
     "description": "Tres patas, un cañón y ninguna paciencia.",
     "level": 12,
@@ -1088,6 +1157,7 @@
   {
     "id": "storm_totem",
     "name": "Tótem de Tormenta",
+    "icon": "totem",
     "category": "Invocaciones",
     "description": "Madera tallada que zumba antes de cada rayo.",
     "level": 12,
@@ -1104,6 +1174,7 @@
   {
     "id": "spirit_wolf",
     "name": "Lobo Espiritual",
+    "icon": "wolf_howl",
     "category": "Invocaciones",
     "description": "Casi transparente. Los colmillos, no.",
     "level": 15,
@@ -1119,6 +1190,7 @@
   {
     "id": "illusory_double",
     "name": "Doble Ilusorio",
+    "icon": "duality_mask",
     "category": "Invocaciones",
     "description": "Eres tú, si no se mira muy de cerca.",
     "level": 10,
@@ -1134,6 +1206,7 @@
   {
     "id": "iron_colossus",
     "name": "Coloso de Hierro",
+    "icon": "mecha_head",
     "category": "Invocaciones",
     "description": "Suelta vapor, aceite y puñetazos.",
     "level": 20,

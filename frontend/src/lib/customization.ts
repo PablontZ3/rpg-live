@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { api } from './api';
+import { useCatalog } from '@/hooks/useCatalog';
 import { Character, CharacterStyle } from './types';
 
 /** Una opción de content/customization.json */
@@ -22,30 +21,8 @@ export const MAX_TRAITS = 3;
 /** Quien no ha elegido color: el verde azulado con el que siempre han salido los personajes */
 const DEFAULT_COLOR = '#4fb3ae';
 
-// Cada retrato en pantalla pide el catálogo: se descarga una sola vez
-let catalog: Promise<CustomizationOption[]> | null = null;
-let loaded: CustomizationOption[] = [];
-
-function loadCatalog() {
-  catalog ??= (api.getContent('customization') as Promise<CustomizationOption[]>)
-    .then((options) => (loaded = options))
-    .catch((error) => {
-      catalog = null; // que lo reintente el siguiente que lo pida
-      throw error;
-    });
-  return catalog;
-}
-
 /** Las opciones de personalización; vacío mientras llegan */
-export function useCustomization(): CustomizationOption[] {
-  const [options, setOptions] = useState(loaded);
-  useEffect(() => {
-    let current = true;
-    loadCatalog().then((all) => current && setOptions(all)).catch(() => {});
-    return () => { current = false; };
-  }, []);
-  return options;
-}
+export const useCustomization = () => useCatalog<CustomizationOption>('customization');
 
 type Look = { portraitId?: string | null; colorId?: string | null; classId?: string };
 

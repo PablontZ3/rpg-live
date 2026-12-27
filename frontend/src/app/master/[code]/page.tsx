@@ -1,6 +1,7 @@
 'use client';
 
 import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
+import { EnemyIcon, NpcIcon, ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
 import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPortrait';
 import { AuthGate } from '@/components/shared/AuthGate';
 import { SessionButtons } from '@/components/shared/SessionButtons';
@@ -632,6 +633,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
                 <label key={n.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border cursor-pointer ${selectedNpcs.includes(n.id) ? 'border-parchment-500 bg-stone-800' : 'border-stone-700'}`}>
                   <span className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={selectedNpcs.includes(n.id)} onChange={() => toggle(selectedNpcs, setSelectedNpcs, n.id)} />
+                    <NpcIcon npc={n} className="w-5 h-5 shrink-0" />
                     {n.name}
                   </span>
                   <span className="text-xs font-mono text-parchment-500">{n.currentHp} HP</span>
@@ -1120,7 +1122,7 @@ function ParticipantHpRow({ participant: p, guardian, showTeam, offline, statusT
 
   return (
     <li className="flex flex-wrap items-center justify-between font-mono gap-2">
-      <span className="flex-1 min-w-0 truncate">{participantName(p)}{showTeam && p.team && <span className={`text-xs ${teamStyle(p.team).text}`}> · equipo {p.team}</span>}{offline && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
+      <span className="flex-1 min-w-0 truncate"><ParticipantIcon participant={p} className={`inline w-5 h-5 mr-2 align-text-bottom ${hp > 0 ? sideColor(p) : 'text-parchment-700 grayscale opacity-50'}`} />{participantName(p)}{showTeam && p.team && <span className={`text-xs ${teamStyle(p.team).text}`}> · equipo {p.team}</span>}{offline && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
       <span className="flex items-center gap-1 shrink-0">
         <span className="text-parchment-300">{hp} HP</span>
         {input(`Vida para ${participantName(p)}`)}
@@ -1377,7 +1379,7 @@ function MapTab({ combatState, mover, onCellClick }: { combatState: CombatState;
       />
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>{combatState.pvp ? 'Retrato: personajes · ◆ Invocaciones · ✕ Caídos · Un color por equipo' : 'Retrato: personajes · ◆ NPC e invocaciones aliadas · ▲ Enemigos · ✕ Caídos'}</p>
+        <p>{combatState.pvp ? '◆ Invocaciones · Sin símbolo: personajes · ✕ Caídos · Un color por equipo' : '▲ Enemigos · ◆ NPC e invocaciones aliadas · Sin símbolo: personajes · ✕ Caídos'}</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>
@@ -1433,7 +1435,7 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
                     aria-pressed={selectedId === enemy.id}
                     className={`w-full h-full text-left p-2 pr-8 rounded-sm border text-xs transition-all ${selectedId === enemy.id ? 'border-gold-500 bg-stone-800' : 'border-stone-700 hover:border-gold-600'}`}
                   >
-                    <p className="text-parchment-100 mb-1">{enemy.name}</p>
+                    <p className="text-parchment-100 mb-1"><EnemyIcon enemyId={enemy.id} className="inline w-6 h-6 mr-2 align-middle text-ember-400" />{enemy.name}</p>
                     {enemy.description && <p className="text-parchment-700 text-xs mb-1 line-clamp-1">{enemy.description}</p>}
                     <p className="text-parchment-700 font-mono text-xs">HP {enemy.hp} · Atk {enemy.damage} · Def {enemy.defense} · Vel {enemy.speed}</p>
                     <p className="text-arcane-400 font-mono text-xs">Nivel {enemy.level} · XP {enemy.xpReward}</p>
@@ -1451,7 +1453,7 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setShowDetailModal(null)}>
           <div className="panel w-full max-w-lg p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start">
-              <h3 className="text-xl text-gold-500 font-bold">{showDetailModal.name}</h3>
+              <h3 className="text-xl text-gold-500 font-bold flex items-center gap-3"><EnemyIcon enemyId={showDetailModal.id} className="w-14 h-14 shrink-0 text-ember-400" />{showDetailModal.name}</h3>
               <button onClick={() => setShowDetailModal(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">×</button>
             </div>
             <p className="text-sm text-parchment-500 font-mono">{showDetailModal.category}</p>

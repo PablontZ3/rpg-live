@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import { NpcIcon, ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
 import { useOnce } from '@/hooks/useOnce';
 import { api } from '@/lib/api';
 import { isStanding, participantName, sameSide } from '@/lib/combat';
+import { PortraitPicker } from '@/components/shared/PortraitPicker';
 import { TargetSelect, sortTargets } from '@/components/shared/TargetSelect';
 import { GuardControls } from '@/components/shared/GuardControls';
 import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFireDialog';
@@ -58,7 +60,8 @@ export function NpcPanel({ campaignId, npcs, combatState, token, onChanged }: Np
           const hp = fighting?.currentHp ?? npc.currentHp;
           return (
             <li key={npc.id} className="flex items-center justify-between gap-3 border border-stone-700 rounded-sm p-2">
-              <div className="min-w-0">
+              <NpcIcon npc={npc} className="w-10 h-10 shrink-0 text-parchment-300" />
+              <div className="min-w-0 flex-1">
                 <p className="text-parchment-100 break-words">
                   {npc.name}{' '}
                   <span className={`text-xs font-mono ${hp === 0 ? 'text-ember-400' : 'text-parchment-500'}`}>
@@ -87,6 +90,7 @@ export function NpcPanel({ campaignId, npcs, combatState, token, onChanged }: Np
 function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: string; npc?: NpcInstance; token: string; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(npc?.name ?? '');
   const [description, setDescription] = useState(npc?.description ?? '');
+  const [portraitId, setPortraitId] = useState(npc?.portraitId ?? null);
   const [fights, setFights] = useState(npc ? npc.currentHp !== null : false);
   const [hp, setHp] = useState(String(npc?.currentHp ?? 20));
   const [controlledByMaster, setControlledByMaster] = useState(npc?.controlledByMaster ?? true);
@@ -105,6 +109,7 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
     const data = {
       name: name.trim(),
       description: description.trim(),
+      portraitId,
       controlledByMaster,
       currentHp: fights ? parseInt(hp, 10) || 0 : null,
       // "d8" y "1D8 + 2" también valen: el servidor guarda "1d8+2"
@@ -124,6 +129,7 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
     <form onSubmit={submit} className="border border-stone-700 rounded-sm p-3 space-y-2">
       <input autoFocus required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre del NPC" className={`w-full ${INPUT}`} />
       <textarea maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción (opcional)" className={`w-full h-16 ${INPUT}`} />
+      <PortraitPicker value={portraitId} onChange={setPortraitId} color="#e4d4ab" />
       <label className="flex items-center gap-2 text-sm text-parchment-500">
         <input type="checkbox" checked={fights} onChange={(e) => setFights(e.target.checked)} />
         Puede combatir junto al grupo
@@ -194,6 +200,7 @@ export function NpcTurnControls({ combatState, participant, onAttack, onGuard, o
       <div className="flex gap-2 flex-wrap">
         {target && (
           <button disabled={participant.usedMainAction} onClick={() => attack(target)} className="btn-secondary text-xs disabled:opacity-40">
+            <ParticipantIcon participant={target} className={`inline w-4 h-4 mr-1 align-text-bottom ${sideColor(target)}`} />
             Atacar a {participantName(target)}
           </button>
         )}
