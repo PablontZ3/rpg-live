@@ -258,6 +258,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 - **No guardar `rpg_role` en localStorage** — solo `rpg_token`. El rol viene en el JWT y se resuelve en el backend.
 - **Auto-guardado**: Los formularios de edición (nombres de personajes, configuración de campañas) guardan automáticamente al perder foco (onBlur) o al presionar Enter. "Editar campaña" guarda además al dejar de escribir. `useUnsavedWarning` pregunta antes de recargar o cerrar con algo sin guardar.
 - **Salir**: `SessionButtons` en el header de cada sala: "← Lobby" no cierra la sesión, "Cerrar sesión" sí.
+- **Cuenta borrada**: `JwtStrategy` comprueba en cada petición que la cuenta del token exista; si no, 401
 - **Sesión**: cada página usa `useSession`. Si el servidor rechaza el token (401 o el evento `session_expired` de cualquier socket), vuelve al inicio de sesión y dice por qué
 - **Quién falta**: `AbsentNotice` lo dice en todas las pestañas del jugador, máster incluido, y `OfflineTurnNotice` qué pasará con su turno
 - **Al volver**, `lib/characterChanges.ts` compara el personaje con lo último que se vio en ese navegador y cuenta lo que ha cambiado
