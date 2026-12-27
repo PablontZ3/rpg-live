@@ -145,6 +145,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Narrar eventos y decisiones (los jugadores los ven en su pantalla y se conservan al recargar)
    - Hablar por el chat de la campaña; los jugadores también pueden escribirle en privado
    - Dar recompensas (oro, XP, objetos) con catálogos por categoría
+   - Pedir una tirada de atributo contra una dificultad, a la vista o secreta
    - Repartir el botín de cada victoria (oro y objetos, según `backend/content/loot.json`)
    - Crear misiones con XP, oro y objetos, y abrir tiendas
    - Dar un descanso corto o largo a todo el grupo

@@ -156,6 +156,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 
 - Las tiradas a mano (`DiceRoll`) y lo que pasa en cada combate (`CombatLogEntry`) se guardan: al entrar o recargar llegan por `GET /dice/:campaignId/rolls` y por el evento `combat_log`
 - El máster contesta en privado con `recipientId` y enseña una tirada a un solo jugador con `player_only` y `targetUserId`
+- **Tirada contra una dificultad** (`AbilityCheck`): el máster la pide a uno o a varios (`request_check`, en `/dice`), cada jugador tira una vez con su atributo ya con el equipo (`roll_check`, reglas en `dice/check.rules.ts`) y se cierra sola cuando han tirado todos. Con `hidden`, los jugadores no reciben la dificultad (`publicCheck`). En pantalla, `check-panel.tsx` y `check-notice.tsx`
 - El chat mezcla mensajes y tiradas; cada uno elige en su navegador si ve todas, solo las hechas a mano o ninguna (`ChatPanel`)
 - Una decisión lleva al menos dos opciones distintas y se resuelve una sola vez, con una de ellas
 - `ChatPanel` es el chat compartido por jugador y máster. `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
@@ -267,6 +268,7 @@ El sistema emite eventos de Socket.IO para mantener todas las pantallas sincroni
 - **`game_started`**: El máster empieza la partida
 - **`narrative_event`** también llega de lo que narra el propio juego, como un descanso (evento interno `narrative.raised`)
 - **`new_message`**, **`dice_result`**, **`narrative_event`**, **`narrative_resolved`**: Chat, dados y narración
+- **`checks`** / **`check_updated`**: Tiradas pedidas por el máster: las abiertas al conectar, y cada cambio
 - **`campaign_list_updated`**: Emitido globalmente a todos los clientes del lobby cuando se crea, edita o elimina una campaña — permite sincronización instantánea de las listas sin recargar
 - **`combat_sync`**: El combate activo (o `null`), enviado a cada cliente al conectar — así se recupera tras recargar o perder la red
 - **`combat_log`**: Justo después de `combat_sync`, el registro del combate en curso o, si no hay, del último, con su `outcome` y `summary`

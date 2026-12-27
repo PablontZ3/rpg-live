@@ -29,6 +29,7 @@ import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
 import { CombatParticipant, CombatState, DiceRollResult } from '@/lib/types';
+import { CheckPanel } from './check-panel';
 import { EncounterEnemies } from './encounter-enemies';
 import { ItemReward, ItemRewards } from './item-rewards';
 import { LootPanel } from './loot-panel';
@@ -79,7 +80,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const isMaster = !!token && campaign?.masterId === decodeUserId(token);
   const socket = useCampaignSocket({ token: isMaster ? token : null, campaignCode: code });
   const {
-    combatState, events, presence, diceRolls, lobby, gameStarted, combatOutcome,
+    combatState, events, presence, diceRolls, checks, checkError, clearCheckError, sendCheck, lobby, gameStarted, combatOutcome,
     startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
@@ -352,6 +353,20 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         )}
         <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
         <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
+      </section>
+
+      <section className="panel p-4 lg:col-span-3">
+        <h2 className="text-parchment-300 mb-3">Pedir una tirada</h2>
+        <fieldset disabled={finished} className="contents">
+          <CheckPanel
+            checks={checks}
+            characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name }))}
+            error={checkError}
+            onClearError={clearCheckError}
+            onRequest={(check) => sendCheck('request_check', check)}
+            onClose={(checkId) => sendCheck('close_check', { checkId })}
+          />
+        </fieldset>
       </section>
 
       <section className="lg:col-span-2 panel p-4">

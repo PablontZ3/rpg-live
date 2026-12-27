@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { CheckNotice } from './check-notice';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { rankStats, skillAtRank, skillRequiredLevel, skillWarnings } from '@/lib/skills';
@@ -405,6 +406,8 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       <ConnectionNotice lost={connectionLost} />
       <CampaignStatusNotice status={campaign.status} className="mx-4 mb-4" />
       <AbsentNotice campaign={campaign} presence={presence} className="mx-4 mb-4" />
+
+      <CheckNotice checks={socket.checks} characterId={character.id} error={socket.checkError} onClearError={socket.clearCheckError} onRoll={(checkId) => socket.sendCheck('roll_check', { checkId })} />
 
       <div className="mx-4 mb-4 grid grid-cols-2 gap-3">
         {/* Al subir de nivel, la vida nueva llega antes que su máximo: nunca se enseña por encima */}

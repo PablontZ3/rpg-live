@@ -103,6 +103,7 @@ model Campaign {
   chatMessages ChatMessage[]
   quests       Quest[]
   diceRolls    DiceRoll[]
+  checks       AbilityCheck[]
 
   @@index([masterId])
   @@index([status])
@@ -469,6 +470,40 @@ model ChatMessage {
 }
 
 // Tiradas de dados hechas a mano (las de combate están en CombatLogEntry)
+/// El máster pide una tirada de atributo contra una dificultad
+model AbilityCheck {
+  id           String   @id @default(uuid())
+  campaignId   String
+  campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  label        String // para qué es: "Saltar el foso"
+  stat         String // "str" | "dex" | "con" | "int" | "wis" | "cha" | "spd"
+  difficulty   Int
+  hidden       Boolean  @default(false) // los jugadores no ven la dificultad
+  characterIds String[] // a quién se le pide
+  isOpen       Boolean  @default(true) // se cierra cuando han tirado todos, o el máster
+  createdAt    DateTime @default(now())
+
+  rolls CheckRoll[]
+
+  @@index([campaignId, createdAt])
+  @@map("ability_checks")
+}
+
+model CheckRoll {
+  id            String       @id @default(uuid())
+  checkId       String
+  check         AbilityCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+  characterId   String
+  characterName String // su nombre en ese momento
+  die           Int
+  modifier      Int
+  success       Boolean
+  createdAt     DateTime     @default(now())
+
+  @@unique([checkId, characterId]) // una sola tirada cada uno
+  @@map("check_rolls")
+}
+
 model DiceRoll {
   id           String   @id @default(uuid())
   campaignId   String
