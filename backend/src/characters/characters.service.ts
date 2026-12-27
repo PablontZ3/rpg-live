@@ -436,6 +436,7 @@ export class CharactersService implements OnApplicationBootstrap {
    */
   async allocateStatPoint(characterId: string, stat: keyof CoreStats, amount: number) {
     if (amount <= 0) throw new BadRequestException('La cantidad a repartir debe ser positiva.');
+    await this.access.assertNotInCombat(characterId, 'No puedes repartir atributos en pleno combate: espera a que acabe.'); // subir Constitución curaría
     const character = await this.findById(characterId);
     if (character.unspentStatPoints < amount) {
       throw new BadRequestException('No tienes suficientes puntos de atributo pendientes.');
