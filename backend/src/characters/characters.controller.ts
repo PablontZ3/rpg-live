@@ -151,6 +151,13 @@ export class CharactersController {
     return this.characters.getAvailableSkillChoices(id);
   }
 
+  // Qué se eligió con los puntos de cada nivel
+  @Get(':id/points')
+  async pointHistory(@Req() req, @Param('id') id: string) {
+    await this.access.assertCanViewCharacter(id, req.user.sub);
+    return this.characters.getPointHistory(id);
+  }
+
   // El propio jugador elige una de las dos habilidades ofrecidas en un tramo
   @Post(':id/choose-skill')
   async chooseSkill(@Req() req, @Param('id') id: string, @Body() dto: ChooseSkillDto) {

@@ -145,6 +145,7 @@ model Character {
   level      Int @default(1)
   experience Int @default(0)
   unspentStatPoints Int @default(0) // puntos de atributo ganados al subir de nivel, pendientes de repartir
+  pointsTracked Boolean @default(false) // sus puntos gastados tienen historial; los anteriores se reconstruyen al arrancar
   skillPoints Int @default(0) // puntos de habilidad disponibles (1 cada 2 niveles)
   gold       Int @default(0)
 
@@ -175,6 +176,7 @@ model Character {
 
   inventory      InventoryItem[]
   learnedSkills  CharacterSkill[]
+  pointSpends    PointSpend[]
   statusEffects  StatusEffectInstance[]
   combatants     CombatParticipant[]
   chatMessages   ChatMessage[]
@@ -211,6 +213,25 @@ model CharacterSkill {
 
   @@unique([characterId, skillId])
   @@map("character_skills")
+}
+
+enum PointKind {
+  ATTRIBUTE
+  SKILL
+}
+
+/// Un punto gastado y el nivel que lo dio: al bajar de nivel se deshacen los de los niveles perdidos
+model PointSpend {
+  id          Int       @id @default(autoincrement()) // también es el orden en que se gastaron
+  kind        PointKind
+  target      String // atributo ("str"...) o id de la habilidad que subió un rango
+  level       Int // 1 = no corresponde a ningún nivel, no se pierde
+  guessed     Boolean   @default(false) // reconstruido: el personaje es anterior a este historial
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@index([characterId, kind, level])
+  @@map("point_spends")
 }
 
 // ---------------------------------------------------------------------------

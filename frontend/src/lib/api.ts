@@ -1,4 +1,4 @@
-import { ChatMessage, DiceRollResult, NpcInstance, Shop, StartingState } from './types';
+import { ChatMessage, DiceRollResult, NpcInstance, PointHistoryData, Shop, StartingState } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -159,6 +159,8 @@ export const api = {
     request(`/characters/${id}/full-stats`, {}, token),
   allocateStat: (id: string, stat: string, amount: number, token: string) =>
     request(`/characters/${id}/allocate-stat`, { method: 'POST', body: JSON.stringify({ stat, amount }) }, token),
+  getPointHistory: (id: string, token: string) =>
+    request<PointHistoryData>(`/characters/${id}/points`, {}, token),
   getSkillTree: (id: string, token: string) =>
     request(`/characters/${id}/skill-choices`, {}, token),
   chooseSkill: (id: string, data: { tier: number; skillId: string; fromRank: number }, token: string) =>

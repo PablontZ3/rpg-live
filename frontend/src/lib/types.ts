@@ -43,6 +43,12 @@ export interface StartingState {
   inventory: { itemId: string; quantity: number; equippedSlot: string | null }[];
 }
 
+/** Qué se eligió con los puntos de cada nivel (GET /characters/:id/points). Nivel 1 = puntos que no dio ningún nivel */
+export interface PointHistoryData {
+  guessed: boolean;
+  levels: { level: number; attributes: string[]; skills: string[]; pendingAttributes: number; pendingSkills: number }[];
+}
+
 export interface CampaignMember {
   id: string;
   campaignId: string;

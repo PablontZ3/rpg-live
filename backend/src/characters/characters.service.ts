@@ -1,16 +1,17 @@
 import { Injectable, Logger, NotFoundException, OnApplicationBootstrap, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import type { Character, InventoryItem, Prisma } from '@prisma/client';
+import type { Character, CharacterSkill, InventoryItem, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { AccessService } from '../access/access.service';
 import { ContentService } from '../content/content.service';
 import { CharacterPreviewDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
-import { CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxResource, reclaimStatPoints, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
+import { CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxResource, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
 import { skillRequiredLevel } from '../combat/combat.skills';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
 import { startingKit } from './background.rules';
+import { PointKind, guessStatOrder, levelsOfNextPoints } from './points.rules';
 import { clearStatusEffects } from '../combat/status-effects.util';
 import { addItem, lockCharacters, startingInventory } from './inventory.util';
 import { fitsSlot, resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
@@ -77,30 +78,99 @@ export class CharactersService implements OnApplicationBootstrap {
     return stats;
   }
 
-  /** Tras sumar o quitar puntos: los que falten salen de los atributos en los que se gastaron */
-  private settleStatPoints(character: Character, unspentStatPoints: number): CoreStats & { unspentStatPoints: number } {
-    const { str, dex, con, int, wis, cha, spd } = character;
-    const stats = { str, dex, con, int, wis, cha, spd };
-    if (unspentStatPoints >= 0) return { ...stats, unspentStatPoints }; // lo normal: no hace falta mirar el catálogo
-    const settled = reclaimStatPoints(stats, this.startingStats(character), unspentStatPoints);
-    return { ...settled.stats, unspentStatPoints: settled.unspent };
-  }
-
-  /** Antes, bajar de nivel dejaba los atributos subidos y los puntos en negativo: se corrige al arrancar */
+  /** Los personajes anteriores al historial de puntos no lo tienen: se reconstruye al arrancar, una sola vez */
   async onApplicationBootstrap() {
-    const owing = await this.prisma.character.findMany({ where: { unspentStatPoints: { lt: 0 } } });
-    for (const character of owing) {
+    const untracked = await this.prisma.character.findMany({ where: { pointsTracked: false }, include: { learnedSkills: true } });
+    for (const character of untracked) {
       try {
-        const settled = this.settleStatPoints(character, character.unspentStatPoints);
-        if (settled.unspentStatPoints === character.unspentStatPoints) continue; // no hay de dónde quitar
-        await this.prisma.character.update({ where: { id: character.id }, data: settled });
-        await this.clampVitals(character.id);
-        this.logger.log(`${character.name}: atributos ajustados a su nivel ${character.level}`);
+        await this.rebuildPointHistory(character);
       } catch (error) {
         // Un personaje de una raza o clase que ya no está en el catálogo no impide arrancar
-        this.logger.warn(`No se pudieron ajustar los atributos de ${character.name}: ${(error as Error).message}`);
+        this.logger.warn(`No se pudo reconstruir el historial de puntos de ${character.name}: ${(error as Error).message}`);
       }
     }
+  }
+
+  /**
+   * Supone un orden de gasto y lo reparte por niveles. Antes, bajar de nivel
+   * dejaba lo gastado y los puntos en negativo: los que faltan son los últimos.
+   */
+  private async rebuildPointHistory(character: Character & { learnedSkills: CharacterSkill[] }) {
+    const klass = this.content.findById('classes', character.classId);
+    const isStarting = (id: string) => (klass.startingSkills ?? []).includes(id);
+    const skills = [...character.learnedSkills]
+      .sort((a, b) => skillRequiredLevel(klass, a.skillId) - skillRequiredLevel(klass, b.skillId))
+      .flatMap(({ skillId, rank }) => Array<string>(rank - (isStarting(skillId) ? 1 : 0)).fill(skillId)); // la inicial viene de regalo
+    const stats = guessStatOrder(character, this.startingStats(character));
+
+    await this.prisma.$transaction(async (tx) => {
+      const settle = async (kind: PointKind, targets: string[], points: number) => {
+        const owed = Math.min(targets.length, Math.max(0, -points));
+        const kept = targets.slice(0, targets.length - owed);
+        const levels = levelsOfNextPoints(kind, [], character.level, kept.length);
+        await tx.pointSpend.createMany({ data: kept.map((target, i) => ({ characterId: character.id, kind, target, level: levels[i], guessed: true })) });
+        return { undone: targets.slice(kept.length), points: points + owed };
+      };
+      const attributes = await settle('ATTRIBUTE', stats, character.unspentStatPoints);
+      const learned = await settle('SKILL', skills, character.skillPoints);
+      await this.undoSkillRanks(tx, character.id, learned.undone);
+      await tx.character.update({
+        where: { id: character.id },
+        data: {
+          ...this.withoutPoints(character, attributes.undone),
+          unspentStatPoints: attributes.points,
+          skillPoints: learned.points,
+          pointsTracked: true,
+        },
+      });
+      if (attributes.undone.length + learned.undone.length > 0) {
+        this.logger.log(`${character.name}: ajustado a su nivel ${character.level} (${attributes.undone.length} puntos de atributo y ${learned.undone.length} de habilidad menos)`);
+      }
+    });
+    await this.clampVitals(character.id);
+  }
+
+  private withoutPoints(character: Character, undone: string[]): CoreStats {
+    const { str, dex, con, int, wis, cha, spd } = character;
+    const stats = { str, dex, con, int, wis, cha, spd };
+    for (const key of undone) stats[key as keyof CoreStats]--;
+    return stats;
+  }
+
+  /** Un rango menos por cada punto deshecho; sin rangos, la habilidad se olvida */
+  private async undoSkillRanks(tx: Prisma.TransactionClient, characterId: string, undone: string[]) {
+    for (const skillId of undone) {
+      await tx.characterSkill.updateMany({ where: { characterId, skillId }, data: { rank: { decrement: 1 } } });
+    }
+    if (undone.length > 0) await tx.characterSkill.deleteMany({ where: { characterId, rank: { lte: 0 } } });
+  }
+
+  private async spentLevels(characterId: string, kind: PointKind): Promise<number[]> {
+    const spends = await this.prisma.pointSpend.findMany({ where: { characterId, kind }, select: { level: true } });
+    return spends.map((s) => s.level);
+  }
+
+  /** Qué se decidió con los puntos de cada nivel, y cuántos quedan por gastar de cada uno */
+  async getPointHistory(characterId: string) {
+    const { level, unspentStatPoints, skillPoints } = await this.findById(characterId);
+    const spends = await this.prisma.pointSpend.findMany({ where: { characterId }, orderBy: { id: 'asc' } });
+    const spentLevels = (kind: PointKind) => spends.filter((s) => s.kind === kind).map((s) => s.level);
+    const pending = {
+      ATTRIBUTE: levelsOfNextPoints('ATTRIBUTE', spentLevels('ATTRIBUTE'), level, Math.max(0, unspentStatPoints)),
+      SKILL: levelsOfNextPoints('SKILL', spentLevels('SKILL'), level, Math.max(0, skillPoints)),
+    };
+    const levels = [...new Set([...spends.map((s) => s.level), ...pending.ATTRIBUTE, ...pending.SKILL])].sort((a, b) => a - b);
+    const targets = (kind: PointKind, of: number) => spends.filter((s) => s.kind === kind && s.level === of).map((s) => s.target);
+    return {
+      guessed: spends.some((s) => s.guessed),
+      levels: levels.map((of) => ({
+        level: of,
+        attributes: targets('ATTRIBUTE', of),
+        skills: targets('SKILL', of).map((id) => this.content.findById('skills', id).name as string),
+        pendingAttributes: pending.ATTRIBUTE.filter((l) => l === of).length,
+        pendingSkills: pending.SKILL.filter((l) => l === of).length,
+      })),
+    };
   }
 
   /** Crea un personaje desde el lobby, SIN campaña asociada */
@@ -116,6 +186,7 @@ export class CharactersService implements OnApplicationBootstrap {
         appearance: dto.appearance,
         ownerId,
         ...stats,
+        pointsTracked: true,
         gold,
         currentHp: hp,
         currentMp: mp,
@@ -319,16 +390,24 @@ export class CharactersService implements OnApplicationBootstrap {
     if (!before) throw new NotFoundException('Personaje no encontrado.');
     const progress = xpProgress(before, Math.min(delta, MAX_TOTAL - before.experience));
 
-    const points = this.settleStatPoints(before, before.unspentStatPoints + progress.statPointsGained);
-    const max = this.maxVitals({ ...before, ...points, level: progress.level });
+    // Al bajar de nivel se deshace lo que se decidió con los niveles perdidos; al volver a subir, se decide otra vez
+    const lost = progress.levelsGained < 0 ? { characterId, level: { gt: progress.level } } : null;
+    const undone = lost ? await tx.pointSpend.findMany({ where: lost }) : [];
+    if (lost) await tx.pointSpend.deleteMany({ where: lost });
+    const targets = (kind: PointKind) => undone.filter((s) => s.kind === kind).map((s) => s.target);
+    await this.undoSkillRanks(tx, characterId, targets('SKILL'));
+    const stats = this.withoutPoints(before, targets('ATTRIBUTE'));
+
+    const max = this.maxVitals({ ...before, ...stats, level: progress.level });
     const levelUp = progress.levelsGained > 0;
     const character = await tx.character.update({
       where: { id: characterId },
       data: {
         experience: progress.experience,
         level: progress.level,
-        ...points,
-        skillPoints: { increment: progress.skillPointsGained },
+        ...stats,
+        unspentStatPoints: { increment: progress.statPointsGained + targets('ATTRIBUTE').length },
+        skillPoints: { increment: progress.skillPointsGained + targets('SKILL').length },
         // Subir de nivel restaura vida y recurso, pero no levanta a un caído
         currentHp: levelUp && before.currentHp > 0 ? max.hp : Math.max(0, Math.min(max.hp, before.currentHp)),
         currentMp: levelUp ? max.mp : Math.max(0, Math.min(max.mp, before.currentMp)),
@@ -363,15 +442,19 @@ export class CharactersService implements OnApplicationBootstrap {
     }
     const before = this.maxVitals(character);
     const after = this.maxVitals({ ...character, [stat]: character[stat] + amount });
-    const updated = await this.prisma.character.update({
-      where: { id: characterId },
-      data: {
-        [stat]: { increment: amount },
-        unspentStatPoints: { decrement: amount },
-        currentHp: { increment: character.currentHp > 0 ? after.hp - before.hp : 0 }, // no levanta a un caído
-        currentMp: { increment: after.mp - before.mp },
-      },
-    });
+    const levels = levelsOfNextPoints('ATTRIBUTE', await this.spentLevels(characterId, 'ATTRIBUTE'), character.level, amount);
+    const [updated] = await this.prisma.$transaction([
+      this.prisma.character.update({
+        where: { id: characterId },
+        data: {
+          [stat]: { increment: amount },
+          unspentStatPoints: { decrement: amount },
+          currentHp: { increment: character.currentHp > 0 ? after.hp - before.hp : 0 }, // no levanta a un caído
+          currentMp: { increment: after.mp - before.mp },
+        },
+      }),
+      this.prisma.pointSpend.createMany({ data: levels.map((level) => ({ characterId, kind: 'ATTRIBUTE' as const, target: stat, level })) }),
+    ]);
     await this.announceVitals(updated);
     return updated;
   }
@@ -423,7 +506,7 @@ export class CharactersService implements OnApplicationBootstrap {
 
     return {
       level: character.level,
-      skillPoints: Math.max(0, character.skillPoints), // al bajar de nivel queda una deuda que no hace falta enseñar
+      skillPoints: Math.max(0, character.skillPoints),
       maxSkillPoints: Math.floor(character.level / 2), // 1 punto cada 2 niveles
       tiers
     };
@@ -498,7 +581,8 @@ export class CharactersService implements OnApplicationBootstrap {
 
     }
 
-    // El punto y el rango, a la vez: o los dos o ninguno
+    // El punto, su anotación y el rango, a la vez: o todo o nada
+    const [level] = levelsOfNextPoints('SKILL', await this.spentLevels(characterId, 'SKILL'), character.level, 1);
     const [, learned] = await this.prisma.$transaction([
       this.prisma.character.update({ where: { id: characterId }, data: { skillPoints: { decrement: 1 } } }),
       this.prisma.characterSkill.upsert({
@@ -506,6 +590,7 @@ export class CharactersService implements OnApplicationBootstrap {
         create: { characterId, skillId, rank: 1 },
         update: { rank: { increment: 1 } },
       }),
+      this.prisma.pointSpend.create({ data: { characterId, kind: 'SKILL', target: skillId, level } }),
     ]);
     return learned;
   }

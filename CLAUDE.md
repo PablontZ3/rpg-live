@@ -87,7 +87,8 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Bandos**: `isPartySide` (`combat.sides.ts`). Las criaturas invocadas por un jugador son `EnemyInstance` con `isAlly`; las invocadas no dan XP y desaparecen al acabar el combate.
 - **La Velocidad del equipo cuenta** en la iniciativa y el movimiento: usa `getEffectiveStats`, nunca `character.spd`
 - **La vida máxima es por clase y nivel**, no una fórmula genérica: cada clase define `baseHp`/`hpPerLevel` en `content/classes.json`, más el modificador de Constitución.
-- **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que da los puntos y restaura vida y recurso al subir de nivel. No levanta a un caído. Al bajar de nivel se pierden los puntos de atributo de esos niveles: primero los no repartidos y luego los puestos, del atributo que más tenga y sin bajar de los iniciales (`reclaimStatPoints`); al volver a subir se reparten de nuevo. La XP de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
+- **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que da los puntos y restaura vida y recurso al subir de nivel. No levanta a un caído. La XP de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
+- **Cada punto gastado se anota con el nivel que lo dio** (`PointSpend`, reglas en `characters/points.rules.ts`), empezando por el nivel más bajo con puntos sin gastar. Bajar de nivel deshace justo lo de los niveles perdidos, atributos y rangos de habilidad, y al volver a subir se reparten de nuevo. Todo lo que gaste o devuelva puntos debe escribir ahí. Los personajes anteriores (`pointsTracked: false`) reciben un historial aproximado al arrancar (`guessed`). Se ve en `PointHistory`, en la ficha del jugador y en la del máster
 - **La XP es acumulativa de verdad** (nunca se resetea a 0 al subir de nivel): `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`.
 
 ## Sistema de combate táctico (mapa 10×10)
@@ -151,7 +152,7 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
 - **3 opciones únicas por tier** (sin repeticiones de habilidades entre tiers)
 - **Puntos de habilidad**: Ganas 1 punto cada 2 niveles (máximo 10 puntos a nivel 20)
 - **La habilidad inicial se mejora desde el nivel 2**: si no está en el árbol, sale en el tramo 1 (`STARTING_TIER`). Lo ya aprendido se puede mejorar aunque su tramo siga cerrado
-- **Quien baja de nivel no olvida lo aprendido, pero no puede usarlo ni mejorarlo** hasta recuperar el nivel (`combat.skills.ts:skillRequiredLevel`, replicada en `frontend/src/lib/skills.ts`)
+- **Quien baja de nivel pierde los rangos comprados con puntos de los niveles perdidos.** Lo que conserva de un tramo superior a su nivel no puede usarlo ni mejorarlo hasta recuperarlo (`combat.skills.ts:skillRequiredLevel`, replicada en `frontend/src/lib/skills.ts`)
 - **Schema**: `Character.skillPoints: Int @default(0)` + `CharacterSkill.rank: Int @default(1)`
 
 ### Mejora progresiva (Rangos I-X)
@@ -359,6 +360,7 @@ Migraciones recientes importantes:
 - Sistema de 9 slots de equipamiento
 - Campo `rank` en CharacterSkill para habilidades mejoradas
 - Campos `posX`/`posY` en CombatParticipant para mapa táctico
+- `point_spends`: qué se eligió con los puntos de cada nivel
 
 ## Scripts de mantenimiento
 

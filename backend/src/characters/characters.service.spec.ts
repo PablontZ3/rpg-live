@@ -29,7 +29,7 @@ describe('getAvailableSkillChoices', () => {
 
 describe('chooseSkill', () => {
   function build(character: object) {
-    const prisma = { character: { update: jest.fn() }, characterSkill: { upsert: jest.fn() }, $transaction: jest.fn().mockResolvedValue([{}, {}]) };
+    const prisma = { character: { update: jest.fn() }, characterSkill: { upsert: jest.fn() }, pointSpend: { findMany: jest.fn().mockResolvedValue([]), create: jest.fn() }, $transaction: jest.fn().mockResolvedValue([{}, {}]) };
     const service = new CharactersService(prisma as any, content as any, {} as any, {} as any);
     jest.spyOn(service, 'findById').mockResolvedValue({ classId: 'x', level: 5, skillPoints: 3, learnedSkills: [{ skillId: 'fireball', rank: 2 }], ...character } as any);
     return { service, prisma };
