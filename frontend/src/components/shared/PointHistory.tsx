@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingText } from '@/components/shared/Working';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/api';
 import { STAT_LABELS } from '@/lib/itemStats';
@@ -30,7 +31,7 @@ export function PointHistory({ characterId, token, version }: PointHistoryProps)
   }, [characterId, token, version]);
 
   if (error) return <p role="alert" className="text-sm text-ember-400">{error}</p>;
-  if (!history) return <p className="text-sm text-parchment-700">Cargando…</p>;
+  if (!history) return <LoadingText text="Cargando…" className="text-sm" />;
   if (history.levels.length === 0) return <p className="text-sm text-parchment-700">Todavía no hay nada: los puntos llegan a partir del nivel 2.</p>;
 
   return (

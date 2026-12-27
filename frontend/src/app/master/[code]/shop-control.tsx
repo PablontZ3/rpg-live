@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingText } from '@/components/shared/Working';
 import { useEffect, useState } from 'react';
 import { useAction } from '@/hooks/useAction';
 import { api } from '@/lib/api';
@@ -25,7 +26,7 @@ export function ShopControl({ campaignId, openShopId, itemTemplates, token, onCh
   }, []);
 
   if (loadError) return <p className="text-sm text-ember-400">{loadError}</p>;
-  if (!shops) return <p className="text-sm text-parchment-500">Cargando tiendas…</p>;
+  if (!shops) return <LoadingText text="Cargando tiendas…" className="text-sm" />;
 
   const setShop = (shopId: string | null) => run(() => api.setShop(campaignId, shopId, token));
 

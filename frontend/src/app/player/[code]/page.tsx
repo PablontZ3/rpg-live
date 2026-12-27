@@ -47,18 +47,19 @@ import { TargetSelect, sortTargets } from '@/components/shared/TargetSelect';
 import { questReward } from '@/lib/quests';
 import { GuardControls } from '@/components/shared/GuardControls';
 import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFireDialog';
+import { LoadingText } from '@/components/shared/Working';
 import { StatusList } from '@/components/shared/StatusList';
 import { Character, CombatParticipant, CombatState, Shop } from '@/lib/types';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
 
 // Lazy load componentes pesados que solo se usan condicionalmente
 const CombatGrid = dynamic(() => import('@/components/shared/CombatGrid').then(mod => ({ default: mod.CombatGrid })), {
-  loading: () => <div className="text-center text-parchment-500">Cargando mapa...</div>,
+  loading: () => <LoadingText text="Cargando mapa…" />,
   ssr: false,
 });
 
 const SkillTree = dynamic(() => import('@/components/shared/SkillTree').then(mod => ({ default: mod.SkillTree })), {
-  loading: () => <div className="text-center text-parchment-500">Cargando habilidades...</div>,
+  loading: () => <LoadingText text="Cargando habilidades…" />,
   ssr: false,
 });
 
@@ -212,7 +213,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
 function Loading({ text }: { text: string }) {
   return (
     <main className="min-h-screen flex items-center justify-center">
-      <p className="text-parchment-500 font-display">{text}</p>
+      <LoadingText text={text} className="font-display" />
     </main>
   );
 }
@@ -322,7 +323,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   const [tab, setTab] = useState<Tab>('personaje');
   const [targetId, setTargetId] = useState(''); // aquí, para no perder el objetivo al ir al mapa y volver
   const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number; maxMp: number; critChance: number } | null>(null);
-  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, guard, endTurn, combatError, clearCombatError, characterHp, combatLog, combatOutcome, combatSummary, clearCombatOutcome, chatError, connectionLost, itemGranted, presence } = socket;
+  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, guard, endTurn, combatError, clearCombatError, acting, characterHp, combatLog, combatOutcome, combatSummary, clearCombatOutcome, chatError, connectionLost, itemGranted, presence } = socket;
   const liveHp = characterHp[character.id]?.currentHp ?? character.currentHp;
 
   const myParticipant = combatState?.participants.find((p: any) => p.character?.id === character.id);
@@ -518,6 +519,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             resourceName={resourceName}
             presence={presence}
             myTurn={myTurn}
+            acting={acting}
             combatState={combatState}
             character={character}
             skillTemplates={skillTemplates}
@@ -568,7 +570,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           />
         )}
         {tab === 'mapa' && combatState && (
-          <MapTab combatState={combatState} characterId={character.id} presence={presence} masterId={campaign.masterId} moveParticipant={socket.move} />
+          <MapTab combatState={combatState} characterId={character.id} presence={presence} masterId={campaign.masterId} acting={acting} moveParticipant={socket.move} />
         )}
       </div>
     </main>
@@ -850,7 +852,7 @@ function StatsTab({ character, token, onChanged, fullStats, background }: { char
   );
 }
 
-function SkillsTab({ resourceName, presence, myTurn, combatState, character, skillTemplates, klass, masterId, targetId, onTargetChange, onUseSkill, onBasicAttack, onGuard, onEndTurn, token, onCharacterChanged }: any) {
+function SkillsTab({ resourceName, presence, myTurn, acting, combatState, character, skillTemplates, klass, masterId, targetId, onTargetChange, onUseSkill, onBasicAttack, onGuard, onEndTurn, token, onCharacterChanged }: any) {
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   useEffect(() => {
     api.getContent('status_effects').then(setStatusTemplates as any).catch(() => {});
@@ -975,41 +977,44 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
           : `Elige un objetivo: ataque básico (gratis) o una habilidad${learnedSkills.some((s: any) => s.cost > 0) ? ` (gasta ${resourceName})` : ''}. Te acercas solo si te llega el movimiento. Un enemigo en diagonal está a 2 casillas.`}
       </p>
       {guardian && <p className="text-sm text-arcane-400">{participantName(guardian)} te protege mientras siga a tu lado.</p>}
-      {myTurn && <button data-tour="end-turn" onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
-      {myTurn && isStanding(myParticipant) && <GuardControls actor={myParticipant} participants={combatState.participants} onGuard={onGuard} />}
-      <div data-tour="combat-target" className="space-y-4 empty:hidden">
-        {targets.length > 0 && <TargetSelect actor={myParticipant} targets={targets} value={target?.id ?? ''} onChange={onTargetChange} />}
-        {target && (
-          <div className={`border rounded-sm p-3 space-y-3 ${isMate ? 'border-arcane-600' : 'border-stone-700'}`}>
-            <p className="text-sm text-parchment-300">
-              <ParticipantIcon participant={target} className={`inline w-6 h-6 mr-2 align-text-bottom ${sideColor(target)}`} />
-              {participantName(target)}{isOffline(target, presence) && ' (sin conexión)'} ({participantEntity(target)?.currentHp} HP)
-              <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}</span>
-              <StatusList statuses={target.statuses} />
-            </p>
-            {isMate && supportSkills(target, allySkills).length > 0 && (
-              <div className="flex flex-wrap gap-2">{supportSkills(target, allySkills).map((skill: any) => renderSkillButton(skill, target))}</div>
-            )}
-            {isStanding(target) && (
-              <>
-                {isMate && <p className="text-xs text-ember-400">Atacarle, aunque es de tu bando (te pedirá confirmación):</p>}
-                <div className="flex flex-wrap gap-2">
-                  <button disabled={!actionAvailable} onClick={() => attack('Ataque básico', target, () => onBasicAttack(target.id))} className="btn-secondary text-xs disabled:opacity-40">
-                    Ataque básico
-                  </button>
-                  {attackSkills.map((skill: any) => renderSkillButton(skill, target))}
-                </div>
-              </>
-            )}
+      {/* Mientras el servidor contesta, apagado todo a la vez: lo pulsado ahora no se enviaría */}
+      <fieldset disabled={acting} className="min-w-0 space-y-4">
+        {myTurn && <button data-tour="end-turn" onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
+        {myTurn && isStanding(myParticipant) && <GuardControls actor={myParticipant} participants={combatState.participants} onGuard={onGuard} />}
+        <div data-tour="combat-target" className="space-y-4 empty:hidden">
+          {targets.length > 0 && <TargetSelect actor={myParticipant} targets={targets} value={target?.id ?? ''} onChange={onTargetChange} />}
+          {target && (
+            <div className={`border rounded-sm p-3 space-y-3 ${isMate ? 'border-arcane-600' : 'border-stone-700'}`}>
+              <p className="text-sm text-parchment-300">
+                <ParticipantIcon participant={target} className={`inline w-6 h-6 mr-2 align-text-bottom ${sideColor(target)}`} />
+                {participantName(target)}{isOffline(target, presence) && ' (sin conexión)'} ({participantEntity(target)?.currentHp} HP)
+                <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}</span>
+                <StatusList statuses={target.statuses} />
+              </p>
+              {isMate && supportSkills(target, allySkills).length > 0 && (
+                <div className="flex flex-wrap gap-2">{supportSkills(target, allySkills).map((skill: any) => renderSkillButton(skill, target))}</div>
+              )}
+              {isStanding(target) && (
+                <>
+                  {isMate && <p className="text-xs text-ember-400">Atacarle, aunque es de tu bando (te pedirá confirmación):</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <button disabled={!actionAvailable} onClick={() => attack('Ataque básico', target, () => onBasicAttack(target.id))} className="btn-secondary text-xs disabled:opacity-40">
+                      Ataque básico
+                    </button>
+                    {attackSkills.map((skill: any) => renderSkillButton(skill, target))}
+                  </div>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+        {ownSkills.length > 0 && (
+          <div className="border border-arcane-600 rounded-sm p-3">
+            <p className="text-sm text-parchment-300 mb-2">Sobre ti ({myParticipant.character.currentHp} HP)<StatusList statuses={myParticipant.statuses} /></p>
+            <div className="flex flex-wrap gap-2">{ownSkills.map((skill: any) => renderSkillButton(skill, myParticipant))}</div>
           </div>
         )}
-      </div>
-      {ownSkills.length > 0 && (
-        <div className="border border-arcane-600 rounded-sm p-3">
-          <p className="text-sm text-parchment-300 mb-2">Sobre ti ({myParticipant.character.currentHp} HP)<StatusList statuses={myParticipant.statuses} /></p>
-          <div className="flex flex-wrap gap-2">{ownSkills.map((skill: any) => renderSkillButton(skill, myParticipant))}</div>
-        </div>
-      )}
+      </fieldset>
       <FriendlyFireDialog pending={friendlyFire} onClose={() => setFriendlyFire(null)} />
       {character.skillPoints > 0 && (
         <details className="border border-gold-600 rounded-sm p-3">
@@ -1021,14 +1026,14 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
   );
 }
 
-function MapTab({ combatState, characterId, presence, masterId, moveParticipant }: { combatState: CombatState; characterId: string; presence: { id: string }[]; masterId: string; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
+function MapTab({ combatState, characterId, presence, masterId, acting, moveParticipant }: { combatState: CombatState; characterId: string; presence: { id: string }[]; masterId: string; acting: boolean; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
   const [movingTo, setMovingTo] = useState<{ x: number; y: number } | null>(null);
   const [showOpportunityWarning, setShowOpportunityWarning] = useState(false);
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const myParticipant = combatState.participants.find((p: any) => p.character?.id === characterId);
   const isMyTurn = currentParticipant?.character?.id === characterId;
 
-  const canMove = isMyTurn && !!myParticipant && myParticipant.movementLeft > 0;
+  const canMove = isMyTurn && !acting && !!myParticipant && myParticipant.movementLeft > 0;
   const reachable = canMove ? reachableCells(combatState.participants, myParticipant) : undefined;
 
   function checkOpportunityAttack(toX: number, toY: number) {

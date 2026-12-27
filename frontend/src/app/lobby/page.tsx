@@ -22,6 +22,7 @@ import { AccountModal } from './account-modal';
 import { Account } from '@/lib/types';
 import { useSession } from '@/hooks/useSession';
 import { createNamespaceSocket } from '@/lib/socket';
+import { LoadingText } from '@/components/shared/Working';
 import { useOnce } from '@/hooks/useOnce';
 import { useTutorial } from '@/hooks/useHelp';
 import { TutorialId } from '@/lib/tutorials';
@@ -53,6 +54,8 @@ function UnifiedHub() {
   const { token, setToken, expired } = useSession();
   const [tab, setTab] = useState<Tab>(searchParams.get('tab') === 'mis-campañas' ? 'mis-campañas' : 'personajes');
   const [characters, setCharacters] = useState<Character[]>([]);
+  // Qué listas han llegado ya: hasta entonces no se puede decir que estén vacías
+  const [loaded, setLoaded] = useState({ characters: false, mastered: false, open: false });
   const [stats, setStats] = useState<any>(null);
   const [masteredCampaigns, setMasteredCampaigns] = useState<any[]>([]);
   const [playedCampaigns, setPlayedCampaigns] = useState<any[]>([]);
@@ -72,13 +75,15 @@ function UnifiedHub() {
   const [joinError, setJoinError] = useState<string | null>(null);
 
   const refresh = useCallback(async (t: string) => {
+    const arrived = (list: Partial<typeof loaded>) => setLoaded((prev) => ({ ...prev, ...list }));
     try {
       await api.getMyCharacters(t).then(setCharacters as any);
+      arrived({ characters: true });
       api.getGlobalStats(t).then(setStats);
       api.getAccount(t).then(setAccount);
-      api.getMasteredCampaigns(t).then(setMasteredCampaigns as any).catch(() => setMasteredCampaigns([]));
+      api.getMasteredCampaigns(t).then(setMasteredCampaigns as any).catch(() => setMasteredCampaigns([])).finally(() => arrived({ mastered: true }));
       api.getPlayedCampaigns(t).then(setPlayedCampaigns as any).catch((err) => setError(err.message));
-      api.getPublicCampaigns().then(setPublicCampaigns as any);
+      api.getPublicCampaigns().then(setPublicCampaigns as any).finally(() => arrived({ open: true }));
       api.getContent('races').then(setRaces as any);
       api.getContent('classes').then(setClasses as any);
       api.getContent('backgrounds').then(setBackgrounds as any);
@@ -217,7 +222,8 @@ function UnifiedHub() {
             {characters.map((c) => (
               <CharacterCard key={c.id} character={c} token={token} races={races} classes={classes} backgrounds={backgrounds} onChanged={() => refresh(token)} />
             ))}
-            {characters.length === 0 && <p className="col-span-full text-parchment-700 text-sm">Todavía no tienes personajes. Crea el primero.</p>}
+            {!loaded.characters && !error && <LoadingText text="Cargando tus personajes…" className="col-span-full" />}
+            {loaded.characters && characters.length === 0 && <p className="col-span-full text-parchment-700 text-sm">Todavía no tienes personajes. Crea el primero.</p>}
           </div>
           {showCreateCharacter && (
             <CreateCharacterModal token={token} onClose={() => setShowCreateCharacter(false)} onCreated={() => { setShowCreateCharacter(false); refresh(token); }} />
@@ -239,7 +245,8 @@ function UnifiedHub() {
                 onEnter={() => router.push(`/master/${c.code}`)}
               />
             ))}
-            {masteredCampaigns.length === 0 && (
+            {!loaded.mastered && !error && <LoadingText text="Cargando tus campañas…" className="col-span-full" />}
+            {loaded.mastered && masteredCampaigns.length === 0 && (
               <p className="col-span-full text-parchment-700 text-sm">
                 Todavía no has creado ninguna campaña. Crea una para convertirte en Máster.
               </p>
@@ -271,7 +278,7 @@ function UnifiedHub() {
               <option value="">Elige un personaje…</option>
               {characters.map((c) => <option key={c.id} value={c.id}>{c.name} (Nv.{c.level})</option>)}
             </select>
-            {characters.length === 0 && <p className="text-xs text-ember-400 mt-2">No tienes personajes todavía. Crea uno en la pestaña "Personajes" primero.</p>}
+            {loaded.characters && characters.length === 0 && <p className="text-xs text-ember-400 mt-2">No tienes personajes todavía. Crea uno en la pestaña "Personajes" primero.</p>}
           </div>
 
           <div data-tour="join-code" className="panel p-4">
@@ -298,7 +305,8 @@ function UnifiedHub() {
                   <button onClick={() => handleJoin(c.code)} disabled={!joinCharacterId} className="btn-secondary text-sm disabled:opacity-40">Unirse ({c.code})</button>
                 </div>
               ))}
-              {publicCampaigns.length === 0 && <p className="col-span-full text-parchment-700 text-sm">No hay campañas públicas abiertas ahora mismo.</p>}
+              {!loaded.open && !error && <LoadingText text="Buscando campañas…" className="col-span-full" />}
+              {loaded.open && publicCampaigns.length === 0 && <p className="col-span-full text-parchment-700 text-sm">No hay campañas públicas abiertas ahora mismo.</p>}
             </div>
           </div>
         </section>

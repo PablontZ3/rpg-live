@@ -18,6 +18,7 @@ import { useSession } from '@/hooks/useSession';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
 import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
+import { LoadingText } from '@/components/shared/Working';
 import { useTutorial } from '@/hooks/useHelp';
 import { HelpButtons, TutorialButton, TutorialOffer } from '@/components/help/HelpButtons';
 import { useOnce } from '@/hooks/useOnce';
@@ -49,12 +50,12 @@ import { questReward } from '@/lib/quests';
 
 // Lazy load componentes de combate (solo se usan durante combate)
 const TacticalGrid = dynamic(() => import('./tactical-grid').then(mod => ({ default: mod.TacticalGrid })), {
-  loading: () => <div className="text-center text-parchment-500">Cargando grid táctico...</div>,
+  loading: () => <LoadingText text="Cargando mapa…" />,
   ssr: false,
 });
 
 const CombatGrid = dynamic(() => import('@/components/shared/CombatGrid').then(mod => ({ default: mod.CombatGrid })), {
-  loading: () => <div className="text-center text-parchment-500">Cargando mapa...</div>,
+  loading: () => <LoadingText text="Cargando mapa…" />,
   ssr: false,
 });
 
@@ -92,7 +93,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
-    combatLog, clearCombatOutcome, combatError, clearCombatError,
+    combatLog, clearCombatOutcome, combatError, clearCombatError, acting,
     basicAttack, guard, move, messages, sendMessage, chatError, hydrateEvents, hydrateChat,
     actionError, clearActionError, connectionLost,
   } = socket;
@@ -169,7 +170,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   if (!token) return <AuthGate title={`Panel de Máster · ${code}`} subtitle="Inicia sesión para dirigir esta campaña." expired={expired} onAuth={setToken} />;
   if (!campaign) {
     if (loadError) return <RoomUnavailable message={loadError} onRetry={() => { setLoadError(null); refresh(token); }} />;
-    return <main className="min-h-screen flex items-center justify-center"><p className="text-parchment-500">Cargando…</p></main>;
+    return <main className="min-h-screen flex items-center justify-center"><LoadingText text="Cargando la campaña…" /></main>;
   }
 
   if (!isMaster) {
@@ -304,6 +305,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <CombatControl
             combatState={combatState}
             combatLog={combatLog}
+            acting={acting}
             presence={presence}
             latecomers={combatState.pvp ? [] : members.map((m: any) => m.character).filter((c: any) => c && c.currentHp > 0 && !combatState.participants.some((p) => p.character?.id === c.id))}
             onAddCharacter={(characterId: string) => addToCombat(combatState.id, characterId)}
@@ -427,6 +429,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           skillTemplates={skillTemplates}
           token={token}
           startError={combatError}
+          starting={acting}
           onClearStartError={clearCombatError}
           onClose={() => setShowEncounterModal(false)}
           onCampaignChanged={() => { refresh(token); notifyCampaignChanged(); }}
@@ -544,7 +547,7 @@ function KickedPlayers({ players = [], onReadmit }: { players?: { userId: string
   );
 }
 
-function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, startError, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
+function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, startError, starting, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
   useTutorial('master-encuentro');
   const [selectedChars, setSelectedChars] = useState<string[]>([]);
   const [selectedEnemies, setSelectedEnemies] = useState<string[]>([]);
@@ -728,10 +731,10 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           <button onClick={onClose} className="btn-secondary">Cancelar</button>
           <button
             onClick={start}
-            disabled={!ready}
+            disabled={!ready || starting}
             className="btn-primary disabled:opacity-40"
           >
-            Iniciar combate
+            {starting ? 'Preparando…' : 'Iniciar combate'}
           </button>
         </div>
       </div>
@@ -1090,7 +1093,7 @@ function describeReward({ text, rewarded, absent }: { text: string; rewarded: st
   return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
-function CombatControl({ combatState, combatLog, presence, latecomers, statusTemplates, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
+function CombatControl({ combatState, combatLog, acting, presence, latecomers, statusTemplates, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
   const [showMap, setShowMap] = useState(false);
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const npcTurn = currentParticipant?.npc?.controlledByMaster && currentParticipant.npc.currentHp > 0 ? currentParticipant : null;
@@ -1112,18 +1115,20 @@ function CombatControl({ combatState, combatLog, presence, latecomers, statusTem
       <OfflineTurnNotice current={currentParticipant} presence={presence} />
 
       {npcTurn && (
-        <NpcTurnControls
-          combatState={combatState}
-          participant={npcTurn}
-          onAttack={(targetId) => onNpcAttack(npcTurn.id, targetId)}
-          onGuard={(allyId) => onNpcGuard(npcTurn.id, allyId)}
-          onEndTurn={onEndTurn}
-        />
+        <fieldset disabled={acting} className="min-w-0">
+          <NpcTurnControls
+            combatState={combatState}
+            participant={npcTurn}
+            onAttack={(targetId) => onNpcAttack(npcTurn.id, targetId)}
+            onGuard={(allyId) => onNpcGuard(npcTurn.id, allyId)}
+            onEndTurn={onEndTurn}
+          />
+        </fieldset>
       )}
 
       {showMap && (
         <div className="border border-stone-700 rounded-sm p-3 bg-stone-900">
-          <MapTab combatState={combatState} mover={npcTurn} onCellClick={npcTurn?.movementLeft > 0 ? (x, y) => onNpcMove(npcTurn.id, x, y) : undefined} />
+          <MapTab combatState={combatState} mover={npcTurn} onCellClick={npcTurn?.movementLeft > 0 && !acting ? (x, y) => onNpcMove(npcTurn.id, x, y) : undefined} />
         </div>
       )}
 
@@ -1141,7 +1146,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, statusTem
         </div>
       )}
       <div data-tour="c-controls" className="flex flex-wrap gap-2">
-        <button onClick={onEndTurn} className="btn-secondary text-sm">Forzar avance de turno</button>
+        <button onClick={onEndTurn} disabled={acting} className="btn-secondary text-sm disabled:opacity-40">Forzar avance de turno</button>
         <button onClick={onFinish} className="px-3 py-2 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Finalizar combate</button>
       </div>
     </div>

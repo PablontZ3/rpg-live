@@ -1,5 +1,6 @@
 'use client';
 
+import { LoadingText } from '@/components/shared/Working';
 import { useEffect, useState } from 'react';
 import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
 import { useAction } from '@/hooks/useAction';
@@ -27,7 +28,7 @@ export function CraftingPanel({ campaignId, character, itemTemplates, token, onC
   }, []);
 
   if (loadError) return <p className="text-sm text-ember-400">{loadError}</p>;
-  if (!recipes) return <p className="text-sm text-parchment-500">Cargando recetas…</p>;
+  if (!recipes) return <LoadingText text="Cargando recetas…" className="text-sm" />;
 
   const nameOf = (id: string) => itemTemplates.find((t) => t.id === id)?.name ?? id;
   const owned = (itemId: string) =>
