@@ -1,4 +1,4 @@
-import { cellFarthestFrom, cellInRange, cellToFlee, cellToward, isInsideMap, manhattan, placeCombatants, stepsBetween } from './combat.grid';
+import { cellFarthestFrom, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, manhattan, placeCombatants, stepsBetween } from './combat.grid';
 
 const free = { standing: [], fallen: [] };
 const at = (x: number, y: number) => ({ x, y });
@@ -36,6 +36,24 @@ describe('caminos por el mapa', () => {
   it('huye a donde la amenaza queda más lejos, sin atravesar a nadie', () => {
     expect(cellToFlee(at(1, 0), [at(0, 0)], 3, { standing: [at(0, 0)], fallen: [] }).steps).toBe(3);
     expect(cellToFlee(at(0, 0), [at(1, 0)], 5, { standing: [at(1, 0), at(0, 1)], fallen: [] })).toEqual({ cell: at(0, 0), steps: 0 });
+  });
+});
+
+describe('cellToShoot', () => {
+  it('se aleja lo que le deja su alcance', () => {
+    const spot = cellToShoot(at(5, 0), at(3, 0), 5, [at(3, 0)], 10, free)!;
+    expect(manhattan(spot.cell, at(3, 0))).toBe(5);
+    expect(spot.steps).toBe(3);
+  });
+
+  it('se acerca si hace falta, y no elige nada si no llega', () => {
+    expect(cellToShoot(at(9, 0), at(0, 0), 5, [at(0, 0)], 6, free)!.cell).toEqual(at(5, 0));
+    expect(cellToShoot(at(9, 0), at(0, 0), 5, [at(0, 0)], 2, free)).toBeNull();
+  });
+
+  it('no se queda en una casilla ocupada', () => {
+    const spot = cellToShoot(at(1, 0), at(0, 0), 2, [at(0, 0)], 1, { standing: [at(2, 0)], fallen: [at(1, 1)] })!;
+    expect(spot).toEqual({ cell: at(1, 0), steps: 0 });
   });
 });
 

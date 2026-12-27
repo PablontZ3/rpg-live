@@ -20,5 +20,18 @@
   {"name": "15: difícil, señor del abismo y señor vampiro", "level": 15, "players": 5, "enemies": ["pit_fiend", "vampire_lord"]},
   {"name": "20: dragón ancestral", "level": 20, "players": 5, "enemies": ["ancient_dragon"]},
   {"name": "20: los siete más fuertes, 6 jugadores", "level": 20, "players": 6, "enemies": ["ancient_dragon", "pit_fiend", "vampire_lord", "lich", "mind_flayer", "mind_flayer", "troll"]},
-  {"name": "20: difícil, dragón ancestral y señor vampiro", "level": 20, "players": 5, "enemies": ["ancient_dragon", "vampire_lord"]}
+  {"name": "20: difícil, dragón ancestral y señor vampiro", "level": 20, "players": 5, "enemies": ["ancient_dragon", "vampire_lord"]},
+  {"name": "1: 5 ratas y 2 honderos", "level": 1, "players": 5, "enemies": ["giant_rat", "giant_rat", "giant_rat", "giant_rat", "giant_rat", "kobold_slinger", "kobold_slinger"]},
+  {"name": "3: 2 zarzas, seta, acólito y arquero goblin", "level": 3, "players": 5, "enemies": ["bramble", "bramble", "spore_cap", "dark_acolyte", "goblin_archer"]},
+  {"name": "5: cría blanca, armadura animada y curandera orca", "level": 5, "players": 5, "enemies": ["frost_wyrmling", "animated_armor", "orc_healer"]},
+  {"name": "5: escorpión, 2 arpías, arquero esqueleto y curandera", "level": 5, "players": 5, "enemies": ["giant_scorpion", "harpy", "harpy", "skeleton_archer", "orc_healer"]},
+  {"name": "8: minotauro, gólem de piedra, ent joven y escorpión", "level": 8, "players": 5, "enemies": ["minotaur", "stone_golem", "young_treant", "giant_scorpion", "giant_scorpion"]},
+  {"name": "10: basilisco, 2 renegados y sacerdote caído", "level": 10, "players": 5, "enemies": ["basilisk", "renegade_knight", "renegade_knight", "fallen_priest"]},
+  {"name": "13: gigante de fuego, guiverno, archimaga y sacerdote", "level": 13, "players": 5, "enemies": ["fire_giant", "wyvern", "war_mage", "fallen_priest"]},
+  {"name": "13: 2 demonios de cadenas, 2 magmas y vacío", "level": 13, "players": 5, "enemies": ["chain_devil", "chain_devil", "magma_elemental", "magma_elemental", "void_elemental"]},
+  {"name": "15: caballero de la muerte, gólem de hierro y 2 vacíos", "level": 15, "players": 5, "enemies": ["death_knight", "iron_golem", "void_elemental", "void_elemental"]},
+  {"name": "15: ent ancestral y basilisco", "level": 15, "players": 5, "enemies": ["elder_treant", "basilisk"]},
+  {"name": "18: horror estelar y vacío", "level": 18, "players": 5, "enemies": ["star_horror", "void_elemental"]},
+  {"name": "18: 3 guardias dracónicos y ángel caído", "level": 18, "players": 5, "enemies": ["drake_guard", "drake_guard", "drake_guard", "fallen_angel"]},
+  {"name": "20: titán de la tormenta y ángel caído", "level": 20, "players": 5, "enemies": ["storm_titan", "fallen_angel"]}
 ]

@@ -5,8 +5,8 @@
     "description": "Serviste en un ejército hasta que la guerra terminó, o hasta que dejaste de creer en ella. Conservas el yelmo y la costumbre de dormir con un ojo abierto.",
     "flavor": "Las órdenes se olvidan. Los nombres de los caídos, no.",
     "statModifiers": { "str": 1, "con": 1 },
-    "items": [{ "itemId": "leather_helmet" }, { "itemId": "health_potion", "quantity": 2 }],
-    "replaceItems": [{ "itemId": "steel_sword", "with": "spear" }]
+    "items": [{"itemId": "leather_helmet"}, {"itemId": "health_potion", "quantity": 2}],
+    "replaceItems": [{"itemId": "steel_sword", "with": "spear"}]
   },
   {
     "id": "noble",
@@ -14,7 +14,7 @@
     "description": "Creciste entre tapices, tutores y conspiraciones de sobremesa. Llevas el anillo de tu casa y algo de su dinero.",
     "flavor": "Tu apellido abre puertas. Lo que hay detrás ya es cosa tuya.",
     "statModifiers": { "cha": 1, "int": 1 },
-    "items": [{ "itemId": "ring_of_protection" }],
+    "items": [{"itemId": "ring_of_protection"}],
     "gold": 15
   },
   {
@@ -23,7 +23,7 @@
     "description": "La ciudad te crio a base de hambre y tejados. Sabes cuándo correr, por dónde, y qué tirar al suelo para que no te sigan.",
     "flavor": "Nadie mira a un niño que no pide nada.",
     "statModifiers": { "dex": 1, "spd": 1 },
-    "items": [{ "itemId": "smoke_bomb" }],
+    "items": [{"itemId": "smoke_bomb"}],
     "gold": 10
   },
   {
@@ -32,7 +32,7 @@
     "description": "Pasaste años sirviendo en un templo: velas, cánticos y algún exorcismo a medianoche. El agua bendita aún te acompaña.",
     "flavor": "Rezabas en voz baja. Algo te respondió.",
     "statModifiers": { "wis": 1, "cha": 1 },
-    "items": [{ "itemId": "holy_water", "quantity": 2 }]
+    "items": [{"itemId": "holy_water", "quantity": 2}]
   },
   {
     "id": "scholar",
@@ -40,7 +40,7 @@
     "description": "Bibliotecas, polvo y velas gastadas. Lo que otros aprenden a golpes, tú lo leíste antes en alguna parte.",
     "flavor": "La respuesta estaba en el libro que nadie devolvía.",
     "statModifiers": { "int": 1, "wis": 1 },
-    "items": [{ "itemId": "mana_potion", "quantity": 2 }],
+    "items": [{"itemId": "mana_potion", "quantity": 2}],
     "gold": 10
   },
   {
@@ -49,12 +49,9 @@
     "description": "El bosque te dio de comer y te enseñó a esperar. Vistes cuero curtido por ti y, si usas arco, el tuyo es más largo que el de los demás.",
     "flavor": "Un buen rastro cuenta más que un buen testigo.",
     "statModifiers": { "dex": 1, "wis": 1 },
-    "items": [{ "itemId": "leather_helmet" }, { "itemId": "health_potion" }],
+    "items": [{"itemId": "leather_helmet"}, {"itemId": "health_potion"}],
     "gold": 20,
-    "replaceItems": [
-      { "itemId": "shortbow", "with": "longbow" },
-      { "itemId": "cloth_robe", "with": "leather_armor" }
-    ]
+    "replaceItems": [{"itemId": "shortbow", "with": "longbow"}, {"itemId": "cloth_robe", "with": "leather_armor"}]
   },
   {
     "id": "sailor",
@@ -62,12 +59,9 @@
     "description": "Media vida en cubierta, entre tormentas y puertos de mala fama. Trepas, haces nudos y no te mareas con casi nada.",
     "flavor": "El mar no perdona, pero avisa.",
     "statModifiers": { "str": 1, "spd": 1 },
-    "items": [{ "itemId": "health_potion" }, { "itemId": "antidote" }],
+    "items": [{"itemId": "health_potion"}, {"itemId": "antidote"}],
     "gold": 20,
-    "replaceItems": [
-      { "itemId": "rapier", "with": "scimitar" },
-      { "itemId": "battle_axe", "with": "trident" }
-    ]
+    "replaceItems": [{"itemId": "rapier", "with": "scimitar"}, {"itemId": "battle_axe", "with": "trident"}]
   },
   {
     "id": "blacksmith",
@@ -75,9 +69,9 @@
     "description": "El yunque te hizo los brazos y el calor de la fragua, el carácter. Tu equipo lleva tu propia marca.",
     "flavor": "Todo se dobla, si sabes dónde golpear.",
     "statModifiers": { "str": 2 },
-    "items": [{ "itemId": "iron_helmet" }],
+    "items": [{"itemId": "iron_helmet"}],
     "gold": 25,
-    "replaceItems": [{ "itemId": "mace", "with": "morning_star" }]
+    "replaceItems": [{"itemId": "mace", "with": "morning_star"}]
   },
   {
     "id": "hermit",
@@ -85,7 +79,7 @@
     "description": "Te fuiste a vivir donde no llegaban los caminos. Aprendiste de hierbas, de silencio y de ti.",
     "flavor": "El silencio también contesta, si le das tiempo.",
     "statModifiers": { "con": 1, "wis": 1 },
-    "items": [{ "itemId": "health_potion" }, { "itemId": "mana_potion" }, { "itemId": "antidote" }]
+    "items": [{"itemId": "health_potion"}, {"itemId": "mana_potion"}, {"itemId": "antidote"}]
   },
   {
     "id": "alchemist_apprentice",
@@ -93,7 +87,7 @@
     "description": "Fregaste matraces hasta que te dejaron llenarlos. Aún te falta media ceja, pero te llevaste un par de frascos.",
     "flavor": "Si burbujea, aléjate. Si deja de burbujear, corre.",
     "statModifiers": { "int": 1, "dex": 1 },
-    "items": [{ "itemId": "poison_vial" }, { "itemId": "antidote" }],
+    "items": [{"itemId": "poison_vial"}, {"itemId": "antidote"}],
     "gold": 5
   },
   {
@@ -102,7 +96,7 @@
     "description": "Has regateado en tres idiomas y perdido dinero en cuatro. Guardas una piedra lunar para el comprador adecuado.",
     "flavor": "Todo tiene un precio. El truco es no decirlo primero.",
     "statModifiers": { "cha": 2 },
-    "items": [{ "itemId": "moonstone" }],
+    "items": [{"itemId": "moonstone"}],
     "gold": 20
   },
   {
@@ -111,12 +105,9 @@
     "description": "Luchaste para un público que apostaba en tu contra. Saliste de la arena con cicatrices, fama y un arma poco elegante.",
     "flavor": "El rugido de la grada tarda años en apagarse.",
     "statModifiers": { "str": 1, "cha": 1 },
-    "items": [{ "itemId": "health_potion" }],
+    "items": [{"itemId": "health_potion"}],
     "gold": 25,
-    "replaceItems": [
-      { "itemId": "steel_sword", "with": "morning_star" },
-      { "itemId": "mace", "with": "morning_star" }
-    ]
+    "replaceItems": [{"itemId": "steel_sword", "with": "morning_star"}, {"itemId": "mace", "with": "morning_star"}]
   },
   {
     "id": "performer",
@@ -124,9 +115,9 @@
     "description": "Malabares, acrobacias y canciones a cambio de una cena. Sabes caer de pie y conseguir que te miren.",
     "flavor": "La función continúa, aunque arda la carpa.",
     "statModifiers": { "spd": 1, "cha": 1 },
-    "items": [{ "itemId": "health_potion" }],
+    "items": [{"itemId": "health_potion"}],
     "gold": 35,
-    "replaceItems": [{ "itemId": "rapier", "with": "whip" }]
+    "replaceItems": [{"itemId": "rapier", "with": "whip"}]
   },
   {
     "id": "plague_survivor",
@@ -134,7 +125,7 @@
     "description": "Tu aldea enfermó y tú no. Aprendiste a cuidar, a enterrar y a no fiarte de los pozos.",
     "flavor": "Contaste las campanas hasta que no quedó quien las tocara.",
     "statModifiers": { "con": 1, "int": 1 },
-    "items": [{ "itemId": "antidote", "quantity": 2 }, { "itemId": "health_potion" }],
+    "items": [{"itemId": "antidote", "quantity": 2}, {"itemId": "health_potion"}],
     "gold": 5
   },
   {
@@ -143,9 +134,9 @@
     "description": "Tu pueblo sigue a las estaciones y tu casa cabe en un hatillo. Nada de telas finas: cuero, agua y buen paso.",
     "flavor": "El horizonte es lo único que te llevas a todas partes.",
     "statModifiers": { "con": 1, "spd": 1 },
-    "items": [{ "itemId": "health_potion" }],
+    "items": [{"itemId": "health_potion"}],
     "gold": 30,
-    "replaceItems": [{ "itemId": "cloth_robe", "with": "leather_armor" }]
+    "replaceItems": [{"itemId": "cloth_robe", "with": "leather_armor"}]
   },
   {
     "id": "repentant_cultist",
@@ -153,8 +144,44 @@
     "description": "Entonaste nombres que no debías y viste lo que acudía. Huiste con lo puesto, y a veces aún te llaman.",
     "flavor": "Dejaste el culto. El culto no ha dicho lo mismo.",
     "statModifiers": { "int": 2, "cha": 1, "wis": -1 },
-    "items": [{ "itemId": "poison_vial" }],
+    "items": [{"itemId": "poison_vial"}],
     "gold": 20,
-    "replaceItems": [{ "itemId": "arcane_wand", "with": "ritual_dagger" }]
+    "replaceItems": [{"itemId": "arcane_wand", "with": "ritual_dagger"}]
+  },
+  {
+    "id": "jailer",
+    "name": "Carcelero",
+    "description": "Guardabas llaves, secretos y a gente que no quería estar allí. Sabes sujetar a cualquiera sin despeinarte.",
+    "flavor": "Todas las puertas se abren. Es cuestión de quién tiene la llave.",
+    "statModifiers": { "str": 1, "wis": 1 },
+    "items": [{"itemId": "throwing_net"}, {"itemId": "bandages"}],
+    "gold": 15
+  },
+  {
+    "id": "gravedigger",
+    "name": "Sepulturero",
+    "description": "Años de pala y de noches frías. Ya no te asusta casi nada de lo que se mueve entre las lápidas.",
+    "flavor": "Los muertos no dan guerra. Los que se levantan, sí.",
+    "statModifiers": { "con": 1, "wis": 1 },
+    "items": [{"itemId": "holy_water"}, {"itemId": "bone_dust"}],
+    "gold": 20
+  },
+  {
+    "id": "fire_eater",
+    "name": "Tragafuegos",
+    "description": "Actuabas en plazas con una antorcha en cada mano. Todavía guardas el material.",
+    "flavor": "El truco es no respirar hacia dentro.",
+    "statModifiers": { "cha": 1, "spd": 1 },
+    "items": [{"itemId": "fire_flask"}, {"itemId": "burn_salve"}],
+    "gold": 10
+  },
+  {
+    "id": "caravaneer",
+    "name": "Caravanero",
+    "description": "Has cruzado desiertos contando los días en raciones. Sabes qué hay que llevar y qué hay que dejar.",
+    "flavor": "Quien viaja ligero llega. Quien viaja preparado vuelve.",
+    "statModifiers": { "con": 1, "dex": 1 },
+    "items": [{"itemId": "travel_ration", "quantity": 3}, {"itemId": "antidote"}],
+    "gold": 10
   }
 ]

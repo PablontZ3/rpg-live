@@ -8,13 +8,14 @@ export const cellKey = (x: number, y: number) => `${x},${y}`;
 /**
  * Casillas a las que puede ir un combatiente con el movimiento que le queda.
  * Réplica deliberada de backend/src/combat/combat.grid.ts: se anda casilla a
- * casilla, rodeando a quien está en pie; sobre un caído se pasa, pero no se acaba.
+ * casilla, rodeando a quien está en pie; sobre un personaje o NPC caído se pasa,
+ * pero no se acaba. Un enemigo caído no estorba.
  */
 export function reachableCells(participants: CombatParticipant[], mover: CombatParticipant): Set<string> {
   const reachable = new Set<string>();
   if (mover.posX === null || mover.posY === null) return reachable;
-  const others = participants.filter((p) => p.id !== mover.id && p.posX !== null && p.posY !== null);
   const isUp = (p: CombatParticipant) => (participantEntity(p)?.currentHp ?? 0) > 0;
+  const others = participants.filter((p) => p.id !== mover.id && p.posX !== null && p.posY !== null && (isUp(p) || !p.enemy));
   const standing = new Set(others.filter(isUp).map((p) => cellKey(p.posX!, p.posY!)));
   const occupied = new Set(others.map((p) => cellKey(p.posX!, p.posY!)));
 

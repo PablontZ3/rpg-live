@@ -48,7 +48,7 @@ function routesFrom(from: Cell, blocked: Cell[]): Route[] {
   return routes;
 }
 
-/** Quién estorba: a los que están en pie no se les atraviesa; sobre un caído se pasa, pero no se acaba */
+/** Quién estorba: a los que están en pie no se les atraviesa; sobre un personaje o NPC caído se pasa, pero no se acaba */
 export interface Obstacles {
   standing: Cell[];
   fallen: Cell[];
@@ -98,6 +98,18 @@ export function cellToFlee(from: Cell, threats: Cell[], movement: number, { stan
     .filter((r) => r.steps <= movement && (r.steps === 0 || !isOccupied(r.cell, fallen)))
     .sort((a, b) => danger(b.cell) - danger(a.cell) || a.steps - b.steps);
   return { cell: best.cell, steps: best.steps };
+}
+
+/**
+ * Casilla alcanzable desde la que `target` sigue a `range` o menos y que deja lo
+ * más lejos posible a la amenaza más próxima, o null si no llega a ninguna.
+ */
+export function cellToShoot(from: Cell, target: Cell, range: number, threats: Cell[], movement: number, { standing, fallen }: Obstacles): { cell: Cell; steps: number } | null {
+  const danger = (cell: Cell) => Math.min(...threats.map((t) => manhattan(cell, t)));
+  const [best] = routesFrom(from, standing)
+    .filter((r) => r.steps <= movement && manhattan(r.cell, target) <= range && (r.steps === 0 || !isOccupied(r.cell, fallen)))
+    .sort((a, b) => danger(b.cell) - danger(a.cell) || a.steps - b.steps);
+  return best ? { cell: best.cell, steps: best.steps } : null;
 }
 
 /** La casilla libre más cercana a `from`, o null si el mapa está lleno */
