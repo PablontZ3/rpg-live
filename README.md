@@ -178,6 +178,10 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
 - Visualización de turnos de enemigos con log detallado (quién ataca a quién, daño infligido)
 - Todas las pantallas se actualizan instantáneamente sin recargar
 
+## Publicar gratis en internet
+
+Con Render y Neon, sin tener tu PC encendido: ver [`PUBLICAR.md`](PUBLICAR.md).
+
 ## Conexión externa
 
 Para permitir que usuarios externos se conecten sin instalar nada:

@@ -76,6 +76,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
       console.error('Failed to write to error log:', err);
     }
 
+    // En internet el disco se borra en cada reinicio: los fallos graves van también a la consola
+    if (status >= 500) console.error(`${request.method} ${request.url}: ${stack}`);
+
     // Enviar respuesta al cliente
     response.status(status).json({
       statusCode: status,

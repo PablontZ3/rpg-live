@@ -18,6 +18,12 @@ Usa el `pg_dump` de PostgreSQL. Si no lo encuentra, indica su ruta en la variabl
 
 ---
 
+### 🌍 `deploy-database.ts` - Migraciones al Publicar en Internet
+
+Lo ejecuta Render en cada publicación (`npm run deploy-db`). En tu PC usa `update-db`, que además hace copia de seguridad.
+
+---
+
 ### 🧹 `clear-logs.ts` - Limpiar Archivos de Log
 
 **Vacía los archivos de logs** para empezar con un log limpio después de revisar errores.

@@ -409,6 +409,16 @@ Para permitir acceso externo sin instalación local:
 
 Ver `CONEXION_EXTERNA.md` para detalles completos.
 
+## Publicación en internet
+
+`render.yaml` publica web y servidor como un solo servicio en Render, con la base en Neon. Pasos en `PUBLICAR.md`.
+
+- `SERVE_WEB=true`: el backend sirve también la web compilada (`common/serve-web.ts`), y `NEXT_PUBLIC_SAME_ORIGIN=true` (al compilar) hace que la web llame a su propia dirección. En el PC no se usa ninguna de las dos
+- `DATABASE_KEEPALIVE_SECONDS`: consulta periódica para que Neon no se duerma y corte las conexiones durante una pausa
+- `npm run deploy-db` aplica las migraciones al publicar. `common/database-url.ts` quita el `-pooler` de Neon
+- El disco es temporal: no guardes nada en archivos
+- `PrismaService` sale solo de `PrismaModule` (global). No lo pongas en los `providers` de otro módulo: abriría otro cliente
+
 ## Troubleshooting
 
 Para problemas comunes (errores de conexión, Socket.IO, CORS, tokens, etc.), consultar `TROUBLESHOOTING.md` en la raíz del proyecto. Incluye:
