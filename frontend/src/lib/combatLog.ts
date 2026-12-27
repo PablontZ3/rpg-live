@@ -44,7 +44,7 @@ function signed(n: number): string {
 function attackBreakdown(a: any): string {
   return `${a.attackRoll} ${signed(a.attackerModifier)} (${a.attackStatAbbr})` +
     `${a.attackTotal !== a.attackRoll + a.attackerModifier ? ` ${signed(a.attackTotal - a.attackRoll - a.attackerModifier)} (precisión)` : ''}` +
-    ` = ${a.attackTotal} vs Armadura ${a.targetArmor}`;
+    ` = ${a.attackTotal} vs ${a.defenseType === 'magical' ? 'Defensa mágica' : 'Armadura'} ${a.targetArmor}`;
 }
 
 /** La cuenta entera, con lo que multiplica, para que el total no parezca salido de la nada */

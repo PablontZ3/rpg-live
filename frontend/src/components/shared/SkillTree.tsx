@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { api } from '@/lib/api';
-import { nextImprovedRank, rankStats } from '@/lib/skills';
+import { nextImprovedRank, rankStats, skillAtRank, skillWarnings } from '@/lib/skills';
 import { useOnce } from '@/hooks/useOnce';
 
 interface SkillTreeProps {
@@ -157,6 +157,10 @@ export function SkillTree({ characterId, token, version, onSkillChosen }: SkillT
                         Coste: {skill.cost || 'Gratis'}
                       </p>
                     )}
+
+                    {skillWarnings(skillAtRank(skill, Math.max(1, skill.currentRank))).map((w) => (
+                      <p key={w} className={`text-xs ${w.startsWith('−') ? 'text-ember-400' : 'text-arcane-400'}`}>{w}</p>
+                    ))}
 
                     {isLearned && (
                       <p className={`text-xs mt-1 ${isLevelLocked ? 'text-ember-400' : isBlocked ? 'text-stone-500' : 'text-arcane-400'}`}>

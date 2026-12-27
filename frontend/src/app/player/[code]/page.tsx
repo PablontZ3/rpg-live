@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
-import { skillAtRank, skillRequiredLevel } from '@/lib/skills';
+import { rankStats, skillAtRank, skillRequiredLevel, skillWarnings } from '@/lib/skills';
 import { PointHistory } from '@/components/shared/PointHistory';
 import { characterSnapshot, describeChanges, forgetPlayed, lastSeen, rememberSeen } from '@/lib/characterChanges';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
@@ -907,14 +907,7 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
 
     // Construir descripción detallada con stats
     let detailedDesc = (skill.description ?? 'Sin descripción.') + '\n\n';
-    if (skill.cost) detailedDesc += `Coste: ${skill.cost} de ${resourceName}\n`;
-    if (skill.damageDie) detailedDesc += `Daño base: ${skill.damageDie}\n`;
-    if (skill.bonusDamageDie) detailedDesc += `Daño extra: ${skill.bonusDamageDie}\n`;
-    if (skill.damageMultiplier && skill.damageMultiplier !== 1.0) {
-      detailedDesc += `Multiplicador: ${skill.damageMultiplier}x\n`;
-    }
-    if (skill.accuracyBonus) detailedDesc += `Precisión: +${skill.accuracyBonus}\n`;
-    if (skill.critBonus) detailedDesc += `Crítico: +${Math.round(skill.critBonus * 100)} %\n`;
+    for (const [label, value] of rankStats(skill, skill.currentRank)) detailedDesc += `${label}: ${label === 'Coste' && skill.cost ? `${value} de ${resourceName}` : value}\n`;
     if (skill.currentRank && skill.maxRank) {
       detailedDesc += `\n[${skill.currentRank}/${skill.maxRank}]`;
     }
@@ -927,6 +920,7 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
           className="btn-secondary text-xs disabled:opacity-40"
         >
           {locked && '🔒 '}{skill.name}{rankDisplay} {locked ? `(nivel ${requiredLevel})` : skill.cost !== undefined ? `(${skill.cost === 0 ? 'Gratis' : `${skill.cost} ${resourceName}`})` : ''}
+          {skillWarnings(skill).map((w) => <span key={w} className={w.startsWith('−') ? 'text-ember-400' : 'text-arcane-400'}> · {w}</span>)}
         </button>
       </SkillTooltip>
     );
@@ -951,7 +945,7 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
           ? `${attackBlock.name}: este turno no puedes atacar ni usar habilidades, pero sí moverte y usar un objeto.`
           : myParticipant?.usedMainAction
           ? 'Ya has actuado este turno — termina el turno cuando quieras.'
-          : `Elige un objetivo: ataque básico (gratis) o una habilidad (gasta ${resourceName}). Te acercas solo si te llega el movimiento.`}
+          : `Elige un objetivo: ataque básico (gratis) o una habilidad${learnedSkills.some((s: any) => s.cost > 0) ? ` (gasta ${resourceName})` : ''}. Te acercas solo si te llega el movimiento. Un enemigo en diagonal está a 2 casillas.`}
       </p>
       {myTurn && <button onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
       <div className="space-y-3">

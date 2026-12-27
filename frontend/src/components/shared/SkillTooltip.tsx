@@ -14,7 +14,7 @@ export function SkillTooltip({ description, children }: { description: string; c
     <div className="relative inline-block" onMouseEnter={() => setShow(true)} onMouseLeave={() => setShow(false)}>
       {children}
       {show && (
-        <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 panel p-3 text-xs text-parchment-300 leading-relaxed shadow-xl">
+        <div className="absolute z-50 bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 panel !bg-stone-900 p-3 text-xs text-parchment-300 leading-relaxed whitespace-pre-line shadow-xl">
           {description}
         </div>
       )}
