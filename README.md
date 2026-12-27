@@ -1,9 +1,16 @@
 # RPG Live — Plataforma de rol multijugador en tiempo real
 
+Partidas de rol por turnos para varios jugadores a la vez: cada uno lleva su personaje desde el navegador y un máster dirige la campaña.
+
+- **Jugar por internet sin tener el PC encendido**: [`PUBLICAR.md`](PUBLICAR.md)
+- **Arrancarlo en tu PC**: [Cómo arrancar](#cómo-arrancar-desarrollo)
+- **Añadir clases, enemigos u objetos**: [`backend/content/README.md`](backend/content/README.md)
+- **Si algo falla**: [`TROUBLESHOOTING.md`](TROUBLESHOOTING.md)
+
 Monorepo con dos aplicaciones:
 
 - **backend/** — API REST + WebSockets (NestJS + Prisma/PostgreSQL + Socket.IO + JWT)
-- **frontend/** — Next.js (App Router) + TypeScript + Tailwind, con 3 interfaces principales:
+- **frontend/** — Next.js (App Router) + TypeScript + Tailwind, con estas pantallas:
   - `/lobby`  → Hub unificado (personajes + campañas + unirse)
   - `/player/[code]`  → Interfaz de Jugador durante la partida (con mapa táctico integrado)
   - `/master/[code]`  → Interfaz del Máster (DM) durante la partida (con vista de mapa)
@@ -11,30 +18,28 @@ Monorepo con dos aplicaciones:
 
 ## Arquitectura y decisiones clave
 
-**Contenido modular basado en JSON** (`backend/content/*.json`): razas, clases, enemigos,
-objetos y habilidades viven como datos, no como código. `ContentService` los carga e indexa
+**Contenido modular basado en JSON** (`backend/content/*.json`): razas, clases, trasfondos, enemigos,
+objetos, habilidades, estados, tiendas y recetas viven como datos, no como código. `ContentService` los carga e indexa
 al arrancar. Añadir una raza nueva = añadir un objeto al JSON, sin tocar el núcleo del motor
 de combate.
 
 **Contenido actual**:
 - **13 clases**: Guerrero, Paladín, Bárbaro, Mago, Brujo, Hechicero, Clérigo, Druida, Pícaro, Monje, Explorador, Bardo, Nigromante
 - **11 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat
-- **30 enemigos** en 7 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones
-- **151 items** en 7 categorías:
-  - **49 Armas**: Espadas (flamígera, helada, maldita, katana, mandoble), dagas, hachas, mazas, lanzas, arcos/ballestas, bastones mágicos, armas exóticas, escudos
-  - **24 Armaduras**: Desde túnicas hasta armadura de mithril y paladín, más 11 tipos de yelmos
-  - **41 Accesorios**: 15 anillos, 8 amuletos, 5 capas, 5 cinturones, 5 botas, 4 guantes
-  - **16 Consumibles**: Pociones de vida/maná (3 niveles), elixirs, pergaminos, venenos
-  - **8 Materiales**: Comunes, raros y legendarios (adamantina, cuerno de unicornio, esencia del vacío)
-  - **7 Objetos de Misión**: Llaves, tomos, sellos, cristales
-  - **6 Tesoros**: Desde bolsas de oro hasta joyas legendarias
+- **16 trasfondos**, que suman atributos y cambian el equipo inicial
+- **30 enemigos** en 7 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones; y una criatura que invocan los jugadores
+- **151 objetos** en 7 categorías: 49 armas, 24 armaduras, 41 accesorios, 16 consumibles, 8 materiales, 7 objetos de misión y 6 tesoros
+- **195 habilidades**: 132 de las clases y 63 solo de enemigos
+- **35 estados alterados**, **5 tiendas** y **17 recetas**
 
-**Núcleo de combate refactorizado** (`combat/`): El motor está dividido en servicios especializados:
+**Núcleo de combate** (`combat/`): El motor está dividido en servicios especializados:
 - `combat.formulas.ts` — Funciones puras (d20, daño, XP, maxHp, maxResource)
 - `combat-lifecycle.service.ts` — Inicio/fin de combate, reparto de XP, posicionamiento táctico
 - `combat-attack.service.ts` — Resolución de ataques, habilidades y ataques de oportunidad
 - `combat-movement.service.ts` — Movimiento automático, manual y detección de oportunidades
-- `combat-turn.service.ts` — Avance de turnos, encadenamiento de IA
+- `combat-turn.service.ts` — Avance de turnos, encadenamiento de IA, turnos de quien se ha desconectado
+- `combat-items.service.ts` — Consumibles
+- `combat-log.service.ts` — Registro del combate, para recuperarlo al recargar
 - `status-effects.service.ts` — Estados alterados (veneno, aturdimiento)
 - `enemy-ai.service.ts` + `enemy-ai.ts` — IA con 6 arquetipos (aggressive_weakest, tank, coward, boss, spellcaster, support)
 
@@ -43,7 +48,7 @@ de combate.
 - Movimiento manual por clic en el mapa (solo durante tu turno)
 - Ataques de oportunidad cuando te alejas de enemigos adyacentes (distancia Manhattan ≤1)
 - Diálogo de confirmación antes de provocar ataques de oportunidad
-- Distancias y alcances calculados automáticamente
+- Las distancias se cuentan en horizontal y vertical (en diagonal son 2), y no se atraviesa a quien está en pie
 - Posicionamiento pre-combate opcional (master puede colocar personajes, NPC y enemigos antes de iniciar)
 
 **NPC**: el máster los crea en su panel, con nombre y descripción. Si les pone vida, pueden entrar en un encuentro
@@ -54,13 +59,14 @@ depende solo de los enemigos y la derrota solo de los personajes. Para alguien h
 **Sistema de equipamiento**: 9 slots específicos (`helmet`, `armor`, `accessory1/2`, `ring1/2`, `necklace`, `mainHand`, `offHand`). Las armas tienen `handedness: "one"|"two"` y categoría (`sword`, `dagger`, `bow`, etc.).
 
 **Sistema de habilidades con puntos y mejoras progresivas**:
-- Árbol de habilidades por niveles (5/10/15/20), cada tier con **3 opciones únicas**
-- **Puntos de habilidad**: 1 punto cada 2 niveles (máximo 10 puntos a nivel 20)
-- **Mejora progresiva**: Todas las habilidades mejorables pueden subirse hasta **Rango X** (10)
-- **Escalado dinámico**: Cada rango aumenta daño, precisión, reduce coste o mejora efectos
-- **95 habilidades totales** (85 mejorables + 10 únicas de enemigos)
-- **Habilidades únicas no mejorables**: Algunas habilidades especiales se bloquean tras aprenderse (sin escalado)
-- Visualización interactiva del árbol completo con progreso de rangos, comparación antes/después y sistema de puntos
+- Árbol de habilidades por niveles (5/10/15/20), con 3 opciones en cada tramo. Siete clases repiten tres habilidades en dos tramos
+- **Puntos de habilidad**: 1 punto cada 2 niveles (10 a nivel 20), para aprender una habilidad o subirle un rango
+- **Mejora progresiva**: 116 habilidades de clase suben hasta el **Rango X** (10), con más daño, precisión, menos coste o mejores efectos; las otras 16 son únicas y no se mejoran
+- Cada punto gastado, de habilidad o de atributo, se guarda con el nivel que lo dio. Bajar de nivel quita justo los de los niveles perdidos
+
+**Economía**: el máster abre una tienda cuando el grupo llega a un sitio que la tenga. Los jugadores compran, venden, se dan objetos y fabrican con recetas, siempre fuera de combate.
+
+**Desconexiones**: quien falta más de un minuto pierde el turno, si hay otro jugador esperando, y no recibe la experiencia de batallas ni misiones. Al volver recupera su sitio, y si el servidor se reinicia el combate sigue donde estaba.
 
 **Tiempo real por salas**: cada campaña tiene un `code` (código de sala). Los sockets se unen
 a rooms de Socket.IO (`campaign:<code>`). Los namespaces están separados por dominio (`/`, `/combat`, `/chat`, `/dice`, `/narrative`, `/lobby`).
@@ -76,20 +82,24 @@ en el `handshake.auth.token`).
 
 ## Cómo arrancar (desarrollo)
 
+Necesitas Node.js 20 o 22 y PostgreSQL, con una base de datos vacía. Cada parte va en su propia terminal, desde la raíz del repositorio.
+
 ```bash
 # Backend
 cd backend
-cp .env.example .env      # configura DATABASE_URL y JWT_SECRET
-npm install --legacy-peer-deps
+cp .env.example .env      # en Windows: copy .env.example .env. Configura DATABASE_URL y JWT_SECRET
+npm ci --legacy-peer-deps
 npx prisma migrate deploy # crea las tablas en una base de datos nueva
 npx prisma generate
 npm run start:dev         # http://localhost:3001
 
 # Frontend
 cd frontend
-npm install
-npm run dev                # http://localhost:3000
+npm ci
+npm run dev                # http://localhost:3000/lobby
 ```
+
+La documentación de la API queda en `http://localhost:3001/api/docs`.
 
 **Si ya tienes una base de datos con partidas**, cambia `npx prisma migrate deploy` por:
 
@@ -100,12 +110,13 @@ npm run update-db         # copia de seguridad en backend/backups/ y después ac
 Conserva todos los datos y, si no puede hacer la copia (necesita `pg_dump`, que viene con PostgreSQL), se para sin tocar nada.
 No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borrarla entera.
 
+**Comprobaciones** (las mismas que hace GitHub en cada PR): `npx tsc --noEmit` en las dos carpetas, `npm test` en `backend/` y `npm run build` en `frontend/`.
+
 ## Punto de entrada unificado
 
 **Todos los usuarios comienzan en `/lobby`** — una única interfaz estilo "character select" de WoW que muestra:
 - **Personajes**: Crear/editar/eliminar tus personajes (independientes de campañas)
-  - Wizard paso a paso con preview de stats y habilidades
-  - Tooltips detallados para todas las razas y clases
+  - Asistente paso a paso, con el detalle de cada raza y clase y un resumen de con qué se empieza
 - **Mis Campañas**: Gestionar campañas que diriges como máster (si tienes alguna)
 - **Unirse**: Unirse a campañas públicas o por código con uno de tus personajes
 - **Tus partidas**: Volver a las campañas en las que juegas, o abandonarlas
@@ -119,64 +130,44 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
 3. Otros jugadores desde `/lobby` → tab "Unirse" → introducen el código con uno de sus personajes
    → entran a la sala de espera.
 4. El máster inicia un encuentro:
-   - Selecciona jugadores, enemigos y, si quiere, NPC aliados
-   - (Opcional) Posiciona tácicamente a todos los participantes en el mapa pre-combate
+   - Selecciona jugadores, enemigos y, si quiere, NPC aliados, o elige un [combate entre jugadores](#combates-entre-jugadores)
+   - (Opcional) Coloca en el mapa a todos los participantes antes de empezar
    - Confirma → se calcula iniciativa y se difunde el estado a todas las interfaces
 5. Durante combate:
-   - Jugadores actúan en su turno: atacar, usar habilidades, moverse manualmente en el mapa
+   - Jugadores actúan en su turno: atacar o usar una habilidad, moverse por el mapa y, como acción secundaria, usar un objeto o cambiar de equipo
    - Sistema detecta automáticamente ataques de oportunidad al alejarse de enemigos
    - Enemigos resuelven sus turnos con IA
    - Todas las pantallas se sincronizan en tiempo real (`combat_state_updated`)
+   - El máster puede meter a quien llega tarde, salvo en un combate entre jugadores
 6. El máster puede:
    - Narrar eventos y decisiones (los jugadores los ven en su pantalla y se conservan al recargar)
    - Hablar por el chat de la campaña; los jugadores también pueden escribirle en privado
-   - Dar recompensas (oro, XP, items) con catálogos categorizados
+   - Dar recompensas (oro, XP, objetos) con catálogos por categoría
+   - Crear misiones con XP y abrir tiendas
    - Ajustar vida y maná (o furia, energía...) fuera de combate, por ejemplo tras un descanso
-   - Pausar, terminar o reabrir la campaña
+   - Cambiar el personaje de un jugador por otro de los suyos
+   - Pausar, terminar o reabrir la campaña. Terminada, solo se consulta hasta que la reabra
    - Expulsar a un jugador, que no puede volver hasta que lo readmita
    - Ver el mapa táctico expandido desde su panel
 
-## Mejoras de UX implementadas
+### Combates entre jugadores
 
-**Creación de personaje mejorada**:
-- Wizard de 5 pasos: Nombre → Raza → Clase → Trasfondo → Apariencia
-- Tarjetas visuales para razas y clases con preview de stats
-- Modales de detalles completos con flavor text y estadísticas
-- Progress indicator visual
+En "Nuevo encuentro", el máster elige "Entre jugadores", marca a dos o más y decide:
 
-**Sistema de categorías dinámico**:
-- Enemigos agrupados automáticamente por categoría (Bestias, No-muertos, etc.)
-- Items agrupados por tipo (Armas, Armaduras, Consumibles, etc.)
-- Secciones colapsables para navegación rápida
-- Tooltips con descripciones completas para todo
+- **Quién contra quién**: todos contra todos o por equipos, hasta cuatro
+- **A muerte o no**: si no lo es, al acabar todos recuperan la vida y el recurso con que entraron. Si lo es, los caídos se quedan a 0 hasta que el máster los cure. El personaje nunca se borra
+- **Objetos**: permitidos o prohibidos. Los que se gasten no se devuelven
+- **Experiencia para cada ganador**: 0 si no se cambia
 
-**Árbol de habilidades visual**:
-- Componente interactivo mostrando todos los tiers
-- Indicadores visuales de habilidades aprendidas con su rango actual
-- Botones de mejora cuando la habilidad ya está aprendida
-- Modal de confirmación con detalles completos de cada habilidad
-- Disponible en pestaña "Habilidades" fuera de combate
+Gana el último en pie o el último equipo. No entran enemigos ni NPC.
 
-**Login/Registro unificado**:
-- Dos pestañas visibles ("Iniciar sesión" | "Crear cuenta")
-- Validación HTML5 (`required`, `minLength`, `type="email"`)
+## Detalles de uso
 
-**Salir de una partida**:
-- "← Lobby" vuelve al lobby sin cerrar la sesión; "Cerrar sesión" la cierra
-- Confirmación antes de salir si hay cambios pendientes
-
-**Auto-guardado**:
-- La edición de personajes y campañas guarda automáticamente al presionar **Enter** o al salir del campo
-- Presionar **Escape** cancela sin guardar
-- Hook `useAutoSave` disponible para otros componentes
-
-**Sincronización en tiempo real**:
-- Evento `combat_state_updated` después de cada acción de combate
-- Evento `campaignChanged` para cambios fuera de combate
-- Evento `campaign_list_updated` cuando se crean/editan/eliminan campañas (sincroniza lobby en todos los clientes)
-- Evento `character_hp_updated` para actualizar HP de jugadores en tiempo real
-- Visualización de turnos de enemigos con log detallado (quién ataca a quién, daño infligido)
-- Todas las pantallas se actualizan instantáneamente sin recargar
+- **Crear personaje**: 5 pasos (nombre, raza, clase, trasfondo y apariencia), con vuelta atrás
+- **Auto-guardado**: personajes y campañas se guardan al pulsar **Enter** o al salir del campo. **Escape** descarta los cambios de un personaje
+- **Salir de una partida**: "← Lobby" no cierra la sesión; "Cerrar sesión" sí. La sesión caduca a los 7 días
+- **Chat**: `/d20` tira un dado. Cada uno elige si ve todas las tiradas, solo las hechas a mano o ninguna
+- **Al recargar o volver de un corte** se recuperan el combate, el chat, las tiradas y la narración, y se avisa de lo que ha cambiado en el personaje
 
 ## Publicar gratis en internet
 
@@ -184,7 +175,7 @@ Con Render y Neon, sin tener tu PC encendido: ver [`PUBLICAR.md`](PUBLICAR.md).
 
 ## Conexión externa
 
-Para permitir que usuarios externos se conecten sin instalar nada:
+Para que otros entren en una partida servida desde tu PC, sin instalar nada:
 
 1. Abre puertos **3000** (frontend) y **3001** (backend) en tu router (TCP)
 2. No hace falta configurar tu IP: la web llama a la misma máquina desde la que se abre
@@ -194,7 +185,7 @@ Ver `CONEXION_EXTERNA.md` para detalles completos.
 
 ## Extender contenido sin tocar el núcleo
 
-Para añadir contenido nuevo: edita el JSON correspondiente en `backend/content/`.
+Para añadir contenido nuevo, edita el JSON correspondiente en `backend/content/` y reinicia el backend, que avisa al arrancar de los errores más habituales. Todos los campos están en [`backend/content/README.md`](backend/content/README.md).
 
 **Ejemplo de clase con árbol de habilidades**:
 ```json
@@ -205,6 +196,10 @@ Para añadir contenido nuevo: edita el JSON correspondiente en `backend/content/
   "flavor": "La guerra es tu hogar. El sonido del metal chocando, tu himno.",
   "mainStat": "str",
   "statModifiers": { "str": 3, "con": 2 },
+  "accuracyBonus": 5,
+  "startingSkills": ["power_strike"],
+  "startingItems": [{ "itemId": "steel_sword" }, { "itemId": "wooden_shield" }],
+  "startingGold": 50,
   "baseHp": 14,
   "hpPerLevel": 7,
   "resourceName": "Furia",
@@ -213,9 +208,9 @@ Para añadir contenido nuevo: edita el JSON correspondiente en `backend/content/
   "resourcePerLevel": 3,
   "skillTiers": {
     "5": ["cleave", "heavy_blow", "shield_bash"],
-    "10": ["whirlwind", "precise_strike", "cleave"],
-    "15": ["berserk", "execute", "shield_bash"],
-    "20": ["rampage", "final_stand", "berserk"]
+    "10": ["whirlwind", "precise_strike", "battle_cry"],
+    "15": ["berserk", "execute", "shield_wall"],
+    "20": ["rampage", "final_stand", "titans_grip"]
   }
 }
 ```
@@ -230,6 +225,7 @@ Para añadir contenido nuevo: edita el JSON correspondiente en `backend/content/
   "hp": 150,
   "damage": 70,
   "defense": 15,
+  "accuracy": 9,
   "speed": 14,
   "skills": ["inferno_breath", "wing_buffet", "ancient_roar", "tail_crush"],
   "xpReward": 500,
@@ -243,6 +239,7 @@ Para añadir contenido nuevo: edita el JSON correspondiente en `backend/content/
   "id": "dragon_scale_armor",
   "name": "Armadura de Escamas de Dragón",
   "category": "Armaduras",
+  "price": 700,
   "description": "Escamas auténticas de wyrm. Ligera como cuero, dura como acero.",
   "equipable": {
     "slot": "armor",
@@ -261,58 +258,44 @@ Las categorías se cargan dinámicamente — añadir una nueva categoría funcio
 rpg-live/
 ├── backend/
 │   ├── src/
-│   │   ├── combat/           # Motor de combate modular
-│   │   ├── characters/       # Gestión de personajes
-│   │   ├── campaigns/        # Campañas y misiones
-│   │   ├── content/          # Servicio de contenido JSON
-│   │   ├── realtime/         # WebSockets (gateways)
-│   │   └── auth/             # JWT y autenticación
-│   ├── content/
-│   │   ├── classes.json      # 13 clases con árboles de habilidades
-│   │   ├── races.json        # 11 razas con flavor text
-│   │   ├── enemies.json      # 31 enemigos categorizados
-│   │   ├── items.json        # 151 items categorizados (49 armas, 24 armaduras, 41 accesorios)
-│   │   └── skills.json       # Habilidades de jugadores y enemigos
-│   └── prisma/
-│       └── schema.prisma     # Modelo de datos completo
+│   │   ├── access/           # Quién puede tocar qué
+│   │   ├── auth/             # Registro, sesión y JWT
+│   │   ├── campaigns/        # Campañas, misiones, NPC y sala de espera
+│   │   ├── characters/       # Personajes, niveles, puntos y equipo
+│   │   ├── chat/  dice/  narrative/
+│   │   ├── combat/           # Motor de combate
+│   │   ├── content/          # Carga de los JSON
+│   │   ├── economy/          # Tienda, intercambio y fabricación
+│   │   ├── health/  logging/ # Estado del servidor y errores
+│   │   └── realtime/         # Salas, presencia y cola de acciones
+│   ├── content/              # Contenido del juego en JSON, con su README
+│   ├── prisma/               # Modelo de datos y migraciones
+│   └── scripts/              # Mantenimiento de la base, con su README
 ├── frontend/
 │   └── src/
-│       ├── app/
-│       │   ├── lobby/        # Hub unificado
-│       │   ├── player/       # Interfaz de jugador (con mapa)
-│       │   ├── master/       # Panel de máster (con mapa)
-│       │   └── screen/       # DEPRECATED - sin actualizaciones
-│       ├── components/
-│       │   └── shared/       # Componentes reutilizables
-│       │       ├── CombatGrid.tsx      # Mapa táctico
-│       │       ├── SkillTree.tsx       # Árbol de habilidades
-│       │       ├── DetailTooltip.tsx   # Tooltips universales
-│       │       └── ...
-│       ├── hooks/
-│       │   └── useCampaignSocket.ts   # Hook principal de Socket.IO
-│       └── lib/
-│           ├── api.ts        # Cliente REST
-│           └── stats.ts      # Utilidades de cálculo
-└── CLAUDE.md                 # Guía completa para Claude Code
+│       ├── app/              # lobby/, player/, master/ y screen/ (obsoleta)
+│       ├── components/shared/
+│       ├── hooks/            # useCampaignSocket, useSession, useAction...
+│       └── lib/              # Cliente REST y utilidades
+├── render.yaml               # Publicación en Render
+├── PUBLICAR.md               # Publicar gratis en internet
+├── CONEXION_EXTERNA.md       # Jugar desde fuera con el servidor en tu PC
+├── TROUBLESHOOTING.md        # Problemas comunes
+└── CLAUDE.md                 # Guía para trabajar en el código
 ```
 
 ## Reglas de combate (resumen)
 
-- **Sistema d20**: Ataque = 1d20 + modificador vs Armadura
-- **Armadura solo decide impacto**: Una vez impacta, el daño es total (no se resta más)
+- **Sistema d20**: Ataque = 1d20 + modificador + bonos, contra la Armadura o, si es un hechizo, contra la defensa mágica
+- **Crítico**: x1,5 de daño, con un 20 natural o por la probabilidad que da la Destreza
+- **La Armadura solo decide si impacta**: no resta nada al daño. Algunos estados sí lo reducen o lo absorben
 - **Dos tipos de habilidad**: `damageSource: "weapon"` (arma + dado extra) y `damageSource: "stat"` (solo stat + dado)
+- **Objetivo**: se elige en un desplegable, con el enemigo más cercano por defecto. También se puede atacar a un aliado, con confirmación; las áreas solo alcanzan a los enemigos
 - **Movimiento táctico**: Automático al atacar, manual por clic en mapa
 - **Ataques de oportunidad**: Ejecutados cuando te alejas de enemigos adyacentes
-- **Vida máxima por clase**: `baseHp` + (`hpPerLevel` × nivel) + modificador CON
+- **Turno**: una acción principal, una secundaria y el movimiento, que sale de la Velocidad
+- **Vida máxima por clase**: `baseHp` + CON a nivel 1, y `hpPerLevel` + CON más por cada nivel siguiente (CON es el modificador)
 - **XP acumulativa**: Nunca se resetea, `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`
-- **Restauración automática**: HP y MP se restauran al máximo al subir de nivel
-- **Manejo de errores**: Los errores en combate (ej. sin maná) no bloquean acciones posteriores
+- **Subir de nivel**: 2 puntos de atributo por nivel, 1 de habilidad cada 2, y vida y recurso al máximo. No levanta a un caído. El tope es el nivel 20
 
-## Mejoras recientes
-
-- **Sistema de habilidades completo**: 95 habilidades con rangos I-X, escalado progresivo, y puntos de habilidad (1 cada 2 niveles)
-- **Equipamiento visual**: Los 9 slots se muestran siempre (vacíos o equipados) con iconos y nombres en español
-- **Sincronización en tiempo real**: Items, oro, XP y HP se actualizan instantáneamente sin recargar
-- **UI mejorada**: Tooltips detallados, visualización de rangos de habilidades, feedback visual de stats
-
-Para detalles completos de implementación y correcciones, ver `CLAUDE.md`.
+El resto de reglas y decisiones de diseño están en `CLAUDE.md`.

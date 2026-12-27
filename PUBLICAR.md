@@ -46,13 +46,21 @@ Los límites cambian: [Render](https://render.com/docs/free), [Neon](https://neo
 
 ## Actualizar
 
-Lo que llega a `main` se publica solo cuando pasan las comprobaciones de GitHub, y las migraciones se aplican
-antes de cambiar de versión. Si no se actualiza, pulsa **Manual Deploy** en Render. El cambio reinicia el
-servidor: mejor no fusionar nada en mitad de una partida.
+El servicio está configurado para publicar lo que llega a `main` cuando pasan las comprobaciones de GitHub.
+Compruébalo en Render, en **Events**. Si no ha empezado, pulsa **Manual Deploy**. Render solo publica por su
+cuenta si tiene conectada tu cuenta de GitHub: con el repositorio puesto como dirección pública hay que
+lanzarlo siempre a mano ([documentación de Render](https://render.com/docs/deploys)).
+
+Las migraciones se aplican antes de cambiar de versión. Publicar reinicia el servidor: mejor no hacerlo ni
+fusionar nada en mitad de una partida.
 
 Las partidas de tu PC y las de internet son distintas: cada una tiene su base de datos.
+
+Los scripts de `backend/scripts/` actúan sobre la base de `backend/.env`. No pongas ahí la dirección de Neon:
+`reset-db` borraría las partidas de internet.
 
 ## Si algo falla
 
 - **La publicación se para en `deploy-db`**: `DATABASE_URL` falta o está mal copiada. Corrígela en **Environment** y vuelve a publicar.
-- **Errores al jugar**: están en la pestaña **Logs** de Render. `logs/errors.log` se borra en cada reinicio.
+- **Ver si el servidor responde**: abre `/api/health` en la dirección de la web. Si dice `"status":"ok"`, el servidor y la base funcionan.
+- **Errores al jugar**: los graves están en la pestaña **Logs** de Render. `logs/errors.log` se borra en cada reinicio.

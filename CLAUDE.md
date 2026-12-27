@@ -11,6 +11,8 @@ Monorepo de una app de rol multijugador en tiempo real:
 
 Lee primero `README.md` en la raíz — tiene el flujo completo de una partida y por qué está montado así.
 
+La app está publicada en internet y **lo que entra en `main` puede publicarse solo y reiniciar el servidor** (ver "Publicación en internet").
+
 ## Punto de entrada unificado
 
 **Todos los usuarios comienzan en `/lobby`** — una única interfaz que muestra:
@@ -27,54 +29,47 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 
 ### Contenido actual
 
-- **13 clases** con árboles de habilidades completos (`content/classes.json`)
-- **16 trasfondos** que suman atributos y cambian el equipo inicial (`content/backgrounds.json`)
-- **11 razas** con flavor text y modificadores (`content/races.json`)
-- **30 enemigos** en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) (`content/enemies.json`), más las criaturas que invocan los jugadores (categoría Invocaciones)
-- **151 items** en 7 categorías (`content/items.json`):
-  - **49 Armas**: Diversidad completa — espadas elementales (flamígera, helada, maldita), dagas especializadas, hachas variadas, mazas sagradas, lanzas y alabardas, arcos/ballestas, bastones mágicos elementales, armas exóticas (látigo, sai, chakram), 5 tipos de escudos
-  - **24 Armaduras**: Desde cuero y túnicas hasta mithril y armaduras especiales (paladín, élfica, demoníaca, dragón), más variedad de yelmos desde gorros hasta coronas
-  - **41 Accesorios**: 15 anillos (protección, stats, elementales, dragón, fénix), 8 amuletos poderosos, 5 capas mágicas, 5 cinturones especializados, 5 botas encantadas, 4 guantes mejorados
-  - **16 Consumibles**: Pociones de vida/maná (3 niveles cada una), elixirs de buff temporal, pergaminos especiales (resurrección, teletransporte), veneno para armas, bomba de humo, agua bendita
-  - **8 Materiales** de crafteo (común, raro, legendario): adamantina, cuerno de unicornio, esencia del vacío, sangre demoníaca, polvo de luz estelar
-  - **7 Objetos de Misión** + **6 Tesoros** (desde bolsas de oro hasta joya de la corona)
-- **Habilidades** de jugadores y enemigos (`content/skills.json`): todas las de los árboles de clase y las de cada enemigo
+| Archivo | Cuántos | Qué |
+| --- | --- | --- |
+| `classes.json` | 13 | Clases, con equipo inicial y árbol de habilidades |
+| `races.json` | 11 | Razas |
+| `backgrounds.json` | 16 | Trasfondos: suman atributos y cambian el equipo inicial |
+| `enemies.json` | 31 | 30 enemigos en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) y una criatura que invocan los jugadores (categoría Invocaciones) |
+| `items.json` | 151 | 49 armas (con 5 escudos), 24 armaduras (con 9 yelmos), 41 accesorios, 16 consumibles, 8 materiales, 7 objetos de misión y 6 tesoros |
+| `skills.json` | 195 | 132 de las clases (116 mejorables y 16 únicas) y 63 solo de enemigos |
+| `status_effects.json` | 35 | Estados alterados |
+| `shops.json` | 5 | Tiendas que abre el máster |
+| `recipes.json` | 17 | Recetas de fabricación |
+
+El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
 
 ### Sistema de categorías dinámico
 
-Enemigos e items usan el campo `category` para agruparse automáticamente en el frontend. Las categorías se cargan dinámicamente — añadir una nueva categoría en el JSON funciona sin cambios en el código.
+Enemigos y objetos usan el campo `category` para agruparse en el frontend. Añadir una nueva categoría en el JSON funciona sin cambios en el código.
 
-```json
-{
-  "id": "ancient_dragon",
-  "name": "Dragón Ancestral",
-  "category": "Dragones",
-  "description": "...",
-  ...
-}
-```
-
-## El motor de combate (refactorizado y completo)
+## El motor de combate
 
 `backend/src/combat/` está dividido en servicios especializados sin ciclos de dependencia:
 - **`combat.service.ts`** — Fachada que expone métodos públicos al gateway/controller
 - **`combat-lifecycle.service.ts`** — Inicio/fin de combate, reparto de XP, detección victoria/derrota, posicionamiento táctico inicial
 - **`combat-attack.service.ts`** — Habilidades, ataques básicos, ataques de oportunidad, aplicar daño, snapshots de stats
+- **`combat-items.service.ts`** — Consumibles en combate y fuera de él
+- **`combat-log.service.ts`** — Guarda y recupera lo que pasa en cada combate
 - **`combat-movement.service.ts`** — Movimiento automático hacia objetivos, movimiento manual, detección de ataques de oportunidad, distancias Manhattan
 - **`combat-turn.service.ts`** — Avance de turno, encadenamiento de turnos de IA
 - **`status-effects.service.ts`** — Procesamiento de estados alterados (veneno, aturdimiento, daño por turno)
-- **`enemy-ai.service.ts`** — Resolución de turnos de IA (elige objetivo, ejecuta ataque)
+- **`enemy-ai.service.ts`** — Turnos de la IA: enemigos, criaturas invocadas y NPC que no lleva el máster
 - **`enemy-ai.ts`** — Registro de comportamientos puros (aggressive_weakest, tank, coward, boss, spellcaster, support)
 
-Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`** (sin NestJS, sin Prisma, solo matemáticas — `abilityModifier`, `rollAttack`, `rollWeaponDamage`, `cumulativeXpForLevel`, `maxResource`...). Los servicios orquestan (leen/escriben DB, deciden turnos); las fórmulas calculan. No mezclar las dos cosas en el mismo archivo.
+Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`** (sin NestJS, sin Prisma, solo matemáticas — `abilityModifier`, `rollAttack`, `rollWeaponDamage`, `cumulativeXpForLevel`, `maxResource`...). También son puros `combat.grid.ts` (mapa), `combat.sides.ts` (bandos), `combat.skills.ts`, `combat.status.ts`, `combat.items.ts` y `combat.log.ts`. Los servicios orquestan (leen/escriben DB, deciden turnos); las fórmulas calculan. No mezclar las dos cosas en el mismo archivo.
 
 ## Sistema de combate: reglas de diseño ya decididas (no las reinventes)
 
 - **Todo se resuelve con d20 + modificador de atributo vs Armadura** (estilo D&D clásico), no con un sistema de porcentajes. `Armadura = 10 + protección + estados`, donde protección es modificador de defensa + armadura equipada: los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4 (`effectiveProtection`). Sin ese recorte, con armadura pesada solo se acierta con un 20 natural.
 - Los hechizos (`school: "magic"`) van contra la defensa mágica (`magicalDefense`: Sabiduría y equipo mágico), no contra la Armadura; `defenseType` lo dice en cada tirada
-- **La Armadura SOLO decide si el ataque impacta.** Una vez que impacta, el daño es el total completo de la tirada — no se resta nada más.
+- **La Armadura SOLO decide si el ataque impacta.** Una vez que impacta, no resta nada al daño. Lo único que lo cambia son los multiplicadores y los estados (`damageTakenMultiplier`, `absorb`).
 - **Dos tipos de habilidad**: `damageSource: "weapon"` (usa el arma equipada + dado extra propio) y `damageSource: "stat"` (solo característica + dado propio, ej. hechizos). Ver cualquier entrada de `content/skills.json` para el patrón exacto.
-- **Un crítico tiene dos causas**: el 20 natural y una probabilidad que sale de la Destreza (`critChance`). El registro dice cuál ha sido (`critReason`), con todos los multiplicadores
+- **Un crítico hace x1,5 de daño y tiene dos causas**: el 20 natural y una probabilidad que sale de la Destreza (`critChance`). El registro dice cuál ha sido (`critReason`), con todos los multiplicadores
 - **El arma decide el alcance** (`equipable.range` en `items.json`): un arco dispara a 6 casillas sin acercarse
 - **El movimiento en combate tiene dos modalidades**:
   - **Automático**: Al atacar, el sistema acerca al atacante si puede llegar; si no llega, informa "fuera de alcance", no se mueve y NO gasta el turno. Si para llegar tuviera que alejarse de un enemigo adyacente, se rechaza y se le explica
@@ -97,13 +92,13 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 
 ## Sistema de combate táctico (mapa 10×10)
 
-El combate ahora se desarrolla en un mapa de cuadrícula:
-- **Tamaño fijo**: 10×10 celdas (Manhattan distance)
+El combate se desarrolla en un mapa de cuadrícula:
+- **Tamaño fijo**: 10×10 celdas, con distancia Manhattan (en diagonal son 2). `Campaign.mapWidth`/`mapHeight` solo los usa la Pantalla General, obsoleta
 - **Posicionamiento inicial**: El master puede colocar personajes y enemigos antes de iniciar combate (opcional, si no se usa hay auto-posicionamiento: personajes a la izquierda x=0-2, enemigos a la derecha x=7-9)
-- **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?) son la ÚNICA posición en combate (la geometría pura está en `combat.grid.ts`)
+- **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?) son la ÚNICA posición en combate; las de `Character`, `EnemyInstance` y `NpcInstance` no intervienen (la geometría pura está en `combat.grid.ts`)
 - **Movimiento manual**: Click en celda vacía durante tu turno (valida distancia vs `movementLeft`)
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
-- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (● personajes, ◆ NPC, ▲ enemigos)
+- **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con símbolos (● personajes, ◆ NPC y criaturas aliadas, ▲ enemigos, ✕ caídos)
 
 ## Varios jugadores a la vez
 
@@ -161,82 +156,53 @@ El combate ahora se desarrolla en un mapa de cuadrícula:
 Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con sistema de puntos para gestionar el progreso:
 
 ### Mecánica de puntos
-- **4 tiers**: niveles 5, 10, 15, 20
-- **3 opciones únicas por tier** (sin repeticiones de habilidades entre tiers)
-- **Puntos de habilidad**: Ganas 1 punto cada 2 niveles (máximo 10 puntos a nivel 20)
+- **4 tramos** (`skillTiers`): niveles 5, 10, 15 y 20, con 3 opciones cada uno
+- **Seis clases tienen 12 habilidades distintas en el árbol y siete solo 9**, porque repiten tres en dos tramos (Paladín, Bárbaro, Brujo, Hechicero, Druida, Bardo y Nigromante). Está pendiente de la fase de equilibrio
+- **Puntos de habilidad**: 1 cada 2 niveles (10 a nivel 20). Aprender una habilidad o subirle un rango cuesta uno
 - **La habilidad inicial se mejora desde el nivel 2**: si no está en el árbol, sale en el tramo 1 (`STARTING_TIER`). Lo ya aprendido se puede mejorar aunque su tramo siga cerrado
 - **Quien baja de nivel pierde los rangos comprados con puntos de los niveles perdidos.** Lo que conserva de un tramo superior a su nivel no puede usarlo ni mejorarlo hasta recuperarlo (`combat.skills.ts:skillRequiredLevel`, replicada en `frontend/src/lib/skills.ts`)
-- **Schema**: `Character.skillPoints: Int @default(0)` + `CharacterSkill.rank: Int @default(1)`
+- **Schema**: `Character.skillPoints` (los que quedan por gastar) y `CharacterSkill.rank`
 
-### Mejora progresiva (Rangos I-X)
-- **95 habilidades totales**: 85 mejorables + 10 únicas de enemigos
-- **Escalado hasta Rango X (10)**: Las habilidades mejorables pueden subirse hasta 10 veces
-- **`skills.json` estructura**:
-  - `upgradeable: true` → puede mejorarse hasta `maxRank: 10`
-  - `upgradeable: false` → habilidad única que se bloquea tras aprenderla
-  - `rankBonuses: { "1": {...}, "3": {...}, "5": {...}, "7": {...}, "10": {...} }` → escalado específico por rango
-- **Tipos de escalado**: bonusDamageDie (1d6 → 2d6 → 3d6...), damageDie (d6 → d8 → d10...), damageMultiplier (1.0 → 1.2 → 1.5...), accuracyBonus, critBonus, reducción de coste
+### Rangos I a X
+- `upgradeable: true` → se mejora hasta `maxRank` (10). `upgradeable: false` → se aprende y no se mejora
+- `rankBonuses` da los valores de cada rango, que **sustituyen** a los de la habilidad: daño, multiplicador, precisión, crítico, coste o `effects`
+- **No se interpola**: si falta el rango, vale el mayor definido por debajo (`combat.skills.ts:applySkillRank`, replicada en `frontend/src/lib/skills.ts:skillAtRank`). 31 habilidades solo definen 1, 3, 5, 7 y 10; el árbol avisa de que los demás son un paso intermedio
 
-### Backend
-- **`characters.service.ts:chooseSkill`**:
-  - Valida `skillPoints > 0` antes de permitir la acción
-  - Verifica `skill.upgradeable !== false` y `currentRank < maxRank`
-  - Rechaza la petición si `fromRank` (el rango que veía el jugador al pulsar) ya no es el actual: así un doble toque no gasta dos puntos
-  - Incrementa `rank` si ya está aprendida, o crea nueva con `rank: 1`
-  - Decrementa `skillPoints`
-- **`characters.service.ts:dmAdjustXp`**: Al subir de nivel, calcula `Math.floor(newLevel / 2)` y otorga puntos automáticamente
-- **`characters.service.ts:getAvailableSkillChoices`**: Devuelve árbol con `skillPoints`, `maxSkillPoints`, y para cada skill: `currentRank`, `nextRank`, `isMaxed`, `canUpgrade`, `nextRankBonuses`
-- **Funciones auxiliares**: `romanNumeral(1-10)` para mostrar I-X, `getSkillRankBonuses(skill, rank)` para interpolar escalado
-
-### Frontend
-- **Componente `SkillTree`** (`frontend/src/components/shared/SkillTree.tsx`):
-  - Header con contador de puntos disponibles (`skillPoints / maxSkillPoints`)
-  - Tarjetas de habilidad con indicadores de progreso (1/10, 5/10, etc.)
-  - Color coding: gold (puntos disponibles), arcane (puede mejorar), stone (bloqueada/sin puntos)
-  - Modal detallado con comparación lado a lado:
-    - Stats actuales (rango actual)
-    - Stats del siguiente rango (preview de mejoras)
-    - Barra de progreso visual (currentRank/maxRank)
-- **Display**: Las habilidades mejoradas se muestran como "Bola de Fuego II", "Tajo III", "Furia Berserker X", etc.
-
-### Ejemplo de árbol en `classes.json`
-```json
-"skillTiers": {
-  "5": ["cleave", "heavy_blow", "shield_bash"],
-  "10": ["whirlwind", "precise_strike", "battle_cry"],
-  "15": ["berserk", "execute", "shield_wall"],
-  "20": ["rampage", "final_stand", "titans_grip"]
-}
-```
-
-### Ejemplo de escalado en `skills.json`
 ```json
 {
   "id": "power_strike",
   "name": "Golpe Poderoso",
+  "damageSource": "weapon",
   "upgradeable": true,
   "maxRank": 10,
   "bonusDamageDie": "1d6",
-  "damageMultiplier": 1.0,
+  "damageMultiplier": 1,
   "rankBonuses": {
-    "1": {"bonusDamageDie": "1d6", "damageMultiplier": 1.0},
-    "3": {"bonusDamageDie": "2d6", "damageMultiplier": 1.2},
-    "5": {"bonusDamageDie": "3d6", "damageMultiplier": 1.4},
-    "7": {"bonusDamageDie": "3d8", "damageMultiplier": 1.6},
-    "10": {"bonusDamageDie": "4d8", "damageMultiplier": 1.9}
+    "1": { "bonusDamageDie": "1d6", "damageMultiplier": 1 },
+    "2": { "bonusDamageDie": "1d6", "damageMultiplier": 1.1 },
+    "3": { "bonusDamageDie": "2d6", "damageMultiplier": 1.2 }
   }
 }
 ```
+
+### Backend
+- **`characters.service.ts:chooseSkill`** comprueba puntos, tramo, nivel, `upgradeable` y `maxRank`, y gasta el punto, lo anota en `PointSpend` y sube el rango en una sola transacción. Rechaza la petición si `fromRank` (el rango que veía el jugador al pulsar) ya no es el actual: así un doble toque no gasta dos puntos
+- **`characters.service.ts:getAvailableSkillChoices`** devuelve el árbol con `skillPoints`, `maxSkillPoints` y, por habilidad, `currentRank`, `nextRank`, `isMaxed`, `canUpgrade`, `unlocked` y `requiredLevel`
+- Los puntos los da `grantXp` al subir de nivel (`combat.formulas.ts:xpProgress`)
+
+### Frontend
+- **`SkillTree`** (`frontend/src/components/shared/SkillTree.tsx`): puntos disponibles, tramos y rangos (3/10). Al tocar una habilidad enseña el rango actual y el siguiente, y pide confirmar. Colores: dorado (se puede aprender), verde azulado (aprendida), gris (bloqueada)
+- **`lib/skills.ts`** decide qué cifras se enseñan (`rankStats`) y los avisos de penalización y área (`skillWarnings`)
+- El nombre lleva el rango en romanos a partir del II: "Bola de Fuego II"
 
 ## Sistema de roles unificado
 
 `User.role` enum (`PLAYER` | `MASTER`) todavía existe por compatibilidad con datos existentes, pero ahora funciona como una **capacidad auto-otorgada**:
 
 - **Registro**: Todos los nuevos usuarios se crean como `PLAYER` (sin elegir rol al registrarse)
-- **Auto-upgrade**: Al crear su primera campaña, el usuario se promociona automáticamente a `MASTER` (`campaigns.service.ts:create`)
+- **Auto-upgrade**: Al crear su primera campaña, el usuario se promociona automáticamente a `MASTER` (`campaigns.service.ts:create`) y la respuesta trae `newToken`, porque el rol va en el JWT
 - **Permisos**: `role === 'MASTER'` (`DmGuard`) solo significa "dirige alguna campaña". Toda acción sobre una campaña, personaje o combate, por REST o por socket, debe comprobar además con `AccessService` (`backend/src/access/access.service.ts`) que es la suya
 - **Datos de campaña**: lo que sale del servidor pasa por `withoutPassword` (`campaigns/campaign.view.ts`); nunca devuelvas el `passwordHash`
-- **Backward compatible**: Usuarios existentes con `MASTER` o `PLAYER` siguen funcionando; no se necesita migración
 
 Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuario con role `PLAYER` puede crear personajes, y si crea una campaña se convierte automáticamente en `MASTER`.
 
@@ -247,16 +213,19 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 - **Componentes compartidos reutilizables** en `frontend/src/components/shared/`:
   - `StatBar` — Barras de vida/maná con colores
   - `ActionTracker` — Indicadores de acciones usadas en turno
-  - `SkillTooltip` — Tooltips para habilidades
+  - `SkillTooltip` — Descripción de una habilidad al pasar el ratón
   - `CombatGrid` — Mapa táctico de combate
   - `ChatPanel` — Chat de la campaña con canales
   - `SkillTree` — Árbol de habilidades interactivo
-  - `EquipmentSlots` — Componente de equipamiento (disponible pero no usado actualmente, la UI de slots está inline en `player/[code]/page.tsx`)
-  - `DetailTooltip` — Tooltips universales para mostrar detalles (razas, clases, items, enemigos)
-  - `DetailModal` — Versión modal de DetailTooltip para móvil
+  - `CombatFeed` y `CombatOutcomeBanner` — Registro y final del combate
+  - `StartingSummary` — Con qué empieza un personaje
+  - `PointHistory` — En qué se gastaron los puntos de cada nivel
+  - `ItemStatsLine` — Efectos reales de un objeto (`lib/itemStats.ts`)
+  - `Notices`, `AbsentNotice`, `OfflineTurnNotice`, `CharacterSwitchNotice` — Avisos
+  - `EquipmentSlots`, `DetailTooltip` y `DetailModal` existen pero **no se usan**: los huecos del equipo y las ventanas de detalle están escritos dentro de cada página
 - **Middleware deshabilitado** — `frontend/src/middleware.ts` existe pero está deshabilitado (retorna `NextResponse.next()` para todas las rutas). La autenticación se maneja a nivel de página, no en middleware. No usar middleware para auth.
-- **No guardar `rpg_role` en localStorage** — solo `rpg_token`. El rol viene en el JWT y se resuelve en el backend.
-- **Auto-guardado**: Los formularios de edición (nombres de personajes, configuración de campañas) guardan automáticamente al perder foco (onBlur) o al presionar Enter. "Editar campaña" guarda además al dejar de escribir. `useUnsavedWarning` pregunta antes de recargar o cerrar con algo sin guardar.
+- **No guardar `rpg_role` en localStorage** — la sesión es solo `rpg_token`. El rol viene en el JWT y se resuelve en el backend.
+- **Auto-guardado**: Los formularios de edición (personajes y campañas) guardan al salir del campo o al pulsar Enter; Escape descarta los cambios de un personaje. "Editar campaña" guarda además al dejar de escribir. `useUnsavedWarning` pregunta antes de recargar o cerrar con algo sin guardar.
 - **Salir**: `SessionButtons` en el header de cada sala: "← Lobby" no cierra la sesión, "Cerrar sesión" sí.
 - **Sesión**: cada página usa `useSession`. Si el servidor rechaza el token (401 o el evento `session_expired` de cualquier socket), vuelve al inicio de sesión y dice por qué
 - **Quién falta**: `AbsentNotice` lo dice en todas las pestañas del jugador, máster incluido, y `OfflineTurnNotice` qué pasará con su turno
@@ -269,10 +238,15 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 El sistema emite eventos de Socket.IO para mantener todas las pantallas sincronizadas:
 
 - **`combat_state_updated`**: Emitido después de cada acción de combate (ataque, habilidad, movimiento, fin de turno) — todas las pantallas se actualizan
-- **`campaignChanged`** / **`campaignChangedAt`**: Timestamp actualizado cuando hay cambios fuera de combate (oro, XP, items, misiones)
+- **`combat_started`**: Empieza un combate, con el estado completo
+- **`campaign_changed`**: Algo de la campaña ha cambiado fuera de combate (misiones, enemigos, tienda...). El hook lo refleja en `campaignChangedAt` y cada pantalla vuelve a pedir la campaña
+- **`character_resource_updated`** / **`character_item_granted`**: Oro o XP, y objetos dados por el máster (`resourceUpdate` e `itemGranted` en el hook)
+- **`hp_updated`**: El máster ajusta la vida de un participante del combate
 - **`opportunity_attack`**: Emitido cuando se ejecuta un ataque de oportunidad (con detalles completos del ataque)
 - **`presence_update`**: `{ connected: [{ id, displayName }] }`, la lista completa de quién está conectado, sin repetidos (`RoomService.announcePresence`)
 - **`lobby_updated`**: Cambios en miembros de una campaña específica
+- **`game_started`**: El máster empieza la partida
+- **`new_message`**, **`dice_result`**, **`narrative_event`**, **`narrative_resolved`**: Chat, dados y narración
 - **`campaign_list_updated`**: Emitido globalmente a todos los clientes del lobby cuando se crea, edita o elimina una campaña — permite sincronización instantánea de las listas sin recargar
 - **`combat_sync`**: El combate activo (o `null`), enviado a cada cliente al conectar — así se recupera tras recargar o perder la red
 - **`combat_log`**: Justo después de `combat_sync`, el registro del combate en curso o, si no hay, del último, con su `outcome` y `summary`
@@ -280,7 +254,7 @@ El sistema emite eventos de Socket.IO para mantener todas las pantallas sincroni
 - **`player_kicked`** / **`campaign_deleted`**: cada pantalla vuelve a pedir la campaña y descubre si ya no puede estar en ella
 - **`character_hp_updated`**: Actualización de HP de un personaje (incluye `characterId`, `currentHp`, `isAlive` y, fuera de los golpes, `currentMp`) — permite que los jugadores vean su HP actualizado en tiempo real cuando reciben daño de enemigos
 
-El hook `useCampaignSocket` escucha todos estos eventos y actualiza el estado local automáticamente.
+El hook `useCampaignSocket` escucha todos estos eventos salvo `campaign_list_updated`, que lo escucha `lobby/page.tsx`. Los errores vuelven como `exception`, solo a quien intentó la acción.
 
 ### Visualización de turnos de enemigos
 
@@ -301,7 +275,7 @@ Esto permite a todos los jugadores ver exactamente qué hicieron los enemigos du
 
 ## Sistema de equipamiento completo
 
-El modelo de items ha evolucionado desde un booleano `equipped` a **9 slots específicos**:
+Hay **9 slots**:
 - **Cabeza**: `helmet`
 - **Torso**: `armor`
 - **Accesorios**: `accessory1`, `accessory2`
@@ -310,8 +284,6 @@ El modelo de items ha evolucionado desde un booleano `equipped` a **9 slots espe
 - **Armas**: `mainHand`, `offHand`
 
 **Schema**: `InventoryItem.equippedSlot: String?` (null = no equipado)
-
-**Migración aplicada**: `20260823160900_equipment_slots` — convirtió datos existentes del sistema viejo al nuevo
 
 **Restricciones**:
 - Armas `handedness: "two"` vacían automáticamente `offHand` al equiparse
@@ -334,11 +306,9 @@ El modelo de items ha evolucionado desde un booleano `equipped` a **9 slots espe
 
 **Consumibles**: su efecto es el campo `usable` de `content/items.json`; el formato está en `backend/content/README.md`. Reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`.
 
-**Frontend**: El inventario muestra el slot equipado ("Equipado en: mainHand") y permite equipar/desequipar con click.
+## Creación de personaje
 
-## Creación de personaje mejorada
-
-La creación de personaje en `/lobby` ahora usa un wizard de 5 pasos:
+La creación de personaje en `/lobby` usa un asistente de 5 pasos:
 
 1. **Nombre**: Input con validación y autoenfoque
 2. **Raza**: Tarjetas visuales de 11 razas con preview de stats, flavor text y modal de detalles
@@ -350,15 +320,11 @@ La creación de personaje en `/lobby` ahora usa un wizard de 5 pasos:
 
 El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raza y clase tiene un botón "Ver detalles" que abre un modal completo con toda la información.
 
-## Interfaz de master mejorada
+## Pantallas de la partida
 
-El panel de master ahora incluye:
-
-- **Vista de mapa**: Botón "Ver Mapa" en combate que expande el mapa táctico
-- **Catálogo de enemigos categorizado**: Secciones colapsables por categoría (Bestias, No-muertos, etc.) con tooltips de detalles completos
-- **Catálogo de items categorizado**: Secciones colapsables por tipo (Armas, Armaduras, Consumibles, etc.) con tooltips de detalles
-- **Ajustes narrativos**: HP/oro/XP fuera de combate con feedback visual
-- **Misiones con XP**: Auto-asignación de XP al completar misiones
+- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones y chat. En combate se añade Mapa y se abre sola; fuera de él, Fabricar y, si el máster la abre, Tienda
+- **Máster** (`/master/[code]`), todo en una página: jugadores, misiones, enemigos, NPC, narración, tienda, chat y dados. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
+- En combate, el máster despliega el mapa con "Ver Mapa"
 
 ## Migraciones
 
@@ -369,11 +335,7 @@ Cuando cambies `schema.prisma`:
 3. **Nunca** uses `migrate reset` salvo que el usuario quiera borrar todos los datos a propósito
 4. **Siempre** ejecuta `npx prisma generate` después de cambios al schema
 
-Migraciones recientes importantes:
-- Sistema de 9 slots de equipamiento
-- Campo `rank` en CharacterSkill para habilidades mejoradas
-- Campos `posX`/`posY` en CombatParticipant para mapa táctico
-- `point_spends`: qué se eligió con los puntos de cada nivel
+En una migración, no rellenes fechas con `CURRENT_TIMESTAMP`: las columnas no guardan zona horaria, PostgreSQL escribe su hora local y Prisma la lee como UTC.
 
 ## Scripts de mantenimiento
 
@@ -381,25 +343,26 @@ El proyecto incluye scripts útiles en `backend/scripts/` (ejecutar desde `backe
 
 - **`npm run update-db`** — Copia de seguridad en `backups/` y actualización de una base con datos
 - **`npm run clear-logs`** — Vacía `logs/errors.log` y `backend.log` después de revisar errores
-- **`npm run reset-db --confirm`** — Borra TODOS los datos (usuarios, personajes, campañas, combates)
-- **`npm run reset-game --confirm`** — Borra datos de juego pero mantiene usuarios (personajes, campañas, combates se eliminan)
+- **`npm run reset-db -- --confirm`** — Borra TODOS los datos (usuarios, personajes, campañas, combates)
+- **`npm run reset-game -- --confirm`** — Borra datos de juego pero mantiene usuarios (personajes, campañas, combates se eliminan)
 - **`npm run check-users`** — Lista todos los usuarios con su rol y fecha de creación
+- **`npm run prisma:seed`** — Crea la sala `DEMO-01` con dos cuentas de contraseña pública. Solo en una base de pruebas
 
 Ver `backend/scripts/README.md` para detalles completos de cada script.
 
 ## Health checks y monitoreo
 
-- **Endpoint `/api/health`** — Health check para monitoreo (no requiere autenticación)
-- **Endpoint `/api/health/live`** — Liveness probe (verifica que el servidor responde)
-- **Endpoint `/api/health/ready`** — Readiness probe (verifica conexión a DB)
-
-Implementado en `backend/src/health/health.module.ts` para integración con Docker/Kubernetes.
+- **Endpoint `/api/health`** — Comprueba la base de datos (no requiere autenticación)
+- **Endpoint `/api/health/live`** — Solo comprueba que el servidor responde, sin tocar la base. Es el que usa Render
+- **Endpoint `/api/health/ready`** — Igual que `/api/health`
+- **`/api/docs`** — Documentación de la API REST (Swagger)
+- **Errores**: los del backend y los que manda el frontend (`POST /api/logging/frontend-error`) van a `backend/logs/errors.log`; los graves, también a la consola
 
 ## Testing
 
-- **Tests unitarios de fórmulas de combate**: `backend/src/combat/combat.formulas.spec.ts`
-- Ejecutar tests: `npm test` (desde `backend/`)
-- Los tests cubren las fórmulas críticas: `abilityModifier`, `maxHp`, `maxResource`, `levelForXp`
+- `npm test` desde `backend/`: tests unitarios (`*.spec.ts`, junto a lo que prueban). Cubren las reglas puras (fórmulas, mapa, bandos, habilidades, objetos, economía, trasfondos, puntos), el contenido de los JSON y partes de los servicios, sin base de datos
+- El frontend no tiene tests: `npx tsc --noEmit` y `npm run build`
+- GitHub ejecuta todo eso en cada PR (`.github/workflows/`), y Render no publica si falla
 
 ## Verificación antes de dar algo por terminado
 
@@ -408,12 +371,13 @@ Antes de considerar un cambio hecho:
 1. `npx tsc --noEmit` en frontend y backend para chequeo de tipos
 2. Verificar que el backend arranca sin errores (`npm run start:dev`)
 3. Probar manualmente la funcionalidad añadida/modificada
-4. Si modificaste fórmulas de combate, ejecuta `npm test` en backend
-5. Revisar módulos de NestJS por dependencias circulares al añadir servicios nuevos
+4. Ejecuta `npm test` en backend, también si solo cambiaste los JSON de contenido
+5. Si cambia una regla, un comando o el contenido, actualiza este archivo, `README.md` y la guía que lo cuente
+6. Revisar módulos de NestJS por dependencias circulares al añadir servicios nuevos
 
 ## Conexión externa
 
-Para permitir acceso externo sin instalación local:
+Para jugar desde fuera con el servidor en tu PC. Publicada en Render no hace falta nada de esto:
 
 1. Abre puertos **3000** y **3001** en el router (TCP)
 2. No hace falta configurar la IP: `frontend/src/lib/server.ts` usa la misma máquina desde la que se abre la web, y `backend/src/common/cors.ts` acepta ese origen. Nunca escribas IPs reales en el repositorio (es público)
@@ -428,6 +392,7 @@ Ver `CONEXION_EXTERNA.md` para detalles completos.
 - `SERVE_WEB=true`: el backend sirve también la web compilada (`common/serve-web.ts`), y `NEXT_PUBLIC_SAME_ORIGIN=true` (al compilar) hace que la web llame a su propia dirección. En el PC no se usa ninguna de las dos
 - `DATABASE_KEEPALIVE_SECONDS`: consulta periódica para que Neon no se duerma y corte las conexiones durante una pausa
 - `npm run deploy-db` aplica las migraciones al publicar. `common/database-url.ts` quita el `-pooler` de Neon
+- Está configurado para publicar cada cambio de `main` cuando pasan las comprobaciones de GitHub. No des por hecho que ha ocurrido: míralo en Render, y si no, **Manual Deploy**
 - El disco es temporal: no guardes nada en archivos
 - `PrismaService` sale solo de `PrismaModule` (global). No lo pongas en los `providers` de otro módulo: abriría otro cliente
 
@@ -438,130 +403,9 @@ Para problemas comunes (errores de conexión, Socket.IO, CORS, tokens, etc.), co
 - Errores de Socket.IO y conexiones WebSocket
 - Problemas de CORS en desarrollo/producción
 - Errores de base de datos y Prisma
+- Fallos de la versión publicada
 - Guía de depuración con logs
 
 ## Deprecations
 
 - **`/screen/[code]`**: Sin actualizaciones desde agosto 2026. Toda la funcionalidad de visualización está ahora en `/player` y `/master` con sus respectivas vistas de mapa. Mantenido solo por compatibilidad con sesiones antiguas que puedan tenerlo abierto. Se abre solo con el código, salvo en campañas con contraseña, que exigen la sesión de un participante (`campaigns.service.ts:assertCanWatch`).
-
-## Correcciones recientes (Agosto 2026)
-
-### Bug fixes implementados
-
-1. **Habilidad "shield_bash" faltante**
-   - Añadida la habilidad "Golpe de Escudo" (`shield_bash`) que estaba referenciada en el árbol de habilidades del Guerrero pero no existía en `skills.json`
-   - Stats: +1d6 daño bonus, aplica estado "stunned" por 2 turnos
-   - Ubicación: `backend/content/skills.json`
-
-2. **Sincronización del lobby al crear/editar campañas**
-   - Implementado evento global `campaign_list_updated` que se emite cuando se crea, edita o elimina una campaña
-   - Todos los usuarios con el lobby abierto ven los cambios instantáneamente sin recargar
-   - Solución: Inyección lazy de `LobbyGateway` en `CampaignsService` para evitar dependencias circulares
-   - Frontend: Hook de socket en `lobby/page.tsx` que escucha el evento y refresca automáticamente las listas
-
-3. **Visualización de turnos de enemigos en combate**
-   - Añadido panel visual en pantallas de jugador y master que muestra el log de acciones de enemigos
-   - Muestra: nombre del enemigo, objetivo, si impactó/falló, daño infligido, si fue crítico
-   - El `turnLog` ya se generaba correctamente en el backend, solo faltaba mostrarlo en el frontend
-   - Componentes actualizados: `player/[code]/page.tsx` y `master/[code]/page.tsx`
-
-4. **Actualización de HP del jugador en su pantalla durante combate**
-   - Los jugadores ahora ven su HP actualizado en tiempo real cuando reciben daño de enemigos
-   - Implementado en `combat.gateway.ts`: emite `character_hp_updated` después de procesar el `turnLog`
-   - El frontend ya tenía el sistema `characterHp` preparado, solo faltaba emitir los eventos correctamente
-
-### Expansión de contenido
-
-- **Items expandidos de 38 a 151** objetos:
-  - 49 armas (de todas las categorías con variantes elementales y especiales)
-  - 24 armaduras (desde cuero hasta mithril y armaduras únicas)
-  - 41 accesorios (anillos, amuletos, capas, cinturones, botas, guantes)
-  - 16 consumibles (3 niveles de pociones + utilidades)
-  - 8 materiales de crafteo (común a legendario)
-  - 7 objetos de misión + 6 tesoros
-- Todos los items equipables correctamente configurados con slots, stats y bonuses
-- Categorías dinámicas funcionando sin cambios en el código
-
-### Rediseño completo del sistema de habilidades
-
-**Problema**: El sistema anterior permitía repetir habilidades entre tiers infinitamente sin control, sin sistema de puntos, y sin escalado definido para las mejoras.
-
-**Solución implementada**:
-
-1. **Sistema de puntos de habilidad**:
-   - Añadido campo `Character.skillPoints: Int @default(0)` al schema
-   - Mecánica: 1 punto cada 2 niveles (máximo 10 puntos a nivel 20)
-   - Validación en `chooseSkill`: verifica puntos disponibles antes de permitir aprender/mejorar
-   - Auto-otorgamiento al subir de nivel en `dmAdjustXp`
-
-2. **Árboles sin duplicados + 39 habilidades nuevas**:
-   - Eliminadas TODAS las repeticiones de habilidades entre tiers en `classes.json`
-   - Creadas 39 habilidades nuevas (3 por clase, una para cada tier 10/15/20)
-   - Ahora cada tier tiene exactamente 3 opciones únicas
-   - Total: **95 habilidades** (85 mejorables + 10 únicas de enemigos)
-
-3. **Escalado progresivo hasta Rango X**:
-   - Todas las habilidades mejorables tienen `upgradeable: true`, `maxRank: 10`
-   - Campo `rankBonuses` en cada habilidad con escalado específico por rango (1, 3, 5, 7, 10)
-   - Tipos de escalado: daño (1d6→2d6→3d6→3d8→4d8), multiplicadores (1.0→1.2→1.5...), precisión, crítico, reducción de coste
-   - Habilidades únicas tienen `upgradeable: false` y se bloquean tras aprenderse
-
-4. **Frontend interactivo mejorado**:
-   - Componente `SkillTree` completamente rediseñado
-   - Contador de puntos disponibles visible en header
-   - Tarjetas con progreso visual de rangos (3/10, 7/10, etc.)
-   - Modal detallado con comparación antes/después al mejorar
-   - Indicadores visuales: gold (puede aprender/mejorar), arcane (aprendida y mejorable), stone (bloqueada)
-   - Funciones romanas I-X para mostrar rangos
-
-5. **Backend con validaciones robustas**:
-   - `getAvailableSkillChoices`: devuelve árbol completo con estado de cada habilidad (currentRank, nextRank, isMaxed, canUpgrade, nextRankBonuses)
-   - `chooseSkill`: valida puntos, upgradeable, maxRank antes de ejecutar
-   - Función `getSkillRankBonuses(skill, rank)` interpola valores entre rangos definidos
-   - Soporte para mostrar stats específicos del rango en tooltips y modales
-
-**Habilidades nuevas creadas**: battle_cry, shield_wall, titans_grip (Guerrero), holy_strike, blessing_of_protection, divine_shield (Paladín), reckless_assault, intimidating_roar, savage_blow (Bárbaro), ice_shard, flame_burst, arcane_barrage (Mago), curse_of_agony, life_drain, shadow_bolt (Brujo), empowered_spell, quickened_bolt, wild_magic_surge (Hechicero), hammer_of_justice, consecration, avenging_wrath (Clérigo), entangling_roots, moonfire, natures_wrath (Druida), cheap_shot, kidney_shot, eviscerate (Pícaro), roundhouse_kick, pressure_point, chi_burst (Monje), serpent_sting, volley, kill_shot (Explorador), song_of_valor, cutting_words, vicious_mockery (Bardo), drain_life, bone_spear, death_coil (Nigromante)
-esta
-### Correcciones adicionales (25 Agosto 2026)
-
-1. **Manejo de errores en combate con contención**
-   - **Problema**: Los errores al usar habilidades (ej. sin maná suficiente) mostraban "Internal server error" y bloqueaban todas las acciones posteriores
-   - **Solución**: Añadido try-catch en `combat.gateway.ts` para `use_skill` y `basic_attack`
-   - Los errores se envían solo al cliente que intentó la acción (`client.emit('exception')`)
-   - El combate continúa funcionando normalmente después del error
-   - Mensajes de error claros: "No tienes maná suficiente para esta habilidad"
-   - Archivos modificados: `backend/src/combat/combat.gateway.ts`
-
-2. **Restauración automática de HP/MP al subir de nivel**
-   - **Problema**: Al ganar XP y subir de nivel, el HP y MP del personaje no se restauraban, dejando al jugador sin recursos hasta descansar
-   - **Solución**: Modificado `dmAdjustXp` en `characters.service.ts` para restaurar automáticamente HP y MP al máximo cuando se gana un nivel
-   - Calcula correctamente maxHp usando `maxHp(baseHp, hpPerLevel, level, conModifier)`
-   - Calcula correctamente maxMp usando `maxResource(resourceBase, resourcePerLevel, level, statModifier)` según el recurso de la clase
-   - Archivos modificados: `backend/src/characters/characters.service.ts`
-
-3. **Visualización mejorada de habilidades con rangos**
-   - **Problema**: Las habilidades no mostraban sus valores actualizados al mejorar de rango (ej. daño 1d4→2d4), mostraban "gratis" sin contexto
-   - **Solución**: Implementada función `applyRankBonuses()` en el frontend que aplica los bonuses según el rango actual
-   - Las habilidades ahora muestran:
-     - Coste actualizado (0 MP = "Gratis", otros valores en MP)
-     - Rango actual si está mejorada (ej. "Bola de Fuego Rango 5")
-     - Tooltip detallado con stats completos: daño base, daño extra, multiplicador, precisión, crítico
-     - Progreso visual del rango (ej. [5/10])
-   - Los stats se interpolan correctamente entre rangos definidos en `rankBonuses`
-   - Archivos modificados: `frontend/src/app/player/[code]/page.tsx`
-
-4. **UI de slots de equipamiento vacíos**
-   - **Problema**: Solo se mostraban items equipados, no se veían slots vacíos disponibles
-   - **Solución**: Rediseñada la sección de equipamiento para mostrar SIEMPRE los 9 slots
-   - Cada slot muestra:
-     - Icono representativo (⛑️ Casco, 🛡️ Armadura, ⚔️ Mano Principal, etc.)
-     - Nombre en español del slot
-     - Estado "Vacío" si no hay nada equipado, o el item equipado con su info completa
-   - Contador visual: "Equipamiento (3/9 slots)"
-   - Archivos modificados: `frontend/src/app/player/[code]/page.tsx`
-
-5. **Confirmación de sincronización en tiempo real**
-   - Items, oro y XP se actualizan en tiempo real en la pantalla del jugador cuando el master los otorga
-   - Implementado mediante listeners de eventos `resourceUpdate` y `itemGranted` en `useCampaignSocket`
-   - No requiere F5 para ver cambios
-   - Archivos involucrados: `frontend/src/app/player/[code]/page.tsx`, `frontend/src/hooks/useCampaignSocket.ts`

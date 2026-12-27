@@ -2,6 +2,41 @@
 
 Todo se amplía editando estos JSON y reiniciando el backend; no hace falta tocar código. Al arrancar, el backend avisa en el log de las habilidades mal escritas y de los ids que no existen.
 
+Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, casi siempre, una `description`. **No cambies ni borres un `id` que ya se haya usado**: los personajes y partidas guardados lo buscan por él.
+
+| Archivo | Contenido |
+| --- | --- |
+| `classes.json` | [Clases](#clases-classesjson) |
+| `races.json` | [Razas](#razas-racesjson) |
+| `backgrounds.json` | [Trasfondos](#trasfondos-backgroundsjson) |
+| `skills.json` | [Habilidades](#habilidades-skillsjson) |
+| `status_effects.json` | [Estados](#estados-status_effectsjson) |
+| `enemies.json` | [Enemigos](#enemigos-enemiesjson) |
+| `items.json` | [Objetos](#objetos-itemsjson) |
+| `shops.json` | [Tiendas](#tiendas-shopsjson) |
+| `recipes.json` | [Recetas](#recetas-recipesjson) |
+
+Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría, Carisma y Velocidad). Todo personaje parte de 10 en cada uno.
+
+## Clases (`classes.json`)
+
+| Campo | Qué hace |
+| --- | --- |
+| `flavor` | Frase de ambientación |
+| `mainStat` | Atributo principal que se enseña al elegirla |
+| `statModifiers` | Se suman a los 10 de partida |
+| `accuracyBonus` | Se suma a todas sus tiradas para acertar |
+| `baseHp`, `hpPerLevel` | Vida a nivel 1 y la que gana en cada nivel. A las dos se les suma el modificador de Constitución |
+| `resourceName` | Cómo se llama su recurso: Maná, Furia... |
+| `resourceStat`, `resourceBaseAtLevel1`, `resourcePerLevel` | Lo mismo que la vida, con el atributo que se indique |
+| `startingSkills` | Habilidades con las que empieza |
+| `startingItems`, `startingGold` | [Equipo inicial](#equipo-inicial-classesjson) |
+| `skillTiers` | Habilidades que puede aprender en los niveles `"5"`, `"10"`, `"15"` y `"20"` |
+
+## Razas (`races.json`)
+
+`description`, `flavor` y `statModifiers`, que se suman a los de la clase y el trasfondo.
+
 ## Habilidades (`skills.json`)
 
 Una habilidad hace daño (`damageSource`), tiene `effects`, o las dos cosas.
@@ -13,9 +48,13 @@ Una habilidad hace daño (`damageSource`), tiene `effects`, o las dos cosas.
 | `target` | `"enemy"` (se puede apuntar también a un aliado, con confirmación), `"ally"` o `"self"`. Si falta: enemigo si hace daño, uno mismo si no |
 | `range` | Alcance en casillas. Si falta: con arma, hasta donde llegue el arma equipada; en el resto, 3 |
 | `area` | Casillas alrededor del objetivo que también reciben el golpe, o `"all"` para todos los enemigos |
-| `school` | `"magic"` se compara con la Armadura Mágica. Un silencio impide todas menos las `"physical"` y las que no tienen `school` |
+| `school` | `"magic"` se compara con la defensa mágica; las demás, con la Armadura. Un silencio impide todas menos las `"physical"` y las que no tienen `school` |
 | `cost` | Recurso que gasta un personaje. Los enemigos no pagan |
-| `rankBonuses` | Valores que sustituyen a los anteriores según el rango aprendido, incluido `effects` |
+| `mainStat` | Atributo con el que acierta y suma daño una habilidad `"stat"` |
+| `type` | `"main"` o `"secondary"`. Solo informa: toda habilidad gasta la acción principal |
+| `owner` | De quién es (`"class:warrior"`). Solo informa: la reparten `classes.json` y `enemies.json` |
+| `upgradeable`, `maxRank` | Si se puede mejorar y hasta qué rango |
+| `rankBonuses` | Valores que sustituyen a los anteriores según el rango aprendido, incluido `effects`. Si falta un rango, vale el mayor definido por debajo |
 
 ### Efectos
 
@@ -34,7 +73,7 @@ Una habilidad hace daño (`damageSource`), tiene `effects`, o las dos cosas.
 | `movement` | `amount` | Movimiento extra este turno |
 | `summon` | `enemyId`, `count`, `duration` | Invoca criaturas de `enemies.json` en su bando. Sin `duration`, hasta que caigan |
 
-En una habilidad de daño, los efectos sobre el objetivo se aplican solo si impacta. En las demás, un enemigo puede resistirse: se usa `chance` si está definida y, si no, una tirada contra su Armadura Mágica.
+En una habilidad de daño, los efectos sobre el objetivo se aplican solo si impacta. En las demás, un enemigo puede resistirse: se usa `chance` si está definida y, si no, una tirada contra su defensa mágica.
 
 ```json
 {
@@ -52,7 +91,7 @@ En una habilidad de daño, los efectos sobre el objetivo se aplican solo si impa
 
 ## Estados (`status_effects.json`)
 
-Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su duración, no lo acumula. Todos se van al acabar el combate.
+Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su duración, no lo acumula. Todos se van al acabar el combate. `defaultDuration` es la que se usa cuando un objeto no indica la suya.
 
 | Campo | Qué hace |
 | --- | --- |
@@ -68,11 +107,33 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 
 ## Enemigos (`enemies.json`)
 
-`defense` es su protección y `accuracy`, los puntos que suma a cada tirada para acertar (0 si falta). `skills` son ids de `skills.json`. `skillChance` (opcional, 0.35 por defecto) es la probabilidad de usar una en vez del ataque básico. La IA no repite mejoras activas, se cura solo si está herida e invoca solo si no le quedan invocados.
+| Campo | Qué hace |
+| --- | --- |
+| `category` | Sección del catálogo del máster. Una nueva aparece sola |
+| `hp` | Vida |
+| `damage` | Su golpe máximo: con 12 tira 1d12, también en sus hechizos |
+| `defense` | Su protección. Los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4 |
+| `accuracy` | Lo que suma a cada tirada para acertar (0 si falta) |
+| `speed` | Iniciativa y casillas que se mueve por turno |
+| `skills` | Ids de `skills.json` |
+| `skillChance` | Probabilidad de usar una habilidad en vez del ataque básico (0.35 si falta) |
+| `xpReward` | Experiencia que da, a repartir entre los jugadores presentes |
+| `behavior` | A quién ataca (tabla siguiente) |
+
+| `behavior` | A quién ataca de los que tiene a su alcance |
+| --- | --- |
+| `aggressive_weakest`, `spellcaster`, `support` | Al que menos vida tiene |
+| `tank` | Al más cercano |
+| `boss` | Al que más vida tiene |
+| `coward` | Al que menos vida tiene; con menos del 30 % de la suya, huye |
+
+La IA no repite mejoras activas, se cura solo si está herida e invoca solo si no le quedan invocados.
 
 ## Objetos (`items.json`)
 
-`equipable.slot` es la única ranura en la que cabe; los anillos y accesorios valen para sus dos ranuras. `armorBonus` y `equipmentBonus` (defensa mágica) suman en cualquiera (los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4); `weaponDamage`, solo en `mainHand`.
+`equipable.slot` es la única ranura en la que cabe; los anillos y accesorios valen para sus dos ranuras. `armorBonus` y `equipmentBonus` (defensa mágica) suman en cualquiera (los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4); `weaponDamage`, solo en `mainHand`. `statModifiers`, fuera de `equipable`, cambia los atributos de quien lo lleva puesto.
+
+El daño de un arma se escribe `"2d6+FUE"`: los dados y el atributo que usa para acertar y para el daño (`FUE`, `DES`, `CON`, `INT`, `SAB`, `CAR` o `VEL`), o un número fijo. `handedness` es `"one"` o `"two"`; a dos manos no deja llevar nada en la otra.
 
 Además, `equipable` admite estos efectos, que solo funcionan con el objeto puesto:
 

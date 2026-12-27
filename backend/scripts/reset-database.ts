@@ -89,13 +89,13 @@ async function resetDatabase() {
 
 // Confirmación de seguridad
 const args = process.argv.slice(2);
-// `npm run <script> --confirm` no pasa la opción al script: npm se la queda y la deja en el entorno
+// Sin los dos guiones sueltos, npm 10 se queda la opción y la deja en el entorno; npm 12 da error
 if (args.includes('--confirm') || process.env.npm_config_confirm === 'true') {
   resetDatabase();
 } else {
   console.log('⚠️  ADVERTENCIA: Este script eliminará TODOS los datos de la base de datos.\n');
   console.log('Para confirmar, ejecuta:');
-  console.log('   npm run reset-db --confirm\n');
+  console.log('   npm run reset-db -- --confirm\n');
   console.log('O directamente:');
   console.log('   npx ts-node scripts/reset-database.ts --confirm\n');
   process.exit(0);
