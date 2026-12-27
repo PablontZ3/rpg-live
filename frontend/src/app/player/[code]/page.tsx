@@ -32,9 +32,10 @@ import { ActionTracker } from '@/components/shared/ActionTracker';
 import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { SkillTooltip } from '@/components/shared/SkillTooltip';
+import { AuthGate } from '@/components/shared/AuthGate';
 import { SessionButtons } from '@/components/shared/SessionButtons';
 import { CampaignImage } from '@/components/shared/CampaignImage';
-import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable, SessionExpiredNotice } from '@/components/shared/Notices';
+import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
 import { TargetSelect, sortTargets } from '@/components/shared/TargetSelect';
 import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFireDialog';
 import { StatusList } from '@/components/shared/StatusList';
@@ -168,7 +169,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     if (campaignChangedAt && token) refreshCampaign(token);
   }, [campaignChangedAt, token, refreshCampaign]);
 
-  if (!token) return <AuthGate code={code} expired={expired} onAuth={setToken} />;
+  if (!token) return <AuthGate title={`Sala ${code}`} subtitle="Inicia sesión o crea una cuenta para unirte." expired={expired} onAuth={setToken} />;
   if (!campaign) {
     return loadError
       ? <RoomUnavailable message={loadError} onRetry={() => { setLoadError(null); refreshCampaign(token); }} />
@@ -203,64 +204,6 @@ function Loading({ text }: { text: string }) {
   return (
     <main className="min-h-screen flex items-center justify-center">
       <p className="text-parchment-500 font-display">{text}</p>
-    </main>
-  );
-}
-
-function AuthGate({ code, expired, onAuth }: { code: string; expired: boolean; onAuth: (t: string) => void }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    try {
-      const result: any =
-        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName });
-      localStorage.setItem('rpg_token', result.accessToken);
-      onAuth(result.accessToken);
-    } catch (err: any) {
-      setError(err.message);
-    }
-  }
-
-  return (
-    <main className="min-h-screen flex items-center justify-center px-4">
-      <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
-        <h1 className="text-2xl text-gold-500">Sala {code}</h1>
-        <p className="text-sm text-parchment-700">Inicia sesión o crea una cuenta para unirte.</p>
-
-        {expired && <SessionExpiredNotice />}
-
-        {/* Selector de modo más visible */}
-        <div className="flex gap-2 border-b border-stone-700 pb-3">
-          <button
-            type="button"
-            onClick={() => setMode('login')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'login' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('register')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'register' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Crear cuenta
-          </button>
-        </div>
-
-        {mode === 'register' && (
-          <input placeholder="Nombre" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" required />
-        )}
-        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" type="email" required />
-        <input placeholder="Contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" minLength={8} required />
-        {error && <p className="text-ember-400 text-sm">{error}</p>}
-        <button className="btn-primary w-full">{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
-      </form>
     </main>
   );
 }

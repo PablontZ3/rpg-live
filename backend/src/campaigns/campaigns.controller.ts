@@ -5,6 +5,7 @@ import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto, AddEnemyDto } fr
 import { CreateQuestDto, CompleteQuestDto } from './dto/quest.dto';
 import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
 import { UpdateCampaignStatusDto } from './dto/campaign-status.dto';
+import { RenameEnemyDto } from './dto/encounter.dto';
 import { RestDto } from './dto/rest.dto';
 import { DmGuard } from '../auth/dm.guard';
 import { OptionalJwtGuard } from '../auth/optional-jwt.guard';
@@ -118,6 +119,19 @@ export class CampaignsController {
   @Post(':id/enemies')
   addEnemy(@Req() req, @Param('id') id: string, @Body() dto: AddEnemyDto) {
     return this.campaigns.addEnemy(id, req.user.sub, dto);
+  }
+
+  /** Quita todos los que no estén luchando */
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Delete(':id/enemies')
+  removeAllEnemies(@Req() req, @Param('id') id: string) {
+    return this.campaigns.removeAllEnemies(id, req.user.sub);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Patch(':id/enemies/:enemyInstanceId')
+  renameEnemy(@Req() req, @Param('id') id: string, @Param('enemyInstanceId') enemyInstanceId: string, @Body() dto: RenameEnemyDto) {
+    return this.campaigns.renameEnemy(id, req.user.sub, enemyInstanceId, dto.displayName);
   }
 
   @UseGuards(AuthGuard('jwt'), DmGuard)

@@ -15,6 +15,7 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `items.json` | [Objetos](#objetos-itemsjson) |
 | `shops.json` | [Tiendas](#tiendas-shopsjson) |
 | `recipes.json` | [Recetas](#recetas-recipesjson) |
+| `loot.json` | [Botín](#botín-lootjson) |
 
 Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría, Carisma y Velocidad). Todo personaje parte de 10 en cada uno.
 
@@ -186,6 +187,21 @@ El máster abre una de estas cuando el grupo llega a un sitio con tienda. El sur
 ```
 
 `itemId` es lo que se fabrica; `quantity` es 1 si falta, y `gold` es opcional. Cualquier objeto sirve de ingrediente. El backend avisa al arrancar si lo fabricado se vende por más de lo que cuesta hacerlo.
+
+## Botín (`loot.json`)
+
+Lo que sueltan los enemigos al ganar. El máster lo reparte después. Un enemigo nuevo no necesita ficha: usa la de su categoría.
+
+| Campo | Qué hace |
+| --- | --- |
+| `enemyId` o `category` | De quién es: un enemigo concreto o todos los de una categoría. La del enemigo gana, campo a campo |
+| `gold` | Oro medio |
+| `goldPerXp` | Si no hay `gold`, oro medio por cada punto de `xpReward`. En los dos casos varía un 25 % arriba o abajo |
+| `items` | Lista de `{ itemId, chance, quantity }`: `chance` va de 0 a 1 y `quantity` es 1 si falta |
+
+```json
+{ "id": "lich", "enemyId": "lich", "items": [{ "itemId": "necromancer_staff", "chance": 0.35 }] }
+```
 
 ## Equipo inicial (`classes.json`)
 

@@ -40,6 +40,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `status_effects.json` | 35 | Estados alterados |
 | `shops.json` | 5 | Tiendas que abre el máster |
 | `recipes.json` | 17 | Recetas de fabricación |
+| `loot.json` | 14 | Botín: 7 categorías y 7 enemigos con ficha propia |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
 
@@ -86,7 +87,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **El objetivo se elige en un desplegable** (`TargetSelect`), con el enemigo más cercano por defecto
 - **La Velocidad del equipo cuenta** en la iniciativa y el movimiento: usa `getEffectiveStats`, nunca `character.spd`
 - **La vida máxima es por clase y nivel**, no una fórmula genérica: cada clase define `baseHp`/`hpPerLevel` en `content/classes.json`, más el modificador de Constitución.
-- **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que da los puntos y restaura vida y recurso al subir de nivel. No levanta a un caído. La XP de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
+- **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que da los puntos y restaura vida y recurso al subir de nivel. No levanta a un caído. La recompensa de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
 - **Cada punto gastado se anota con el nivel que lo dio** (`PointSpend`, reglas en `characters/points.rules.ts`), empezando por el nivel más bajo con puntos sin gastar. Bajar de nivel deshace justo lo de los niveles perdidos, atributos y rangos de habilidad, y al volver a subir se reparten de nuevo. Todo lo que gaste o devuelva puntos debe escribir ahí. Los personajes anteriores (`pointsTracked: false`) reciben un historial aproximado al arrancar (`guessed`). Se ve en `PointHistory`, en la ficha del jugador y en la del máster
 - **Reiniciar puntos** (`resetPoints`): el jugador recupera todos los gastados. Solo fuera de combate y con vida y recurso al máximo; si no, serviría para curarse
 - **Descanso del grupo** (`POST /campaigns/:id/rest`, reglas en `characters/rest.rules.ts`): el corto devuelve la mitad y no levanta a los caídos; el largo lo devuelve todo y los levanta. No se puede en combate
@@ -117,6 +118,12 @@ El combate se desarrolla en un mapa de cuadrícula:
 - **Peticiones repetidas**: cada petición del frontend que cambia algo lleva `Idempotency-Key` (`lib/api.ts:sendOnce`). Si la red se corta al recibir la respuesta, se repite con la misma clave y `common/idempotency.interceptor.ts` contesta lo de la primera vez sin hacerlo otra vez
 - Un combate activo por campaña, y un personaje en un solo combate aunque juegue en varias
 - Frontend: `useOnce` evita que un doble toque cree dos veces lo mismo. En `useCampaignSocket` los envíos usan `send`, que no guarda nada para después si no hay conexión. Al volver de un corte se piden otra vez la campaña y el chat
+
+## Encuentros guardados
+
+- `SavedEncounter` es del máster, no de la campaña: guarda `enemyId` y, solo si se lo puso él, el nombre (`campaigns/encounters.service.ts`, `/encounters`). Al colocarlo salen con toda la vida y marcados para el combate
+- A un enemigo que está luchando no se le cambia el nombre ni se le quita; "Quitar todos" lo respeta
+- Los números de los repetidos (Goblin 2) salen de `campaigns/enemy-names.ts`. En pantalla, `encounter-enemies.tsx`
 
 ## Combates entre jugadores
 
@@ -208,6 +215,13 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
 - **Datos de campaña**: lo que sale del servidor pasa por `withoutPassword` (`campaigns/campaign.view.ts`); nunca devuelvas el `passwordHash`
 
 Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuario con role `PLAYER` puede crear personajes, y si crea una campaña se convierte automáticamente en `MASTER`.
+
+## Cuentas y contraseñas
+
+- No hay correo: la contraseña se recupera con un código (`User.recoveryCodeHash`, reglas en `auth/credentials.ts`). Se enseña una sola vez, al registrarse, al usarlo (se cambia por otro) o al crearlo en "Mi cuenta". Las cuentas anteriores no tienen, y el lobby se lo recuerda
+- El correo no distingue mayúsculas: se guarda en minúsculas y se busca con `AuthService.findByEmail`
+- Equivocarse en la contraseña actual es un 400: un 401 cerraría la sesión
+- `AuthGate` es la única pantalla de entrada, para el lobby y las salas
 
 ## Patrones de frontend
 
@@ -309,6 +323,8 @@ Hay **9 slots**:
 - **Todo lo que cambie el oro o mueva objetos** va en una transacción con `lockCharacters`, `addItem` y `takeFromStack` (`characters/inventory.util.ts`): así dos peticiones a la vez no gastan el mismo oro ni duplican objetos
 - Los equipables se guardan de uno en uno; el resto se apila por `itemId`
 - Frontend: `player/[code]/shop-panel.tsx`, `crafting-panel.tsx`, `item-actions.tsx` y `master/[code]/shop-control.tsx`. El hook `useAction` muestra el resultado de una acción y evita el doble toque
+
+**Botín y recompensas**: al ganar, `combat-lifecycle.service.ts` tira `content/loot.json` (reglas en `economy/loot.rules.ts`) y lo deja en `Combat.loot` hasta que el máster lo reparte, una sola vez (`loot.service.ts`, `POST /campaigns/:id/loot/:combatId`; en pantalla, `loot-panel.tsx`, que propone un reparto entre los conectados). Las misiones dan XP, oro y objetos a cada uno (`grantQuestReward`). Los dos entregan con `characters.service.ts:grantSpoils`
 
 **Consumibles**: su efecto es el campo `usable` de `content/items.json`; el formato está en `backend/content/README.md`. Reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`.
 

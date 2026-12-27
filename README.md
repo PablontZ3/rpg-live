@@ -72,7 +72,8 @@ depende solo de los enemigos y la derrota solo de los personajes. Para alguien h
 a rooms de Socket.IO (`campaign:<code>`). Los namespaces están separados por dominio (`/`, `/combat`, `/chat`, `/dice`, `/narrative`, `/lobby`).
 
 **Autenticación**: JWT para usuarios vía HTTP y WS (guard `WsJwtGuard` que valida el token
-en el `handshake.auth.token`).
+en el `handshake.auth.token`). La contraseña se cambia en "Mi cuenta", en el lobby, y si se olvida se recupera con el
+código que se entrega al crear la cuenta. No se manda ningún correo: sin el código no hay forma de recuperarla.
 
 **Sistema de roles unificado**: `User.role` (`PLAYER` | `MASTER`) funciona como capacidad auto-otorgada:
 - Registro → todos empiezan como `PLAYER`
@@ -130,6 +131,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
 3. Otros jugadores desde `/lobby` → tab "Unirse" → introducen el código con uno de sus personajes
    → entran a la sala de espera.
 4. El máster inicia un encuentro:
+   - Puede poner nombre propio a un enemigo, quitarlos todos y guardar un grupo para usarlo en cualquiera de sus campañas
    - Selecciona jugadores, enemigos y, si quiere, NPC aliados, o elige un [combate entre jugadores](#combates-entre-jugadores)
    - (Opcional) Coloca en el mapa a todos los participantes antes de empezar
    - Confirma → se calcula iniciativa y se difunde el estado a todas las interfaces
@@ -143,7 +145,8 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Narrar eventos y decisiones (los jugadores los ven en su pantalla y se conservan al recargar)
    - Hablar por el chat de la campaña; los jugadores también pueden escribirle en privado
    - Dar recompensas (oro, XP, objetos) con catálogos por categoría
-   - Crear misiones con XP y abrir tiendas
+   - Repartir el botín de cada victoria (oro y objetos, según `backend/content/loot.json`)
+   - Crear misiones con XP, oro y objetos, y abrir tiendas
    - Dar un descanso corto o largo a todo el grupo
    - Ajustar vida y maná (o furia, energía...) de cada uno fuera de combate
    - Poner y quitar estados a mano en combate

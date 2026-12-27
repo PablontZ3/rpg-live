@@ -9,7 +9,9 @@ import { localizeName } from '@/lib/stats';
 import { STAT_LABELS } from '@/lib/itemStats';
 import { CampaignImage } from '@/components/shared/CampaignImage';
 import { StartingSummary } from '@/components/shared/StartingSummary';
-import { ErrorNotice, SessionExpiredNotice } from '@/components/shared/Notices';
+import { AuthGate } from '@/components/shared/AuthGate';
+import { ErrorNotice } from '@/components/shared/Notices';
+import { Account, AccountModal } from './account-modal';
 import { useSession } from '@/hooks/useSession';
 import { createNamespaceSocket } from '@/lib/socket';
 import { useOnce } from '@/hooks/useOnce';
@@ -50,6 +52,8 @@ function UnifiedHub() {
   const [showCreateCharacter, setShowCreateCharacter] = useState(false);
   const [showCreateCampaign, setShowCreateCampaign] = useState(false);
   const [editingCampaign, setEditingCampaign] = useState<any | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [showAccount, setShowAccount] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [joinPassword, setJoinPassword] = useState('');
   const [joinCharacterId, setJoinCharacterId] = useState('');
@@ -59,6 +63,7 @@ function UnifiedHub() {
     try {
       await api.getMyCharacters(t).then(setCharacters as any);
       api.getGlobalStats(t).then(setStats);
+      api.getAccount(t).then(setAccount);
       api.getMasteredCampaigns(t).then(setMasteredCampaigns as any).catch(() => setMasteredCampaigns([]));
       api.getPlayedCampaigns(t).then(setPlayedCampaigns as any).catch((err) => setError(err.message));
       api.getPublicCampaigns().then(setPublicCampaigns as any);
@@ -92,7 +97,14 @@ function UnifiedHub() {
     };
   }, [token]);
 
-  if (!token) return <AuthGate expired={expired} onAuth={setToken} router={router} searchParams={searchParams} />;
+  if (!token) {
+    const enter = (newToken: string) => {
+      setToken(newToken);
+      const redirectUrl = searchParams.get('redirect');
+      if (redirectUrl && redirectUrl !== '/lobby') router.push(redirectUrl);
+    };
+    return <AuthGate title="RPG Live" subtitle="Crea personajes, juega aventuras, o dirige campañas." expired={expired} onAuth={enter} />;
+  }
 
   async function handleJoin(code: string) {
     if (!token) return;
@@ -131,6 +143,13 @@ function UnifiedHub() {
             </div>
           )}
           <button
+            onClick={() => setShowAccount(true)}
+            disabled={!account}
+            className="text-xs text-parchment-700 hover:text-gold-500 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-gold-500 whitespace-nowrap"
+          >
+            Mi cuenta
+          </button>
+          <button
             onClick={handleLogout}
             className="text-xs text-parchment-700 hover:text-ember-400 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-ember-600"
             title="Cerrar sesión"
@@ -151,6 +170,14 @@ function UnifiedHub() {
           </button>
         ))}
       </nav>
+
+      {account && !account.hasRecoveryCode && (
+        <div role="status" className="mb-4 panel border-gold-500 p-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-parchment-300">Si olvidas tu contraseña, ahora mismo no podrías recuperar la cuenta. Crea tu código de recuperación.</p>
+          <button onClick={() => setShowAccount(true)} className="btn-primary px-3 py-1 text-sm">Crear código</button>
+        </div>
+      )}
+      {account && showAccount && <AccountModal account={account} token={token} onClose={() => { setShowAccount(false); refresh(token); }} />}
 
       <div className="mb-4 empty:hidden"><ErrorNotice message={error} onClose={() => setError(null)} /></div>
 
@@ -258,82 +285,6 @@ function UnifiedHub() {
           </div>
         </section>
       )}
-    </main>
-  );
-}
-
-function AuthGate({
-  expired,
-  onAuth,
-  router,
-  searchParams
-}: {
-  expired: boolean;
-  onAuth: (t: string) => void;
-  router: any;
-  searchParams: any;
-}) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    try {
-      const result: any =
-        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName });
-      localStorage.setItem('rpg_token', result.accessToken);
-      onAuth(result.accessToken);
-
-      // Si hay una URL de redirección guardada, redirigir a ella
-      const redirectUrl = searchParams?.get('redirect');
-      if (redirectUrl && redirectUrl !== '/lobby') {
-        setTimeout(() => {
-          router.push(redirectUrl);
-        }, 100); // Pequeño delay para que se setee el token
-      }
-    } catch (err: any) {
-      setError(err.message);
-    }
-  }
-
-  return (
-    <main className="min-h-screen flex items-center justify-center px-4">
-      <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
-        <h1 className="text-2xl text-gold-500">RPG Live</h1>
-        <p className="text-sm text-parchment-700">Crea personajes, juega aventuras, o dirige campañas.</p>
-
-        {expired && <SessionExpiredNotice />}
-
-        {/* Selector de modo más visible */}
-        <div className="flex gap-2 border-b border-stone-700 pb-3">
-          <button
-            type="button"
-            onClick={() => setMode('login')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'login' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('register')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'register' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Crear cuenta
-          </button>
-        </div>
-
-        {mode === 'register' && (
-          <input placeholder="Nombre" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" required />
-        )}
-        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" type="email" required />
-        <input placeholder="Contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" minLength={8} required />
-        {error && <p className="text-ember-400 text-sm">{error}</p>}
-        <button className="btn-primary w-full">{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
-      </form>
     </main>
   );
 }
