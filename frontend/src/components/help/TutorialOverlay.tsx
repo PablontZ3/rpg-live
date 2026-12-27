@@ -52,21 +52,26 @@ export function TutorialOverlay({ id }: { id: TutorialId }) {
   useEffect(() => next.current?.focus({ preventScroll: true }), [index, placed]);
 
   useLayoutEffect(() => {
-    const element = findTarget(step.target);
-    if (element) {
+    const bringIntoView = (element: HTMLElement) => {
       // Centrado, si queda sitio para la tarjeta por encima o por debajo; si no, arriba del todo, con la tarjeta debajo
       const beside = (card.current?.offsetHeight || USUAL_CARD_HEIGHT) + 2 * GAP + PADDING;
       const tall = element.getBoundingClientRect().height + 2 * beside > window.innerHeight;
       element.style.scrollMarginTop = `${GAP + PADDING}px`;
       element.scrollIntoView({ block: tall ? 'start' : 'center' });
       element.style.scrollMarginTop = '';
-    }
+    };
+    let shown = false;
 
     // La página sigue viva detrás (llegan datos, gira el móvil): se mide en cada fotograma y solo se pinta si cambia
     let frame = 0;
     let previous = '';
     const measure = () => {
-      const rect = findTarget(step.target)?.getBoundingClientRect();
+      const element = findTarget(step.target);
+      if (element && !shown) {
+        shown = true; // puede llegar tarde, si la pantalla aún estaba cargando
+        bringIntoView(element);
+      }
+      const rect = element?.getBoundingClientRect();
       const box = rect ? { top: rect.top - PADDING, left: rect.left - PADDING, width: rect.width + 2 * PADDING, height: rect.height + 2 * PADDING } : null;
       const width = card.current?.offsetWidth ?? 0;
       const wanted = box ? box.left + box.width / 2 - width / 2 : (window.innerWidth - width) / 2;

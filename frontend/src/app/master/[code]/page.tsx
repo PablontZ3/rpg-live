@@ -563,11 +563,12 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const foes = (campaign.enemies ?? []).filter((e: any) => selectedEnemies.includes(e.id));
   const difficulty = !isPvp && fighters.length > 0 && foes.length > 0 && encounterDifficulty(foes.map((e: any) => e.enemyId), fighters.map((c: any) => c.level), enemyTemplates);
 
-  const pvpProblem = isPvp ? pvpMissing(pvp, selectedChars) : null;
+  const fighterIds = fighters.map((c: any) => c.id); // en el orden de la lista: de él salen los equipos que se ven
+  const pvpProblem = isPvp ? pvpMissing(pvp, fighterIds) : null;
   const ready = isPvp ? !pvpProblem : selectedChars.length > 0 && selectedEnemies.length > 0;
 
   function start() {
-    if (isPvp) onStart(selectedChars, [], [], modifiers, positions, { ...pvp, teams: teamsFor(pvp, selectedChars) });
+    if (isPvp) onStart(fighterIds, [], [], modifiers, positions, { ...pvp, teams: teamsFor(pvp, fighterIds) });
     else onStart(selectedChars, selectedEnemies, selectedNpcs, modifiers, positions);
   }
 
@@ -1128,7 +1129,7 @@ function CombatControl({ combatState, combatLog, presence, latecomers, statusTem
 
       <CombatFeed entries={combatLog} />
 
-      <ul data-tour="c-participants" className="space-y-2 max-h-64 overflow-y-auto">
+      <ul data-tour="c-participants" className="space-y-3 max-h-96 overflow-y-auto">
         {combatState.participants.map((p: any) => (
           <ParticipantHpRow key={p.id} participant={p} guardian={guardianOf(p, combatState.participants)} showTeam={combatState.pvp?.mode === 'teams'} offline={isOffline(p, presence)} statusTemplates={statusTemplates} onAdjustHp={onAdjustHp} onSetStatus={onSetStatus} />
         ))}
@@ -1153,10 +1154,11 @@ function ParticipantHpRow({ participant: p, guardian, showTeam, offline, statusT
   const hp = participantEntity(p)?.currentHp ?? 0;
 
   return (
-    <li className="flex flex-wrap items-center justify-between font-mono gap-2">
-      <span className="flex-1 min-w-0 truncate"><ParticipantIcon participant={p} className={`inline w-5 h-5 mr-2 align-text-bottom ${hp > 0 ? sideColor(p) : 'text-parchment-700 grayscale opacity-50'}`} />{participantName(p)}{showTeam && p.team && <span className={`text-xs ${teamStyle(p.team).text}`}> · equipo {p.team}</span>}{offline && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
-      <span className="flex items-center gap-1 shrink-0">
-        <span className="text-parchment-300">{hp} HP</span>
+    <li className="flex flex-wrap items-center justify-between font-mono gap-x-2 gap-y-1">
+      {/* El nombre, en su propia línea: junto a los botones no cabe ni en el ordenador */}
+      <span className="flex-1 min-w-0 break-words"><ParticipantIcon participant={p} className={`inline w-5 h-5 mr-2 align-text-bottom ${hp > 0 ? sideColor(p) : 'text-parchment-700 grayscale opacity-50'}`} />{participantName(p)}{showTeam && p.team && <span className={`text-xs ${teamStyle(p.team).text}`}> · equipo {p.team}</span>}{offline && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
+      <span className="shrink-0 text-parchment-300">{hp} HP</span>
+      <span className="basis-full flex items-center justify-end gap-1">
         {input(`Vida para ${participantName(p)}`)}
         <button disabled={!!error} onClick={() => onAdjustHp(p.id, -n)} className="px-2 py-0.5 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-xs">Dañar</button>
         <button disabled={!!error} onClick={() => onAdjustHp(p.id, n)} className="px-2 py-0.5 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-xs">Curar</button>
@@ -1485,7 +1487,7 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
       {/* Detail Modal */}
       {showDetailModal && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setShowDetailModal(null)}>
-          <div className="panel w-full max-w-lg p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+          <div className="panel w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start">
               <h3 className="text-xl text-gold-500 font-bold flex items-center gap-3"><EnemyIcon enemyId={showDetailModal.id} className="w-14 h-14 shrink-0 text-ember-400" />{showDetailModal.name}</h3>
               <button onClick={() => setShowDetailModal(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">×</button>
@@ -1599,7 +1601,7 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
 
       {showDetailModal && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setShowDetailModal(null)}>
-          <div className="panel w-full max-w-lg p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+          <div className="panel w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start">
               <h3 className="text-xl text-gold-500 font-bold">{showDetailModal.name}</h3>
               <button onClick={() => setShowDetailModal(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">×</button>
