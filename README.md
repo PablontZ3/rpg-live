@@ -24,14 +24,14 @@ al arrancar. Añadir una raza nueva = añadir un objeto al JSON, sin tocar el n�
 de combate.
 
 **Contenido actual**:
-- **13 clases**: Guerrero, Paladín, Bárbaro, Mago, Brujo, Hechicero, Clérigo, Druida, Pícaro, Monje, Explorador, Bardo, Nigromante
-- **11 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat
-- **16 trasfondos**, que suman atributos y cambian el equipo inicial
+- **17 clases**: Guerrero, Paladín, Bárbaro, Mago, Brujo, Hechicero, Clérigo, Druida, Pícaro, Monje, Explorador, Bardo, Nigromante, Caballero Oscuro, Artífice, Chamán, Ilusionista
+- **14 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat, Aasimar, Firbolg, Tabaxi
+- **20 trasfondos**, que suman atributos y cambian el equipo inicial
 - **Personalización**: 64 retratos, 13 colores, 22 títulos (algunos se consiguen al subir de nivel) y 24 rasgos, sin efecto en las reglas
-- **30 enemigos**, cada uno con su nivel, en 7 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones; y 3 criaturas que invocan los jugadores
-- **160 objetos** en 7 categorías: 54 armas, 24 armaduras, 45 accesorios, 16 consumibles, 8 materiales, 7 objetos de misión y 6 tesoros
-- **216 habilidades**: 153 de las clases y 63 solo de enemigos
-- **37 estados alterados**, **5 tiendas** y **17 recetas**
+- **64 enemigos**, cada uno con su nivel, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
+- **247 objetos** en 7 categorías: 81 armas, 38 armaduras, 54 accesorios, 33 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros
+- **296 habilidades**: 205 de las clases y 91 solo de enemigos
+- **42 estados alterados**, **8 tiendas** y **43 recetas**
 
 **Núcleo de combate** (`combat/`): El motor está dividido en servicios especializados:
 - `combat.formulas.ts` — Funciones puras (d20, daño, XP, maxHp, maxResource)

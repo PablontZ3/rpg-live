@@ -320,5 +320,101 @@
       "15": ["plague_cloud", "soul_harvest", "withering_touch"],
       "20": ["army_of_the_dead", "death_and_decay", "lichdom"]
     }
+  },
+  {
+    "id": "dark_knight",
+    "name": "Caballero Oscuro",
+    "description": "Guerrero que paga con sangre y cobra con vida. Aguanta en primera línea porque cada golpe que da lo mantiene en pie.",
+    "flavor": "Todos tienen miedo a morir. Tú ya lo hiciste una vez.",
+    "mainStat": "str",
+    "statModifiers": { "str": 3, "con": 1, "cha": 1 },
+    "accuracyBonus": 3,
+    "startingSkills": ["blood_strike"],
+    "startingItems": [{"itemId": "battle_axe"}, {"itemId": "leather_armor"}, {"itemId": "health_potion"}],
+    "startingGold": 50,
+    "baseHp": 22,
+    "hpPerLevel": 7,
+    "resourceName": "Sangre",
+    "resourceStat": "str",
+    "resourceBaseAtLevel1": 20,
+    "resourcePerLevel": 4,
+    "skillTiers": {
+      "5": ["dread_cleave", "chilling_blade", "blood_price"],
+      "10": ["crimson_whirl", "dread_grip", "iron_will"],
+      "15": ["soul_reaver", "plague_blade", "executioners_oath"],
+      "20": ["blood_moon", "undying_oath", "last_harvest"]
+    }
+  },
+  {
+    "id": "artificer",
+    "name": "Artífice",
+    "description": "Inventor que lleva el campo de batalla en la mochila. Torretas, bombas y blindajes: si no tiene la solución, la construye.",
+    "flavor": "Funciona. No preguntes cómo, y no te pongas detrás.",
+    "mainStat": "int",
+    "statModifiers": { "int": 3, "dex": 1, "con": 1 },
+    "accuracyBonus": 2,
+    "startingSkills": ["spark_shot"],
+    "startingItems": [{"itemId": "arcane_wand"}, {"itemId": "leather_armor"}, {"itemId": "fire_flask"}],
+    "startingGold": 50,
+    "baseHp": 19,
+    "hpPerLevel": 6,
+    "resourceName": "Ingenio",
+    "resourceStat": "int",
+    "resourceBaseAtLevel1": 40,
+    "resourcePerLevel": 7,
+    "skillTiers": {
+      "5": ["flame_canister", "shock_trap", "improvised_plating"],
+      "10": ["deploy_turret", "acid_spray", "overclock"],
+      "15": ["cluster_bomb", "plasma_torch", "force_field"],
+      "20": ["siege_cannon", "iron_colossus", "chain_reaction"]
+    }
+  },
+  {
+    "id": "shaman",
+    "name": "Chamán",
+    "description": "Puente entre los vivos y sus antepasados. Llama al rayo, planta tótems y cura a los suyos con la lluvia.",
+    "flavor": "Hablas con los que ya no están. A veces contestan con truenos.",
+    "mainStat": "wis",
+    "statModifiers": { "wis": 3, "con": 1, "spd": 1 },
+    "accuracyBonus": 2,
+    "startingSkills": ["lightning_lash"],
+    "startingItems": [{"itemId": "oak_crook"}, {"itemId": "leather_armor"}, {"itemId": "mana_potion"}],
+    "startingGold": 50,
+    "baseHp": 19,
+    "hpPerLevel": 6,
+    "resourceName": "Espíritu",
+    "resourceStat": "wis",
+    "resourceBaseAtLevel1": 40,
+    "resourcePerLevel": 7,
+    "skillTiers": {
+      "5": ["healing_rain", "fire_tongue", "hail"],
+      "10": ["storm_totem", "ancestral_ward", "thunder_crack"],
+      "15": ["lava_burst", "spirit_wolves", "ancestral_mending"],
+      "20": ["earthquake", "ancestors_return", "sky_fury"]
+    }
+  },
+  {
+    "id": "illusionist",
+    "name": "Ilusionista",
+    "description": "Maestro del engaño. Ciega, confunde y se multiplica: el enemigo nunca sabe cuál de vosotros es el de verdad.",
+    "flavor": "Nada de esto está pasando. O quizá sí.",
+    "mainStat": "cha",
+    "statModifiers": { "cha": 4, "int": 1 },
+    "accuracyBonus": 2,
+    "startingSkills": ["mind_sting"],
+    "startingItems": [{"itemId": "wild_wand"}, {"itemId": "cloth_robe"}, {"itemId": "smoke_bomb"}],
+    "startingGold": 50,
+    "baseHp": 18,
+    "hpPerLevel": 6,
+    "resourceName": "Ilusión",
+    "resourceStat": "cha",
+    "resourceBaseAtLevel1": 40,
+    "resourcePerLevel": 7,
+    "skillTiers": {
+      "5": ["dazzling_lights", "mirror_double", "phantom_blades"],
+      "10": ["mass_confusion", "vanish", "waking_nightmare"],
+      "15": ["phantasmal_dragon", "dream_prison", "shifting_haze"],
+      "20": ["hall_of_mirrors", "mind_shatter", "collective_delirium"]
+    }
   }
 ]

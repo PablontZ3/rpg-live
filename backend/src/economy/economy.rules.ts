@@ -73,6 +73,7 @@ export function economyProblems({ items, shops, recipes, classes }: EconomyConte
       if (item[key] !== undefined && !isAmount(item[key], 0)) problems.push(`${where}: \`${key}\` debe ser un entero, sin decimales ni negativos`);
     }
     if (item.price && (sellPrice(item) ?? 0) > item.price) problems.push(`${where}: se vende por más de lo que cuesta, así que da oro infinito`);
+    if (item.equipable?.onWeaponHit !== undefined && !Array.isArray(item.equipable.onWeaponHit)) problems.push(`${where}: \`onWeaponHit\` debe ser una lista, entre corchetes`);
   }
 
   for (const shop of shops) {

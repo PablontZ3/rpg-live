@@ -116,10 +116,11 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 | `category` | Sección del catálogo del máster. Una nueva aparece sola |
 | `level` | Nivel del grupo para el que está pensado. Lo ve el máster |
 | `hp` | Vida |
-| `damage` | Su golpe máximo: con 12 tira 2d6, también en sus hechizos. Mejor par: con 13 también tira 2d6 |
+| `damage` | Su golpe máximo: con 12 tira 2d6, también en sus hechizos y sus curas. Mejor par: con 13 también tira 2d6 |
 | `defense` | Su protección. Los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4 |
 | `accuracy` | Lo que suma a cada tirada para acertar (0 si falta) |
 | `speed` | Iniciativa y casillas que se mueve por turno |
+| `range` | Casillas a las que llega su ataque básico y sus habilidades de arma (1 si falta) |
 | `skills` | Ids de `skills.json` |
 | `skillChance` | Probabilidad de usar una habilidad en vez del ataque básico (0.35 si falta) |
 | `xpReward` | Experiencia que da, a repartir entre los jugadores presentes |
@@ -127,8 +128,15 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 
 | `behavior` | A quién ataca de los que tiene a su alcance |
 | --- | --- |
-| `aggressive_weakest`, `spellcaster`, `support` | Al que menos vida tiene |
+| `aggressive_weakest` | Al que menos vida tiene |
+| `spellcaster` | Al que menos vida tiene, desde lo más lejos que le deje su alcance. Con un enemigo pegado no se aparta. También sirve para arqueros |
+| `support` | Cura al aliado más malherido, luego refuerza a los suyos, y ataca si nadie lo necesita. Guarda la distancia como `spellcaster`. Si se queda solo, lucha como los demás |
 | `tank` | Al más cercano |
+| `berserker` | Al más cercano. Cuanta menos vida le queda, más habilidades usa |
+| `pack` | Al que ya tiene pegado a otro de los suyos |
+| `assassin` | Al que menos Armadura tiene |
+| `guardian` | Al que está más cerca de su aliado más malherido |
+| `erratic` | A cualquiera, al azar |
 | `boss` | Al que más vida tiene |
 | `coward` | Al que menos vida tiene; con menos del 30 % de la suya, huye |
 

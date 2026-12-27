@@ -7,7 +7,8 @@ import { CombatOutcome } from './combat-lifecycle.service';
 import { trimAction } from './combat.log';
 import { participantHp, sameSide } from './combat.sides';
 import { dealsDamage, isSpell, skillEffects, skillRange, skillTarget } from './combat.skills';
-import { COWARD_FLEES_BELOW, EnemyTargetCandidate, resolveEnemyBehavior } from './enemy-ai';
+import { COWARD_FLEES_BELOW, EnemyTargetCandidate, HELPS_ALLIES, KEEPS_DISTANCE, resolveEnemyBehavior, skillChanceFor } from './enemy-ai';
+import { physicalDefense } from './combat.formulas';
 
 export interface EnemyTurnSummary {
   actorName: string;
@@ -30,9 +31,11 @@ const ENEMY_SKILL_CHANCE = 0.35;
 /** Por debajo de esta fracción de vida compensa curarse */
 const HEAL_BELOW_RATIO = 0.6;
 
+const pickOne = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
+
 interface Battlefield {
   self: ParticipantSnapshot;
-  selfHpRatio: number;
+  hpRatios: Map<string, number>; // participante → fracción de su vida máxima
   allies: ParticipantSnapshot[]; // incluye a `self`
   foes: ParticipantSnapshot[];
   statusIds: Map<string, Set<string>>; // participante → estados que ya lleva
@@ -59,12 +62,14 @@ export class EnemyAiService {
     if (!participant?.enemy) return null;
     const template = this.content.findById('enemies', participant.enemy.enemyId);
 
-    const field = await this.readBattlefield(combatId, enemyParticipantId, template.hp);
+    const field = await this.readBattlefield(combatId, enemyParticipantId);
     if (!field || field.foes.length === 0) return null;
     const { self } = field;
+    const selfHpRatio = field.hpRatios.get(self.participantId)!;
+    const keepsDistance = KEEPS_DISTANCE.has(template.behavior);
 
     try {
-      const cornered = template.behavior === 'coward' && field.selfHpRatio < COWARD_FLEES_BELOW;
+      const cornered = template.behavior === 'coward' && selfHpRatio < COWARD_FLEES_BELOW;
       if (cornered && (await this.movement.flee(enemyParticipantId, field.foes)) > 0) {
         return this.moveSummary(self, 'huye malherido');
       }
@@ -72,12 +77,23 @@ export class EnemyAiService {
       const skill = this.pickSkill(template, field);
       if (skill && skillTarget(skill) !== 'enemy') {
         const target = skillTarget(skill) === 'self' ? self : this.weakestAlly(field);
+        if (keepsDistance) await this.movement.keepDistance(self.participantId, target, skillRange(skill, self.weaponRange), field.foes);
         return await this.act(combatId, self, target, skill);
       }
 
-      const reach = participant.movementLeft + (skill ? skillRange(skill, self.weaponRange) : self.weaponRange);
+      const range = skill ? skillRange(skill, self.weaponRange) : self.weaponRange;
+      const reach = participant.movementLeft + range;
+      const packmates = field.allies.filter((ally) => ally !== self);
+      const ward = packmates.length > 0 ? this.weakestAlly({ ...field, allies: packmates }) : self;
       const candidates: EnemyTargetCandidate[] = field.foes
-        .map((foe) => ({ participantId: foe.participantId, currentHp: foe.hp, distance: this.movement.distanceBetween(self, foe) }))
+        .map((foe) => ({
+          participantId: foe.participantId,
+          currentHp: foe.hp,
+          distance: this.movement.distanceBetween(self, foe),
+          armor: physicalDefense(foe.stats, foe.armor, foe.traits.armor),
+          packmates: packmates.filter((ally) => this.movement.distanceBetween(ally, foe) <= 1).length,
+          distanceToWard: this.movement.distanceBetween(ward, foe),
+        }))
         .filter((c) => c.distance <= reach);
 
       if (candidates.length === 0) {
@@ -85,9 +101,11 @@ export class EnemyAiService {
         return await this.approach(self, this.closestFoe(field));
       }
 
-      const chosenId = resolveEnemyBehavior(template.behavior)(candidates, cornered ? {} : { selfHpRatio: field.selfHpRatio }); // acorralado, pelea
+      const chosenId = resolveEnemyBehavior(template.behavior)(candidates, cornered ? {} : { selfHpRatio }); // acorralado, pelea
       const target = field.foes.find((f) => f.participantId === chosenId);
-      return target ? await this.act(combatId, self, target, skill) : null;
+      if (!target) return null;
+      if (keepsDistance) await this.movement.keepDistance(self.participantId, target, range, field.foes);
+      return await this.act(combatId, self, target, skill);
     } catch (error: any) {
       this.logger.error(`Falló el turno de ${template.name}: ${error.message}`, error.stack);
       return null;
@@ -136,7 +154,7 @@ export class EnemyAiService {
     return [...field.foes].sort((a, b) => distance(a) - distance(b))[0];
   }
 
-  private async readBattlefield(combatId: string, selfId: string, maxHp?: number): Promise<Battlefield | null> {
+  private async readBattlefield(combatId: string, selfId: string): Promise<Battlefield | null> {
     const rows = await this.prisma.combatParticipant.findMany({
       where: { combatId },
       include: { npc: { include: { statusEffects: true } }, character: { include: { statusEffects: true } }, enemy: { include: { statusEffects: true } } },
@@ -144,7 +162,12 @@ export class EnemyAiService {
     });
     const alive = rows.filter((p) => participantHp(p) > 0);
     const snapshots: ParticipantSnapshot[] = [];
-    for (const p of alive) snapshots.push(await this.attack.snapshot(p.id));
+    const hpRatios = new Map<string, number>();
+    for (const p of alive) {
+      const snapshot = await this.attack.snapshot(p.id);
+      snapshots.push(snapshot);
+      hpRatios.set(p.id, snapshot.hp / (await this.attack.maxHpOf(snapshot)));
+    }
 
     const self = snapshots.find((s) => s.participantId === selfId);
     if (!self) return null;
@@ -154,7 +177,7 @@ export class EnemyAiService {
 
     return {
       self,
-      selfHpRatio: self.hp / (maxHp ?? self.hp),
+      hpRatios,
       allies: self.traits.turnsAgainstAllies ? [self] : ownSide,
       foes,
       statusIds: new Map(alive.map((p) => [p.id, new Set((p.character ?? p.enemy ?? p.npc)?.statusEffects.map((s) => s.statusId))])),
@@ -164,17 +187,28 @@ export class EnemyAiService {
 
   /** Una habilidad de la ficha que ahora mismo sirva de algo, o null para el ataque básico */
   private pickSkill(template: any, field: Battlefield): any | null {
-    if (Math.random() >= (template.skillChance ?? ENEMY_SKILL_CHANCE)) return null;
+    // Sin nadie a quien cuidar lucha como los demás: curándose sin parar no acabaría nunca el combate
+    const helper = HELPS_ALLIES.has(template.behavior) && field.allies.length > 1;
+    const skillChance = skillChanceFor(template.behavior, template.skillChance ?? ENEMY_SKILL_CHANCE, field.hpRatios.get(field.self.participantId)!);
+    if (!helper && Math.random() >= skillChance) return null;
     const known = new Set<string>(template.skills ?? []);
     const usable = this.content
       .findAll('skills')
       .filter((s) => known.has(s.id) && !(field.self.traits.blocksMagic && isSpell(s)))
-      .filter((s) => dealsDamage(s) || skillEffects(s).some((e) => this.isWorthUsing(e, field)));
-    return usable.length > 0 ? usable[Math.floor(Math.random() * usable.length)] : null;
+      .filter((s) => dealsDamage(s) || skillEffects(s).some((e) => this.isWorthUsing(s, e, field)));
+    if (helper) {
+      // Primero cura, luego refuerza; solo ataca si nadie lo necesita
+      const helps = usable.filter((s) => skillTarget(s) !== 'enemy');
+      const heals = helps.filter((s) => skillEffects(s).some((e) => e.type === 'heal' && this.isWorthUsing(s, e, field)));
+      if (helps.length > 0) return pickOne(heals.length > 0 ? heals : helps);
+      if (Math.random() >= skillChance) return null;
+    }
+    return usable.length > 0 ? pickOne(usable) : null;
   }
 
-  private isWorthUsing(effect: ReturnType<typeof skillEffects>[number], field: Battlefield): boolean {
-    const affected = { self: [field.self], allies: field.allies, enemies: field.foes, target: field.foes }[effect.on ?? 'target'];
+  private isWorthUsing(skill: any, effect: ReturnType<typeof skillEffects>[number], field: Battlefield): boolean {
+    const target = { self: [field.self], ally: [this.weakestAlly(field)], enemy: field.foes }[skillTarget(skill)];
+    const affected = { self: [field.self], allies: field.allies, enemies: field.foes, target }[effect.on ?? 'target'];
     switch (effect.type) {
       case 'status':
         return affected.some((s) => {
@@ -182,7 +216,7 @@ export class EnemyAiService {
           return !current?.has(effect.statusId) && !current?.has(this.content.findById('status_effects', effect.statusId).thenImmune?.statusId);
         });
       case 'heal':
-        return field.selfHpRatio < HEAL_BELOW_RATIO;
+        return affected.some((s) => field.hpRatios.get(s.participantId)! < HEAL_BELOW_RATIO);
       case 'summon':
         return field.activeSummons === 0;
       default:
@@ -190,8 +224,8 @@ export class EnemyAiService {
     }
   }
 
-  /** El aliado al que más le hace falta: el que tenga menos vida */
+  /** El aliado al que más le hace falta: el más malherido para lo que aguanta */
   private weakestAlly(field: Battlefield): ParticipantSnapshot {
-    return [...field.allies].sort((a, b) => a.hp - b.hp)[0];
+    return [...field.allies].sort((a, b) => field.hpRatios.get(a.participantId)! - field.hpRatios.get(b.participantId)!)[0];
   }
 }

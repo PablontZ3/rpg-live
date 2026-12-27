@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
-import { Cell, Obstacles, cellInRange, cellToFlee, cellToward, isInsideMap, isOccupied, manhattan, stepsBetween } from './combat.grid';
+import { Cell, Obstacles, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, isOccupied, manhattan, stepsBetween } from './combat.grid';
 import { participantHp, sameSide, sideOf } from './combat.sides';
 import { combineStatuses } from './combat.status';
 import { sortByInitiative } from './combat.formulas';
@@ -41,9 +41,13 @@ export class CombatMovementService {
     return from && to ? manhattan(from, to) : 0; // Sin posiciones (combate sin mapa) — alcance directo
   }
 
-  /** Los demás combatientes: a los que están en pie no se les atraviesa, y sobre un caído no se acaba */
+  /**
+   * Los demás combatientes: a los que están en pie no se les atraviesa, y sobre un personaje o NPC
+   * caído no se acaba, porque puede levantarse. Un enemigo caído no estorba: si no, uno rodeado de
+   * los suyos caídos sería inalcanzable.
+   */
   private obstaclesFor(participants: Combatant[], exceptId: string): Obstacles {
-    const others = participants.filter((p) => p.id !== exceptId && this.cellOf(p));
+    const others = participants.filter((p) => p.id !== exceptId && this.cellOf(p) && !(p.enemy && participantHp(p) <= 0));
     const cells = (standing: boolean) => others.filter((p) => participantHp(p) > 0 === standing).map((p) => this.cellOf(p)!);
     return { standing: cells(true), fallen: cells(false) };
   }
@@ -127,6 +131,20 @@ export class CombatMovementService {
     const { cell, steps } = cellToFlee(from, cells, actor.movementLeft, this.obstaclesFor(actor.combat.participants, actorParticipantId));
     if (steps > 0) await this.place(actorParticipantId, cell, steps);
     return steps;
+  }
+
+  /**
+   * La IA que pelea de lejos se coloca donde tenga a `target` a tiro y a los demás
+   * lejos. Con un enemigo pegado no se va: así acercarse a ella sirve de algo.
+   */
+  async keepDistance(actorParticipantId: string, target: ParticipantPosition, range: number, threats: ParticipantPosition[]): Promise<void> {
+    const actor = await this.loadActor(actorParticipantId);
+    const from = this.cellOf(actor);
+    const to = this.cellOf(target);
+    const cells = threats.map((t) => this.cellOf(t)).filter((c): c is Cell => c !== null);
+    if (!from || !to || range <= 1 || cells.some((c) => manhattan(c, from) <= 1)) return;
+    const spot = cellToShoot(from, to, range, cells, actor.movementLeft, this.obstaclesFor(actor.combat.participants, actorParticipantId));
+    if (spot && spot.steps > 0) await this.place(actorParticipantId, spot.cell, spot.steps);
   }
 
   private async place(participantId: string, cell: Cell, moved: number) {

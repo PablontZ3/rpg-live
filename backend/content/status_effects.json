@@ -35,5 +35,10 @@
   {"id": "quick_reflexes", "name": "Reflejos felinos", "visualEffect": "green_glow", "modifiers": {"stats": {"dex": 4}}, "defaultDuration": 10},
   {"id": "poisoned_weapon", "name": "Arma envenenada", "visualEffect": "green_drip", "onWeaponHit": {"statusId": "poisoned", "duration": 3}, "defaultDuration": 5},
   {"id": "defending", "name": "En guardia", "visualEffect": "shield_glow", "defendAction": true, "modifiers": {"damageTakenMultiplier": 0.5}, "defaultDuration": 1},
-  {"id": "steadfast", "name": "Prevenido", "visualEffect": "golden_glow", "defaultDuration": 3}
+  {"id": "steadfast", "name": "Prevenido", "visualEffect": "golden_glow", "defaultDuration": 3},
+  {"id": "wise_heart", "name": "Corazón sabio", "visualEffect": "golden_glow", "modifiers": {"stats": {"wis": 4}}, "defaultDuration": 10},
+  {"id": "magnetic", "name": "Magnetismo", "visualEffect": "arcane_glow", "modifiers": {"stats": {"cha": 4}}, "defaultDuration": 10},
+  {"id": "stone_hide", "name": "Piel pétrea", "visualEffect": "shield_glow", "modifiers": {"armor": 2, "magicArmor": 2}, "defaultDuration": 10},
+  {"id": "burning_weapon", "name": "Arma ardiente", "visualEffect": "flame_overlay", "onWeaponHit": {"statusId": "burned", "duration": 2}, "defaultDuration": 5},
+  {"id": "sundered", "name": "Armadura rota", "visualEffect": "shake", "modifiers": {"armor": -3}, "defaultDuration": 2}
 ]

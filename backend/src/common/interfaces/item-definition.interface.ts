@@ -41,7 +41,7 @@ export interface EquipableDefinition {
   weaponDamage?: string; // notación de dados, ej. "1d8+FUE" (solo cuenta en mainHand)
   handedness?: 'one' | 'two'; // para armas: a una o dos manos
   range?: number; // casillas a las que llega el arma; sin él, 1 (solo cuenta en mainHand)
-  onWeaponHit?: { statusId: string; duration: number }; // estado que deja al golpear (solo cuenta en mainHand)
+  onWeaponHit?: { statusId: string; duration: number }[]; // estados que deja al golpear (solo cuenta en mainHand)
   lifeSteal?: number; // fracción del daño hecho que vuelve como vida, en cualquier ranura
   regeneration?: number; // vida que recupera al empezar cada turno de combate, en cualquier ranura
   weaponCategory?: string; // sword, dagger, bow, staff, shield, etc.

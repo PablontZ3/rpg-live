@@ -31,17 +31,17 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 
 | Archivo | Cuántos | Qué |
 | --- | --- | --- |
-| `classes.json` | 13 | Clases, con equipo inicial y árbol de habilidades |
-| `races.json` | 11 | Razas |
-| `backgrounds.json` | 16 | Trasfondos: suman atributos y cambian el equipo inicial |
+| `classes.json` | 17 | Clases, con equipo inicial y árbol de habilidades |
+| `races.json` | 14 | Razas |
+| `backgrounds.json` | 20 | Trasfondos: suman atributos y cambian el equipo inicial |
 | `customization.json` | 123 | 64 retratos, 13 colores, 22 títulos y 24 rasgos: solo narrativos |
-| `enemies.json` | 33 | 30 enemigos en 7 categorías (Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones) y 3 criaturas que invocan los jugadores (categoría Invocaciones) |
-| `items.json` | 160 | 54 armas (con 5 escudos), 24 armaduras (con 9 yelmos), 45 accesorios, 16 consumibles, 8 materiales, 7 objetos de misión y 6 tesoros |
-| `skills.json` | 216 | 153 de las clases (130 mejorables y 23 únicas) y 63 solo de enemigos |
-| `status_effects.json` | 37 | Estados alterados |
-| `shops.json` | 5 | Tiendas que abre el máster |
-| `recipes.json` | 17 | Recetas de fabricación |
-| `loot.json` | 14 | Botín: 7 categorías y 7 enemigos con ficha propia |
+| `enemies.json` | 73 | 64 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
+| `items.json` | 247 | 81 armas (con 13 escudos y otros objetos de mano secundaria), 38 armaduras (con 15 yelmos), 54 accesorios, 33 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros |
+| `skills.json` | 296 | 205 de las clases (166 mejorables y 39 únicas) y 91 solo de enemigos |
+| `status_effects.json` | 42 | Estados alterados |
+| `shops.json` | 8 | Tiendas que abre el máster |
+| `recipes.json` | 43 | Recetas de fabricación |
+| `loot.json` | 31 | Botín: 9 categorías y 22 enemigos con ficha propia |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
 
@@ -61,7 +61,7 @@ Enemigos y objetos usan el campo `category` para agruparse en el frontend. Añad
 - **`combat-turn.service.ts`** — Avance de turno, encadenamiento de turnos de IA
 - **`status-effects.service.ts`** — Procesamiento de estados alterados (veneno, aturdimiento, daño por turno)
 - **`enemy-ai.service.ts`** — Turnos de la IA: enemigos, criaturas invocadas y NPC que no lleva el máster
-- **`enemy-ai.ts`** — Registro de comportamientos puros (aggressive_weakest, tank, coward, boss, spellcaster, support)
+- **`enemy-ai.ts`** — Registro de comportamientos puros (a quién ataca cada `behavior`, quién guarda la distancia y quién cuida de los suyos; la tabla está en `backend/content/README.md`)
 
 Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`** (sin NestJS, sin Prisma, solo matemáticas — `abilityModifier`, `rollAttack`, `rollWeaponDamage`, `cumulativeXpForLevel`, `maxResource`...). También son puros `combat.grid.ts` (mapa), `combat.sides.ts` (bandos), `combat.skills.ts`, `combat.status.ts`, `combat.items.ts` y `combat.log.ts`. Los servicios orquestan (leen/escriben DB, deciden turnos); las fórmulas calculan. No mezclar las dos cosas en el mismo archivo.
 
@@ -75,7 +75,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **El arma decide el alcance** (`equipable.range` en `items.json`): un arco dispara a 6 casillas sin acercarse
 - **El movimiento en combate tiene dos modalidades**:
   - **Automático**: Al atacar, el sistema acerca al atacante si puede llegar; si no llega, informa "fuera de alcance", no se mueve y NO gasta el turno. Si para llegar tuviera que alejarse de un enemigo adyacente, se rechaza y se le explica
-  - **Se anda casilla a casilla rodeando a quien está en pie** (`combat.grid.ts`); por encima de un caído se pasa, pero no se acaba. `frontend/src/lib/grid.ts` replica ese cálculo para iluminar las casillas alcanzables: si cambia uno, cambia el otro
+  - **Se anda casilla a casilla rodeando a quien está en pie** (`combat.grid.ts`); por encima de un personaje o NPC caído se pasa, pero no se acaba; un enemigo caído no estorba. `frontend/src/lib/grid.ts` replica ese cálculo para iluminar las casillas alcanzables: si cambia uno, cambia el otro
   - **Manual**: Durante tu turno, puedes hacer clic en una celda del mapa para moverte manualmente (solo en celdas vacías, dentro de tu rango de movimiento).
 - **Ataques de oportunidad**: Cuando un personaje se mueve alejándose de un enemigo adyacente (distancia Manhattan ≤1 antes, >1 después), el enemigo ejecuta un ataque gratuito (sin gastar su turno). El jugador recibe un diálogo de confirmación antes de provocarlo.
 - **La puntería de un enemigo es `accuracy`** en `enemies.json`: se suma a sus tiradas y crece con su nivel.
@@ -346,8 +346,8 @@ Hay **9 slots**:
 La creación de personaje en `/lobby` usa un asistente de 6 pasos:
 
 1. **Nombre**: Input con validación y autoenfoque
-2. **Raza**: Tarjetas visuales de 11 razas con preview de stats, flavor text y modal de detalles
-3. **Clase**: Tarjetas visuales de 13 clases con HP, recurso, stats y modal de detalles
+2. **Raza**: Tarjetas visuales de 14 razas con preview de stats, flavor text y modal de detalles
+3. **Clase**: Tarjetas visuales de 17 clases con HP, recurso, stats y modal de detalles
 4. **Trasfondo**: Tarjetas de `content/backgrounds.json` con los atributos, objetos y oro que cambia sobre la clase elegida
 5. **Aspecto** (opcional): retrato, color, título y apariencia
 6. **Personalidad** (opcional): hasta 3 rasgos, historia y resumen de con qué empezará (`GET /characters/preview`)

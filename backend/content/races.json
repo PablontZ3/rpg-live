@@ -75,5 +75,26 @@
     "description": "Gigantes de las montañas, competitivos y fuertes. Cada día es una prueba para superarse.",
     "flavor": "Más alto, más fuerte, más lejos. Siempre.",
     "statModifiers": { "str": 3, "con": 2, "cha": -1 }
+  },
+  {
+    "id": "aasimar",
+    "name": "Aasimar",
+    "description": "Mortal con sangre celestial y una luz tranquila en la mirada.",
+    "flavor": "Alguien te guía desde arriba. No siempre te gusta lo que dice.",
+    "statModifiers": { "wis": 3, "cha": 2, "dex": -1 }
+  },
+  {
+    "id": "firbolg",
+    "name": "Firbolg",
+    "description": "Gigante amable de los bosques, que habla con las plantas y desconfía de las ciudades.",
+    "flavor": "El bosque no es tuyo. Tú eres del bosque.",
+    "statModifiers": { "wis": 3, "con": 2, "spd": -1 }
+  },
+  {
+    "id": "tabaxi",
+    "name": "Tabaxi",
+    "description": "Felino curioso y veloz que colecciona historias y objetos brillantes.",
+    "flavor": "Solo ibas a mirar. Siempre ibas solo a mirar.",
+    "statModifiers": { "dex": 2, "spd": 3, "wis": -1 }
   }
 ]

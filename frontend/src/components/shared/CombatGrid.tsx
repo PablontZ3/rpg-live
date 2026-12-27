@@ -24,7 +24,8 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
   const cells = Array.from({ length: width * height });
 
   function getParticipantAt(x: number, y: number) {
-    return participants.find(p => p.posX === x && p.posY === y);
+    const here = participants.filter((p) => p.posX === x && p.posY === y);
+    return here.find((p) => (participantEntity(p)?.currentHp ?? 0) > 0) ?? here[0]; // quien está en pie tapa al enemigo caído
   }
 
   return (

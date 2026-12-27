@@ -1390,8 +1390,13 @@ const BEHAVIOR_NAMES: Record<string, string> = {
   tank: 'Tanque',
   coward: 'Cobarde',
   boss: 'Jefe',
-  spellcaster: 'Lanzador de hechizos',
-  support: 'Apoyo',
+  spellcaster: 'Ataca de lejos',
+  support: 'Cuida de los suyos',
+  pack: 'Caza en manada',
+  assassin: 'Va a por el peor protegido',
+  guardian: 'Protege al más herido',
+  berserker: 'Furioso',
+  erratic: 'Imprevisible',
 };
 
 function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: { enemyTemplates: any[]; skillTemplates: any[]; selectedId: string; onSelect: (id: string) => void }) {
@@ -1463,6 +1468,8 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
                 <span className="text-gold-400 font-mono">{showDetailModal.defense}</span>
                 <span className="text-parchment-500">Puntería:</span>
                 <span className="text-gold-400 font-mono">+{showDetailModal.accuracy ?? 0}</span>
+                <span className="text-parchment-500">Alcance:</span>
+                <span className="text-gold-400 font-mono">{showDetailModal.range ?? 1}</span>
                 <span className="text-parchment-500">Velocidad:</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.speed}</span>
                 <span className="text-parchment-500">Recompensa XP:</span>

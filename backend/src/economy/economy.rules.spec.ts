@@ -81,13 +81,14 @@ describe('contenido de content/', () => {
   it('avisa de lo que rompería la economía', () => {
     const { items, classes } = content();
     const problems = economyProblems({
-      items: [...items, { id: 'ganga', name: 'Ganga', price: 1, sellPrice: 5 }],
+      items: [...items, { id: 'ganga', name: 'Ganga', price: 1, sellPrice: 5 }, { id: 'daga', name: 'Daga', equipable: { onWeaponHit: { statusId: 'poisoned', duration: 2 } } } as any],
       shops: [{ id: 't', name: 'T', items: ['rusty_key', 'nada'], categories: ['Nada'] }],
       recipes: [{ id: 'r', itemId: 'crown_jewel', ingredients: [{ itemId: 'moonstone' }] }],
       classes,
     });
     expect(problems).toEqual([
       expect.stringContaining('"ganga": se vende por más'),
+      expect.stringContaining('"daga": `onWeaponHit` debe ser una lista'),
       expect.stringContaining('no existe el objeto "nada"'),
       expect.stringContaining('"rusty_key" no tiene `price`'),
       expect.stringContaining('no hay objetos de la categoría "Nada"'),

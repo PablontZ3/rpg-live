@@ -167,7 +167,7 @@ export class CombatAttackService {
         hp: p.enemy.currentHp,
         classAccuracyBonus: template.accuracy ?? 0,
         weaponDamage: traits.weaponDamage ?? enemyWeaponDamage(template.damage),
-        weaponRange: 1,
+        weaponRange: template.range ?? 1,
         lifeSteal: 0,
         posX: p.posX,
         posY: p.posY,
@@ -392,9 +392,11 @@ export class CombatAttackService {
         case 'heal': {
           const before = recipient.hp;
           const modifier = effect.stat ? abilityModifier(actor.stats[effect.stat as keyof CoreStats]) : 0;
+          // Un enemigo cura con el `damage` de su ficha, igual que pega: así sirve a cualquier nivel
+          const rolled = actor.kind === 'enemy' ? rollWeaponDamage(actor.weaponDamage, actor.stats).total : rollDice(effect.dice ?? 8) + modifier;
           const amount = effect.maxHpRatio
             ? Math.round((await this.maxHpOf(recipient)) * effect.maxHpRatio)
-            : Math.max(1, Math.round((rollDice(effect.dice ?? 8) + modifier) * (effect.multiplier ?? 1)));
+            : Math.max(1, Math.round(rolled * (effect.multiplier ?? 1)));
           await this.healParticipant(recipient, amount);
           notes.push(`${recipient.name} recupera ${recipient.hp - before} de vida`);
           break;
@@ -609,7 +611,7 @@ export class CombatAttackService {
     await this.prisma.character.update({ where: { id: actor.refId }, data: { currentMp: { decrement: cost } } });
   }
 
-  private async maxHpOf(target: ParticipantSnapshot): Promise<number> {
+  async maxHpOf(target: ParticipantSnapshot): Promise<number> {
     if (target.kind === 'character') return this.characters.getMaxHp(target.refId);
     if (target.kind === 'npc') {
       const participant = await this.prisma.combatParticipant.findUnique({ where: { id: target.participantId } });
