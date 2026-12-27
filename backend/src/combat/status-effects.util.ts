@@ -4,9 +4,17 @@ import { StatusApplication } from './combat.status';
 /** A quién pertenece un estado: a un personaje, a un enemigo o a un NPC */
 export type StatusOwner = { characterId: string } | { enemyInstanceId: string } | { npcInstanceId: string };
 
+/** Lo que hace falta de la definición de un estado para aplicarlo */
+export interface StatusRules {
+  absorb?: number;
+  /** Estado que protege de repetir este: se pone a la vez y dura `turns` turnos más */
+  thenImmune?: { statusId: string; turns: number };
+}
+
 /**
  * Aplica un estado de content/status_effects.json. Si ya lo tenía, se renueva
- * (se queda la mayor duración y el mayor escudo) en vez de acumularse.
+ * (se queda la mayor duración y el mayor escudo) en vez de acumularse. Devuelve
+ * false si no le afecta: los que quitan el turno (`thenImmune`) no se encadenan.
  *
  * Es una función suelta para poder usarla desde CharactersModule sin crear un
  * ciclo con CombatModule.
@@ -14,22 +22,27 @@ export type StatusOwner = { characterId: string } | { enemyInstanceId: string } 
 export async function applyStatusEffect(
   prisma: Pick<Prisma.TransactionClient, 'statusEffectInstance'>,
   owner: StatusOwner,
-  status: StatusApplication & { absorb?: number },
-) {
-  const absorb = status.absorb ?? 0;
-  const existing = await prisma.statusEffectInstance.findFirst({ where: { ...owner, statusId: status.statusId } });
-  if (!existing) {
-    return prisma.statusEffectInstance.create({
-      data: { ...owner, statusId: status.statusId, remainingTurns: status.duration, magnitude: absorb },
-    });
+  { statusId, duration }: StatusApplication,
+  { absorb = 0, thenImmune }: StatusRules = {},
+): Promise<boolean> {
+  if (thenImmune) {
+    const immune = await prisma.statusEffectInstance.findFirst({ where: { ...owner, statusId: thenImmune.statusId } });
+    if (immune) return false;
+    await prisma.statusEffectInstance.create({ data: { ...owner, statusId: thenImmune.statusId, remainingTurns: duration + thenImmune.turns } });
   }
-  return prisma.statusEffectInstance.update({
+  const existing = await prisma.statusEffectInstance.findFirst({ where: { ...owner, statusId } });
+  if (!existing) {
+    await prisma.statusEffectInstance.create({ data: { ...owner, statusId, remainingTurns: duration, magnitude: absorb } });
+    return true;
+  }
+  await prisma.statusEffectInstance.update({
     where: { id: existing.id },
     data: {
-      remainingTurns: Math.max(existing.remainingTurns, status.duration),
+      remainingTurns: Math.max(existing.remainingTurns, duration),
       magnitude: Math.max(existing.magnitude, absorb),
     },
   });
+  return true;
 }
 
 /** Los escudos (`absorb` en status_effects.json) se gastan antes que la vida; devuelve el daño que pasa */

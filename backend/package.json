@@ -15,6 +15,7 @@
     "reset-game": "ts-node scripts/reset-database-keep-users.ts",
     "clear-logs": "ts-node scripts/clear-logs.ts",
     "check-users": "ts-node scripts/check-users.ts",
+    "balance": "ts-node -T scripts/balance/simulate.ts",
     "test": "jest"
   },
   "dependencies": {

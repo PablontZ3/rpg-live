@@ -1,5 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { MAX_XP_AWARD } from '../../combat/combat.formulas';
 import { IsValidContentId } from '../../common/validators/is-valid-content-id.validator';
 
 /**
@@ -36,4 +37,13 @@ export class EquipItemDto {
 export class AdjustResourceDto {
   @IsDelta()
   delta: number; // negativo resta, positivo suma
+}
+
+const XP_LIMIT = `De una vez se pueden dar o quitar ${MAX_XP_AWARD.toLocaleString('es-ES')} de experiencia como mucho.`;
+
+export class AdjustXpDto {
+  @IsInt({ message: 'La experiencia debe ser un número entero.' })
+  @Min(-MAX_XP_AWARD, { message: XP_LIMIT })
+  @Max(MAX_XP_AWARD, { message: XP_LIMIT })
+  delta: number;
 }

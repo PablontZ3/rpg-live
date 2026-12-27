@@ -12,6 +12,8 @@ export function skillAtRank(skill: any, rank: number): any {
   return { ...skill, ...bonuses };
 }
 
+const STAT_NAMES: Record<string, string> = { str: 'FUE', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR', spd: 'VEL' };
+
 const signed = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
 
 /** A quién alcanza además del objetivo. La distancia es Manhattan: en diagonal son 2 casillas */
@@ -38,6 +40,11 @@ export function rankStats(skill: any, rank: number): [string, string][] {
   if (s.damageMultiplier) rows.push(['Multiplicador de daño', `x${s.damageMultiplier}`]);
   if (s.accuracyBonus) rows.push(['Para acertar', `${signed(s.accuracyBonus)} a la tirada`]);
   if (s.critBonus) rows.push(['Prob. crítico', `+${Math.round(s.critBonus * 100)}%`]);
+  for (const heal of (s.effects ?? []).filter((e: any) => e.type === 'heal')) {
+    if (heal.maxHpRatio) rows.push(['Cura', `${Math.round(heal.maxHpRatio * 100)}% de la vida máxima`]);
+    else if (heal.dice) rows.push(['Cura', `${heal.dice}${heal.stat ? ` + ${STAT_NAMES[heal.stat] ?? heal.stat}` : ''}`]);
+    if (heal.multiplier) rows.push(['Multiplicador de cura', `x${heal.multiplier}`]);
+  }
   if (s.area) rows.push(['También golpea', areaText(s.area)]);
   if (s.cost !== undefined) rows.push(['Coste', s.cost ? String(s.cost) : 'Gratis']);
   return rows;

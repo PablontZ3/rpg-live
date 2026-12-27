@@ -51,6 +51,11 @@ export class CombatTurnService {
     // Sobra para varias rondas de aturdidos y ausentes; solo evita un bucle infinito
     let safety = combat.participants.length * 20;
     while (combat.status === 'ACTIVE' && safety-- > 0) {
+      // Al acabar un turno se puede haber ido la última criatura invocada por los enemigos
+      if (combatOutcome(combat.participants)) {
+        combatEnded = await this.lifecycle.checkAndFinishCombat(combatId);
+        break;
+      }
       const current = combat.participants[combat.turnIndex];
 
       if (current) {

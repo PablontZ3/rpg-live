@@ -177,7 +177,10 @@ export class EnemyAiService {
     const affected = { self: [field.self], allies: field.allies, enemies: field.foes, target: field.foes }[effect.on ?? 'target'];
     switch (effect.type) {
       case 'status':
-        return affected.some((s) => !field.statusIds.get(s.participantId)?.has(effect.statusId));
+        return affected.some((s) => {
+          const current = field.statusIds.get(s.participantId);
+          return !current?.has(effect.statusId) && !current?.has(this.content.findById('status_effects', effect.statusId).thenImmune?.statusId);
+        });
       case 'heal':
         return field.selfHpRatio < HEAL_BELOW_RATIO;
       case 'summon':

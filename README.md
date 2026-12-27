@@ -27,10 +27,10 @@ de combate.
 - **13 clases**: Guerrero, Paladín, Bárbaro, Mago, Brujo, Hechicero, Clérigo, Druida, Pícaro, Monje, Explorador, Bardo, Nigromante
 - **11 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat
 - **16 trasfondos**, que suman atributos y cambian el equipo inicial
-- **30 enemigos** en 7 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones; y una criatura que invocan los jugadores
-- **151 objetos** en 7 categorías: 49 armas, 24 armaduras, 41 accesorios, 16 consumibles, 8 materiales, 7 objetos de misión y 6 tesoros
-- **195 habilidades**: 132 de las clases y 63 solo de enemigos
-- **36 estados alterados**, **5 tiendas** y **17 recetas**
+- **30 enemigos**, cada uno con su nivel, en 7 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones; y 3 criaturas que invocan los jugadores
+- **160 objetos** en 7 categorías: 54 armas, 24 armaduras, 45 accesorios, 16 consumibles, 8 materiales, 7 objetos de misión y 6 tesoros
+- **216 habilidades**: 153 de las clases y 63 solo de enemigos
+- **37 estados alterados**, **5 tiendas** y **17 recetas**
 
 **Núcleo de combate** (`combat/`): El motor está dividido en servicios especializados:
 - `combat.formulas.ts` — Funciones puras (d20, daño, XP, maxHp, maxResource)
@@ -59,9 +59,9 @@ depende solo de los enemigos y la derrota solo de los personajes. Para alguien h
 **Sistema de equipamiento**: 9 slots específicos (`helmet`, `armor`, `accessory1/2`, `ring1/2`, `necklace`, `mainHand`, `offHand`). Las armas tienen `handedness: "one"|"two"` y categoría (`sword`, `dagger`, `bow`, etc.).
 
 **Sistema de habilidades con puntos y mejoras progresivas**:
-- Árbol de habilidades por niveles (5/10/15/20), con 3 opciones en cada tramo. Siete clases repiten tres habilidades en dos tramos
+- Árbol de habilidades por niveles (5/10/15/20), con 3 opciones en cada tramo. Ninguna se repite
 - **Puntos de habilidad**: 1 punto cada 2 niveles (10 a nivel 20), para aprender una habilidad o subirle un rango
-- **Mejora progresiva**: 116 habilidades de clase suben hasta el **Rango X** (10), con más daño, precisión, menos coste o mejores efectos; las otras 16 son únicas y no se mejoran
+- **Mejora progresiva**: 130 habilidades de clase suben hasta el **Rango X** (10), con más daño, precisión, menos coste o mejores efectos; las otras 23 son únicas y no se mejoran
 - Cada punto gastado, de habilidad o de atributo, se guarda con el nivel que lo dio. Bajar de nivel quita justo los de los niveles perdidos
 
 **Economía**: el máster abre una tienda cuando el grupo llega a un sitio que la tenga. Los jugadores compran, venden, se dan objetos y fabrican con recetas, siempre fuera de combate.
@@ -202,16 +202,16 @@ Para añadir contenido nuevo, edita el JSON correspondiente en `backend/content/
   "flavor": "La guerra es tu hogar. El sonido del metal chocando, tu himno.",
   "mainStat": "str",
   "statModifiers": { "str": 3, "con": 2 },
-  "accuracyBonus": 5,
+  "accuracyBonus": 3,
   "startingSkills": ["power_strike"],
   "startingItems": [{ "itemId": "steel_sword" }, { "itemId": "wooden_shield" }],
   "startingGold": 50,
-  "baseHp": 14,
-  "hpPerLevel": 7,
+  "baseHp": 24,
+  "hpPerLevel": 8,
   "resourceName": "Furia",
   "resourceStat": "str",
   "resourceBaseAtLevel1": 20,
-  "resourcePerLevel": 3,
+  "resourcePerLevel": 4,
   "skillTiers": {
     "5": ["cleave", "heavy_blow", "shield_bash"],
     "10": ["whirlwind", "precise_strike", "battle_cry"],
@@ -292,7 +292,7 @@ rpg-live/
 
 ## Reglas de combate (resumen)
 
-- **Sistema d20**: Ataque = 1d20 + modificador + bonos, contra la Armadura o, si es un hechizo, contra la defensa mágica
+- **Sistema d20**: Ataque = 1d20 + modificador + bonos (por encima de 20 de atributo, el modificador sube +1 cada 4 puntos), contra la Armadura o, si es un hechizo, contra la defensa mágica
 - **Crítico**: x1,5 de daño, con un 20 natural o por la probabilidad que da la Destreza
 - **La Armadura solo decide si impacta**: no resta nada al daño. Algunos estados sí lo reducen o lo absorben
 - **Dos tipos de habilidad**: `damageSource: "weapon"` (arma + dado extra) y `damageSource: "stat"` (solo stat + dado)

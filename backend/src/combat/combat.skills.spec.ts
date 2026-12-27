@@ -40,7 +40,7 @@ describe('daño de enemigos', () => {
 
 describe('applySkillRank', () => {
   it('aplica los valores del rango y no toca la habilidad original', () => {
-    expect(applySkillRank(byId('power_strike'), 5)).toMatchObject({ bonusDamageDie: '3d6', damageMultiplier: 1.4 });
+    expect(applySkillRank(byId('power_strike'), 5)).toMatchObject({ bonusDamageDie: '2d6', damageMultiplier: 1.2 });
     expect(byId('power_strike').bonusDamageDie).toBe('1d6');
   });
 
@@ -68,6 +68,26 @@ describe('contenido', () => {
     expect(named.filter((id) => !byId(id))).toEqual([]);
   });
 
+  it('el árbol de cada clase no repite habilidades', () => {
+    const repeated = load('classes.json').map((c: any) => {
+      const tree = Object.values(c.skillTiers).flat();
+      return [c.id, tree.length, new Set(tree).size];
+    }).filter(([, all, distinct]: any) => all !== 12 || distinct !== 12);
+    expect(repeated).toEqual([]);
+  });
+
+  it('cada rango que se compra mejora algo', () => {
+    const useless = skills.filter((s) => s.upgradeable).flatMap((s) =>
+      Array.from({ length: s.maxRank - 1 }, (_, i) => i + 1)
+        .filter((rank) => JSON.stringify(applySkillRank(s, rank)) === JSON.stringify(applySkillRank(s, rank + 1)))
+        .map((rank) => `${s.id} ${rank + 1}`));
+    expect(useless).toEqual([]);
+  });
+
+  it('todos los enemigos dicen para qué nivel son', () => {
+    expect(enemies.filter((e) => !(e.level >= 1 && e.level <= 20)).map((e) => e.id)).toEqual([]);
+  });
+
   it('todos los enemigos tienen alguna habilidad de daño', () => {
     expect(enemies.filter((e) => !e.skills.some((id: string) => dealsDamage(byId(id)))).map((e) => e.id)).toEqual([]);
   });
@@ -78,7 +98,7 @@ describe('contenido', () => {
   });
 
   it('el rango aprendido cambia también los efectos', () => {
-    expect(skillEffects(applySkillRank(byId('shield_bash'), 10))).toEqual([{ type: 'status', statusId: 'stunned', duration: 5 }]);
+    expect(skillEffects(applySkillRank(byId('heal'), 6))).toEqual([{ type: 'heal', dice: '5d8', multiplier: 1.4, stat: 'wis' }]);
   });
 
   it('sin `target`, el daño va a un enemigo y lo demás a uno mismo', () => {

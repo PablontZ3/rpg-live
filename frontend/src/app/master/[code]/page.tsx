@@ -20,7 +20,7 @@ import { useScrollToLatest } from '@/hooks/useScrollToLatest';
 import { PointHistory } from '@/components/shared/PointHistory';
 import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
-import { localizeName } from '@/lib/stats';
+import { MAX_XP_AWARD, localizeName } from '@/lib/stats';
 import { slotName } from '@/lib/equipment';
 import { deathSaveText, describePvp, guardianOf, isOffline, participantEntity, participantName } from '@/lib/combat';
 import { reachableCells } from '@/lib/grid';
@@ -698,7 +698,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
 
 function GoldXpAdjuster({ characterId, token, onChanged }: any) {
   const gold = useQuantity(1_000_000, 10);
-  const xp = useQuantity(1_000_000, 10);
+  const xp = useQuantity(MAX_XP_AWARD, 10);
   const [error, setError] = useState<string | null>(null);
 
   async function adjustGold(sign: 1 | -1) {
@@ -977,7 +977,7 @@ function QuestsPanel({ campaign, itemTemplates, token, onChanged }: any) {
           <div className="border border-stone-700 rounded-sm p-3 space-y-2">
             <div className="flex items-center gap-2">
               <label className="text-xs text-parchment-500">Experiencia al completar:</label>
-              <input type="number" min={0} value={xpReward} onChange={(e) => setXpReward(e.target.value)} placeholder="0" className="w-24 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm" />
+              <input type="number" min={0} max={MAX_XP_AWARD} value={xpReward} onChange={(e) => setXpReward(e.target.value)} placeholder="0" className="w-24 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm" />
             </div>
             <div className="flex items-center gap-2">
               <label htmlFor="quest-gold" className="text-xs text-parchment-500">Oro al completar:</label>
@@ -1410,7 +1410,7 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
                     <p className="text-parchment-100 mb-1">{enemy.name}</p>
                     {enemy.description && <p className="text-parchment-700 text-xs mb-1 line-clamp-1">{enemy.description}</p>}
                     <p className="text-parchment-700 font-mono text-xs">HP {enemy.hp} · Atk {enemy.damage} · Def {enemy.defense} · Vel {enemy.speed}</p>
-                    <p className="text-arcane-400 font-mono text-xs">XP: {enemy.xpReward}</p>
+                    <p className="text-arcane-400 font-mono text-xs">Nivel {enemy.level} · XP {enemy.xpReward}</p>
                   </button>
                   <button onClick={() => setShowDetailModal(enemy)} aria-label={`Ver detalles de ${enemy.name}`} title="Ver detalles" className="absolute top-0 right-0 p-2 text-gold-600 hover:text-gold-400 text-xs">ℹ</button>
                 </div>
@@ -1432,9 +1432,11 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
             <p className="text-sm text-parchment-300">{showDetailModal.description}</p>
             <div className="border-t border-stone-700 pt-3 space-y-2">
               <div className="grid grid-cols-2 gap-2 text-xs">
+                <span className="text-parchment-500">Pensado para el nivel:</span>
+                <span className="text-gold-400 font-mono">{showDetailModal.level}</span>
                 <span className="text-parchment-500">Puntos de vida:</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.hp}</span>
-                <span className="text-parchment-500">Ataque:</span>
+                <span className="text-parchment-500">Golpe máximo:</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.damage}</span>
                 <span className="text-parchment-500">Defensa (Armadura):</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.defense}</span>
