@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma.service';
 /** Con quién firma cada mensaje: el personaje si lo hay, y si no la cuenta (el máster) */
 export const CHAT_AUTHOR = {
   author: { select: { displayName: true } },
-  character: { select: { name: true } },
+  character: { select: { name: true, classId: true, portraitId: true, colorId: true } },
   recipient: { select: { displayName: true } },
 } as const;
 

@@ -9,6 +9,7 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `classes.json` | [Clases](#clases-classesjson) |
 | `races.json` | [Razas](#razas-racesjson) |
 | `backgrounds.json` | [Trasfondos](#trasfondos-backgroundsjson) |
+| `customization.json` | [Personalización](#personalización-customizationjson) |
 | `skills.json` | [Habilidades](#habilidades-skillsjson) |
 | `status_effects.json` | [Estados](#estados-status_effectsjson) |
 | `enemies.json` | [Enemigos](#enemigos-enemiesjson) |
@@ -241,3 +242,20 @@ El jugador elige uno al crear el personaje, y antes de confirmar ve con qué emp
 ```
 
 Para cambiar un arma usa `replaceItems`, no `items`, y elige otra que use el mismo atributo: un mago con un arma de Fuerza apenas haría daño. Los que vienen con el juego suman 2 puntos de atributo y entre 50 y 75 de oro en objetos y monedas; `npm test` lo comprueba.
+
+## Personalización (`customization.json`)
+
+Lo que el jugador elige para dar carácter a su personaje, al crearlo o después. **Nada de esto cambia las reglas**: si algo debe dar ventaja, va en los trasfondos. Cada opción lleva un `type`:
+
+| `type` | Campos propios |
+| --- | --- |
+| `portrait` | `category` agrupa en pantalla. `path` es el atributo `d` de un SVG de 512×512 de un solo trazado, que se pinta con el color del personaje. `suggestedFor` (opcional) son ids de clase o de raza: salen los primeros, y el primero que tenga la clase es el retrato de quien no ha elegido ninguno |
+| `color` | `hex`, claro para que se lea sobre fondo oscuro |
+| `title` | `minLevel` (opcional): desde qué nivel se puede elegir. Quien ya lo lleva no lo pierde si baja de nivel. Mejor sin género: "Voluntad de Hierro" |
+| `trait` | `category` y `description`. Cada personaje elige hasta 3 |
+
+```json
+{ "id": "title_dragons", "type": "title", "name": "Matadragones", "minLevel": 15 }
+```
+
+Los retratos son de [game-icons.net](https://game-icons.net) (Lorc, Delapouite y otros autores), con licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Al usar cualquiera de sus más de 4000 iconos hay que mantener ese crédito, que también sale bajo la lista de retratos.

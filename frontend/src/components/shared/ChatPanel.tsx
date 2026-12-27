@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useScrollToLatest } from '@/hooks/useScrollToLatest';
+import { PortraitIcon } from './CharacterPortrait';
+import { colorOf, useCustomization } from '@/lib/customization';
 import { ChatMessage, DiceRollResult } from '@/lib/types';
 
 type Channel = ChatMessage['channel'];
@@ -112,10 +114,12 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, fill = fa
 }
 
 function MessageLine({ message: m }: { message: ChatMessage }) {
+  const options = useCustomization();
   return (
     <p className={`text-sm break-words ${m.channel === 'MASTER_PRIVATE' ? 'text-gold-400' : 'text-parchment-300'}`}>
       <span className="text-parchment-700">[{CHANNEL_NAMES[m.channel]}{m.recipient ? ` a ${m.recipient.displayName}` : ''}]</span>{' '}
-      <strong className="text-parchment-100">{m.character?.name ?? m.author?.displayName ?? 'Alguien'}:</strong> {m.text}
+      {m.character && <PortraitIcon character={m.character} className="inline w-4 h-4 mr-1 align-text-bottom" />}
+      <strong className="text-parchment-100" style={m.character ? { color: colorOf(options, m.character) } : undefined}>{m.character?.name ?? m.author?.displayName ?? 'Alguien'}:</strong> {m.text}
     </p>
   );
 }

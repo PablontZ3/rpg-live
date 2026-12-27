@@ -19,6 +19,9 @@ import { AbsentNotice } from '@/components/shared/AbsentNotice';
 import { CharacterSwitchNotice } from '@/components/shared/CharacterSwitchNotice';
 import { ChatPanel } from '@/components/shared/ChatPanel';
 import { StoryPanel } from './story-panel';
+import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
+import { CharacterEditModal } from '@/components/shared/CharacterEditModal';
+import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPortrait';
 import { ShopPanel } from './shop-panel';
 import { CraftingPanel } from './crafting-panel';
 import { PartyPanel } from './party-panel';
@@ -286,7 +289,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
         <ul className="space-y-1 text-sm font-mono">
           {members.map((m: any) => (
             <li key={m.id} className="flex justify-between">
-              <span>{m.user?.displayName ?? 'Jugador'} {m.character ? `— ${m.character.name}` : ''}</span>
+              <span>{m.user?.displayName ?? 'Jugador'} {m.character && <>— <PortraitIcon character={m.character} className="inline w-4 h-4 align-text-bottom" /> {m.character.name}</>}</span>
               <span className={m.isReady ? 'text-arcane-400' : 'text-parchment-700'}>{m.isReady ? 'Preparado' : 'Esperando'}</span>
             </li>
           ))}
@@ -390,9 +393,13 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   return (
     <main className="min-h-screen flex flex-col">
       <header className="panel m-4 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl text-gold-500">{character.name}</h1>
-          <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)}{character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · <span className="text-gold-500">{character.gold} oro</span></p>
+        <div className="flex items-center gap-3 min-w-0">
+          <CharacterPortrait character={character} className="w-14 h-14" />
+          <div className="min-w-0">
+            <h1 className="text-2xl text-gold-500 break-words">{character.name}</h1>
+            <CharacterTitle character={character} />
+            <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)}{character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · <span className="text-gold-500">{character.gold} oro</span></p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {combatState && (
@@ -486,7 +493,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         )}
         {tab === 'personaje' && (
           <div className="space-y-6">
-            <StatsTab character={character} fullStats={fullStats} background={backgrounds.find((b) => b.id === character.backgroundId)} />
+            <StatsTab character={character} token={token} onChanged={onCharacterChanged} fullStats={fullStats} background={backgrounds.find((b) => b.id === character.backgroundId)} />
             <PartyPanel members={campaign.members} ownCharacterId={character.id} characterHp={characterHp} presence={presence} classTemplates={classTemplates} />
           </div>
         )}
@@ -791,7 +798,8 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
   );
 }
 
-function StatsTab({ character, fullStats, background }: { character: Character; background?: { name: string; description?: string }; fullStats: { base: any; bonus: any; effective: any; critChance?: number } | null }) {
+function StatsTab({ character, token, onChanged, fullStats, background }: { character: Character; token: string; onChanged: () => void; background?: { name: string; description?: string }; fullStats: { base: any; bonus: any; effective: any; critChance?: number } | null }) {
+  const [editing, setEditing] = useState(false);
   const rows: [string, keyof typeof character][] = [
     ['FUE', 'str'], ['DES', 'dex'], ['CON', 'con'],
     ['INT', 'int'], ['SAB', 'wis'], ['CAR', 'cha'], ['VEL', 'spd'],
@@ -799,8 +807,10 @@ function StatsTab({ character, fullStats, background }: { character: Character; 
 
   return (
     <div className="space-y-4">
-      {character.appearance && <p className="text-sm italic text-parchment-500 whitespace-pre-line break-words">{character.appearance}</p>}
+      <CharacterBio character={character} />
       {background && <p className="text-sm text-parchment-500"><span className="text-gold-500">{background.name}.</span> {background.description}</p>}
+      <button onClick={() => setEditing(true)} className="btn-secondary text-sm">Personalizar</button>
+      {editing && <CharacterEditModal character={character} token={token} onClose={() => setEditing(false)} onSaved={onChanged} />}
       <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 font-mono">
         {rows.map(([label, key]) => {
           const base = fullStats?.base?.[key] ?? (character as any)[key];
@@ -1101,7 +1111,7 @@ function MapTab({ combatState, characterId, presence, masterId, moveParticipant 
       )}
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>{combatState.pvp ? '● Personajes · ◆ Invocaciones · ✕ Caídos · En rojo, tus rivales' : '● Personajes · ◆ NPC e invocaciones aliadas · ▲ Enemigos · ✕ Caídos'} · Tu nombre va subrayado</p>
+        <p>{combatState.pvp ? 'Retrato: personajes · ◆ Invocaciones · ✕ Caídos · En rojo, tus rivales' : 'Retrato: personajes · ◆ NPC e invocaciones aliadas · ▲ Enemigos · ✕ Caídos'} · Tu nombre va subrayado</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>
