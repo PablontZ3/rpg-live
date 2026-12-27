@@ -249,6 +249,9 @@ export const api = {
     request<{ message: string }>(`/campaigns/${campaignId}/rest`, { method: 'POST', body: JSON.stringify({ type }) }, token),
   addEnemy: (campaignId: string, data: { enemyId: string; displayName?: string }, token: string) =>
     request(`/campaigns/${campaignId}/enemies`, { method: 'POST', body: JSON.stringify(data) }, token),
+  getLoot: (campaignId: string, token: string) => request(`/campaigns/${campaignId}/loot`, {}, token),
+  distributeLoot: (campaignId: string, combatId: string, shares: { characterId: string; gold: number; items: { itemId: string; quantity: number }[] }[], token: string) =>
+    request(`/campaigns/${campaignId}/loot/${combatId}`, { method: 'POST', body: JSON.stringify({ shares }) }, token),
   renameEnemy: (campaignId: string, enemyInstanceId: string, displayName: string, token: string) =>
     request(`/campaigns/${campaignId}/enemies/${enemyInstanceId}`, { method: 'PATCH', body: JSON.stringify({ displayName }) }, token),
   removeAllEnemies: (campaignId: string, token: string) =>

@@ -1,5 +1,6 @@
-import { Transform } from 'class-transformer';
-import { IsBoolean, IsString, IsOptional, IsInt, Min, Max, MinLength, MaxLength, IsArray } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { ArrayMaxSize, IsBoolean, IsString, IsOptional, IsInt, Min, Max, MinLength, MaxLength, IsArray, ValidateNested } from 'class-validator';
+import { ItemAmountDto } from '../../economy/economy.dto';
 
 export class CreateQuestDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
@@ -17,6 +18,19 @@ export class CreateQuestDto {
   @Min(0, { message: 'La experiencia no puede ser negativa.' })
   @Max(10000, { message: 'Una misión puede dar 10.000 de experiencia como mucho.' })
   xpReward?: number;
+
+  @IsOptional()
+  @IsInt({ message: 'El oro debe ser un número entero.' })
+  @Min(0, { message: 'El oro no puede ser negativo.' })
+  @Max(10000, { message: 'Una misión puede dar 10.000 de oro como mucho.' })
+  goldReward?: number;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10, { message: 'Una misión puede dar 10 objetos distintos como mucho.' })
+  @ValidateNested({ each: true })
+  @Type(() => ItemAmountDto)
+  itemRewards?: ItemAmountDto[];
 
   @IsOptional()
   @IsArray()

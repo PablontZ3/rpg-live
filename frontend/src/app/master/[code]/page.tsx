@@ -30,6 +30,8 @@ import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
 import { CombatParticipant, CombatState, DiceRollResult } from '@/lib/types';
 import { EncounterEnemies } from './encounter-enemies';
+import { ItemReward, ItemRewards } from './item-rewards';
+import { LootPanel } from './loot-panel';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
 import { RestControl } from './rest-control';
 import { StatusEditor } from './status-editor';
@@ -338,6 +340,16 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           })}
           {members.filter((m: any) => m.character).length === 0 && <li className="text-parchment-700">Nadie con personaje asignado todavía.</li>}
         </ul>
+        {!finished && (
+          <LootPanel
+            campaignId={campaign.id}
+            characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name, here: isHere(m.userId) }))}
+            itemTemplates={itemTemplates}
+            token={token}
+            combatId={combatState?.id}
+            onChanged={() => refresh(token)}
+          />
+        )}
         <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
         <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
       </section>
@@ -370,7 +382,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       <section className="panel p-4 lg:col-span-3">
         <h2 className="text-parchment-300 mb-3">Misiones</h2>
         <fieldset disabled={finished} className="contents">
-          <QuestsPanel campaign={campaign} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
+          <QuestsPanel campaign={campaign} itemTemplates={itemTemplates} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
         </fieldset>
       </section>
 
@@ -872,10 +884,13 @@ function CharacterSwitch({ campaignId, member, classTemplates, token, onChanged 
   );
 }
 
-function QuestsPanel({ campaign, token, onChanged }: any) {
+function QuestsPanel({ campaign, itemTemplates, token, onChanged }: any) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [xpReward, setXpReward] = useState('');
+  const [goldReward, setGoldReward] = useState('');
+  const [itemRewards, setItemRewards] = useState<ItemReward[]>([]);
+  const hasReward = parseInt(xpReward, 10) > 0 || parseInt(goldReward, 10) > 0 || itemRewards.length > 0;
   const [selectedPlayers, setSelectedPlayers] = useState<string[]>([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -886,8 +901,10 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
   const create = () => once(async () => {
     if (!title.trim()) return setError('Escribe un título para la misión.');
     const data: any = { title, description };
-    if (xpReward && parseInt(xpReward, 10) > 0) {
-      data.xpReward = parseInt(xpReward, 10);
+    if (hasReward) {
+      data.xpReward = parseInt(xpReward, 10) || 0;
+      data.goldReward = parseInt(goldReward, 10) || 0;
+      data.itemRewards = itemRewards;
       data.selectedPlayers = selectedPlayers;
     }
     await run(async () => {
@@ -895,6 +912,8 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
       setTitle('');
       setDescription('');
       setXpReward('');
+      setGoldReward('');
+      setItemRewards([]);
       setSelectedPlayers([]);
       setShowAdvanced(false);
     });
@@ -931,7 +950,7 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
         </div>
 
         <button type="button" onClick={() => setShowAdvanced(!showAdvanced)} className="text-xs text-parchment-700 hover:text-parchment-500">
-          {showAdvanced ? '▼' : '▶'} Recompensa de XP (opcional)
+          {showAdvanced ? '▼' : '▶'} Recompensa (opcional)
         </button>
 
         {showAdvanced && (
@@ -940,8 +959,13 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
               <label className="text-xs text-parchment-500">Experiencia al completar:</label>
               <input type="number" min={0} value={xpReward} onChange={(e) => setXpReward(e.target.value)} placeholder="0" className="w-24 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm" />
             </div>
-            <p className="text-xs text-parchment-700">Solo la recibe quien esté conectado al completarla, o se haya ido hace menos de un minuto.</p>
-            {xpReward && parseInt(xpReward, 10) > 0 && (
+            <div className="flex items-center gap-2">
+              <label htmlFor="quest-gold" className="text-xs text-parchment-500">Oro al completar:</label>
+              <input id="quest-gold" type="number" min={0} value={goldReward} onChange={(e) => setGoldReward(e.target.value)} placeholder="0" className="w-24 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm" />
+            </div>
+            <ItemRewards rewards={itemRewards} onChange={setItemRewards} itemTemplates={itemTemplates} />
+            <p className="text-xs text-parchment-700">Cada uno recibe la recompensa entera. Solo la recibe quien esté conectado al completarla, o se haya ido hace menos de un minuto.</p>
+            {hasReward && (
               <div>
                 <p className="text-xs text-parchment-500 mb-1">Jugadores que recibirán la recompensa (vacío = todos):</p>
                 <div className="flex flex-wrap gap-2">
@@ -969,7 +993,7 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
             <div className="flex-1 min-w-[10rem]">
               <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
               {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
-              {q.xpReward && <p className="text-xs text-arcane-400 mt-1">🎯 {q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} jugadores)` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
+              {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">🎯 {questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} jugadores)` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
             </div>
             <div className="flex gap-2 text-xs shrink-0">
               <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>
@@ -984,11 +1008,20 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
 }
 
 /** Quién se ha llevado la experiencia de una misión y quién no, por no estar */
-function describeReward({ xp, rewarded, absent }: { xp: number; rewarded: string[]; absent: string[] }): string {
+/** Lo que da una misión: "50 XP, 20 de oro, 2 × Poción de Vida" */
+function questReward(quest: any, itemTemplates: any[]): string {
+  return [
+    ...(quest.xpReward ? [`${quest.xpReward} XP`] : []),
+    ...(quest.goldReward ? [`${quest.goldReward} de oro`] : []),
+    ...((quest.itemRewards ?? []) as ItemReward[]).map((r) => `${r.quantity > 1 ? `${r.quantity} × ` : ''}${localizeName(itemTemplates, r.itemId)}`),
+  ].join(', ');
+}
+
+function describeReward({ text, rewarded, absent }: { text: string; rewarded: string[]; absent: string[] }): string {
   const names = new Intl.ListFormat('es', { type: 'conjunction' });
-  if (rewarded.length === 0) return `Nadie ha recibido los ${xp} de experiencia: ninguno está conectado. Reabre la misión y complétala cuando vuelvan.`;
+  if (rewarded.length === 0) return `Nadie ha recibido la recompensa (${text}): ninguno está conectado. Reabre la misión y complétala cuando vuelvan.`;
   const missed = absent.length > 0 ? ` ${names.format(absent)} no ${absent.length > 1 ? 'la reciben' : 'la recibe'} por estar sin conexión.` : '';
-  return `${xp} de experiencia para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
+  return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
 function CombatControl({ combatState, combatLog, presence, latecomers, statusTemplates, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcMove }: any) {

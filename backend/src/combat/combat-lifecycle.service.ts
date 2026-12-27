@@ -6,6 +6,7 @@ import { CharactersService, XpGrant } from '../characters/characters.service';
 import { RoomService } from '../realtime/room.service';
 import { PvpRules, PvpSetup, assignTeams, pvpProblem, pvpRules, pvpSummary, recoverySummary } from './combat.pvp';
 import { nearestFreeCell, placeCombatants, placeTeams } from './combat.grid';
+import { describeSpoils, isEmpty, rollLoot } from '../economy/loot.rules';
 import { rewardSummary } from './combat.log';
 import { NPC_STATS, combatOutcome, teamsStanding } from './combat.sides';
 import { rollInitiative, sortByInitiative } from './combat.formulas';
@@ -281,9 +282,8 @@ export class CombatLifecycleService {
       if (outcome === 'defeat') return { outcome, rewards: [], restored: [] };
       if (outcome === 'pvp') return this.settlePvp(tx, combat);
 
-      const totalXp = combat.participants
-        .filter((p) => p.enemy && !p.isSummon)
-        .reduce((sum, p) => sum + (this.content.findById('enemies', p.enemy!.enemyId).xpReward ?? 0), 0);
+      const beaten = combat.participants.filter((p) => p.enemy && !p.isSummon).map((p) => this.content.findById('enemies', p.enemy!.enemyId));
+      const totalXp = beaten.reduce((sum, enemy) => sum + (enemy.xpReward ?? 0), 0);
       // Solo entre quienes están: un desconectado no recibe experiencia, y un caído sí
       const members = characterParticipants.map((p) => p.character!);
       const present = members.filter((c) => this.rooms.isPresent(combat.campaign.code, c.ownerId));
@@ -292,8 +292,11 @@ export class CombatLifecycleService {
       // Mismo camino que la XP del máster: da puntos de atributo y de habilidad
       if (share > 0) for (const c of present) rewards.push(await this.characters.grantXp(tx, c.id, share));
       const absent = members.filter((c) => !present.includes(c));
-      const summary = rewardSummary(share || totalXp, present.map((c) => c.name), absent.map((c) => c.name));
-      await tx.combat.update({ where: { id: combatId }, data: { summary } });
+      // El botín queda pendiente: lo reparte el máster (economy/loot.service.ts)
+      const loot = rollLoot(beaten, this.content.findAll('loot'));
+      const found = isEmpty(loot) ? '' : ` Botín: ${describeSpoils(loot, (id) => this.content.findById('items', id).name)}. Lo reparte el máster.`;
+      const summary = (rewardSummary(share || totalXp, present.map((c) => c.name), absent.map((c) => c.name)) + found).trim();
+      await tx.combat.update({ where: { id: combatId }, data: { summary, ...(found ? { loot: { ...loot } } : {}) } });
       return { outcome, rewards, restored: [] };
     });
   }

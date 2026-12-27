@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { Quest } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma.service';
@@ -20,6 +21,9 @@ import { GameLockService } from '../realtime/game-lock.service';
 import { RoomService } from '../realtime/room.service';
 import { RestType } from '../characters/rest.rules';
 import { nextEnemyName } from './enemy-names';
+import { CreateQuestDto } from './dto/quest.dto';
+import { Spoils, describeSpoils, isEmpty } from '../economy/loot.rules';
+import { lockCharacters } from '../characters/inventory.util';
 import { withoutPassword } from './campaign.view';
 
 function randomCode(): string {
@@ -339,19 +343,21 @@ export class CampaignsService {
   // completada).
   // ---------------------------------------------------------------------
 
-  async createQuest(campaignId: string, masterId: string, dto: { title: string; description: string; xpReward?: number; selectedPlayers?: string[] }) {
+  async createQuest(campaignId: string, masterId: string, dto: CreateQuestDto) {
     return this.change(campaignId, masterId, () => this.prisma.quest.create({
       data: {
         campaignId,
         title: dto.title,
         description: dto.description,
-        xpReward: dto.xpReward ?? null,
+        xpReward: dto.xpReward || null,
+        goldReward: dto.goldReward || null,
+        ...(dto.itemRewards?.length ? { itemRewards: dto.itemRewards.map(({ itemId, quantity }) => ({ itemId, quantity })) } : {}),
         selectedPlayers: dto.selectedPlayers ?? [],
       },
     }));
   }
 
-  /** Marca una misión como completada o la reabre. La XP se entrega una sola vez, aunque se reabra y se vuelva a completar. */
+  /** Marca una misión como completada o la reabre. La recompensa se entrega una sola vez, aunque se reabra y se vuelva a completar. */
   async setQuestCompleted(campaignId: string, masterId: string, questId: string, completed: boolean) {
     await this.assertMaster(campaignId, masterId);
     const { code } = await this.access.findCampaign({ id: campaignId });
@@ -360,13 +366,19 @@ export class CampaignsService {
       await this.access.assertNotFinished(campaignId);
       const quest = await this.prisma.quest.findFirst({ where: { id: questId, campaignId } });
       if (!quest) throw new NotFoundException('Misión no encontrada: puede que se acabe de borrar.');
-      const reward = completed && quest.xpReward ? await this.grantQuestReward(campaignId, code, quest) : null;
+      const reward = completed ? await this.grantQuestReward(campaignId, code, quest) : null;
       return { ...(await this.prisma.quest.update({ where: { id: questId }, data: { completed } })), reward };
     }, campaignId);
   }
 
-  /** La reciben solo quienes están conectados. Devuelve el reparto, para contárselo al máster; null si ya se entregó */
-  private async grantQuestReward(campaignId: string, code: string, quest: { id: string; xpReward: number | null; selectedPlayers: string[] }) {
+  /** La reciben solo quienes están conectados. Devuelve el reparto, para contárselo al máster; null si no hay nada que dar o ya se entregó */
+  private async grantQuestReward(campaignId: string, code: string, quest: Quest) {
+    const xp = quest.xpReward ?? 0;
+    const spoils: Spoils = { gold: quest.goldReward ?? 0, items: (quest.itemRewards as unknown as Spoils['items']) ?? [] };
+    if (quest.rewardGranted || (xp === 0 && isEmpty(spoils))) return null;
+    const what = describeSpoils(spoils, (id) => this.content.findById('items', id).name);
+    const text = [...(xp > 0 ? [`${xp} de experiencia`] : []), ...(what ? [what] : [])].join(' y ');
+
     const members = await this.prisma.campaignMember.findMany({
       where: { campaignId, kicked: false, characterId: quest.selectedPlayers.length > 0 ? { in: quest.selectedPlayers } : { not: null } },
       include: { character: { select: { id: true, name: true } } },
@@ -375,18 +387,30 @@ export class CampaignsService {
     const names = (list: typeof members) => list.map((m) => m.character!.name);
     const absent = names(members.filter((m) => !present.includes(m)));
     // Sin nadie delante no se da por entregada: al reabrirla y completarla con ellos, la recibirán
-    if (present.length === 0) return { xp: quest.xpReward!, rewarded: [], absent };
+    if (present.length === 0) return { text, rewarded: [], absent };
 
     // Condicional en la propia escritura: dos clics seguidos no pagan dos veces
     const grants = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.quest.updateMany({ where: { id: quest.id, rewardGranted: false }, data: { rewardGranted: true } });
+      if (count === 0) return null;
+      await lockCharacters(tx, ...present.map((m) => m.characterId!));
       const given: XpGrant[] = [];
-      if (count > 0) for (const { characterId } of present) given.push(await this.characters.grantXp(tx, characterId!, quest.xpReward!));
+      for (const { characterId } of present) {
+        await this.characters.grantSpoils(tx, characterId!, spoils);
+        if (xp > 0) given.push(await this.characters.grantXp(tx, characterId!, xp));
+      }
       return given;
     });
-    if (grants.length === 0) return null;
+    if (!grants) return null;
     for (const grant of grants) await this.characters.announceXp(grant);
-    return { xp: quest.xpReward!, rewarded: names(present), absent };
+    if (what) {
+      const event = await this.prisma.gameEvent.create({
+        data: { campaignId, type: 'NARRATION', text: `Misión completada: «${quest.title}». ${names(present).join(', ')}: ${text}${present.length > 1 ? ' (cada uno)' : ''}.` },
+      });
+      this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
+      this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
+    }
+    return { text, rewarded: names(present), absent };
   }
 
   async removeQuest(campaignId: string, masterId: string, questId: string) {

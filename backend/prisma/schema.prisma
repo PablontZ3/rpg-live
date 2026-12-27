@@ -321,6 +321,7 @@ model Combat {
 
   outcome    String? // "victory" | "defeat" | "pvp"; null mientras dura o si lo cierra el máster
   summary    String? // reparto de la experiencia, ya redactado
+  loot       Json? // botín que el máster aún no ha repartido (economy/loot.rules.ts:Spoils); null = nada pendiente
   createdAt  DateTime  @default(now())
   finishedAt DateTime?
 
@@ -430,7 +431,9 @@ model Quest {
   description     String
   completed       Boolean  @default(false)
   xpReward        Int?     // Experiencia que se otorga al completar (opcional)
-  rewardGranted   Boolean  @default(false) // la XP ya se entregó: no se repite al reabrir y volver a completar
+  goldReward      Int?     // Oro para cada uno
+  itemRewards     Json?    // Objetos para cada uno: [{ itemId, quantity }]
+  rewardGranted   Boolean  @default(false) // la recompensa ya se entregó: no se repite al reabrir y volver a completar
   selectedPlayers String[] // IDs de personajes que recibirán la recompensa (vacío = todos)
   createdAt       DateTime @default(now())
 

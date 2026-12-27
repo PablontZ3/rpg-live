@@ -1,4 +1,5 @@
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, Max, Min, ValidateNested } from 'class-validator';
 import { IsValidContentId } from '../common/validators/is-valid-content-id.validator';
 
 class QuantityDto {
@@ -36,3 +37,31 @@ export class CraftDto {
 }
 
 export class DiscardItemDto extends QuantityDto {}
+
+/** Un objeto y cuántos, en un botín o en la recompensa de una misión */
+export class ItemAmountDto {
+  @IsString() @IsValidContentId('items')
+  itemId: string;
+
+  @IsInt({ message: 'La cantidad debe ser un número entero.' })
+  @Min(1, { message: 'La cantidad debe ser al menos 1.' })
+  @Max(99, { message: 'De una vez, como mucho 99 unidades.' })
+  quantity: number;
+}
+
+class LootShareDto {
+  @IsString()
+  characterId: string;
+
+  @IsInt({ message: 'El oro debe ser un número entero.' })
+  @Min(0, { message: 'El oro no puede ser negativo.' })
+  gold: number;
+
+  @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => ItemAmountDto)
+  items: ItemAmountDto[];
+}
+
+export class DistributeLootDto {
+  @IsArray() @ArrayMaxSize(50) @ValidateNested({ each: true }) @Type(() => LootShareDto)
+  shares: LootShareDto[];
+}
