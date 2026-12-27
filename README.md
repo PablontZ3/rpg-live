@@ -130,7 +130,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
 3. Otros jugadores desde `/lobby` → tab "Unirse" → introducen el código con uno de sus personajes
    → entran a la sala de espera.
 4. El máster inicia un encuentro:
-   - Selecciona jugadores, enemigos y, si quiere, NPC aliados
+   - Selecciona jugadores, enemigos y, si quiere, NPC aliados, o elige un [combate entre jugadores](#combates-entre-jugadores)
    - (Opcional) Coloca en el mapa a todos los participantes antes de empezar
    - Confirma → se calcula iniciativa y se difunde el estado a todas las interfaces
 5. Durante combate:
@@ -138,7 +138,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Sistema detecta automáticamente ataques de oportunidad al alejarse de enemigos
    - Enemigos resuelven sus turnos con IA
    - Todas las pantallas se sincronizan en tiempo real (`combat_state_updated`)
-   - El máster puede meter a quien llega tarde
+   - El máster puede meter a quien llega tarde, salvo en un combate entre jugadores
 6. El máster puede:
    - Narrar eventos y decisiones (los jugadores los ven en su pantalla y se conservan al recargar)
    - Hablar por el chat de la campaña; los jugadores también pueden escribirle en privado
@@ -149,6 +149,17 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Pausar, terminar o reabrir la campaña. Terminada, solo se consulta hasta que la reabra
    - Expulsar a un jugador, que no puede volver hasta que lo readmita
    - Ver el mapa táctico expandido desde su panel
+
+### Combates entre jugadores
+
+En "Nuevo encuentro", el máster elige "Entre jugadores", marca a dos o más y decide:
+
+- **Quién contra quién**: todos contra todos o por equipos, hasta cuatro
+- **A muerte o no**: si no lo es, al acabar todos recuperan la vida y el recurso con que entraron. Si lo es, los caídos se quedan a 0 hasta que el máster los cure. El personaje nunca se borra
+- **Objetos**: permitidos o prohibidos. Los que se gasten no se devuelven
+- **Experiencia para cada ganador**: 0 si no se cambia
+
+Gana el último en pie o el último equipo. No entran enemigos ni NPC.
 
 ## Detalles de uso
 
@@ -279,6 +290,7 @@ rpg-live/
 - **Crítico**: x1,5 de daño, con un 20 natural o por la probabilidad que da la Destreza
 - **La Armadura solo decide si impacta**: no resta nada al daño. Algunos estados sí lo reducen o lo absorben
 - **Dos tipos de habilidad**: `damageSource: "weapon"` (arma + dado extra) y `damageSource: "stat"` (solo stat + dado)
+- **Objetivo**: se elige en un desplegable, con el enemigo más cercano por defecto. También se puede atacar a un aliado, con confirmación; las áreas solo alcanzan a los enemigos
 - **Movimiento táctico**: Automático al atacar, manual por clic en mapa
 - **Ataques de oportunidad**: Ejecutados cuando te alejas de enemigos adyacentes
 - **Turno**: una acción principal, una secundaria y el movimiento, que sale de la Velocidad
