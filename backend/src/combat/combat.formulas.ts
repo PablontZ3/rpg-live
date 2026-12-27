@@ -304,15 +304,9 @@ export function rollWeaponDamage(notation: string | undefined, stats: CoreStats,
 
 export const MAX_LEVEL = 20;
 export const ATTRIBUTE_POINTS_PER_LEVEL = 2;
-/** Cada 5 niveles se elige una habilidad nueva de entre 2 opciones, hasta el máximo */
+/** Niveles que abren un tramo del árbol de habilidades (`skillTiers` en classes.json) */
 export const SKILL_CHOICE_TIERS = [5, 10, 15, 20] as const;
 
-/**
- * XP acumulada necesaria para ALCANZAR un nivel dado (no para el siguiente).
- * Curva triangular simple: subir del nivel N al N+1 exige N×100 de XP más
- * que el nivel anterior — cada nivel es un poco más largo que el anterior.
- * Nivel 2 → 100 acumulado; nivel 3 → 300; nivel 4 → 600; nivel 5 → 1000...
- */
 /**
  * XP acumulada necesaria para ALCANZAR un nivel dado (no para el siguiente).
  * Nivel 2 → 100 acumulado. Nivel 3 → 400 acumulado (300 más que el nivel 2).

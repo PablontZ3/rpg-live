@@ -2,13 +2,13 @@
 
 Este archivo documenta cómo configurar RPG Live para acceso externo (usuarios que se conectan desde fuera de tu red local).
 
-Para publicarla gratis sin usar tu PC, ver `PUBLICAR.md`.
+Esto es para servir la partida **desde tu PC**, que tiene que estar encendido. Para publicarla gratis en internet sin usarlo, ver `PUBLICAR.md`: es más sencillo y no hay que abrir puertos.
 
 ## Puertos abiertos en el router
 - **3000** (TCP) → Frontend (Next.js)
 - **3001** (TCP) → Backend (NestJS + Socket.IO)
 
-**Nota**: La base de datos PostgreSQL (Neon) está en la nube — no necesitas abrir ningún puerto adicional para ella.
+No abras el puerto de PostgreSQL (5432): solo el backend habla con la base de datos.
 
 ## Configuración
 
@@ -21,7 +21,7 @@ Funciona igual con `localhost`, con la IP de tu red local y con tu IP pública, 
 
 ```env
 PORT=3001
-DATABASE_URL="postgresql://..." # Ya está en la nube (Neon)
+DATABASE_URL="postgresql://..." # La de tu PostgreSQL
 JWT_SECRET="..." # Una cadena larga y aleatoria, solo tuya
 ```
 
@@ -44,11 +44,11 @@ Desde ahí pueden:
 
 ## Checklist antes de arrancar
 
-- [x] Sin `frontend/.env.local`, o sin IPs antiguas en él
-- [x] Puerto **3000** abierto en router → tu PC (TCP)
-- [x] Puerto **3001** abierto en router → tu PC (TCP)
-- [x] Firewall de Windows permite entrantes en 3000 y 3001
-- [x] Base de datos PostgreSQL accesible (Neon en la nube)
+- [ ] Sin `frontend/.env.local`, o sin IPs antiguas en él
+- [ ] Puerto **3000** abierto en router → tu PC (TCP)
+- [ ] Puerto **3001** abierto en router → tu PC (TCP)
+- [ ] Firewall de Windows permite entrantes en 3000 y 3001
+- [ ] PostgreSQL en marcha
 
 ## Comandos para arrancar
 
@@ -73,7 +73,7 @@ Antes de que alguien externo pruebe, verifica tú mismo desde **dentro de tu red
 3. Crea un personaje
 4. Crea una campaña de prueba
 
-Si funciona desde tu propia red usando la IP pública, debería funcionar desde fuera una vez los puertos estén correctamente redirigidos en el router.
+Muchos routers no dejan usar la IP pública desde dentro de la propia red. Si no carga, no significa que esté mal: pruébalo con un móvil que use datos en vez del wifi.
 
 ## Firewall de Windows
 
@@ -90,6 +90,7 @@ netsh advfirewall firewall add rule name="RPG Live Backend" dir=in action=allow 
 - Verifica que tu IP pública no haya cambiado (puede cambiar si tu ISP usa IP dinámica)
 - Confirma que el router tiene el port forwarding activo
 - Asegúrate de que ambos servicios (frontend y backend) están corriendo
+- Algunos operadores comparten la misma IP entre varios clientes (CG-NAT) y no permiten abrir puertos. En ese caso, usa `PUBLICAR.md`
 
 **WebSockets no funcionan:**
 - Socket.IO necesita que el puerto 3001 esté abierto para el protocolo de upgrade HTTP → WS
@@ -111,18 +112,7 @@ Si quieres que usuarios en tu misma red local se conecten sin usar la IP públic
 
 **Importante**:
 - No escribas tu IP pública en archivos del repositorio: es público
+- La conexión va por `http`, sin cifrar: que nadie use una contraseña que tenga en otro sitio. Publicada en Render sí va cifrada
 - `JWT_SECRET` debe ser una cadena aleatoria larga y secreta
 - Nunca compartas tu `DATABASE_URL` públicamente
 - Los usuarios no necesitan acceso directo a la base de datos — solo al backend en el puerto 3001
-
-## Estado actual (última actualización: 2026-08-24)
-
-✅ Sistema de combate táctico con mapa 10×10
-✅ Movimiento manual + ataques de oportunidad
-✅ 13 clases, 11 razas, 31 enemigos, 38 items
-✅ Sistema de habilidades con mejoras (ranks I-IV)
-✅ Creación de personaje con wizard interactivo
-✅ Catálogos categorizados con tooltips universales
-✅ Sincronización en tiempo real de todas las pantallas
-
-Todo funcionando y listo para probar con usuarios externos.
