@@ -360,7 +360,7 @@ export const GUIDE: GuideChapter[] = [
           'Combate: preparar un encuentro y dirigirlo, con el mapa. Se abre sola al empezar.',
           'Grupo: el descanso, lo que das a todos a la vez, separar al grupo, los NPC y la tienda.',
           'A la derecha, siempre a la vista: los jugadores, el chat y los dados. Pulsa un nombre para abrir su ficha.',
-          'En el móvil, los jugadores están en «Grupo», y el chat y los dados tienen su propia pestaña.',
+          'En el móvil, los jugadores están en «Grupo», y el chat y los dados tienen su propia pestaña, que avisa de los mensajes sin leer.',
           'Los dados: uno o varios, con lo que quieras sumar, a la vista de todos, solo para ti o para un jugador.',
         ],
       },

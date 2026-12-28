@@ -153,6 +153,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - El máster elige en la escena quién tira y con qué dificultad se prepara el combate. Al prepararlo otra vez se quitan los enemigos de la anterior
 - **Que una nota (`hint`) pida solo lo que se puede hacer desde la pantalla**, con el nombre real del botón, y que el combate más duro lo gane un grupo novato del nivel mínimo (`npm run balance … novatos`): el simulador se construye mejor que mucha gente
 - Por dónde va el máster y qué ha pasado en cada escena se guarda en `Campaign.adventure` (`campaigns/adventure.rules.ts`, `PUT /campaigns/:id/adventure`), y solo lo recibe él. Lo lee y escribe `useAdventureProgress`; `rev` decide cuál es más nuevo. `lib/adventures.ts` saca los resultados de las decisiones, tiradas y combates, y con ellos el resumen final
+- El desplegable propone la primera que va con el nivel del grupo y cuya misión no se ha completado en esa campaña
 - `npm test` comprueba que cada combate sale con su dificultad para tres, cinco y siete jugadores en los dos extremos de `levels`
 
 ## Combates entre jugadores
@@ -289,6 +290,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `CombatGrid` — Mapa táctico de combate
   - `ChatPanel` — Chat de la campaña con canales
   - `SkillTree` — Árbol de habilidades interactivo
+  - `UnreadBadge` — Mensajes sin leer, en la pestaña del chat (`unreadMessages` del hook)
   - `CombatFeed` y `CombatOutcomeBanner` — Registro y final del combate
   - `Logo` — El logo de la web. La pestaña y el móvil usan `app/icon.svg`, `favicon.ico` y `apple-icon.png`: si cambia uno, cambian todos
   - `CharacterPortrait` y `PortraitIcon` — Retrato de un personaje, con y sin recuadro

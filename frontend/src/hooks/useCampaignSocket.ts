@@ -89,6 +89,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [actionError, setActionError] = useState<string | null>(null); // sala de espera, partida y narración
   const [combatState, setCombatState] = useState<CombatState | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [unreadMessages, setUnreadMessages] = useState(0); // de otros, llegados desde la última vez que se miró el chat
   const [diceRolls, setDiceRolls] = useState<DiceRollResult[]>([]);
   const [checks, setChecks] = useState<AbilityCheck[]>([]);
   const [events, setEvents] = useState<GameEvent[]>([]);
@@ -261,7 +262,10 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     });
 
     chatSocket.current.on('exception', (err: any) => setChatError(err?.message ?? 'No se pudo enviar el mensaje.'));
-    chatSocket.current.on('new_message', (msg: ChatMessage) => setMessages((prev) => mergeById(prev, [msg])));
+    chatSocket.current.on('new_message', (msg: ChatMessage) => {
+      setMessages((prev) => mergeById(prev, [msg]));
+      if (msg.authorId !== decodeUserId(token)) setUnreadMessages((count) => count + 1);
+    });
 
     diceSocket.current.on('dice_result', (roll: DiceRollResult) => {
       setChatError(null);
@@ -528,6 +532,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   }, [token, rejoinedAt]); // al volver de un corte cambia, y las páginas lo piden otra vez
 
   // Lo anterior a lo que ya se ve. Con menos de una tanda, o al llegar al principio, no hay más que pedir
+  const markMessagesRead = useCallback(() => setUnreadMessages(0), []);
+
   const [reachedStart, setReachedStart] = useState({ events: false, messages: false });
   const loadOlderEvents = useCallback(async (campaignId: string) => {
     if (!token) return;
@@ -611,6 +617,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     clearActionError: () => setActionError(null),
     combatState,
     messages,
+    unreadMessages,
+    markMessagesRead,
     diceRolls,
     checks,
     checkError,

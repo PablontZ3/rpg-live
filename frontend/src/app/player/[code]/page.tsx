@@ -33,6 +33,7 @@ import { ItemActions } from './item-actions';
 import { CraftingUse } from '@/components/shared/CraftingUse';
 import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
+import { UnreadBadge } from '@/components/shared/UnreadBadge';
 import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
 import { useTutorial } from '@/hooks/useHelp';
@@ -328,7 +329,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   const [tab, setTab] = useState<Tab>('personaje');
   const [targetId, setTargetId] = useState(''); // aquí, para no perder el objetivo al ir al mapa y volver
   const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number; maxMp: number; critChance: number } | null>(null);
-  const { events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, guard, endTurn, combatError, clearCombatError, acting, characterHp, combatLog, combatSummary, clearCombatOutcome, chatError, connectionLost, itemGranted, presence } = socket;
+  const { events, messages, unreadMessages, markMessagesRead, diceRolls, sendMessage, rollDice, useSkill, basicAttack, guard, endTurn, combatError, clearCombatError, acting, characterHp, combatLog, combatSummary, clearCombatOutcome, chatError, connectionLost, itemGranted, presence } = socket;
   // Con el grupo separado, el combate de la otra escena no le afecta: es como si no lo hubiera
   const fightElsewhere = !!socket.combatState && isFightElsewhere(socket.combatState.participants, campaign.members, character.id);
   const combatState: CombatState | null = fightElsewhere ? null : socket.combatState;
@@ -344,6 +345,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     const current = bar?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (bar && current) bar.scrollTo({ left: current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2, behavior: 'smooth' });
   }, [tab]);
+  useEffect(() => {
+    if (tab === 'chat') markMessagesRead();
+  }, [tab, unreadMessages]);
   const wasElsewhere = useRef(false);
   if (socket.combatState) wasElsewhere.current = fightElsewhere;
   const combatOutcome = wasElsewhere.current ? null : socket.combatOutcome;
@@ -528,7 +532,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       {/* En el móvil, en una fila fija abajo que se desliza: arriba quedaban lejos del pulgar y ocupaban tres */}
       <nav ref={tabBar} data-tour="player-tabs" aria-label="Secciones" className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap max-sm:fixed max-sm:bottom-0 max-sm:inset-x-0 max-sm:z-30 max-sm:mx-0 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:bg-stone-950 max-sm:border-b-0 max-sm:border-t max-sm:pb-[env(safe-area-inset-bottom)]">
         {tabs.map((t) => (
-          <button key={t} aria-pressed={tab === t} onClick={() => openTab(t)} className={`px-3 sm:px-4 py-2 max-sm:py-3 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
+          <button key={t} aria-pressed={tab === t} onClick={() => openTab(t)} className={`px-3 sm:px-4 py-2 max-sm:py-3 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}{t === 'chat' && <UnreadBadge count={unreadMessages} />}</button>
         ))}
       </nav>
 
