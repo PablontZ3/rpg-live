@@ -16,6 +16,7 @@ export interface StatusEffectTick {
   text?: string;
   /** Posición entre los turnos y estados resueltos a la vez, para contarlos en su orden */
   order?: number;
+  round?: number;
 }
 
 export interface ProcessTurnStartResult {

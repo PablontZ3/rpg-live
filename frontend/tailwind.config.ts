@@ -51,6 +51,8 @@ const config: Config = {
         body: ['"Inter"', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       },
+      keyframes: { hit: { '0%, 70%': { opacity: '1' }, '100%': { opacity: '0' } } },
+      animation: { hit: 'hit 1.6s ease-out' },
       backgroundImage: {
         'stone-texture':
           'radial-gradient(circle at 20% 20%, rgba(216,201,163,0.05), transparent 40%), radial-gradient(circle at 80% 60%, rgba(46,139,135,0.06), transparent 45%)',

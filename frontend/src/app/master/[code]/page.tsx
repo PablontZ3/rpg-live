@@ -26,6 +26,7 @@ import { HelpButtons, TutorialButton, TutorialOffer } from '@/components/help/He
 import { useOnce } from '@/hooks/useOnce';
 import { useScrollToLatest } from '@/hooks/useScrollToLatest';
 import { PointHistory } from '@/components/shared/PointHistory';
+import { CombatNow } from '@/components/shared/CombatNow';
 import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { MAX_XP_AWARD, localizeName } from '@/lib/stats';
@@ -267,6 +268,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     <ChatPanel
       fill={status !== 'LOBBY'}
       messages={messages}
+      userId={decodeUserId(token)}
       rolls={status === 'LOBBY' ? diceRolls : undefined} // en partida ya están en «Dados»
       channels={members.length > 0 ? ['GROUP', 'GLOBAL', 'COMBAT', 'MASTER_PRIVATE'] : ['GROUP', 'GLOBAL', 'COMBAT']}
       privateTo={members.map((m: any) => ({ userId: m.userId, name: m.character?.name ?? m.user?.displayName ?? 'Jugador' }))}
@@ -454,7 +456,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         )}
         {combatOutcome && !combatState && (
           <div className="mb-3">
-            <CombatOutcomeBanner outcome={combatOutcome} summary={combatSummary} entries={combatLog} onClose={clearCombatOutcome} />
+            <CombatOutcomeBanner outcome={combatOutcome} summary={combatSummary} entries={combatLog} participants={socket.lastParticipants} onClose={clearCombatOutcome} />
             {campaign.adventure && <button onClick={() => setTab('historia')} className="btn-secondary text-sm mt-3">Seguir la aventura</button>}
           </div>
         )}
@@ -462,6 +464,9 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <CombatControl
             combatState={combatState}
             combatLog={combatLog}
+            replay={socket.replay}
+            onSkipReplay={socket.skipReplay}
+            changes={socket.lastChanges}
             acting={acting}
             presence={presence}
             latecomers={combatState.pvp ? [] : members.map((m: any) => m.character).filter((c: any) => c && c.currentHp > 0 && !combatState.participants.some((p) => p.character?.id === c.id))}
@@ -1215,7 +1220,7 @@ function describeReward({ text, rewarded, absent }: { text: string; rewarded: st
   return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
-function CombatControl({ combatState, combatLog, acting, presence, latecomers, statusTemplates, maxHpOf, onEnemyLeaves, onAddObjective, onRemoveObjective, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
+function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, acting, presence, latecomers, statusTemplates, maxHpOf, onEnemyLeaves, onAddObjective, onRemoveObjective, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
   const [showMap, setShowMap] = useState(() => window.matchMedia('(min-width: 1024px)').matches); // en el móvil taparía a los participantes
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const standing = combatState.participants.filter(isStanding);
@@ -1251,7 +1256,8 @@ function CombatControl({ combatState, combatLog, acting, presence, latecomers, s
       </div>
 
       {combatState.pvp && <p className="text-gold-500">Entre jugadores: {describePvp(combatState.pvp)}.</p>}
-      <OfflineTurnNotice current={currentParticipant} presence={presence} />
+      <CombatNow entries={combatLog} participants={combatState.participants} current={currentParticipant} replay={replay} onSkip={onSkipReplay} />
+      {!replay && <OfflineTurnNotice current={currentParticipant} presence={presence} />}
 
       {npcTurn && (
         <fieldset disabled={acting} className="min-w-0">
@@ -1268,7 +1274,7 @@ function CombatControl({ combatState, combatLog, acting, presence, latecomers, s
       <div className={showMap ? 'space-y-3 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-4 [&>*]:min-w-0' : ''}>
         {showMap && (
           <div className="border border-stone-700 rounded-sm p-3 bg-stone-900">
-            <MapTab combatState={combatState} mover={npcTurn} onCellClick={npcTurn?.movementLeft > 0 && !acting ? (x, y) => onNpcMove(npcTurn.id, x, y) : undefined} />
+            <MapTab combatState={combatState} changes={changes} mover={npcTurn} onCellClick={npcTurn?.movementLeft > 0 && !acting ? (x, y) => onNpcMove(npcTurn.id, x, y) : undefined} />
           </div>
         )}
   
@@ -1279,7 +1285,7 @@ function CombatControl({ combatState, combatLog, acting, presence, latecomers, s
         </ul>
       </div>
       <CombatObjectives objectives={combatState.objectives} onRemove={onRemoveObjective} />
-      <CombatFeed entries={combatLog} />
+      <CombatFeed entries={combatLog} participants={combatState.participants} />
       <ObjectiveForm onAdd={onAddObjective} />
       {latecomers.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -1339,7 +1345,7 @@ function DicePanel({ onRoll, rolls, players }: DicePanelProps) {
   const [targetUserId, setTargetUserId] = useState('');
   const target = visibility === 'player_only' ? players.find((p) => p.userId === targetUserId) : undefined;
   const needsTarget = visibility === 'player_only' && !target;
-  const scroll = useScrollToLatest<HTMLDivElement>(`${rolls.length} ${rolls[rolls.length - 1]?.createdAt}`);
+  const { scroll } = useScrollToLatest<HTMLDivElement>(`${rolls.length} ${rolls[rolls.length - 1]?.createdAt}`);
   const dice = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
   const [count, setCount] = useState('1');
   const [modifier, setModifier] = useState('0');
@@ -1567,7 +1573,7 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
   );
 }
 
-function MapTab({ combatState, mover, onCellClick }: { combatState: CombatState; mover: CombatParticipant | null; onCellClick?: (x: number, y: number) => void }) {
+function MapTab({ combatState, changes, mover, onCellClick }: { combatState: CombatState; changes?: { beat: number; hp: Record<string, number> }; mover: CombatParticipant | null; onCellClick?: (x: number, y: number) => void }) {
   const currentParticipant = combatState.participants[combatState.turnIndex];
 
   return (
@@ -1584,6 +1590,7 @@ function MapTab({ combatState, mover, onCellClick }: { combatState: CombatState;
         participants={combatState.participants}
         currentTurnParticipantId={currentParticipant?.id}
         objectives={combatState.objectives}
+        changes={changes}
         reachable={mover ? reachableCells(combatState.participants, mover) : undefined}
         onCellClick={onCellClick}
       />

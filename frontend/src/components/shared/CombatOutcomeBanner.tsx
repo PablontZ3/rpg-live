@@ -1,5 +1,5 @@
 import { CombatLogEntry } from '@/lib/combatLog';
-import { CombatOutcome } from '@/lib/types';
+import { CombatOutcome, CombatParticipant } from '@/lib/types';
 import { CombatFeed } from './CombatFeed';
 
 const OUTCOME: Record<CombatOutcome, { text: string; className: string }> = {
@@ -10,7 +10,7 @@ const OUTCOME: Record<CombatOutcome, { text: string; className: string }> = {
 };
 
 /** Cómo acabó el combate y quién gana experiencia, con su registro: el golpe final llega a la vez que el cierre */
-export function CombatOutcomeBanner({ outcome, summary, entries, onClose }: { outcome: CombatOutcome; summary?: string | null; entries: CombatLogEntry[]; onClose: () => void }) {
+export function CombatOutcomeBanner({ outcome, summary, entries, participants, onClose }: { outcome: CombatOutcome; summary?: string | null; entries: CombatLogEntry[]; participants?: CombatParticipant[]; onClose: () => void }) {
   const { text, className } = OUTCOME[outcome];
   return (
     <div role="status" className={`border rounded-sm bg-stone-900 p-3 space-y-2 ${className}`}>
@@ -19,7 +19,7 @@ export function CombatOutcomeBanner({ outcome, summary, entries, onClose }: { ou
         <button onClick={onClose} aria-label="Cerrar aviso" className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
       </div>
       {summary && <p className="text-sm text-parchment-300">{summary}</p>}
-      <CombatFeed entries={entries} />
+      <CombatFeed entries={entries} participants={participants} />
     </div>
   );
 }

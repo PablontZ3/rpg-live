@@ -123,6 +123,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
    */
   private async broadcast(code: string, combatId: string, event: CombatLogEvent, combatEnded: CombatOutcome, latest?: CombatState) {
     const state = latest ?? (await this.combat.getCombatState(combatId));
+    event = { ...event, round: state.round };
     this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', { ...state, ...event, at: new Date() });
     this.emitCharacterHp(code, state);
     await this.combat.recordLog(combatId, event);
