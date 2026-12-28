@@ -82,7 +82,22 @@ function LootShares({ loot, characters, itemTemplates, busy, onShare, children }
     const each = Math.floor(loot.gold / (receivers.length || 1));
     return Object.fromEntries(receivers.map((c, i) => [c.id, String(each + (i < loot.gold - each * receivers.length ? 1 : 0))]));
   });
-  const [owners, setOwners] = useState<string[]>(() => units.map((_, i) => receivers[i % (receivers.length || 1)]?.id ?? ''));
+  const evenly = (count: number, from: number) => Array.from({ length: count }, (_, i) => receivers[(from + i) % (receivers.length || 1)]?.id ?? '');
+  const [owners, setOwners] = useState<string[]>(() => evenly(units.length, 0));
+  // Los iguales van en una sola línea: repartidos, todos para uno o de uno en uno
+  const [modes, setModes] = useState<Record<string, 'split' | 'each'>>({});
+  const stacks = loot.items.map((item, n) => ({ ...item, from: loot.items.slice(0, n).reduce((sum, i) => sum + i.quantity, 0) }));
+  const setStack = ({ itemId, quantity, from }: (typeof stacks)[number], choice: string) => {
+    setModes({ ...modes, [itemId]: choice === 'each' ? 'each' : 'split' });
+    if (choice === 'each') return;
+    const next = choice === 'split' ? evenly(quantity, from) : Array(quantity).fill(choice);
+    setOwners(owners.map((o, i) => (i >= from && i < from + quantity ? next[i - from] : o)));
+  };
+  const people = <>
+    <option value="">Nadie</option>
+    {characters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+  </>;
+  const countFor = (own: string[]) => characters.filter((c) => own.includes(c.id)).map((c) => `${c.name} ${own.filter((o) => o === c.id).length}`).join(' · ');
 
   const goldOf = (id: string) => Math.max(0, parseInt(gold[id] ?? '', 10) || 0);
   const left = loot.gold - characters.reduce((sum, c) => sum + goldOf(c.id), 0);
@@ -112,15 +127,32 @@ function LootShares({ loot, characters, itemTemplates, busy, onShare, children }
           ))}
         </div>
       )}
-      {units.map((itemId, i) => (
-        <label key={i} className="flex items-center justify-between gap-2">
-          <span className="min-w-0 break-words text-parchment-100">{localizeName(itemTemplates, itemId)}</span>
-          <select aria-label={`Para quién: ${localizeName(itemTemplates, itemId)}`} value={owners[i]} onChange={(e) => setOwners(owners.map((o, j) => (j === i ? e.target.value : o)))} className="max-w-[50%] bg-stone-800 border border-stone-600 rounded-sm px-2 py-1">
-            <option value="">Nadie</option>
-            {characters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </label>
-      ))}
+      {stacks.map((stack) => {
+        const { itemId, quantity, from } = stack;
+        const name = localizeName(itemTemplates, itemId);
+        const own = owners.slice(from, from + quantity);
+        const each = modes[itemId] === 'each';
+        const all = own.every((o) => o === own[0]); // una sola unidad, o todas para el mismo
+        return (
+          <div key={itemId} className="space-y-1">
+            <label className="flex items-center justify-between gap-2">
+              <span className="min-w-0 break-words text-parchment-100">{quantity > 1 && `${quantity} × `}{name}</span>
+              <select aria-label={`Para quién: ${name}`} value={each ? 'each' : all ? own[0] : 'split'} onChange={(e) => setStack(stack, e.target.value)} className="max-w-[50%] bg-stone-800 border border-stone-600 rounded-sm px-2 py-1">
+                {quantity > 1 && <><option value="split">Repartir</option><option value="each">Elegir uno a uno</option></>}
+                {people}
+              </select>
+            </label>
+            {each
+              ? own.map((owner, n) => (
+                <label key={n} className="flex items-center justify-between gap-2 pl-4 text-parchment-500">
+                  <span>{name} {n + 1}</span>
+                  <select aria-label={`Para quién: ${name} ${n + 1}`} value={owner} onChange={(e) => setOwners(owners.map((o, i) => (i === from + n ? e.target.value : o)))} className="max-w-[50%] bg-stone-800 border border-stone-600 rounded-sm px-2 py-1">{people}</select>
+                </label>
+              ))
+              : !all && <p className="text-xs text-parchment-700">{countFor(own)}</p>}
+          </div>
+        );
+      })}
       {children}
       <div className="flex flex-wrap gap-2">
         <button onClick={share} disabled={busy || left < 0} className="btn-primary text-sm disabled:opacity-40">Repartir</button>
