@@ -46,6 +46,7 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
   const shops = useCatalog('shops');
   const { progress, update, error: saveError } = useAdventureProgress(campaignId, saved, token);
   const { run, busy, notice } = useAction(onChanged);
+  const [pickedId, setPickedId] = useState<string | null>(null); // la del desplegable, antes de empezarla
   const [excluded, setExcluded] = useState<string[]>([]); // de entrada tiran todos
   const [chosenDifficulty, setChosenDifficulty] = useState<string | null>(null); // null = la que trae la escena
 
@@ -81,21 +82,19 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
   if (adventures.length === 0) return <LoadingText text="Cargando aventuras…" className="text-sm" />;
 
   if (!progress || !adventure) {
+    // De entrada, la que le va al nivel del grupo
+    const level = Math.max(1, ...characters.map((c) => c.level));
+    const picked = adventures.find((a) => a.id === pickedId) ?? adventures.find((a) => level <= a.levels[1]) ?? adventures[0];
     return (
       <div className="space-y-3">
         <p className="text-sm text-parchment-500">Historias listas para dirigir, con sus textos, tiradas, misión y combates a la medida del grupo. Los jugadores no ven nada hasta que tú lo cuentas.</p>
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {adventures.map((a) => (
-            <li key={a.id} className="border border-stone-700 rounded-sm p-3 flex flex-col gap-2">
-              <div>
-                <p className="text-gold-500">{a.name}</p>
-                <p className="text-xs font-mono text-parchment-700">{levelsText(a.levels)} · {a.scenes.length} escenas</p>
-              </div>
-              <p className="text-sm text-parchment-500 grow">{a.description}</p>
-              <button onClick={() => update(() => startAdventure(a.id, [...events, ...checks]))} className="btn-secondary text-sm" aria-label={`Dirigir «${a.name}»`}>Dirigir esta</button>
-            </li>
-          ))}
-        </ul>
+        <select value={picked.id} onChange={(e) => setPickedId(e.target.value)} aria-label="Aventura" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-2 text-sm">
+          {adventures.map((a) => <option key={a.id} value={a.id}>{a.name} ({levelsText(a.levels).toLowerCase()})</option>)}
+        </select>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-parchment-300 flex-1 min-w-[14rem]">{picked.description} <span className="text-parchment-700">{picked.scenes.length} escenas.</span></p>
+          <button onClick={() => update(() => startAdventure(picked.id, [...events, ...checks]))} className="btn-primary text-sm" aria-label={`Dirigir «${picked.name}»`}>Dirigir esta</button>
+        </div>
       </div>
     );
   }

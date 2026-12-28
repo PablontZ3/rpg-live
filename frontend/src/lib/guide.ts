@@ -368,7 +368,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Aventuras preparadas',
         text: [
-          'Si es tu primera vez, o no has tenido tiempo de inventar nada, elige una en «Aventura preparada». Cada escena trae el texto que lees a los jugadores, una nota solo para ti y los botones de lo que pasa en ella: contar, preguntar qué hacen, pedir una tirada, crear a quien aparece, dar la recompensa, abrir la tienda o preparar el combate.',
+          'Si es tu primera vez, o no has tenido tiempo de inventar nada, elige una en el desplegable de «Aventura preparada», que ya sale con la de vuestro nivel, y pulsa «Dirigir esta». Cada escena trae el texto que lees a los jugadores, una nota solo para ti y los botones de lo que pasa en ella: contar, preguntar qué hacen, pedir una tirada, crear a quien aparece, dar la recompensa, abrir la tienda o preparar el combate.',
           'Hay siete, de nivel 1 a 20, y se pueden jugar seguidas: al acabar una, el grupo tiene nivel para la siguiente.',
           'Los enemigos se eligen según cuántos sois y vuestro nivel, así que la misma aventura vale para tres que para siete. «Preparar el combate» lo deja todo marcado y tú pulsas «Iniciar combate» cuando quieras.',
           'En una tirada eliges quién tira, y debajo sale cuántos lo consiguen. Si el grupo pierde un combate, haz un descanso largo y prepáralo otra vez con menos dificultad, o cuenta qué pasa tras la derrota.',
@@ -482,7 +482,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Tiendas',
-        text: ['Abre la que encaje con el sitio al que han llegado: cada una vende cosas distintas. Solo puede haber una abierta. Se comercia mientras no haya combate y la partida no esté en pausa.'],
+        text: ['Elige en el desplegable la que encaje con el sitio al que han llegado y ábrela: cada una vende cosas distintas, y puedes verlas antes. Solo puede haber una abierta. Se comercia mientras no haya combate y la partida no esté en pausa.'],
       },
     ],
   },
