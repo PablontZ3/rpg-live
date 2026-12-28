@@ -61,6 +61,8 @@ import { ShopControl } from './shop-control';
 import { getItemStats } from '@/lib/itemStats';
 import { questReward } from '@/lib/quests';
 import { Fold } from '@/components/shared/Fold';
+import { SearchBox } from '@/components/shared/SearchBox';
+import { matches } from '@/lib/search';
 import { FULL_PARTY } from '@/lib/companions';
 import { canDiscard } from '@/lib/discard';
 
@@ -728,7 +730,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
     try {
       const enemy: any = await api.addEnemy(campaign.id, { enemyId: addingEnemyId }, token);
       setAdded(enemy.displayName);
-      setAddingEnemyId('');
+      setSelectedEnemies((prev) => [...prev, enemy.id]);
       onCampaignChanged();
     } catch (err: any) {
       setError(err.message);
@@ -803,7 +805,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
               <button onClick={addEnemyFromCatalog} disabled={!addingEnemyId} className="btn-secondary text-sm disabled:opacity-40">Añadir a la campaña</button>
             </Fold>
           </div>
-          {added && <p role="status" className="text-sm text-arcane-400 mt-2">Añadido: {added}. Márcalo arriba para que participe.</p>}
+          {added && <p role="status" className="text-sm text-arcane-400 mt-2">Añadido y marcado: {added}.</p>}
           <div className="mt-2 empty:hidden"><ErrorNotice message={error} onClose={() => setError(null)} /></div>
         </div>}
 
@@ -1617,8 +1619,12 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [showDetailModal, setShowDetailModal] = useState<any>(null);
 
-  // Agrupar enemigos por categoría
-  const categorizedEnemies = enemyTemplates.reduce((acc, enemy) => {
+  const [query, setQuery] = useState('');
+  const searching = !!query.trim();
+
+  // Agrupar enemigos por categoría, y dentro por nivel
+  const found = enemyTemplates.filter((e) => matches(query, e.name)).sort((a, b) => a.level - b.level);
+  const categorizedEnemies = found.reduce((acc, enemy) => {
     const category = enemy.category || 'Sin Categoría';
     if (!acc[category]) acc[category] = [];
     acc[category].push(enemy);
@@ -1629,6 +1635,8 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
 
   return (
     <div className="space-y-2 max-h-96 overflow-y-auto mb-2">
+      <SearchBox label="Buscar un enemigo" value={query} onChange={setQuery} />
+      {found.length === 0 && <p className="text-sm text-parchment-700">No hay ningún enemigo con ese nombre.</p>}
       {categories.map((category) => (
         <div key={category} className="border border-stone-700 rounded-sm">
           <button
@@ -1636,9 +1644,9 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
             className="w-full flex items-center justify-between p-2 hover:bg-stone-800 transition-colors"
           >
             <span className="text-sm text-parchment-300">{category} ({categorizedEnemies[category].length})</span>
-            <span className="text-parchment-700">{expandedCategory === category ? '▼' : '▶'}</span>
+            <span className="text-parchment-700">{searching || expandedCategory === category ? '▼' : '▶'}</span>
           </button>
-          {expandedCategory === category && (
+          {(searching || expandedCategory === category) && (
             <div className="grid grid-cols-2 gap-2 p-2 border-t border-stone-700">
               {categorizedEnemies[category].map((enemy: any) => (
                 <div key={enemy.id} className="relative">
@@ -1721,7 +1729,10 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [showDetailModal, setShowDetailModal] = useState<any>(null);
 
-  const categorizedItems = itemTemplates.reduce((acc, item) => {
+  const [query, setQuery] = useState('');
+  const searching = !!query.trim();
+  const found = itemTemplates.filter((i) => matches(query, i.name));
+  const categorizedItems = found.reduce((acc, item) => {
     const category = item.category || "Sin Categoría";
     if (!acc[category]) acc[category] = [];
     acc[category].push(item);
@@ -1732,6 +1743,8 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
 
   return (
     <div className="space-y-2 max-h-80 overflow-y-auto mb-2">
+      <SearchBox label="Buscar un objeto" value={query} onChange={setQuery} />
+      {found.length === 0 && <p className="text-sm text-parchment-700">No hay ningún objeto con ese nombre.</p>}
       {categories.map((category) => (
         <div key={category} className="border border-stone-700 rounded-sm">
           <button
@@ -1739,9 +1752,9 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
             className="w-full flex items-center justify-between p-2 hover:bg-stone-800 transition-colors"
           >
             <span className="text-sm text-parchment-300">{category} ({categorizedItems[category].length})</span>
-            <span className="text-parchment-700">{expandedCategory === category ? "▼" : "▶"}</span>
+            <span className="text-parchment-700">{searching || expandedCategory === category ? '▼' : '▶'}</span>
           </button>
-          {expandedCategory === category && (
+          {(searching || expandedCategory === category) && (
             <div className="grid grid-cols-1 gap-2 p-2 border-t border-stone-700 max-h-64 overflow-y-auto">
               {categorizedItems[category].map((item: any) => (
                 <div key={item.id} className="relative">

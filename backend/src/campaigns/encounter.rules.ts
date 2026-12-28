@@ -16,6 +16,8 @@ const CLOSE_ENOUGH = 0.1;
 /** Tipos distintos que se mezclan como mucho, y cuántos iguales salen antes de preferir otra cosa */
 const MAX_KINDS = 4;
 const MAX_ALIKE = 3;
+/** Con estos tipos o más a la altura del grupo no hace falta recurrir a los flojos */
+const ENOUGH_KINDS = 3;
 /** Más curanderos que estos alargan el combate mucho más de lo que dice su `xpReward` */
 const MAX_HEALERS = 2;
 
@@ -44,7 +46,8 @@ export function difficultyOf(enemyXp: number, levels: number[]): Difficulty | 'd
 /**
  * Un grupo de enemigos de una misma categoría que se acerca a la dificultad
  * pedida. Lista vacía si no hay ninguno que sirva. `leader` va siempre, una vez,
- * y los demás lo acompañan con lo que quede de la cuenta.
+ * y los demás lo acompañan con lo que quede de la cuenta. Quien no llega a la
+ * mitad del nivel del grupo solo sale si en su categoría no hay bastante más.
  */
 export function proposeEnemies(options: EnemyOption[], levels: number[], difficulty: Difficulty, random: () => number = Math.random, leader?: EnemyOption): string[] {
   const target = partyBudget(levels) * TARGET[difficulty];
@@ -55,7 +58,14 @@ export function proposeEnemies(options: EnemyOption[], levels: number[], difficu
     if (!(enemy.xpReward > 0) || (enemy.level ?? 0) > highest) continue; // sin XP son invocaciones
     byCategory.set(enemy.category ?? '', [...(byCategory.get(enemy.category ?? '') ?? []), enemy]);
   }
-  const groups = [...byCategory.values()];
+  // Sin relleno: contra un grupo de nivel 20, uno de nivel 4 solo alarga la pelea.
+  // La lista de una escena de aventura llega sin categoría y se respeta entera
+  const worthy = (group: EnemyOption[]) => {
+    if (!group[0].category) return group;
+    const near = group.filter((e) => (e.level ?? 0) >= Math.max(...levels) / 2);
+    return near.length >= ENOUGH_KINDS ? near : group;
+  };
+  const groups = [...byCategory.values()].map(worthy);
   if (groups.length === 0) return leader ? [leader.id] : [];
 
   const heals = (enemy: EnemyOption) => enemy.behavior === 'support';
