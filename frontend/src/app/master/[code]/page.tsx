@@ -98,7 +98,6 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [placedEnemies, setPlacedEnemies] = useState<string[] | null>(null); // los que acaba de colocar una aventura
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [tab, setTab] = useState<MasterTab>('historia');
-  const [pendingLoot, setPendingLoot] = useState(0);
   const [showNarrativeModal, setShowNarrativeModal] = useState(false);
 
   // Solo se conecta si existe la sala y es suya
@@ -309,10 +308,20 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         {(Object.keys(TABS) as MasterTab[]).map((name) => (
           <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)} className={`flex-1 px-1 py-3 ${tab === name ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>
             {TABS[name]}{name === 'combate' && combatState && <span aria-label="en curso" className="text-ember-400"> ●</span>}
-            {name === 'grupo' && pendingLoot > 0 && !finished && <span aria-label="hay botín por repartir" className="text-gold-500"> ●</span>}
           </button>
         ))}
       </nav>
+
+      {!finished && (
+        <LootPanel
+          campaignId={campaign.id}
+          characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name, here: isHere(m.userId) }))}
+          itemTemplates={itemTemplates}
+          token={token}
+          combatId={combatState?.id}
+          onChanged={() => refresh(token)}
+        />
+      )}
 
       <section data-tour="m-encounter" className={`panel p-4 ${combatState ? 'max-lg:order-1' : ''} ${inTab('combate')}`}>
         <h2 className="text-parchment-300 mb-3">Encuentro</h2>
@@ -339,9 +348,6 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <div className="mb-3">
             <CombatOutcomeBanner outcome={combatOutcome} summary={combatSummary} entries={combatLog} onClose={clearCombatOutcome} />
           </div>
-        )}
-        {pendingLoot > 0 && !combatState && !finished && (
-          <button onClick={() => setTab('grupo')} className="lg:hidden btn-primary mb-3">Repartir el botín</button>
         )}
         {combatState ? (
           <CombatControl
@@ -416,17 +422,6 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           })}
           {members.filter((m: any) => m.character).length === 0 && <li className="text-parchment-700">Nadie con personaje asignado todavía.</li>}
         </ul>
-        {!finished && (
-          <LootPanel
-            campaignId={campaign.id}
-            characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name, here: isHere(m.userId) }))}
-            itemTemplates={itemTemplates}
-            token={token}
-            combatId={combatState?.id}
-            onChanged={() => refresh(token)}
-            onPending={setPendingLoot}
-          />
-        )}
         <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
         <PartyAward campaignId={campaign.id} disabled={finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
         <SplitParty campaignId={campaign.id} members={members} disabled={finished} token={token} onChanged={() => refresh(token)} />
@@ -442,6 +437,13 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             itemTemplates={itemTemplates}
             enemyTemplates={enemyTemplates}
             enemies={campaign.enemies ?? []}
+            saved={campaign.adventure}
+            members={members}
+            events={events}
+            quests={campaign.quests ?? []}
+            combat={combatState}
+            outcome={combatOutcome}
+            onResolve={resolveEventLive}
             checks={checks}
             canFight={!combatState && !stopped}
             token={token}

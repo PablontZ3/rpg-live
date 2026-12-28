@@ -185,6 +185,7 @@ export interface AbilityCheck {
   characterIds: string[];
   isOpen: boolean;
   rolls: { id: string; characterId: string; characterName: string; die: number; modifier: number; success: boolean }[];
+  createdAt: string;
 }
 
 export interface CheckRequest {
@@ -362,6 +363,26 @@ export interface Adventure {
   description: string;
   levels: [number, number];
   scenes: AdventureScene[];
+}
+
+/** Qué pasó en una escena */
+export interface SceneResult {
+  choice?: string;
+  check?: boolean;
+  combat?: 'victory' | 'defeat';
+  defeats?: number;
+}
+
+/** Por dónde va el máster. Se guarda en la campaña y solo lo recibe él */
+export interface AdventureProgress {
+  adventureId: string;
+  rev: number; // sube con cada cambio
+  scene: number;
+  done: string[]; // "escena:paso"
+  since: string; // lo narrado hasta entonces es de antes de empezarla
+  questId?: string;
+  placed?: { scene: number; enemyInstanceIds: string[]; combatId?: string }; // los enemigos del último combate preparado
+  results: Record<string, SceneResult>;
 }
 
 export interface RaceTemplate {

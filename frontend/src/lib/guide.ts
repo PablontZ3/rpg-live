@@ -361,7 +361,7 @@ export const GUIDE: GuideChapter[] = [
           'Aventura preparada: una historia ya escrita, para no empezar de cero.',
           'En el móvil, todo esto va en cuatro pestañas: Historia, Combate, Grupo, y Chat y dados.',
           'Dados: tira uno o varios, con lo que quieras sumar, a la vista de todos, solo para ti o para un jugador.',
-          'Jugadores: sus fichas, el descanso y el botín.',
+          'Jugadores: sus fichas, el descanso y lo que das a todo el grupo.',
           'Pedir una tirada, NPC, Tienda, Misiones y Chat.',
         ],
       },
@@ -371,7 +371,8 @@ export const GUIDE: GuideChapter[] = [
           'Si es tu primera vez, o no has tenido tiempo de inventar nada, elige una en «Aventura preparada». Cada escena trae el texto que lees a los jugadores, una nota solo para ti y los botones de lo que pasa en ella: contar, preguntar qué hacen, pedir una tirada, crear la misión, abrir la tienda o preparar el combate.',
           'Los enemigos se eligen según cuántos sois y vuestro nivel, así que la misma aventura vale para tres que para siete. «Preparar el combate» lo deja todo marcado y tú pulsas «Iniciar combate» cuando quieras.',
           'En una tirada eliges quién tira, y debajo sale cuántos lo consiguen. Si el grupo pierde un combate, haz un descanso largo y prepáralo otra vez con menos dificultad, o cuenta qué pasa tras la derrota.',
-          'Nada es obligatorio: sáltate escenas, repítelas o inventa por el medio. Por dónde vas se guarda en tu navegador, no en la campaña: si cambias de aparato, elige la aventura otra vez y busca la escena.',
+          'Cuando preguntas qué hacen, sus votos salen en la misma escena y ahí pulsas lo que ocurre. En la última puedes completar la misión y contar un resumen con lo que decidieron, lo que intentaron y los combates que ganaron.',
+          'Nada es obligatorio: sáltate escenas, repítelas o inventa por el medio. Por dónde vas se guarda en la campaña, así que puedes seguir desde otro aparato.',
         ],
       },
       {
@@ -380,7 +381,7 @@ export const GUIDE: GuideChapter[] = [
           'Cuenta dónde están y qué ven, con «Nuevo evento narrativo».',
           'Cuando intenten algo que pueda salir mal, pide una tirada.',
           'Si llega la pelea, prepara un encuentro.',
-          'Al ganar, reparte el botín en «Jugadores». Ahí mismo puedes dar experiencia y oro a todo el grupo cuando se lo gane de otra forma.',
+          'Al ganar, reparte el botín y, si quieres, descansad a la vez. En «Jugadores» puedes dar experiencia y oro a todo el grupo cuando se lo gane de otra forma.',
           'Dales un descanso, abre una tienda si llegan a un pueblo y completa la misión.',
         ],
       },
@@ -468,7 +469,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Botín',
-        text: ['Tras una victoria aparece «Botín por repartir» en «Jugadores» (en el móvil, en la pestaña «Grupo»), con una propuesta a partes iguales entre los conectados. Cámbiala si quieres y pulsa «Repartir». Lo que no asignes a nadie se pierde.'],
+        text: ['Tras una victoria aparece «Botín por repartir» encima de todo, con una propuesta a partes iguales entre los conectados. Cámbiala si quieres, elige si después descansáis y pulsa «Repartir». Lo que no asignes a nadie se pierde.'],
       },
       {
         title: 'Descanso',

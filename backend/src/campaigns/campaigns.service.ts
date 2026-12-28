@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { AbilityCheck, Prisma, Quest } from '@prisma/client';
+import { Prisma, type AbilityCheck, type Quest } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma.service';
@@ -29,6 +29,7 @@ import { nextEnemyName } from './enemy-names';
 import { CreateQuestDto } from './dto/quest.dto';
 import { Spoils, describeSpoils, isEmpty } from '../economy/loot.rules';
 import { lockCharacters } from '../characters/inventory.util';
+import { readProgress } from './adventure.rules';
 import { withoutPassword } from './campaign.view';
 
 function randomCode(): string {
@@ -331,6 +332,15 @@ export class CampaignsService {
     }, campaignId);
   }
 
+  async saveAdventure(campaignId: string, masterId: string, raw: unknown) {
+    const progress = raw === null ? null : readProgress(raw, this.content.findAll('adventures'));
+    if (raw !== null && !progress) throw new BadRequestException('Esa aventura no existe.');
+    return this.change(campaignId, masterId, async () => {
+      await this.prisma.campaign.update({ where: { id: campaignId }, data: { adventure: progress ? (progress as unknown as Prisma.InputJsonValue) : Prisma.DbNull } });
+      return { adventure: progress };
+    });
+  }
+
   /** Quién recibe lo que da el máster: solo quien está. `characterIds` vacío es todo el grupo */
   private async presentMembers(campaignId: string, code: string, characterIds: string[] = []) {
     const members = await this.prisma.campaignMember.findMany({
@@ -577,11 +587,12 @@ export class CampaignsService {
   async findForUser(code: string, userId: string) {
     const campaign = await this.findByCode(code, userId);
     if (campaign.masterId === userId) {
+      const { adventure } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaign.id }, select: { adventure: true } });
       const kickedMembers = await this.prisma.campaignMember.findMany({
         where: { campaignId: campaign.id, kicked: true },
         select: { userId: true, user: { select: { displayName: true } } },
       });
-      return { ...campaign, kickedMembers };
+      return { ...campaign, kickedMembers, adventure };
     }
     // La descripción de un NPC son notas del máster
     if (campaign.members.some((m) => m.userId === userId)) return { ...campaign, npcs: campaign.npcs.map((npc) => ({ ...npc, description: null })) };

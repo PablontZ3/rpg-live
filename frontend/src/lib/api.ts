@@ -1,4 +1,4 @@
-import { Account, CharacterStyle, AuthPayload, ChatMessage, DiceRollResult, GameEvent, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState } from './types';
+import { Account, AdventureProgress, CharacterStyle, AuthPayload, ChatMessage, DiceRollResult, GameEvent, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -275,6 +275,9 @@ export const api = {
   /** Lo recibe cada jugador conectado */
   awardParty: (campaignId: string, award: { xp: number; gold: number }, token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/award`, { method: 'POST', body: JSON.stringify(award) }, token),
+  /** Por qué escena va el máster en la aventura preparada; `null` si ya no dirige ninguna */
+  saveAdventure: (campaignId: string, progress: AdventureProgress | null, token: string) =>
+    request(`/campaigns/${campaignId}/adventure`, { method: 'PUT', body: JSON.stringify({ progress }) }, token),
   /** Separa al grupo: esos jugadores van a la otra escena. Sin nadie, vuelven a estar juntos */
   splitParty: (campaignId: string, userIds: string[], scene: string | undefined, token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/scenes`, { method: 'POST', body: JSON.stringify({ userIds, scene }) }, token),
@@ -313,7 +316,7 @@ export const api = {
   getDiceHistory: (campaignId: string, token: string) =>
     request<DiceRollResult[]>(`/dice/${campaignId}/rolls`, {}, token),
   createQuest: (campaignId: string, data: { title: string; description: string }, token: string) =>
-    request(`/campaigns/${campaignId}/quests`, { method: 'POST', body: JSON.stringify(data) }, token),
+    request<{ id: string }>(`/campaigns/${campaignId}/quests`, { method: 'POST', body: JSON.stringify(data) }, token),
   setQuestCompleted: (campaignId: string, questId: string, completed: boolean, token: string) =>
     request(`/campaigns/${campaignId}/quests/${questId}`, { method: 'PATCH', body: JSON.stringify({ completed }) }, token),
   removeQuest: (campaignId: string, questId: string, token: string) =>
