@@ -7,6 +7,7 @@ import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
 import { UpdateCampaignStatusDto } from './dto/campaign-status.dto';
 import { RenameEnemyDto } from './dto/encounter.dto';
 import { SplitPartyDto } from './dto/split-party.dto';
+import { AwardDto } from './dto/award.dto';
 import { RestDto } from './dto/rest.dto';
 import { DmGuard } from '../auth/dm.guard';
 import { OptionalJwtGuard } from '../auth/optional-jwt.guard';
@@ -98,6 +99,13 @@ export class CampaignsController {
   @Post(':id/rest')
   rest(@Req() req, @Param('id') id: string, @Body() dto: RestDto) {
     return this.campaigns.rest(id, req.user.sub, dto.type);
+  }
+
+  // Experiencia y oro para cada jugador conectado
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/award')
+  award(@Req() req, @Param('id') id: string, @Body() dto: AwardDto) {
+    return this.campaigns.award(id, req.user.sub, dto);
   }
 
   // Separar al grupo en dos escenas, o volver a reunirlo

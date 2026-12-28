@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { CraftingUse } from '@/components/shared/CraftingUse';
 import { ItemComparisonLine } from '@/components/shared/ItemComparisonLine';
 import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
 import { useQuantity } from '@/components/shared/QuantityInput';
@@ -77,6 +78,7 @@ export function ShopPanel({ shop, campaignId, character, itemTemplates, token, o
               <TradeRow
                 key={def.id}
                 def={def}
+                itemTemplates={itemTemplates}
                 statusTemplates={statusTemplates}
                 unitPrice={def.price}
                 gold={character.gold}
@@ -100,6 +102,7 @@ export function ShopPanel({ shop, campaignId, character, itemTemplates, token, o
               <TradeRow
                 key={item.id}
                 def={def}
+                itemTemplates={itemTemplates}
                 statusTemplates={statusTemplates}
                 unitPrice={sellPrice(def)!}
                 owned={item.quantity}
@@ -118,6 +121,7 @@ export function ShopPanel({ shop, campaignId, character, itemTemplates, token, o
 
 interface TradeRowProps {
   def: any;
+  itemTemplates: any[];
   statusTemplates: any[];
   unitPrice: number;
   gold?: number; // al comprar: el oro que hay para pagar
@@ -129,7 +133,7 @@ interface TradeRowProps {
   onTrade: (quantity: number) => void;
 }
 
-function TradeRow({ def, statusTemplates, unitPrice, gold = Infinity, comparison, warning, owned, verb, busy, onTrade }: TradeRowProps) {
+function TradeRow({ def, itemTemplates, statusTemplates, unitPrice, gold = Infinity, comparison, warning, owned, verb, busy, onTrade }: TradeRowProps) {
   const { quantity, error, input, reset } = useQuantity(owned);
   const total = unitPrice * quantity;
   const tooExpensive = total > gold;
@@ -142,6 +146,7 @@ function TradeRow({ def, statusTemplates, unitPrice, gold = Infinity, comparison
       </div>
       {def.description && <p className="text-xs text-parchment-700">{def.description}</p>}
       <ItemStatsLine def={def} statusTemplates={statusTemplates} />
+      <CraftingUse itemId={def.id} itemTemplates={itemTemplates} />
       {comparison && <ItemComparisonLine comparison={comparison} />}
       {warning && <p className="text-xs text-gold-500">⚠ {warning}</p>}
       <div className="flex items-center justify-end gap-2 text-xs mt-auto">

@@ -272,6 +272,9 @@ export const api = {
     request(`/campaigns/${campaignId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, token),
   rest: (campaignId: string, type: 'short' | 'long', token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/rest`, { method: 'POST', body: JSON.stringify({ type }) }, token),
+  /** Lo recibe cada jugador conectado */
+  awardParty: (campaignId: string, award: { xp: number; gold: number }, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/award`, { method: 'POST', body: JSON.stringify(award) }, token),
   /** Separa al grupo: esos jugadores van a la otra escena. Sin nadie, vuelven a estar juntos */
   splitParty: (campaignId: string, userIds: string[], scene: string | undefined, token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/scenes`, { method: 'POST', body: JSON.stringify({ userIds, scene }) }, token),
