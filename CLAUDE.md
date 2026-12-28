@@ -35,8 +35,8 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `races.json` | 14 | Razas |
 | `backgrounds.json` | 20 | Trasfondos: suman atributos y cambian el equipo inicial |
 | `customization.json` | 136 | 77 retratos, 13 colores, 22 títulos y 24 rasgos: solo narrativos |
-| `icons.json` | 109 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
-| `enemies.json` | 108 | 99 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
+| `icons.json` | 117 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
+| `enemies.json` | 116 | 107 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
 | `items.json` | 282 | 99 armas (con 17 escudos y otros objetos de mano secundaria), 47 armaduras (con 20 yelmos), 61 accesorios, 34 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros |
 | `skills.json` | 301 | 205 de las clases (166 mejorables y 39 únicas) y 96 solo de enemigos |
 | `status_effects.json` | 43 | Estados alterados |
