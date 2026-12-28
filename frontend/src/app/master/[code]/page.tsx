@@ -95,6 +95,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [showEncounterModal, setShowEncounterModal] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [tab, setTab] = useState<MasterTab>('historia');
+  const [pendingLoot, setPendingLoot] = useState(0);
   const [showNarrativeModal, setShowNarrativeModal] = useState(false);
 
   // Solo se conecta si existe la sala y es suya
@@ -305,6 +306,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         {(Object.keys(TABS) as MasterTab[]).map((name) => (
           <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)} className={`flex-1 px-1 py-3 ${tab === name ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>
             {TABS[name]}{name === 'combate' && combatState && <span aria-label="en curso" className="text-ember-400"> ●</span>}
+            {name === 'grupo' && pendingLoot > 0 && !finished && <span aria-label="hay botín por repartir" className="text-gold-500"> ●</span>}
           </button>
         ))}
       </nav>
@@ -334,6 +336,9 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <div className="mb-3">
             <CombatOutcomeBanner outcome={combatOutcome} summary={combatSummary} entries={combatLog} onClose={clearCombatOutcome} />
           </div>
+        )}
+        {pendingLoot > 0 && !combatState && !finished && (
+          <button onClick={() => setTab('grupo')} className="lg:hidden btn-primary mb-3">Repartir el botín</button>
         )}
         {combatState ? (
           <CombatControl
@@ -416,6 +421,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             token={token}
             combatId={combatState?.id}
             onChanged={() => refresh(token)}
+            onPending={setPendingLoot}
           />
         )}
         <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
@@ -702,15 +708,15 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
         {!isPvp && availableNpcs.length > 0 && (
           <div>
             <p className="text-parchment-300 mb-2">NPC que luchan junto al grupo (opcional)</p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {availableNpcs.map((n: any) => (
-                <label key={n.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border cursor-pointer ${selectedNpcs.includes(n.id) ? 'border-parchment-500 bg-stone-800' : 'border-stone-700'}`}>
+                <label key={n.id} className={`flex items-center justify-between gap-3 px-3 py-2 rounded-sm border cursor-pointer ${selectedNpcs.includes(n.id) ? 'border-parchment-500 bg-stone-800' : 'border-stone-700'}`}>
                   <span className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={selectedNpcs.includes(n.id)} onChange={() => toggle(selectedNpcs, setSelectedNpcs, n.id)} />
                     <NpcIcon npc={n} className="w-5 h-5 shrink-0" />
                     {n.name}
                   </span>
-                  <span className="text-xs font-mono text-parchment-500">{n.currentHp} HP</span>
+                  <span className="text-xs font-mono text-parchment-500 shrink-0">{n.currentHp} HP</span>
                 </label>
               ))}
             </div>

@@ -453,7 +453,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       <CampaignStatusNotice status={campaign.status} className="mx-4 mb-4" />
       <AbsentNotice campaign={campaign} presence={presence} className="mx-4 mb-4" />
 
-      <div className={front}><CheckNotice checks={socket.checks} characterId={character.id} error={socket.checkError} onClearError={socket.clearCheckError} onRoll={(checkId) => socket.sendCheck('roll_check', { checkId })} /></div>
+      <div className={front}><CheckNotice checks={socket.checks} characterId={character.id} combatId={myParticipant && combatState?.id} error={socket.checkError} onClearError={socket.clearCheckError} onRoll={(checkId) => socket.sendCheck('roll_check', { checkId })} /></div>
 
       <div data-tour="vitals" className={`mx-4 mb-4 grid grid-cols-2 gap-3 ${front}`}>
         {/* Al subir de nivel, la vida nueva llega antes que su máximo: nunca se enseña por encima */}

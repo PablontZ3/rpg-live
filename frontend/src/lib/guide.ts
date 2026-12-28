@@ -457,7 +457,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Botín',
-        text: ['Tras una victoria aparece «Botín por repartir» en «Jugadores», con una propuesta a partes iguales entre los conectados. Cámbiala si quieres y pulsa «Repartir». Lo que no asignes a nadie se pierde.'],
+        text: ['Tras una victoria aparece «Botín por repartir» en «Jugadores» (en el móvil, en la pestaña «Grupo»), con una propuesta a partes iguales entre los conectados. Cámbiala si quieres y pulsa «Repartir». Lo que no asignes a nadie se pierde.'],
       },
       {
         title: 'Descanso',

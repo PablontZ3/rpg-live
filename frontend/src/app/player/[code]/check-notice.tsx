@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CheckResults, checkTitle } from '@/components/shared/CheckResults';
 import { ErrorNotice } from '@/components/shared/Notices';
 import { AbilityCheck } from '@/lib/types';
@@ -8,14 +8,20 @@ import { AbilityCheck } from '@/lib/types';
 interface CheckNoticeProps {
   checks: AbilityCheck[];
   characterId: string;
+  combatId?: string; // el combate en el que lucha
   error: string | null;
   onClearError: () => void;
   onRoll: (checkId: string) => void;
 }
 
 /** Las tiradas que el máster pide a este personaje, en todas las pestañas. El modificador lo suma el servidor */
-export function CheckNotice({ checks, characterId, error, onClearError, onRoll }: CheckNoticeProps) {
+export function CheckNotice({ checks, characterId, combatId, error, onClearError, onRoll }: CheckNoticeProps) {
   const [closed, setClosed] = useState<string[]>([]);
+  // Al empezar a luchar, los resultados de antes se retiran solos: empujaban hacia abajo los botones del turno
+  useEffect(() => {
+    if (combatId) setClosed((ids) => [...ids, ...checks.filter((c) => !c.isOpen).map((c) => c.id)]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al empezar: las tiradas que se pidan luchando sí se ven
+  }, [combatId]);
   const mine = checks.filter((c) => c.characterIds.includes(characterId) && !closed.includes(c.id));
   if (mine.length === 0) return null;
 
