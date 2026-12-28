@@ -22,6 +22,7 @@ import { SplitPartyDto } from './dto/split-party.dto';
 import { isSplit, receivedBy } from './scenes';
 import { GameLockService } from '../realtime/game-lock.service';
 import { RoomService } from '../realtime/room.service';
+import { AwardDto } from './dto/award.dto';
 import { RestType, restedVitals } from '../characters/rest.rules';
 import { npcVitals } from './npc.rules';
 import { nextEnemyName } from './enemy-names';
@@ -36,6 +37,9 @@ function randomCode(): string {
   const num = Math.floor(Math.random() * 9000 + 1000);
   return `${word}-${num}`;
 }
+
+/** "50 de experiencia y 20 de oro" */
+const rewardText = (xp: number, spoils: string) => [...(xp > 0 ? [`${xp} de experiencia`] : []), ...(spoils ? [spoils] : [])].join(' y ');
 
 @Injectable()
 export class CampaignsService {
@@ -304,6 +308,50 @@ export class CampaignsService {
     }, campaignId);
   }
 
+  /** Experiencia y oro para cada uno de los que están, sin pasar por una misión */
+  async award(campaignId: string, masterId: string, { xp = 0, gold = 0 }: AwardDto) {
+    const { code } = await this.assertMaster(campaignId, masterId);
+    if (xp === 0 && gold === 0) throw new BadRequestException('Escribe cuánta experiencia o cuánto oro das.');
+    const playing = await this.prisma.campaignMember.findMany({ where: { campaignId, kicked: false, characterId: { not: null } }, select: { characterId: true } });
+    if (playing.length === 0) throw new BadRequestException('Todavía no hay personajes en la campaña.');
+
+    return this.lock.characters(playing.map((m) => m.characterId!), async () => {
+      await this.access.assertNotFinished(campaignId);
+      const { present, absent } = await this.presentMembers(campaignId, code);
+      if (present.length === 0) throw new BadRequestException('Ahora mismo no hay ningún jugador conectado.');
+      const spoils: Spoils = { gold, items: [] };
+      const grants = await this.prisma.$transaction((tx) => this.giveToEach(tx, present, spoils, xp));
+      for (const grant of grants) await this.characters.announceXp(grant);
+
+      const text = `${rewardText(xp, describeSpoils(spoils, String))} para ${present.map((m) => m.character!.name).join(', ')}${present.length > 1 ? ' (cada uno)' : ''}.`;
+      const event = await this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text } });
+      this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
+      this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
+      return { message: absent.length > 0 ? `${text} Sin conexión, no lo reciben: ${absent.join(', ')}.` : text };
+    }, campaignId);
+  }
+
+  /** Quién recibe lo que da el máster: solo quien está. `characterIds` vacío es todo el grupo */
+  private async presentMembers(campaignId: string, code: string, characterIds: string[] = []) {
+    const members = await this.prisma.campaignMember.findMany({
+      where: { campaignId, kicked: false, characterId: characterIds.length > 0 ? { in: characterIds } : { not: null } },
+      include: { character: { select: { id: true, name: true } } },
+    });
+    const present = members.filter((m) => this.rooms.isPresent(code, m.userId));
+    return { present, absent: members.filter((m) => !present.includes(m)).map((m) => m.character!.name) };
+  }
+
+  /** Quien abre la transacción llama después a `announceXp` con lo que devuelve */
+  private async giveToEach(tx: Prisma.TransactionClient, members: { characterId: string | null }[], spoils: Spoils, xp: number) {
+    await lockCharacters(tx, ...members.map((m) => m.characterId!));
+    const given: XpGrant[] = [];
+    for (const { characterId } of members) {
+      await this.characters.grantSpoils(tx, characterId!, spoils);
+      if (xp > 0) given.push(await this.characters.grantXp(tx, characterId!, xp));
+    }
+    return given;
+  }
+
   /** Dos escenas a la vez: `userIds` va a la otra. Sin nadie, el grupo se reúne */
   async splitParty(campaignId: string, masterId: string, { userIds, scene }: SplitPartyDto) {
     return this.change(campaignId, masterId, async () => {
@@ -426,15 +474,10 @@ export class CampaignsService {
     const spoils: Spoils = { gold: quest.goldReward ?? 0, items: (quest.itemRewards as unknown as Spoils['items']) ?? [] };
     if (quest.rewardGranted || (xp === 0 && isEmpty(spoils))) return null;
     const what = describeSpoils(spoils, (id) => this.content.findById('items', id).name);
-    const text = [...(xp > 0 ? [`${xp} de experiencia`] : []), ...(what ? [what] : [])].join(' y ');
+    const text = rewardText(xp, what);
 
-    const members = await this.prisma.campaignMember.findMany({
-      where: { campaignId, kicked: false, characterId: quest.selectedPlayers.length > 0 ? { in: quest.selectedPlayers } : { not: null } },
-      include: { character: { select: { id: true, name: true } } },
-    });
-    const present = members.filter((m) => this.rooms.isPresent(code, m.userId));
-    const names = (list: typeof members) => list.map((m) => m.character!.name);
-    const absent = names(members.filter((m) => !present.includes(m)));
+    const { present, absent } = await this.presentMembers(campaignId, code, quest.selectedPlayers);
+    const names = present.map((m) => m.character!.name);
     // Sin nadie delante no se da por entregada: al reabrirla y completarla con ellos, la recibirán
     if (present.length === 0) return { text, rewarded: [], absent };
 
@@ -442,24 +485,18 @@ export class CampaignsService {
     const grants = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.quest.updateMany({ where: { id: quest.id, rewardGranted: false }, data: { rewardGranted: true } });
       if (count === 0) return null;
-      await lockCharacters(tx, ...present.map((m) => m.characterId!));
-      const given: XpGrant[] = [];
-      for (const { characterId } of present) {
-        await this.characters.grantSpoils(tx, characterId!, spoils);
-        if (xp > 0) given.push(await this.characters.grantXp(tx, characterId!, xp));
-      }
-      return given;
+      return this.giveToEach(tx, present, spoils, xp);
     });
     if (!grants) return null;
     for (const grant of grants) await this.characters.announceXp(grant);
     if (what) {
       const event = await this.prisma.gameEvent.create({
-        data: { campaignId, type: 'NARRATION', text: `Misión completada: «${quest.title}». ${names(present).join(', ')}: ${text}${present.length > 1 ? ' (cada uno)' : ''}.` },
+        data: { campaignId, type: 'NARRATION', text: `Misión completada: «${quest.title}». ${names.join(', ')}: ${text}${present.length > 1 ? ' (cada uno)' : ''}.` },
       });
       this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
       this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
     }
-    return { text, rewarded: names(present), absent };
+    return { text, rewarded: names, absent };
   }
 
   async removeQuest(campaignId: string, masterId: string, questId: string) {

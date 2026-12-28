@@ -153,6 +153,7 @@ export const GUIDE: GuideChapter[] = [
           'Misiones y chat.',
           'Mapa: solo en combate.',
           'Fabricar: cuando no hay combate. Tienda: solo si el máster ha abierto una.',
+          'En el móvil están abajo, en una fila que se desliza hacia los lados.',
         ],
       },
       {
@@ -292,7 +293,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Tienda',
-        text: ['Aparece cuando el máster la abre. Cada objeto dice qué ganas o pierdes frente a lo que llevas puesto, y avisa si un arma se usa con un atributo que no es el fuerte de tu clase. Lo normal es que un objeto se venda por la mitad de lo que cuesta. Para vender o dar algo que llevas puesto, quítatelo antes.'],
+        text: ['Aparece cuando el máster la abre. Los materiales dicen para qué recetas sirven, y cada objeto, qué ganas o pierdes frente a lo que llevas puesto. También avisa si un arma se usa con un atributo que no es el fuerte de tu clase. Lo normal es que un objeto se venda por la mitad de lo que cuesta. Para vender o dar algo que llevas puesto, quítatelo antes.'],
       },
       {
         title: 'Fabricar',
@@ -369,7 +370,7 @@ export const GUIDE: GuideChapter[] = [
           'Cuenta dónde están y qué ven, con «Nuevo evento narrativo».',
           'Cuando intenten algo que pueda salir mal, pide una tirada.',
           'Si llega la pelea, prepara un encuentro.',
-          'Al ganar, reparte el botín en «Jugadores».',
+          'Al ganar, reparte el botín en «Jugadores». Ahí mismo puedes dar experiencia y oro a todo el grupo cuando se lo gane de otra forma.',
           'Dales un descanso, abre una tienda si llegan a un pueblo y completa la misión.',
         ],
       },
@@ -402,7 +403,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Montar un encuentro',
         list: [
-          'Pulsa «Nuevo encuentro» y marca qué jugadores luchan. Quien esté a 0 de vida no puede entrar.',
+          'Pulsa «Nuevo encuentro» y marca qué jugadores luchan, o «Marcar a todos». Quien esté a 0 de vida no puede entrar.',
           'Pon enemigos: del catálogo, de un encuentro guardado o de una propuesta a la medida del grupo.',
           'Márcalos. Añadirlos a la campaña no los mete en el combate: solo entran los marcados.',
           'Si quieres, colócalos a todos en el mapa. Si no, se reparten solos.',
@@ -411,7 +412,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'La dificultad',
-        text: ['Con jugadores y enemigos marcados sale una estimación: fácil, equilibrado, difícil o muy peligroso. Cuenta con el grupo descansado y sin ayuda de NPC, así que si llegan heridos será más duro.'],
+        text: ['Con jugadores y enemigos marcados sale una estimación: fácil, equilibrado, difícil o muy peligroso. Cuenta con el grupo descansado y sin ayuda de NPC, así que si llegan heridos será más duro. Un jefe solo suele salir más fácil de lo que dice, porque actúa una vez por ronda: ponle compañía.'],
       },
       {
         title: 'Encuentros guardados',

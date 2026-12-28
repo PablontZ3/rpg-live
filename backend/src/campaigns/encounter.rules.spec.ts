@@ -40,6 +40,15 @@ describe('dificultad de un encuentro', () => {
     }
   });
 
+  it('mezcla tipos en vez de repetir el mismo muchas veces', () => {
+    const pool = ['a', 'b', 'c', 'd'].map((id, i) => ({ id, category: 'x', level: 1, xpReward: 18 + i }));
+    for (let i = 0; i < 30; i++) {
+      const ids = proposeEnemies(pool, [1, 1, 1, 1, 1], 'balanced');
+      expect(ids.length).toBeGreaterThan(6);
+      expect(Math.max(...pool.map((e) => ids.filter((id) => id === e.id).length))).toBeLessThanOrEqual(4);
+    }
+  });
+
   it('nunca propone invocaciones ni falla si no hay enemigos', () => {
     expect(proposeEnemies([{ id: 'x', xpReward: 0 }], [1], 'easy')).toEqual([]);
   });

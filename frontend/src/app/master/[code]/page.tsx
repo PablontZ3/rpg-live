@@ -48,6 +48,7 @@ import { EncounterEnemies } from './encounter-enemies';
 import { EncounterProposal } from './encounter-proposal';
 import { ItemReward, ItemRewards } from './item-rewards';
 import { LootPanel } from './loot-panel';
+import { PartyAward } from './party-award';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
 import { RestControl } from './rest-control';
 import { StatusEditor } from './status-editor';
@@ -425,6 +426,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           />
         )}
         <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
+        <PartyAward campaignId={campaign.id} disabled={finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
         <SplitParty campaignId={campaign.id} members={members} disabled={finished} token={token} onChanged={() => refresh(token)} />
         <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
       </section>
@@ -617,6 +619,9 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
   const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
 
+  const standing = playerCharacters.filter((c: any) => c.currentHp > 0).map((c: any) => c.id);
+  const allMarked = standing.length > 0 && standing.every((id: string) => selectedChars.includes(id));
+
   const fighters = playerCharacters.filter((c: any) => selectedChars.includes(c.id));
   const foes = (campaign.enemies ?? []).filter((e: any) => selectedEnemies.includes(e.id));
   const difficulty = !isPvp && fighters.length > 0 && foes.length > 0 && encounterDifficulty(foes.map((e: any) => e.enemyId), fighters.map((c: any) => c.level), enemyTemplates);
@@ -676,7 +681,12 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
         </div>
 
         <div data-tour="e-players">
-          <p className="text-parchment-300 mb-2">Jugadores (vida actual)</p>
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <p className="text-parchment-300">Jugadores (vida actual)</p>
+            {standing.length > 1 && (
+              <button type="button" onClick={() => setSelectedChars(allMarked ? [] : standing)} className="btn-secondary px-3 py-1 text-xs">{allMarked ? 'Quitar a todos' : 'Marcar a todos'}</button>
+            )}
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {playerCharacters.map((c: any) => (
               <label key={c.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border ${c.currentHp > 0 || selectedChars.includes(c.id) ? 'cursor-pointer' : 'opacity-60'} ${selectedChars.includes(c.id) ? 'border-gold-500 bg-stone-800' : 'border-stone-700'}`}>

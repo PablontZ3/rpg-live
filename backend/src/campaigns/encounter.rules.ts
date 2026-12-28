@@ -13,6 +13,9 @@ const TARGET: Record<Difficulty, number> = { easy: 0.55, balanced: 1, hard: 1.25
 const MAX_LEVELS_ABOVE = 2;
 const ATTEMPTS = 200;
 const CLOSE_ENOUGH = 0.1;
+/** Tipos distintos que se mezclan como mucho, y cuántos iguales salen antes de preferir otra cosa */
+const MAX_KINDS = 4;
+const MAX_ALIKE = 3;
 
 export interface EnemyOption {
   id: string;
@@ -52,21 +55,24 @@ export function proposeEnemies(options: EnemyOption[], levels: number[], difficu
   if (groups.length === 0) return [];
 
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)];
+  const shuffled = <T>(list: T[]) => list.map((value) => ({ value, order: random() })).sort((a, b) => a.order - b.order).map((x) => x.value);
   let best: { ids: string[]; gap: number } | null = null;
   for (let i = 0; i < ATTEMPTS && !(best && best.gap <= CLOSE_ENOUGH); i++) {
     const group = pick(groups);
-    const kinds = [pick(group), pick(group)];
+    const kinds = shuffled(group).slice(0, 2 + Math.floor(random() * (MAX_KINDS - 1)));
     const ids: string[] = [];
+    const copies = (id: string) => ids.filter((other) => other === id).length;
     let total = 0;
     while (ids.length < maxCount) {
       const fits = kinds.filter((k) => ids.length === 0 || total + k.xpReward <= target * (1 + CLOSE_ENOUGH));
       if (fits.length === 0) break;
-      const next = pick(fits);
+      const next = shuffled(fits).sort((a, b) => copies(a.id) - copies(b.id))[0]; // antes uno nuevo que otro repetido
       ids.push(next.id);
       total += next.xpReward;
     }
     // Lo que el máster vería con otra dificultad que la pedida solo vale si no hay nada mejor
-    const gap = Math.abs(total - target) / target + (difficultyOf(total, levels) === difficulty ? 0 : 1);
+    const alike = Math.max(...ids.map(copies));
+    const gap = Math.abs(total - target) / target + (difficultyOf(total, levels) === difficulty ? 0 : 1) + Math.max(0, alike - MAX_ALIKE) * CLOSE_ENOUGH;
     if (!best || gap < best.gap) best = { ids, gap };
   }
   return best!.ids.sort();

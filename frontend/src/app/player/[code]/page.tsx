@@ -30,6 +30,7 @@ import { ShopPanel } from './shop-panel';
 import { CraftingPanel } from './crafting-panel';
 import { PartyPanel } from './party-panel';
 import { ItemActions } from './item-actions';
+import { CraftingUse } from '@/components/shared/CraftingUse';
 import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
 import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
@@ -331,6 +332,18 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   // Con el grupo separado, el combate de la otra escena no le afecta: es como si no lo hubiera
   const fightElsewhere = !!socket.combatState && isFightElsewhere(socket.combatState.participants, campaign.members, character.id);
   const combatState: CombatState | null = fightElsewhere ? null : socket.combatState;
+  const tabBar = useRef<HTMLElement>(null);
+  const tabContent = useRef<HTMLDivElement>(null);
+  /** En el móvil las pestañas están abajo y su contenido puede quedar fuera de la vista: hay que llevar hasta él */
+  function openTab(next: Tab) {
+    setTab(next);
+    if (window.matchMedia('(max-width: 639px)').matches) requestAnimationFrame(() => tabContent.current?.scrollIntoView({ behavior: 'smooth' }));
+  }
+  useEffect(() => {
+    const bar = tabBar.current;
+    const current = bar?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (bar && current) bar.scrollTo({ left: current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2, behavior: 'smooth' });
+  }, [tab]);
   const wasElsewhere = useRef(false);
   if (socket.combatState) wasElsewhere.current = fightElsewhere;
   const combatOutcome = wasElsewhere.current ? null : socket.combatOutcome;
@@ -419,7 +432,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   const lastEvent = events[0];
 
   return (
-    <main className="min-h-screen flex flex-col">
+    <main className="min-h-screen flex flex-col max-sm:pb-14">
       {combatState && myParticipant && (
         <div className={`sm:hidden mx-4 my-3 space-y-2 ${front}`}>
           <p role="status" className={`px-3 py-2 rounded-sm text-sm font-mono ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
@@ -499,7 +512,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       {shop && tab !== 'tienda' && (
         <div role="status" className="mx-4 mb-4 panel border-gold-500 p-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-parchment-300">Habéis llegado a una tienda: <span className="text-gold-500">{shop.name}</span></p>
-          <button onClick={() => setTab('tienda')} className="btn-primary px-3 py-1 text-sm">Entrar</button>
+          <button onClick={() => openTab('tienda')} className="btn-primary px-3 py-1 text-sm">Entrar</button>
         </div>
       )}
 
@@ -512,13 +525,14 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
       <StoryPanel events={events} members={campaign.members} userId={decodeUserId(token)!} onVote={campaign.status === 'FINISHED' ? undefined : socket.voteEvent} onLoadOlder={socket.hasOlderEvents ? () => socket.loadOlderEvents(campaign.id) : undefined} />
 
-      <nav data-tour="player-tabs" className={`mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap ${front}`}>
+      {/* En el móvil, en una fila fija abajo que se desliza: arriba quedaban lejos del pulgar y ocupaban tres */}
+      <nav ref={tabBar} data-tour="player-tabs" aria-label="Secciones" className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap max-sm:fixed max-sm:bottom-0 max-sm:inset-x-0 max-sm:z-30 max-sm:mx-0 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:bg-stone-950 max-sm:border-b-0 max-sm:border-t max-sm:pb-[env(safe-area-inset-bottom)]">
         {tabs.map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`px-3 sm:px-4 py-2 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
+          <button key={t} aria-pressed={tab === t} onClick={() => openTab(t)} className={`px-3 sm:px-4 py-2 max-sm:py-3 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
         ))}
       </nav>
 
-      <div className={`flex-1 m-4 panel p-4 sm:p-6 flex flex-col ${front}`}>
+      <div ref={tabContent} className={`flex-1 m-4 scroll-mt-2 panel p-4 sm:p-6 flex flex-col ${front}`}>
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
           <div className="space-y-3 mb-4 empty:hidden">
             {myParticipant && <TutorialOffer id={screen} />}
@@ -704,6 +718,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
             <p className="text-parchment-100">{name} {item.quantity > 1 ? `×${item.quantity}` : ''}</p>
             {def?.description && <p className="text-xs text-parchment-700 mb-1">{def.description}</p>}
             <ItemStatsLine def={def} statusTemplates={statusTemplates} />
+            {!isEquipped && <CraftingUse itemId={item.itemId} itemTemplates={itemTemplates} />}
             {isEquipped && <p className="text-xs text-gold-500 mt-1">Equipado en: {slotName(item.equippedSlot)}</p>}
           </div>
           <div className="flex flex-wrap gap-2 text-xs">

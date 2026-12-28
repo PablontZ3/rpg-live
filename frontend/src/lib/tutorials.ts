@@ -72,7 +72,7 @@ const TUTORIALS = {
     chapter: 'ficha',
     steps: [
       { target: 'vitals', title: 'Vida, recurso y experiencia', text: 'Si tu vida llega a 0, caes. El recurso (maná, furia, energía...) se gasta con las habilidades. Al llenar la experiencia, subes de nivel, pero eso no te cura.' },
-      { target: 'player-tabs', title: 'Todo está en estas pestañas', text: 'Cambian según lo que pase: en combate aparece «mapa», y si el máster abre una tienda, «tienda». La primera vez que entres en cada una te la explicaremos.' },
+      { target: 'player-tabs', title: 'Todo está en estas pestañas', text: 'En el móvil están abajo y se deslizan. Cambian según lo que pase: en combate aparece «mapa», y si el máster abre una tienda, «tienda». La primera vez que entres en cada una te la explicaremos.' },
       { target: 'stats', title: 'Tus atributos', text: 'El número grande es tu puntuación y, en verde azulado, lo que suma tu equipo. «mod.» es lo que se añade de verdad a tus tiradas.' },
       { target: 'party', title: 'Tu grupo', text: 'Cuando haya compañeros, debajo de tus atributos verás su vida, su nivel y si están conectados.' },
       { target: 'turn-sound', title: 'Te avisamos cuando te toca', text: 'Suena, vibra en algunos móviles y cambia el título de la pestaña. Aquí lo silencias.' },
@@ -128,7 +128,7 @@ const TUTORIALS = {
     name: 'Tienda',
     chapter: 'objetos',
     steps: [
-      { target: 'shop', title: 'Compra y vende', text: 'Cambia entre «Comprar» y «Vender». Cada objeto dice lo que hace, lo que cuesta y qué cambia frente a lo que llevas puesto.' },
+      { target: 'shop', title: 'Compra y vende', text: 'Cambia entre «Comprar» y «Vender». Cada objeto dice lo que hace, lo que cuesta, para qué receta sirve y qué cambia frente a lo que llevas puesto.' },
       { title: 'Para vender algo que llevas puesto', text: 'Quítatelo antes en el inventario.' },
       { title: 'No está siempre', text: 'La tienda la abre el máster cuando llegáis a un sitio que la tiene, y se cierra al iros o al empezar un combate.' },
     ],
@@ -181,7 +181,7 @@ const TUTORIALS = {
       { target: 'm-narrative', title: 'Narrativa', text: 'Cuenta lo que ocurre o plantea una decisión con opciones. Los jugadores votan y tú decides.' },
       { target: 'm-encounter', title: 'Encuentro', text: 'Prepara un combate: quién lucha, contra qué enemigos y dónde empieza cada uno. También combates entre jugadores.' },
       { target: 'm-combat', title: 'Combate activo', text: 'Mientras dura, ajustas la vida, pones estados, ves el mapa y llevas a tus NPC.' },
-      { target: 'm-players', title: 'Jugadores', text: 'Pulsa un nombre para abrir su ficha y darle oro, experiencia u objetos. Debajo están el descanso, separar al grupo en dos escenas y, tras una victoria, el botín por repartir.' },
+      { target: 'm-players', title: 'Jugadores', text: 'Pulsa un nombre para abrir su ficha y darle oro, experiencia u objetos. Debajo están el descanso, dar experiencia y oro a todos a la vez, separar al grupo en dos escenas y, tras una victoria, el botín por repartir.' },
       { target: 'm-check', title: 'Pedir una tirada', text: '¿Consiguen abrir la puerta? Elige atributo, dificultad y quién tira. La dificultad puede ser secreta.' },
       { target: 'm-npc', title: 'NPC', text: 'Tus personajes. Si les pones vida, pueden luchar junto al grupo, manejados por ti o solos.' },
       { target: 'm-shop', title: 'Tienda', text: 'Ábrela cuando el grupo llegue a un sitio que la tenga y ciérrala cuando se vayan.' },
@@ -194,7 +194,7 @@ const TUTORIALS = {
     chapter: 'encuentros',
     steps: [
       { target: 'e-type', title: 'Qué tipo de combate', text: 'Contra enemigos, o entre jugadores con tus reglas: por equipos o todos contra todos, a muerte o no.' },
-      { target: 'e-players', title: 'Marca quién lucha', text: 'Quien esté a 0 de vida no puede entrar: cúralo antes. La ventaja de iniciativa ayuda a actuar antes.' },
+      { target: 'e-players', title: 'Marca quién lucha', text: 'Uno a uno, o con «Marcar a todos». Quien esté a 0 de vida no puede entrar: cúralo antes. La ventaja de iniciativa ayuda a actuar antes.' },
       { target: 'e-enemies', title: 'Enemigos', text: 'Marca los que ya has colocado. Puedes ponerles nombre y guardar el grupo para usarlo en cualquiera de tus campañas.' },
       { target: 'e-proposal', title: '¿No sabes qué poner?', text: 'Con los jugadores marcados, pide una propuesta a su medida. No se coloca nada hasta que la aceptas.' },
       { target: 'e-catalog', title: 'O elígelos tú', text: 'Busca en el catálogo, añádelos a la campaña y márcalos arriba para que participen.' },

@@ -103,6 +103,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Cada punto gastado se anota con el nivel que lo dio** (`PointSpend`, reglas en `characters/points.rules.ts`), empezando por el nivel más bajo con puntos sin gastar. Bajar de nivel deshace justo lo de los niveles perdidos, atributos y rangos de habilidad, y al volver a subir se reparten de nuevo. Todo lo que gaste o devuelva puntos debe escribir ahí. Los personajes anteriores (`pointsTracked: false`) reciben un historial aproximado al arrancar (`guessed`). Se ve en `PointHistory`, en la ficha del jugador y en la del máster
 - **Reiniciar puntos** (`resetPoints`): el jugador recupera todos los gastados. Solo fuera de combate y con vida y recurso al máximo; si no, serviría para curarse
 - **Descanso del grupo** (`POST /campaigns/:id/rest`, reglas en `characters/rest.rules.ts`): el corto devuelve la mitad y no levanta a los caídos; el largo lo devuelve todo y los levanta. También a los NPC. No se puede en combate
+- **Dar experiencia y oro a todo el grupo** (`POST /campaigns/:id/award`, `PartyAward`): lo recibe quien está presente, igual que una misión, y sale en la narración
 - **Los atributos no se reparten en pleno combate** (`allocateStatPoint`): subir Constitución curaría
 - **El modificador de atributo se frena por encima de 20** (+1 cada 4 puntos): los atributos no tienen tope y sin eso, a nivel 20, el principal acertaría siempre
 - **Los estados que quitan el turno no se encadenan** (`thenImmune` en `status_effects.json`), y el veneno y similares crecen con la vida máxima, con tope
@@ -140,7 +141,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `SavedEncounter` es del máster, no de la campaña: guarda `enemyId` y, solo si se lo puso él, el nombre (`campaigns/encounters.service.ts`, `/encounters`). Al colocarlo salen con toda la vida y marcados para el combate
 - A un enemigo que está luchando no se le cambia el nombre ni se le quita; "Quitar todos" lo respeta
 - Los números de los repetidos (Goblin 2) salen de `campaigns/enemy-names.ts`. En pantalla, `encounter-enemies.tsx`
-- **Dificultad según el grupo** (`campaigns/encounter.rules.ts`): compara lo que suma el `xpReward` de los enemigos con `jugadores × 100 × (2 × nivel − 1) ÷ 6` (el doble a nivel 1). `/encounters/propose` busca enemigos para esa cuenta sin colocarlos y `/encounters/place` los coloca. `frontend/src/lib/encounters.ts` replica la estimación: si cambia uno, cambia el otro. En pantalla, `encounter-proposal.tsx`
+- **Dificultad según el grupo** (`campaigns/encounter.rules.ts`): compara lo que suma el `xpReward` de los enemigos con `jugadores × 100 × (2 × nivel − 1) ÷ 6` (el doble a nivel 1). `/encounters/propose` busca enemigos de una categoría para esa cuenta, mezclando hasta cuatro tipos, sin colocarlos y `/encounters/place` los coloca. `frontend/src/lib/encounters.ts` replica la estimación: si cambia uno, cambia el otro. En pantalla, `encounter-proposal.tsx`
 
 ## Combates entre jugadores
 
@@ -286,6 +287,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `StartingSummary` — Con qué empieza un personaje
   - `PointHistory` — En qué se gastaron los puntos de cada nivel
   - `ItemStatsLine` — Efectos reales de un objeto (`lib/itemStats.ts`)
+  - `CraftingUse` — Para qué recetas sirve un objeto
   - `ItemComparisonLine` — Qué cambia frente a lo que se lleva puesto (`lib/itemComparison.ts`)
   - `Notices`, `AbsentNotice`, `OfflineTurnNotice`, `CharacterSwitchNotice` — Avisos
   - `Working` — La rueda de carga: `WorkingNotice` (abajo, en `layout.tsx`) y `LoadingText` (dentro de una sección)
@@ -402,7 +404,7 @@ El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raz
 
 ## Pantallas de la partida
 
-- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y las pestañas pasan por delante de lo demás (`UP_FRONT`); fuera de él, Fabricar y, si el máster la abre, Tienda
+- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y el contenido de la pestaña pasan por delante de lo demás (`UP_FRONT`). Allí las pestañas son una fila fija abajo, y `openTab` lleva hasta su contenido; fuera del combate, Fabricar y, si el máster la abre, Tienda
 - **Máster** (`/master/[code]`), todo en una página, y por pestañas en el móvil (`TABS`): jugadores, misiones, enemigos, NPC, narración, tienda, chat y dados. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
 - En combate, el máster despliega el mapa con "Ver Mapa"
 
