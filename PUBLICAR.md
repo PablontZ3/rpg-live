@@ -93,6 +93,37 @@ Las partidas de tu PC y las de internet son distintas: cada una tiene su base de
 Los scripts de `backend/scripts/` actúan sobre la base de `backend/.env`. No pongas ahí la dirección de Neon:
 `reset-db` borraría las partidas de internet.
 
+## Copias de seguridad
+
+- **Lo de las últimas 6 horas** se puede recuperar siempre: Neon guarda ese historial en su plan gratuito.
+- **Lo anterior**, con la copia diaria: `.github/workflows/backup-database.yml` guarda cada madrugada una copia dentro
+  de Neon, llamada `copia-<fecha>`, que se borra sola a los 7 días. Los datos no salen de Neon.
+
+### Activar la copia diaria
+
+1. En Neon, abre la organización → **Settings** → **API keys** → **Create new** → **Project-scoped**, y elige el
+   proyecto de la web. Copia la clave: solo se enseña una vez.
+2. En GitHub, abre el repositorio → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**.
+   Nombre: `NEON_API_KEY`. Valor: la clave.
+3. Para probarla, **Actions** → **Copia diaria de la base** → **Run workflow**. La copia sale en Neon, en **Branches**.
+
+La clave permite cambiar y borrar la base de la web: no la pongas en ningún otro sitio. Si se usa otro proyecto de
+Neon, cambia su identificador en `BRANCHES_URL`.
+
+GitHub avisa por correo si una copia falla, y desactiva las tareas diarias de un repositorio público tras
+[60 días sin cambios](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule):
+se vuelven a activar en **Actions**.
+
+### Recuperar
+
+Restaurar devuelve **toda** la base a ese momento: lo que haya jugado cualquiera después se pierde. Para un solo
+personaje es mejor mirarlo en la copia y devolverlo a mano.
+
+1. Que no haya nadie jugando.
+2. En Neon, **Backup & Restore**: para las últimas 6 horas, elige la hora en **From history**. Para una copia diaria,
+   quítale antes la fecha de borrado en **Branches** y elígela en **From another branch**.
+3. Neon guarda aparte lo que había, en una rama `production_old_…`, y la web sigue con la misma dirección.
+
 ## Si algo falla
 
 - **La publicación se para en `deploy-db`**: `DATABASE_URL` falta o está mal copiada. Corrígela en **Environment** y vuelve a publicar.

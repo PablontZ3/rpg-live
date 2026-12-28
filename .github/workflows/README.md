@@ -24,9 +24,14 @@ Ejecuta solo los checks del frontend:
 - Build completo de Next.js
 - **Trigger**: Push o PR a `main`/`develop` que modifique archivos en `frontend/`
 
+### `backup-database.yml` - Copia diaria de la base
+Guarda en Neon una copia de la base de la web, que se borra sola a los 7 días:
+- Necesita el secreto `NEON_API_KEY`. Pasos en `PUBLICAR.md`
+- **Trigger**: cada madrugada, o a mano desde **Actions**
+
 ## Estructura de jobs
 
-Todos los jobs siguen la misma estructura:
+Los jobs de comprobación siguen la misma estructura:
 1. **Checkout** del código
 2. **Setup Node.js 20** con cache de npm
 3. **Install dependencies** (con `--legacy-peer-deps` en backend por Swagger)
