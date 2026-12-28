@@ -337,7 +337,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     narrativeSocket.current.on('exception', onActionError);
     lobbySocket.current.on('exception', onActionError);
 
-    lobbySocket.current.on('lobby_updated', setLobby);
+    // La experiencia y el nivel llegan antes de que se haya enseñado el golpe final: a su tiempo
+    lobbySocket.current.on('lobby_updated', (l: any) => playback.current.add(() => setLobby(l)));
     // Al volver a pedir la campaña, cada pantalla descubre si la han expulsado o si ya no existe
     lobbySocket.current.on('player_kicked', () => setCampaignChangedAt(Date.now()));
     lobbySocket.current.on('campaign_deleted', () => setCampaignChangedAt(Date.now()));
@@ -353,10 +354,10 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     });
 
     // Escuchar actualizaciones de recursos (oro, XP) desde el master
-    lobbySocket.current.on('character_resource_updated', (payload: any) => {
+    lobbySocket.current.on('character_resource_updated', (payload: any) => playback.current.add(() => {
       setResourceUpdate(payload);
       setCampaignChangedAt(Date.now());
-    });
+    }));
 
     // Escuchar items otorgados desde el master
     lobbySocket.current.on('character_item_granted', (payload: any) => {

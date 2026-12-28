@@ -367,7 +367,7 @@ Durante el combate, cuando se avanza el turno (`end_turn`), el sistema procesa a
 
 `frontend/src/lib/combatLog.ts` convierte `lastAction` (`{ type, result }`), `turnLog` y `statusLog` en frases, y `CombatFeed` las muestra igual al jugador y al máster. Un tipo de acción nuevo se añade ahí, no en cada pantalla.
 
-**Se enseñan de uno en uno**: junto a `turnLog` llegan `steps` (`TurnStep`: vida y posición de todos tras cada turno; no se guardan en el registro). `useCampaignSocket` los pone en fila (`lib/combatPace.ts:Playback`) y va cambiando `combatState`, vida y registro a la vez. Mientras duran, `acting` es verdadero y `replay` dice por cuál va. **Todo evento de combate que cambie lo que se ve pasa por `playback.current.add`**: si no, se adelantaría a los turnos que aún se están enseñando. El ritmo se guarda en cada navegador (`rpg_combat_pace`), y con la pestaña oculta no se espera
+**Se enseñan de uno en uno**: junto a `turnLog` llegan `steps` (`TurnStep`: vida y posición de todos tras cada turno; no se guardan en el registro). `useCampaignSocket` los pone en fila (`lib/combatPace.ts:Playback`) y va cambiando `combatState`, vida y registro a la vez. Mientras duran, `acting` es verdadero y `replay` dice por cuál va; no es el turno de nadie, aunque se esté enseñando el suyo (una tirada de salvación), así que no se avisa de «¡Tu turno!». **Todo evento de combate que cambie lo que se ve pasa por `playback.current.add`**: si no, se adelantaría a los turnos que aún se están enseñando. El ritmo se guarda en cada navegador (`rpg_combat_pace`), y con la pestaña oculta no se espera
 
 Esto permite a todos los jugadores ver exactamente qué hicieron los enemigos durante sus turnos.
 

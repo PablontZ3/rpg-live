@@ -824,7 +824,7 @@
     "accuracy": 9,
     "speed": 12,
     "skills": ["gore_charge", "brutal_strike"],
-    "xpReward": 250,
+    "xpReward": 295,
     "behavior": "berserker"
   },
   {
@@ -856,7 +856,7 @@
     "accuracy": 10,
     "speed": 9,
     "skills": ["armor_breaker", "sword_strike"],
-    "xpReward": 285,
+    "xpReward": 350,
     "behavior": "guardian",
     "skillChance": 0.45
   },
@@ -874,7 +874,7 @@
     "speed": 10,
     "range": 5,
     "skills": ["dark_mend", "unholy_ward", "dark_orb"],
-    "xpReward": 380,
+    "xpReward": 500,
     "behavior": "support"
   },
   {
@@ -908,7 +908,7 @@
     "speed": 12,
     "range": 3,
     "skills": ["chain_lash"],
-    "xpReward": 410,
+    "xpReward": 470,
     "behavior": "assassin",
     "skillChance": 0.45
   },
@@ -1064,7 +1064,7 @@
     "accuracy": 12,
     "speed": 11,
     "skills": ["armor_breaker", "flame_breath"],
-    "xpReward": 550,
+    "xpReward": 660,
     "behavior": "guardian",
     "skillChance": 0.4
   },
@@ -1082,7 +1082,7 @@
     "speed": 15,
     "range": 5,
     "skills": ["fallen_light", "unholy_ward", "dark_orb"],
-    "xpReward": 780,
+    "xpReward": 1000,
     "behavior": "support"
   },
   {
@@ -1251,7 +1251,7 @@
     "speed": 4,
     "range": 3,
     "skills": ["spore_cloud", "rotten_perfume"],
-    "xpReward": 310,
+    "xpReward": 370,
     "behavior": "spellcaster",
     "skillChance": 0.5
   },
@@ -1269,7 +1269,7 @@
     "speed": 7,
     "range": 4,
     "skills": ["sap_mend", "mandrake_scream", "thorn_lash"],
-    "xpReward": 500,
+    "xpReward": 700,
     "behavior": "support",
     "skillChance": 0.5
   },
@@ -1304,7 +1304,7 @@
     "accuracy": 10,
     "speed": 14,
     "skills": ["savage_bite", "bite"],
-    "xpReward": 270,
+    "xpReward": 310,
     "behavior": "pack",
     "skillChance": 0.45
   },
@@ -1322,7 +1322,7 @@
     "speed": 6,
     "range": 6,
     "skills": ["disintegrate", "void_ray"],
-    "xpReward": 600,
+    "xpReward": 680,
     "behavior": "spellcaster",
     "skillChance": 0.45
   },
@@ -1340,7 +1340,7 @@
     "speed": 5,
     "range": 7,
     "skills": ["boulder_throw", "bleeding_shot"],
-    "xpReward": 700,
+    "xpReward": 830,
     "behavior": "spellcaster",
     "skillChance": 0.45
   },
@@ -1391,7 +1391,7 @@
     "accuracy": 13,
     "speed": 14,
     "skills": ["soul_whip", "spectral_wail", "life_siphon"],
-    "xpReward": 620,
+    "xpReward": 740,
     "behavior": "assassin",
     "skillChance": 0.45
   },
@@ -1408,7 +1408,7 @@
     "accuracy": 10,
     "speed": 14,
     "skills": ["ambush", "blink"],
-    "xpReward": 285,
+    "xpReward": 345,
     "behavior": "assassin",
     "skillChance": 0.45
   },
@@ -1580,7 +1580,7 @@
     "accuracy": 10,
     "speed": 15,
     "skills": ["ambush", "rending_claws"],
-    "xpReward": 285,
+    "xpReward": 390,
     "behavior": "assassin",
     "skillChance": 0.45
   },

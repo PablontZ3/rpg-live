@@ -47,12 +47,25 @@ export function flattenAction(action: any) {
 function effectsText(a: any): string {
   // «Orco: Inspirado (2 turnos)» para siete a la vez se lee mejor como «Inspirado (2 turnos): Orco, Goblin…»
   const sentences = new Map<string, string[]>();
-  for (const effect of (a.effects ?? []) as string[]) {
+  for (const effect of addUpHealing(a.effects ?? [])) {
     const [, who, what] = effect.match(/^([^:]+): (.+)$/) ?? [];
     if (what) sentences.set(what, [...(sentences.get(what) ?? []), who]);
     else sentences.set(effect, []);
   }
   return [...sentences].map(([what, who]) => ` ${who.length > 1 ? `${what}: ${NAMES.format(who)}` : who.length === 1 ? `${who[0]}: ${what}` : what}.`).join('');
+}
+
+/** Un área que roba vida cura una vez por golpe: «recupera 5 de vida» y «recupera 7 de vida» se cuentan juntas, donde salió la primera */
+function addUpHealing(effects: string[]): string[] {
+  const healed = new Map<string, number>();
+  const told = effects.map((effect) => {
+    const [, who, amount] = effect.match(/^(.+) recupera (\d+) de vida$/) ?? [];
+    if (!who) return effect;
+    const first = !healed.has(who);
+    healed.set(who, (healed.get(who) ?? 0) + Number(amount));
+    return first ? { who } : null;
+  });
+  return told.flatMap((t) => (t === null ? [] : typeof t === 'string' ? [t] : [`${t.who} recupera ${healed.get(t.who)} de vida`]));
 }
 const NAMES = new Intl.ListFormat('es', { type: 'conjunction' });
 

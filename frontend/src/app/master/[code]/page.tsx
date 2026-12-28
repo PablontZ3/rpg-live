@@ -127,7 +127,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   } = socket;
 
   // El máster solo juega los turnos de los NPC que lleva él
-  const { muted, toggleMuted } = useTurnAlert(!!combatState?.participants[combatState.turnIndex]?.npc?.controlledByMaster);
+  const { muted, toggleMuted } = useTurnAlert(!socket.replay && !!combatState?.participants[combatState.turnIndex]?.npc?.controlledByMaster);
 
   // Con varios jugadores se piden muchas veces seguidas: solo vale la última, aunque una anterior tarde más
   const latestRequest = useRef(0);
@@ -1253,7 +1253,7 @@ function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, 
       onLeave={onEnemyLeaves}
     />
   );
-  const npcTurn = currentParticipant?.npc?.controlledByMaster && currentParticipant.npc.currentHp > 0 ? currentParticipant : null;
+  const npcTurn = !replay && currentParticipant?.npc?.controlledByMaster && currentParticipant.npc.currentHp > 0 ? currentParticipant : null;
 
   return (
     <div className="space-y-3 text-sm">
