@@ -35,14 +35,15 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `races.json` | 14 | Razas |
 | `backgrounds.json` | 20 | Trasfondos: suman atributos y cambian el equipo inicial |
 | `customization.json` | 136 | 77 retratos, 13 colores, 22 títulos y 24 rasgos: solo narrativos |
-| `icons.json` | 74 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
-| `enemies.json` | 73 | 64 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
-| `items.json` | 247 | 81 armas (con 13 escudos y otros objetos de mano secundaria), 38 armaduras (con 15 yelmos), 54 accesorios, 33 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros |
-| `skills.json` | 296 | 205 de las clases (166 mejorables y 39 únicas) y 91 solo de enemigos |
+| `icons.json` | 94 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
+| `enemies.json` | 93 | 84 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
+| `items.json` | 274 | 99 armas (con 17 escudos y otros objetos de mano secundaria), 47 armaduras (con 20 yelmos), 54 accesorios, 33 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros |
+| `skills.json` | 301 | 205 de las clases (166 mejorables y 39 únicas) y 96 solo de enemigos |
 | `status_effects.json` | 43 | Estados alterados |
 | `shops.json` | 8 | Tiendas que abre el máster |
-| `recipes.json` | 43 | Recetas de fabricación |
-| `loot.json` | 31 | Botín: 9 categorías y 22 enemigos con ficha propia |
+| `recipes.json` | 61 | Recetas de fabricación |
+| `loot.json` | 36 | Botín: 9 categorías y 27 enemigos con ficha propia |
+| `adventures.json` | 4 | Aventuras preparadas para el máster, de seis escenas cada una |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
 
@@ -142,6 +143,13 @@ El combate se desarrolla en un mapa de cuadrícula:
 - A un enemigo que está luchando no se le cambia el nombre ni se le quita; "Quitar todos" lo respeta
 - Los números de los repetidos (Goblin 2) salen de `campaigns/enemy-names.ts`. En pantalla, `encounter-enemies.tsx`
 - **Dificultad según el grupo** (`campaigns/encounter.rules.ts`): compara lo que suma el `xpReward` de los enemigos con `jugadores × 100 × (2 × nivel − 1) ÷ 6` (el doble a nivel 1). `/encounters/propose` busca enemigos de una categoría para esa cuenta, mezclando hasta cuatro tipos, sin colocarlos y `/encounters/place` los coloca. `frontend/src/lib/encounters.ts` replica la estimación: si cambia uno, cambia el otro. En pantalla, `encounter-proposal.tsx`
+
+## Aventuras preparadas
+
+- `content/adventures.json`: historias por escenas (texto, nota del máster, decisión, tirada, misión, tienda y combate). En pantalla, `master/[code]/adventure-panel.tsx`. Usa los mismos eventos y peticiones que hacerlo a mano: no hay nada propio en la base de datos
+- El combate de una escena es una dificultad y una lista de enemigos posibles; `/encounters/propose` elige cuántos con `enemyIds` y `leaderId`, y `EncounterModal` se abre con ellos marcados (`placedEnemies`)
+- Por dónde va el máster se guarda en su navegador (`rpg_adventure_<campaignId>`, `lib/adventures.ts`)
+- `npm test` comprueba que cada combate sale con su dificultad para tres, cinco y siete jugadores en los dos extremos de `levels`
 
 ## Combates entre jugadores
 
@@ -405,7 +413,7 @@ El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raz
 ## Pantallas de la partida
 
 - **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y el contenido de la pestaña pasan por delante de lo demás (`UP_FRONT`). Allí las pestañas son una fila fija abajo, y `openTab` lleva hasta su contenido; fuera del combate, Fabricar y, si el máster la abre, Tienda
-- **Máster** (`/master/[code]`), todo en una página, y por pestañas en el móvil (`TABS`): jugadores, misiones, enemigos, NPC, narración, tienda, chat y dados. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
+- **Máster** (`/master/[code]`), todo en una página, y por pestañas en el móvil (`TABS`): jugadores, misiones, enemigos, NPC, narración, aventura preparada, tienda, chat y dados. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
 - En combate, el máster despliega el mapa con "Ver Mapa"
 
 ## Migraciones

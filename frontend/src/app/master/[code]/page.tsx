@@ -49,6 +49,7 @@ import { EncounterProposal } from './encounter-proposal';
 import { ItemReward, ItemRewards } from './item-rewards';
 import { LootPanel } from './loot-panel';
 import { PartyAward } from './party-award';
+import { AdventurePanel } from './adventure-panel';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
 import { RestControl } from './rest-control';
 import { StatusEditor } from './status-editor';
@@ -94,6 +95,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [skillTemplates, setSkillTemplates] = useState<any[]>([]);
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   const [showEncounterModal, setShowEncounterModal] = useState(false);
+  const [placedEnemies, setPlacedEnemies] = useState<string[] | null>(null); // los que acaba de colocar una aventura
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [tab, setTab] = useState<MasterTab>('historia');
   const [pendingLoot, setPendingLoot] = useState(0);
@@ -317,7 +319,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <p className="text-sm text-parchment-500 mb-3">
           Una campaña vive muchos combates a lo largo de la historia. Abre el constructor de encuentros para elegir quién participa, añadir enemigos nuevos del catálogo y aplicar modificadores antes de tirar iniciativa.
         </p>
-        <button onClick={() => { clearCombatError(); refresh(token); setShowEncounterModal(true); }} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
+        <button onClick={() => { clearCombatError(); refresh(token); setPlacedEnemies(null); setShowEncounterModal(true); }} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
           {combatState ? 'Ya hay un combate en curso' : finished ? 'Reabre la campaña para combatir' : stopped ? 'Reanuda la partida para combatir' : 'Nuevo encuentro'}
         </button>
       </section>
@@ -431,6 +433,24 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
       </section>
 
+      <section data-tour="m-adventure" className={`panel p-4 lg:col-span-3 ${inTab('historia')}`}>
+        <h2 className="text-parchment-300 mb-3">Aventura preparada</h2>
+        <fieldset disabled={finished} className="contents">
+          <AdventurePanel
+            campaignId={campaign.id}
+            characters={members.filter((m: any) => m.character).map((m: any) => m.character)}
+            itemTemplates={itemTemplates}
+            enemyTemplates={enemyTemplates}
+            canFight={!combatState && !stopped}
+            token={token}
+            onNarrate={(event) => raiseEvent({ campaignId: campaign.id, ...event })}
+            onRequestCheck={(check) => sendCheck('request_check', check)}
+            onEnemiesPlaced={(ids) => { clearCombatError(); setPlacedEnemies(ids); setShowEncounterModal(true); }}
+            onChanged={() => { refresh(token); notifyCampaignChanged(); }}
+          />
+        </fieldset>
+      </section>
+
       <section data-tour="m-check" className={`panel p-4 lg:col-span-3 ${inTab('historia')}`}>
         <h2 className="text-parchment-300 mb-3">Pedir una tirada</h2>
         <fieldset disabled={finished} className="contents">
@@ -484,6 +504,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           enemyTemplates={enemyTemplates}
           skillTemplates={skillTemplates}
           token={token}
+          placedEnemies={placedEnemies}
           startError={combatError}
           starting={acting}
           onClearStartError={clearCombatError}
@@ -604,10 +625,13 @@ function KickedPlayers({ players = [], onReadmit }: { players?: { userId: string
   );
 }
 
-function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, startError, starting, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
+function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, placedEnemies, startError, starting, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
   useTutorial('master-encuentro');
-  const [selectedChars, setSelectedChars] = useState<string[]>([]);
-  const [selectedEnemies, setSelectedEnemies] = useState<string[]>([]);
+  const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
+  const standing = playerCharacters.filter((c: any) => c.currentHp > 0).map((c: any) => c.id);
+  // Desde una aventura llega todo marcado, a falta de revisarlo
+  const [selectedChars, setSelectedChars] = useState<string[]>(placedEnemies ? standing : []);
+  const [selectedEnemies, setSelectedEnemies] = useState<string[]>(placedEnemies ?? []);
   const [isPvp, setIsPvp] = useState(false);
   const [pvp, setPvp] = useState<PvpChoice>(DEFAULT_PVP);
   const [selectedNpcs, setSelectedNpcs] = useState<string[]>([]);
@@ -617,9 +641,6 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const [added, setAdded] = useState<string | null>(null);
   const [showPositioning, setShowPositioning] = useState(false);
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
-  const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
-
-  const standing = playerCharacters.filter((c: any) => c.currentHp > 0).map((c: any) => c.id);
   const allMarked = standing.length > 0 && standing.every((id: string) => selectedChars.includes(id));
 
   const fighters = playerCharacters.filter((c: any) => selectedChars.includes(c.id));

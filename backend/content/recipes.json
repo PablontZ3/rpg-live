@@ -256,5 +256,164 @@
     "itemId": "basilisk_leather",
     "gold": 50,
     "ingredients": [{"itemId": "studded_leather", "quantity": 1}, {"itemId": "dragon_scale", "quantity": 1}]
+  },
+  {
+    "id": "iron_helmet",
+    "itemId": "iron_helmet",
+    "gold": 5,
+    "ingredients": [
+      { "itemId": "iron_ingot", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "dagger",
+    "itemId": "dagger",
+    "gold": 10,
+    "ingredients": [
+      { "itemId": "iron_ingot", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "longbow",
+    "itemId": "longbow",
+    "ingredients": [
+      { "itemId": "living_wood", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "staff",
+    "itemId": "staff",
+    "ingredients": [
+      { "itemId": "living_wood", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "burn_salve",
+    "itemId": "burn_salve",
+    "ingredients": [
+      { "itemId": "healing_herb", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "throwing_knives",
+    "itemId": "throwing_knives",
+    "gold": 10,
+    "ingredients": [
+      { "itemId": "beast_fang", "quantity": 3 }
+    ]
+  },
+  {
+    "id": "reinforced_leather",
+    "itemId": "reinforced_leather",
+    "gold": 5,
+    "ingredients": [
+      { "itemId": "leather_armor", "quantity": 1 },
+      { "itemId": "wolf_pelt", "quantity": 2 }
+    ]
+  },
+  {
+    "id": "cloak_of_protection",
+    "itemId": "cloak_of_protection",
+    "ingredients": [
+      { "itemId": "wolf_pelt", "quantity": 3 },
+      { "itemId": "spider_silk", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "ring_of_protection",
+    "itemId": "ring_of_protection",
+    "gold": 5,
+    "ingredients": [
+      { "itemId": "beast_fang", "quantity": 1 },
+      { "itemId": "bone_dust", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "smoke_bomb",
+    "itemId": "smoke_bomb",
+    "gold": 5,
+    "ingredients": [
+      { "itemId": "bone_dust", "quantity": 2 },
+      { "itemId": "healing_herb", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "wolfhide_coat",
+    "itemId": "wolfhide_coat",
+    "gold": 20,
+    "ingredients": [
+      { "itemId": "studded_leather", "quantity": 1 },
+      { "itemId": "wolf_pelt", "quantity": 4 }
+    ]
+  },
+  {
+    "id": "knight_blade",
+    "itemId": "knight_blade",
+    "gold": 80,
+    "ingredients": [
+      { "itemId": "longsword", "quantity": 1 },
+      { "itemId": "iron_ingot", "quantity": 4 },
+      { "itemId": "arcane_gear", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "ranger_bow",
+    "itemId": "ranger_bow",
+    "gold": 90,
+    "ingredients": [
+      { "itemId": "longbow", "quantity": 1 },
+      { "itemId": "living_wood", "quantity": 2 },
+      { "itemId": "spider_silk", "quantity": 2 }
+    ]
+  },
+  {
+    "id": "thorn_sickle",
+    "itemId": "thorn_sickle",
+    "gold": 80,
+    "ingredients": [
+      { "itemId": "living_wood", "quantity": 3 },
+      { "itemId": "beast_fang", "quantity": 3 },
+      { "itemId": "iron_ingot", "quantity": 2 }
+    ]
+  },
+  {
+    "id": "star_lantern",
+    "itemId": "star_lantern",
+    "gold": 50,
+    "ingredients": [
+      { "itemId": "wild_wand", "quantity": 1 },
+      { "itemId": "moonstone", "quantity": 2 },
+      { "itemId": "starlight_dust", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "battlemage_robe",
+    "itemId": "battlemage_robe",
+    "gold": 20,
+    "ingredients": [
+      { "itemId": "rune_robe", "quantity": 1 },
+      { "itemId": "spider_silk", "quantity": 2 },
+      { "itemId": "moonstone", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "hierophant_robe",
+    "itemId": "hierophant_robe",
+    "gold": 20,
+    "ingredients": [
+      { "itemId": "blessed_vestments", "quantity": 1 },
+      { "itemId": "spider_silk", "quantity": 2 },
+      { "itemId": "moonstone", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "virtuoso_coat",
+    "itemId": "virtuoso_coat",
+    "gold": 20,
+    "ingredients": [
+      { "itemId": "starry_robe", "quantity": 1 },
+      { "itemId": "spider_silk", "quantity": 2 },
+      { "itemId": "moonstone", "quantity": 1 }
+    ]
   }
 ]

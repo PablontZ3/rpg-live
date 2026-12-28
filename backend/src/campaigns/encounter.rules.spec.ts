@@ -3,6 +3,7 @@ import { join } from 'path';
 import { DIFFICULTIES, difficultyOf, partyBudget, proposeEnemies } from './encounter.rules';
 
 const enemies = JSON.parse(readFileSync(join(__dirname, '../../content/enemies.json'), 'utf8'));
+const adventures = JSON.parse(readFileSync(join(__dirname, '../../content/adventures.json'), 'utf8'));
 const xp = (ids: string[]) => ids.reduce((sum, id) => sum + enemies.find((e: any) => e.id === id).xpReward, 0);
 
 describe('dificultad de un encuentro', () => {
@@ -46,6 +47,37 @@ describe('dificultad de un encuentro', () => {
       const ids = proposeEnemies(pool, [1, 1, 1, 1, 1], 'balanced');
       expect(ids.length).toBeGreaterThan(6);
       expect(Math.max(...pool.map((e) => ids.filter((id) => id === e.id).length))).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('quien manda sale siempre una vez y los demás completan la cuenta', () => {
+    const pool = ['a', 'b'].map((id) => ({ id, level: 5, xpReward: 100 }));
+    const leader = { id: 'jefe', level: 9, xpReward: 300 };
+    for (let i = 0; i < 20; i++) {
+      const ids = proposeEnemies(pool, [5, 5, 5, 5, 5], 'balanced', Math.random, leader);
+      expect(ids.filter((id) => id === 'jefe')).toHaveLength(1);
+      expect(difficultyOf(xpOf(ids), [5, 5, 5, 5, 5])).toBe('balanced');
+    }
+    function xpOf(ids: string[]) {
+      return ids.reduce((sum, id) => sum + (id === 'jefe' ? 300 : 100), 0);
+    }
+    expect(proposeEnemies(pool, [1], 'easy', Math.random, leader)).toEqual(['jefe']); // solo, si ya pasa de la cuenta
+  });
+
+  it('los combates de las aventuras salen con la dificultad que dicen, de tres a siete jugadores', () => {
+    for (const { name, levels, scenes } of adventures) {
+      for (const level of levels) {
+        for (const size of [3, 5, 7]) {
+          scenes.forEach(({ encounter }: any, i: number) => {
+            if (!encounter) return;
+            const options = encounter.enemies.map((id: string) => ({ ...enemies.find((e: any) => e.id === id), category: undefined }));
+            const leader = enemies.find((e: any) => e.id === encounter.leader);
+            const party = Array(size).fill(level);
+            const ids = proposeEnemies(options, party, encounter.difficulty, Math.random, leader);
+            expect([name, i + 1, level, size, difficultyOf(xp(ids), party)]).toEqual([name, i + 1, level, size, encounter.difficulty]);
+          });
+        }
+      }
     }
   });
 

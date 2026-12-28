@@ -7,6 +7,7 @@ import { iconProblems } from './icons.rules';
 import { NPC_PORTRAIT, customizationProblems } from '../characters/customization.rules';
 import { economyProblems } from '../economy/economy.rules';
 import { lootProblems } from '../economy/loot.rules';
+import { adventureProblems } from './adventures.rules';
 
 /**
  * ContentService
@@ -21,7 +22,7 @@ import { lootProblems } from '../economy/loot.rules';
  * clase/raza esparcidos), añadir contenido nuevo es solo editar el JSON.
  */
 
-export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons';
+export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons' | 'adventures';
 
 const FILES: Record<ContentType, string> = {
   races: 'races.json',
@@ -36,6 +37,7 @@ const FILES: Record<ContentType, string> = {
   loot: 'loot.json',
   customization: 'customization.json',
   icons: 'icons.json',
+  adventures: 'adventures.json',
 };
 
 @Injectable()
@@ -54,6 +56,7 @@ export class ContentService implements OnModuleInit {
     loot: new Map(),
     customization: new Map(),
     icons: new Map(),
+    adventures: new Map(),
   };
 
   onModuleInit() {
@@ -95,6 +98,7 @@ export class ContentService implements OnModuleInit {
     const economy = { items: this.findAll('items'), shops: this.findAll('shops'), recipes: this.findAll('recipes'), classes: this.findAll('classes') };
     for (const problem of economyProblems(economy)) this.logger.warn(problem);
     for (const problem of lootProblems(this.findAll('loot'), this.findAll('enemies'), this.findAll('items'))) this.logger.warn(problem);
+    for (const problem of adventureProblems(this.findAll('adventures'), { enemies: this.findAll('enemies'), ...economy })) this.logger.warn(problem);
   }
 
   private load(type: ContentType) {

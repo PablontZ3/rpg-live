@@ -29,10 +29,11 @@ de combate.
 - **14 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat, Aasimar, Firbolg, Tabaxi
 - **20 trasfondos**, que suman atributos y cambian el equipo inicial
 - **Personalización**: 77 retratos, 13 colores, 22 títulos (algunos se consiguen al subir de nivel) y 24 rasgos, sin efecto en las reglas
-- **64 enemigos**, cada uno con su nivel y su icono, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
-- **247 objetos** en 7 categorías: 81 armas, 38 armaduras, 54 accesorios, 33 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros
-- **296 habilidades**: 205 de las clases y 91 solo de enemigos
-- **43 estados alterados**, **8 tiendas** y **43 recetas**
+- **84 enemigos**, cada uno con su nivel y su icono, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
+- **274 objetos** en 7 categorías: 99 armas, 47 armaduras, 54 accesorios, 33 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros
+- **301 habilidades**: 205 de las clases y 96 solo de enemigos
+- **43 estados alterados**, **8 tiendas** y **61 recetas**
+- **4 aventuras preparadas**, de seis escenas, para dirigir sin escribir nada
 
 **Núcleo de combate** (`combat/`): El motor está dividido en servicios especializados:
 - `combat.formulas.ts` — Funciones puras (d20, daño, XP, maxHp, maxResource)
@@ -155,6 +156,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Dar experiencia y oro a todos los jugadores conectados a la vez
    - Repartir el botín de cada victoria (oro y objetos, según `backend/content/loot.json`)
    - Crear misiones con XP, oro y objetos, y abrir tiendas
+   - Elegir una aventura preparada y lanzar cada escena con sus botones: texto, tirada, misión, tienda y combate
    - Dar un descanso corto o largo a todo el grupo
    - Ajustar vida y maná (o furia, energía...) de cada uno fuera de combate
    - Poner y quitar estados a mano en combate, añadir objetivos y hacer que un enemigo se rinda o huya

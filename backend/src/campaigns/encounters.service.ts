@@ -88,9 +88,12 @@ export class EncountersService {
       select: { character: { select: { level: true } } },
     });
     if (members.length !== ids.length) throw new NotFoundException('Alguno de esos personajes ya no está en la campaña.');
-    const options = this.content.findAll('enemies').filter((e: any) => !dto.category || e.category === dto.category);
-    const enemyIds = proposeEnemies(options as any[], members.map((m) => m.character!.level), dto.difficulty);
-    if (enemyIds.length === 0) throw new BadRequestException('No hay enemigos de ese tipo para el nivel del grupo. Prueba con otro.');
+    const options = dto.enemyIds
+      ? [...new Set(dto.enemyIds)].map((id) => ({ ...this.content.findById('enemies', id), category: undefined })) // se mezclan entre sí
+      : this.content.findAll('enemies').filter((e: any) => !dto.category || e.category === dto.category);
+    const leader = dto.leaderId ? this.content.findById('enemies', dto.leaderId) : undefined;
+    const enemyIds = proposeEnemies(options as any[], members.map((m) => m.character!.level), dto.difficulty, Math.random, leader);
+    if (enemyIds.length === 0) throw new BadRequestException(dto.enemyIds ? 'Estos enemigos son demasiado fuertes para el nivel del grupo.' : 'No hay enemigos de ese tipo para el nivel del grupo. Prueba con otro.');
     return { enemyIds };
   }
 
