@@ -35,7 +35,7 @@ import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
-import { CombatObjective, CombatParticipant, CombatState, DiceRollResult } from '@/lib/types';
+import { CombatObjective, CombatParticipant, CombatState, DiceRollResult, SceneChange } from '@/lib/types';
 import { ObjectiveForm } from './objective-form';
 import { SplitParty } from './split-party';
 import { AudienceSelect } from '@/components/shared/AudienceSelect';
@@ -96,6 +96,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   const [showEncounterModal, setShowEncounterModal] = useState(false);
   const [placedEnemies, setPlacedEnemies] = useState<string[] | null>(null); // los que acaba de colocar una aventura
+  const [advantage, setAdvantage] = useState<SceneChange['initiative']>(); // y quién sale con ventaja
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [tab, setTab] = useState<MasterTab>('historia');
   const [showNarrativeModal, setShowNarrativeModal] = useState(false);
@@ -328,7 +329,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <p className="text-sm text-parchment-500 mb-3">
           Una campaña vive muchos combates a lo largo de la historia. Abre el constructor de encuentros para elegir quién participa, añadir enemigos nuevos del catálogo y aplicar modificadores antes de tirar iniciativa.
         </p>
-        <button onClick={() => { clearCombatError(); refresh(token); setPlacedEnemies(null); setShowEncounterModal(true); }} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
+        <button onClick={() => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setShowEncounterModal(true); }} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
           {combatState ? 'Ya hay un combate en curso' : finished ? 'Reabre la campaña para combatir' : stopped ? 'Reanuda la partida para combatir' : 'Nuevo encuentro'}
         </button>
       </section>
@@ -441,6 +442,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             members={members}
             events={events}
             quests={campaign.quests ?? []}
+            npcs={campaign.npcs ?? []}
             combat={combatState}
             outcome={combatOutcome}
             onResolve={resolveEventLive}
@@ -449,7 +451,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             token={token}
             onNarrate={(event) => raiseEvent({ campaignId: campaign.id, ...event })}
             onRequestCheck={(check) => sendCheck('request_check', check)}
-            onEnemiesPlaced={(ids) => { clearCombatError(); setPlacedEnemies(ids); setShowEncounterModal(true); }}
+            onEnemiesPlaced={(ids, initiative) => { clearCombatError(); setPlacedEnemies(ids); setAdvantage(initiative); setShowEncounterModal(true); }}
             onChanged={() => { refresh(token); notifyCampaignChanged(); }}
           />
         </fieldset>
@@ -509,6 +511,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           skillTemplates={skillTemplates}
           token={token}
           placedEnemies={placedEnemies}
+          advantage={advantage}
           startError={combatError}
           starting={acting}
           onClearStartError={clearCombatError}
@@ -629,7 +632,9 @@ function KickedPlayers({ players = [], onReadmit }: { players?: { userId: string
   );
 }
 
-function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, placedEnemies, startError, starting, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
+const INITIATIVE_ADVANTAGE = 10;
+
+function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, placedEnemies, advantage, startError, starting, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
   useTutorial('master-encuentro');
   const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
   const standing = playerCharacters.filter((c: any) => c.currentHp > 0).map((c: any) => c.id);
@@ -639,7 +644,10 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const [isPvp, setIsPvp] = useState(false);
   const [pvp, setPvp] = useState<PvpChoice>(DEFAULT_PVP);
   const [selectedNpcs, setSelectedNpcs] = useState<string[]>([]);
-  const [modifiers, setModifiers] = useState<Record<string, number>>({});
+  const [modifiers, setModifiers] = useState<Record<string, number>>(() => {
+    const favoured: string[] = advantage === 'party' ? standing : advantage === 'enemies' ? placedEnemies ?? [] : [];
+    return Object.fromEntries(favoured.map((id) => [id, INITIATIVE_ADVANTAGE]));
+  });
   const [addingEnemyId, setAddingEnemyId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
@@ -729,8 +737,8 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
               {selectedChars.map((id) => {
                 const c = playerCharacters.find((x: any) => x.id === id);
                 return (
-                  <button key={id} onClick={() => toggleModifier(id, 10)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === 10 ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>
-                    {c?.name}: Ventaja de iniciativa (+10) {modifiers[id] === 10 ? '✓' : ''}
+                  <button key={id} onClick={() => toggleModifier(id, INITIATIVE_ADVANTAGE)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === INITIATIVE_ADVANTAGE ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>
+                    {c?.name}: Ventaja de iniciativa (+{INITIATIVE_ADVANTAGE}) {modifiers[id] === INITIATIVE_ADVANTAGE ? '✓' : ''}
                   </button>
                 );
               })}
@@ -771,8 +779,8 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
                 const e = campaign.enemies.find((x: any) => x.id === id);
                 if (!e) return null; // recién colocado: todavía no ha llegado la campaña nueva
                 return (
-                  <button key={id} onClick={() => toggleModifier(id, 10)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === 10 ? 'border-ember-500 bg-stone-800 text-ember-400' : 'border-stone-700 text-parchment-700'}`}>
-                    {e?.displayName}: Ventaja de iniciativa (+10) {modifiers[id] === 10 ? '✓' : ''}
+                  <button key={id} onClick={() => toggleModifier(id, INITIATIVE_ADVANTAGE)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === INITIATIVE_ADVANTAGE ? 'border-ember-500 bg-stone-800 text-ember-400' : 'border-stone-700 text-parchment-700'}`}>
+                    {e?.displayName}: Ventaja de iniciativa (+{INITIATIVE_ADVANTAGE}) {modifiers[id] === INITIATIVE_ADVANTAGE ? '✓' : ''}
                   </button>
                 );
               })}

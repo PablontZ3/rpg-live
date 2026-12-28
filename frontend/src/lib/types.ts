@@ -346,15 +346,45 @@ export interface Recipe {
   ingredients: { itemId: string; quantity?: number }[];
 }
 
+/** Lo que una decisión o una tirada cambia en esa escena o en una posterior */
+export interface SceneChange {
+  scene: number; // contando desde 1
+  note: string; // para el máster
+  text?: string; // se añade a lo que se cuenta
+  difficulty?: string;
+  initiative?: 'party' | 'enemies'; // quién sale con ventaja
+  skipEncounter?: boolean;
+  withoutLeader?: boolean;
+}
+
+export interface Reward {
+  xpReward?: number;
+  goldReward?: number;
+  itemRewards?: { itemId: string; quantity: number }[];
+}
+
+/** Alguien de la historia, listo para crearlo como NPC */
+export interface AdventureNpc {
+  id: string;
+  name: string;
+  description: string;
+  portraitId: string;
+  hp?: number; // sin vida no combate
+  weaponDamage?: string;
+  accuracy?: number;
+}
+
 export interface AdventureScene {
   title: string;
   text: string;
   hint?: string; // solo para el máster
-  options?: string[];
-  check?: { label: string; stat: string; difficulty: number; success: string; failure: string };
-  quest?: { title: string; description: string; xpReward?: number; goldReward?: number; itemRewards?: { itemId: string; quantity: number }[] };
+  cast?: string[];
+  options?: { label: string; text?: string; changes?: SceneChange[] }[];
+  check?: { label: string; stat: string; difficulty: number; success: string; failure: string; onSuccess?: SceneChange[]; onFailure?: SceneChange[] };
+  quest?: { title: string; description: string } & Reward;
+  reward?: { text: string } & Reward; // para cada uno de los que están
   shopId?: string;
-  encounter?: { difficulty: string; enemies: string[]; leader?: string };
+  encounter?: { difficulty: string; enemies: string[]; leader?: string; leaderName?: string };
 }
 
 export interface Adventure {
@@ -362,6 +392,7 @@ export interface Adventure {
   name: string;
   description: string;
   levels: [number, number];
+  cast?: AdventureNpc[];
   scenes: AdventureScene[];
 }
 

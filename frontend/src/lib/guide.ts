@@ -368,10 +368,11 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Aventuras preparadas',
         text: [
-          'Si es tu primera vez, o no has tenido tiempo de inventar nada, elige una en «Aventura preparada». Cada escena trae el texto que lees a los jugadores, una nota solo para ti y los botones de lo que pasa en ella: contar, preguntar qué hacen, pedir una tirada, crear la misión, abrir la tienda o preparar el combate.',
+          'Si es tu primera vez, o no has tenido tiempo de inventar nada, elige una en «Aventura preparada». Cada escena trae el texto que lees a los jugadores, una nota solo para ti y los botones de lo que pasa en ella: contar, preguntar qué hacen, pedir una tirada, crear a quien aparece, dar la recompensa, abrir la tienda o preparar el combate.',
+          'Hay siete, de nivel 1 a 20, y se pueden jugar seguidas: al acabar una, el grupo tiene nivel para la siguiente.',
           'Los enemigos se eligen según cuántos sois y vuestro nivel, así que la misma aventura vale para tres que para siete. «Preparar el combate» lo deja todo marcado y tú pulsas «Iniciar combate» cuando quieras.',
           'En una tirada eliges quién tira, y debajo sale cuántos lo consiguen. Si el grupo pierde un combate, haz un descanso largo y prepáralo otra vez con menos dificultad, o cuenta qué pasa tras la derrota.',
-          'Cuando preguntas qué hacen, sus votos salen en la misma escena y ahí pulsas lo que ocurre. En la última puedes completar la misión y contar un resumen con lo que decidieron, lo que intentaron y los combates que ganaron.',
+          'Cuando preguntas qué hacen, sus votos salen en la misma escena y ahí pulsas lo que ocurre. Lo que deciden y lo que consiguen en las tiradas cambia las escenas siguientes: te lo dice una nota y el combate se prepara ya con ello. En la última puedes completar la misión y contar un resumen con lo que decidieron, lo que intentaron y los combates que ganaron.',
           'Nada es obligatorio: sáltate escenas, repítelas o inventa por el medio. Por dónde vas se guarda en la campaña, así que puedes seguir desde otro aparato.',
         ],
       },

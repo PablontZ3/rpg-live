@@ -37,13 +37,13 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `customization.json` | 136 | 77 retratos, 13 colores, 22 títulos y 24 rasgos: solo narrativos |
 | `icons.json` | 94 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
 | `enemies.json` | 93 | 84 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
-| `items.json` | 274 | 99 armas (con 17 escudos y otros objetos de mano secundaria), 47 armaduras (con 20 yelmos), 54 accesorios, 33 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros |
+| `items.json` | 281 | 99 armas (con 17 escudos y otros objetos de mano secundaria), 47 armaduras (con 20 yelmos), 60 accesorios, 34 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros |
 | `skills.json` | 301 | 205 de las clases (166 mejorables y 39 únicas) y 96 solo de enemigos |
 | `status_effects.json` | 43 | Estados alterados |
 | `shops.json` | 8 | Tiendas que abre el máster |
 | `recipes.json` | 61 | Recetas de fabricación |
 | `loot.json` | 36 | Botín: 9 categorías y 27 enemigos con ficha propia |
-| `adventures.json` | 4 | Aventuras preparadas para el máster, de seis escenas cada una |
+| `adventures.json` | 7 | Aventuras preparadas para el máster, de seis escenas cada una |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
 
@@ -104,7 +104,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Cada punto gastado se anota con el nivel que lo dio** (`PointSpend`, reglas en `characters/points.rules.ts`), empezando por el nivel más bajo con puntos sin gastar. Bajar de nivel deshace justo lo de los niveles perdidos, atributos y rangos de habilidad, y al volver a subir se reparten de nuevo. Todo lo que gaste o devuelva puntos debe escribir ahí. Los personajes anteriores (`pointsTracked: false`) reciben un historial aproximado al arrancar (`guessed`). Se ve en `PointHistory`, en la ficha del jugador y en la del máster
 - **Reiniciar puntos** (`resetPoints`): el jugador recupera todos los gastados. Solo fuera de combate y con vida y recurso al máximo; si no, serviría para curarse
 - **Descanso del grupo** (`POST /campaigns/:id/rest`, reglas en `characters/rest.rules.ts`): el corto devuelve la mitad y no levanta a los caídos; el largo lo devuelve todo y los levanta. También a los NPC. No se puede en combate
-- **Dar experiencia y oro a todo el grupo** (`POST /campaigns/:id/award`, `PartyAward`): lo recibe quien está presente, igual que una misión, y sale en la narración
+- **Dar experiencia, oro y objetos a todo el grupo** (`POST /campaigns/:id/award`, `PartyAward`): lo recibe quien está presente, igual que una misión, y sale en la narración
 - **Los atributos no se reparten en pleno combate** (`allocateStatPoint`): subir Constitución curaría
 - **El modificador de atributo se frena por encima de 20** (+1 cada 4 puntos): los atributos no tienen tope y sin eso, a nivel 20, el principal acertaría siempre
 - **Los estados que quitan el turno no se encadenan** (`thenImmune` en `status_effects.json`), y el veneno y similares crecen con la vida máxima, con tope
@@ -146,8 +146,10 @@ El combate se desarrolla en un mapa de cuadrícula:
 
 ## Aventuras preparadas
 
-- `content/adventures.json`: historias por escenas (texto, nota del máster, decisión, tirada, misión, tienda y combate). En pantalla, `master/[code]/adventure-panel.tsx`. Usa los mismos eventos y peticiones que hacerlo a mano
+- `content/adventures.json`: historias por escenas (texto, nota del máster, personajes, decisión, tirada, misión, recompensa, tienda y combate). En pantalla, `master/[code]/adventure-panel.tsx`. Usa los mismos eventos y peticiones que hacerlo a mano
 - El combate de una escena es una dificultad y una lista de enemigos posibles; `/encounters/propose` elige cuántos con `enemyIds` y `leaderId`, y `EncounterModal` se abre con ellos marcados (`placedEnemies`)
+- **Las decisiones y tiradas cambian escenas** con `changes`, `onSuccess` y `onFailure` (`SceneChange`): dificultad, ventaja de iniciativa, saltarse el combate o texto añadido. Lo calcula `lib/adventures.ts:changesIn`
+- **Las siete se encadenan**: la experiencia de la misión y las recompensas de escena, sin contar los combates, deja al grupo con nivel para la siguiente (`chainLevels`, lo comprueba `npm test`)
 - El máster elige en la escena quién tira y con qué dificultad se prepara el combate. Al prepararlo otra vez se quitan los enemigos de la anterior
 - **Que una nota (`hint`) pida solo lo que se puede hacer desde la pantalla**, con el nombre real del botón, y que el combate más duro lo gane un grupo novato del nivel mínimo (`npm run balance … novatos`): el simulador se construye mejor que mucha gente
 - Por dónde va el máster y qué ha pasado en cada escena se guarda en `Campaign.adventure` (`campaigns/adventure.rules.ts`, `PUT /campaigns/:id/adventure`), y solo lo recibe él. Lo lee y escribe `useAdventureProgress`; `rev` decide cuál es más nuevo. `lib/adventures.ts` saca los resultados de las decisiones, tiradas y combates, y con ellos el resumen final

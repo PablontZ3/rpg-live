@@ -98,7 +98,7 @@ export class ContentService implements OnModuleInit {
     const economy = { items: this.findAll('items'), shops: this.findAll('shops'), recipes: this.findAll('recipes'), classes: this.findAll('classes') };
     for (const problem of economyProblems(economy)) this.logger.warn(problem);
     for (const problem of lootProblems(this.findAll('loot'), this.findAll('enemies'), this.findAll('items'))) this.logger.warn(problem);
-    for (const problem of adventureProblems(this.findAll('adventures'), { enemies: this.findAll('enemies'), ...economy })) this.logger.warn(problem);
+    for (const problem of adventureProblems(this.findAll('adventures'), { enemies: this.findAll('enemies'), customization: this.findAll('customization'), ...economy })) this.logger.warn(problem);
   }
 
   private load(type: ContentType) {

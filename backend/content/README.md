@@ -237,21 +237,41 @@ Lo que sueltan los enemigos al ganar. El máster lo reparte después. Un enemigo
 
 ## Aventuras (`adventures.json`)
 
-Historias ya escritas que el máster dirige desde su panel. `levels` son el nivel mínimo y el máximo del grupo (`[4, 6]`), y `scenes`, las escenas en orden. En cada una solo `title` y `text` son obligatorios.
+Historias ya escritas que el máster dirige desde su panel. `levels` son el nivel mínimo y el máximo del grupo (`[4, 6]`), `cast`, los personajes de la historia, y `scenes`, las escenas en orden. En cada una solo `title` y `text` son obligatorios.
 
 | Campo de la escena | Qué hace |
 | --- | --- |
 | `text` | Lo que se cuenta a los jugadores |
 | `hint` | Nota que solo ve el máster |
-| `options` | Opciones de una decisión: dos o más, distintas |
-| `check` | Tirada: `label`, `stat`, `difficulty` (de 1 a 40) y qué pasa en `success` y `failure` |
+| `cast` | Quién aparece, por su `id` en el `cast` de la aventura: el máster lo crea como NPC con un botón |
+| `options` | Decisión: dos opciones o más, con `label`, `text` (qué ocurre, para contarlo) y `changes` |
+| `check` | Tirada: `label`, `stat`, `difficulty` (de 1 a 40) y qué pasa en `success` y `failure`. `onSuccess` y `onFailure` son listas de cambios |
 | `quest` | Misión: `title`, `description` y, si se quiere, `xpReward`, `goldReward` e `itemRewards` |
+| `reward` | Lo que se da a cada uno: `text` (de dónde sale) y `xpReward`, `goldReward` o `itemRewards` |
 | `shopId` | Tienda de `shops.json` que se abre |
-| `encounter` | Combate: `difficulty` (`easy`, `balanced` o `hard`), `enemies` (los que pueden salir) y `leader` (sale siempre, una vez) |
+| `encounter` | Combate: `difficulty` (`easy`, `balanced` o `hard`), `enemies` (los que pueden salir) y `leader` (sale siempre, una vez) y `leaderName` (cómo se llama en esta historia) |
 
 ```json
 { "difficulty": "balanced", "enemies": ["goblin", "goblin_archer"], "leader": "goblin_shaman" }
 ```
+
+Cada personaje del `cast` lleva `id`, `name`, `description` (notas del máster), `portraitId` y, si puede luchar junto al grupo, `hp`, `weaponDamage` y `accuracy`.
+
+Un cambio dice qué pasa en esa escena o en una posterior por lo que decidieron o consiguieron. Lleva `scene` (contando desde 1) y `note` (para el máster) y, si se quiere:
+
+| Campo del cambio | Qué hace |
+| --- | --- |
+| `text` | Se añade a lo que se cuenta en esa escena |
+| `difficulty` | Dificultad con la que se prepara el combate |
+| `initiative` | `"party"` o `"enemies"`: quién sale con ventaja |
+| `skipEncounter` | El combate se puede saltar |
+| `withoutLeader` | Quien manda no pelea |
+
+```json
+{ "scene": 4, "note": "Llegan sin que los vean: el grupo sale con ventaja de iniciativa.", "initiative": "party" }
+```
+
+La experiencia de la misión y las recompensas debe dejar a un grupo del nivel mínimo con nivel para la aventura siguiente, aunque se salte los combates. `npm test` lo comprueba jugándolas seguidas.
 
 Cuántos enemigos salen depende del tamaño y del nivel del grupo. Pon en `enemies` algunos cercanos al nivel mínimo y otros al máximo; si no, a un grupo grande le sabrá a poco. `npm test` lo comprueba.
 

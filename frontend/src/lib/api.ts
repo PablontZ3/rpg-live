@@ -273,7 +273,7 @@ export const api = {
   rest: (campaignId: string, type: 'short' | 'long', token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/rest`, { method: 'POST', body: JSON.stringify({ type }) }, token),
   /** Lo recibe cada jugador conectado */
-  awardParty: (campaignId: string, award: { xp: number; gold: number }, token: string) =>
+  awardParty: (campaignId: string, award: { xp?: number; gold?: number; items?: { itemId: string; quantity: number }[] }, token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/award`, { method: 'POST', body: JSON.stringify(award) }, token),
   /** Por qué escena va el máster en la aventura preparada; `null` si ya no dirige ninguna */
   saveAdventure: (campaignId: string, progress: AdventureProgress | null, token: string) =>
