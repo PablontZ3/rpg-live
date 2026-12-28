@@ -150,6 +150,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - El combate de una escena es una dificultad y una lista de enemigos posibles; `/encounters/propose` elige cuántos con `enemyIds` y `leaderId`, y `EncounterModal` se abre con ellos marcados (`placedEnemies`)
 - **Las decisiones y tiradas cambian escenas** con `changes`, `onSuccess` y `onFailure` (`SceneChange`): dificultad, ventaja de iniciativa, saltarse el combate o texto añadido. Lo calcula `lib/adventures.ts:changesIn`
 - **Las siete se encadenan**: la experiencia de la misión y las recompensas de escena, sin contar los combates, deja al grupo con nivel para la siguiente (`chainLevels`, lo comprueba `npm test`)
+- De entrada tira quien mejor lo hace (`usualRollers`), o todos con `everyone`. `lifeLost` pone el botón que quita vida a quien falla
 - El máster elige en la escena quién tira y con qué dificultad se prepara el combate. Al prepararlo otra vez se quitan los enemigos de la anterior
 - **Que una nota (`hint`) pida solo lo que se puede hacer desde la pantalla**, con el nombre real del botón, y que el combate más duro lo gane un grupo novato del nivel mínimo (`npm run balance … novatos`): el simulador se construye mejor que mucha gente
 - Por dónde va el máster y qué ha pasado en cada escena se guarda en `Campaign.adventure` (`campaigns/adventure.rules.ts`, `PUT /campaigns/:id/adventure`), y solo lo recibe él. Lo lee y escribe `useAdventureProgress`; `rev` decide cuál es más nuevo. `lib/adventures.ts` saca los resultados de las decisiones, tiradas y combates, y con ellos el resumen final

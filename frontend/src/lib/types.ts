@@ -68,6 +68,7 @@ export interface Character extends CoreStats {
   ownerId?: string;
   maxHp?: number; // solo en los miembros de una campaña
   maxMp?: number;
+  modifiers?: CoreStats; // lo que suma cada atributo a una tirada, con el equipo
 }
 
 /** Con qué empezaría un personaje (GET /characters/preview) */
@@ -380,7 +381,7 @@ export interface AdventureScene {
   hint?: string; // solo para el máster
   cast?: string[];
   options?: { label: string; text?: string; changes?: SceneChange[] }[];
-  check?: { label: string; stat: string; difficulty: number; success: string; failure: string; onSuccess?: SceneChange[]; onFailure?: SceneChange[] };
+  check?: { label: string; stat: string; difficulty: number; everyone?: boolean; lifeLost?: number; success: string; failure: string; onSuccess?: SceneChange[]; onFailure?: SceneChange[] };
   quest?: { title: string; description: string } & Reward;
   reward?: { text: string } & Reward; // para cada uno de los que están
   shopId?: string;

@@ -13,6 +13,7 @@ describe('aventuras', () => {
 
   it.each([
     ['una sola opción', { options: [{ label: 'Entrar' }, { label: 'Entrar' }] }],
+    ['una trampa que quita más vida de la que hay', { check: { label: 'Saltar', stat: 'dex', difficulty: 10, lifeLost: 1.5 } }],
     ['un atributo que no existe', { check: { label: 'Saltar', stat: 'luck', difficulty: 10 } }],
     ['una tienda que no existe', { shopId: 'nada' }],
     ['un objeto que no existe', { quest: { title: 'Una', description: 'Dos', itemRewards: [{ itemId: 'nada', quantity: 1 }] } }],

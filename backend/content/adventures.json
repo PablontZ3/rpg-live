@@ -610,11 +610,12 @@
       {
         "title": "El lago",
         "text": "El agua está tan quieta que refleja estrellas que hoy no han salido. Bajo la barca suena un golpe. Otro. Es bronce. Es la campana, que late.",
-        "hint": "Pregunta quién se tira al agua y deja marcado solo a ese personaje en la tirada. Si falla, quítale vida desde su ficha: pulsa su nombre en «Jugadores».",
+        "hint": "Pregunta quién se tira al agua y deja marcado solo a ese personaje en la tirada.",
         "check": {
           "label": "Bucear hasta la campana",
           "stat": "con",
           "difficulty": 13,
+          "lifeLost": 0.25,
           "success": "Atan la cuerda a la primera.",
           "failure": "Sube sin aire: pierde un cuarto de su vida.",
           "onFailure": [
@@ -840,11 +841,13 @@
       {
         "title": "La escalera de cobre",
         "text": "La torre de la Compañía pincha el cielo. Por fuera sube una escalera de cobre, y en cada rellano hay jaulas con nubes: grises, blancas, una rosa que era un atardecer. Los guardianes no llevan llaves. Llevan pararrayos.",
-        "hint": "A quien falle, quítale un cuarto de la vida desde su ficha: pulsa su nombre en «Jugadores». Si abren las jaulas, que alguien las describa saliendo.",
+        "hint": "Si abren las jaulas, que alguien las describa saliendo.",
         "check": {
           "label": "Subir sin tocar el cobre",
           "stat": "dex",
           "difficulty": 14,
+          "everyone": true,
+          "lifeLost": 0.25,
           "success": "Llegan arriba con el pelo de punta y nada más.",
           "failure": "Un chispazo recorre la escalera entera: pierden un cuarto de su vida."
         },
@@ -1049,11 +1052,12 @@
       {
         "title": "El patio de las agujas",
         "text": "El suelo es la esfera de un reloj, y la aguja grande corta. Al otro lado están los restos de los Buitres: tres mochilas, dos cuerpos y unas huellas que siguen.",
-        "hint": "A quien falle, quítale la vida desde su ficha: pulsa su nombre en «Jugadores».",
         "check": {
           "label": "Cruzar entre dos vueltas de la aguja",
           "stat": "dex",
           "difficulty": 14,
+          "everyone": true,
+          "lifeLost": 0.33,
           "success": "Pasan limpios y oyen, al otro lado, a alguien que respira.",
           "failure": "La aguja los roza: pierden un tercio de su vida.",
           "onSuccess": [
@@ -1331,6 +1335,7 @@
           "label": "Cruzar sin escuchar las palabras",
           "stat": "wis",
           "difficulty": 16,
+          "everyone": true,
           "success": "Pasan tarareando. Alguna palabra los sigue un rato y se cansa.",
           "failure": "Una les dice su propio nombre, mal. Tardan en corregirla.",
           "onFailure": [
