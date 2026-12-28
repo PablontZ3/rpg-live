@@ -4,6 +4,8 @@ import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
 import { Logo } from '@/components/shared/Logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { forgetPlayed } from '@/lib/characterChanges';
+import { campaignCode } from '@/lib/campaignCode';
+import { canDiscard } from '@/lib/discard';
 import { api } from '@/lib/api';
 import { Character, StartingState } from '@/lib/types';
 import { EMPTY_STYLE } from '@/lib/customization';
@@ -123,17 +125,18 @@ function UnifiedHub() {
     return <AuthGate title="RPG Live" subtitle="Crea personajes, juega aventuras, o dirige campañas." expired={expired} onAuth={enter} />;
   }
 
-  async function handleJoin(code: string) {
+  async function handleJoin(typed: string) {
     if (!token) return;
+    const code = campaignCode(typed);
     if (!joinCharacterId) {
       setJoinError('Elige primero con qué personaje entrarás — no podrás cambiarlo después de unirte.');
       return;
     }
     setJoinError(null);
     try {
-      await api.joinCampaign(code.toUpperCase(), { password: joinPassword || undefined, characterId: joinCharacterId }, token);
-      forgetPlayed(code.toUpperCase());
-      router.push(`/player/${code.toUpperCase()}`);
+      await api.joinCampaign(code, { password: joinPassword || undefined, characterId: joinCharacterId }, token);
+      forgetPlayed(code);
+      router.push(`/player/${code}`);
     } catch (err: any) {
       setJoinError(err.message);
     }
@@ -621,6 +624,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
     return () => { current = false; };
   }, [step, raceId, classId, backgroundId, token]);
 
+  const close = () => canDiscard(!!name.trim() || !!raceId) && onClose();
   const once = useOnce();
   const create = () => once(async () => {
     setError(null);
@@ -666,7 +670,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
         <div className="flex items-center gap-3">
           <h2 className="text-2xl text-gold-500 mr-auto">Crear Personaje</h2>
           <TutorialButton id="crear-personaje" />
-          <button onClick={onClose} className="text-parchment-500 hover:text-parchment-300 text-3xl leading-none">×</button>
+          <button onClick={close} className="text-parchment-500 hover:text-parchment-300 text-3xl leading-none">×</button>
         </div>
 
         {/* Progress indicator */}

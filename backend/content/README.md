@@ -19,6 +19,7 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `recipes.json` | [Recetas](#recetas-recipesjson) |
 | `loot.json` | [Botín](#botín-lootjson) |
 | `adventures.json` | [Aventuras](#aventuras-adventuresjson) |
+| `companions.json` | [Compañeros](#compañeros-companionsjson) |
 
 Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría, Carisma y Velocidad). Todo personaje parte de 10 en cada uno.
 
@@ -237,7 +238,7 @@ Lo que sueltan los enemigos al ganar. El máster lo reparte después. Un enemigo
 
 ## Aventuras (`adventures.json`)
 
-Historias ya escritas que el máster dirige desde su panel. `levels` son el nivel mínimo y el máximo del grupo (`[4, 6]`), `cast`, los personajes de la historia, y `scenes`, las escenas en orden. En cada una solo `title` y `text` son obligatorios.
+Historias ya escritas que el máster dirige desde su panel. `levels` son el nivel mínimo y el máximo del grupo (`[4, 6]`), `cast`, los personajes de la historia, y `scenes`, las escenas en orden. Con `players` (`[1, 2]`: mínimo y máximo de jugadores) la aventura va suelta, fuera de las que se juegan seguidas. En cada una solo `title` y `text` son obligatorios.
 
 | Campo de la escena | Qué hace |
 | --- | --- |
@@ -250,6 +251,7 @@ Historias ya escritas que el máster dirige desde su panel. `levels` son el nive
 | `reward` | Lo que se da a cada uno: `text` (de dónde sale) y `xpReward`, `goldReward` o `itemRewards` |
 | `shopId` | Tienda de `shops.json` que se abre |
 | `encounter` | Combate: `difficulty` (`easy`, `balanced` o `hard`), `enemies` (los que pueden salir) y `leader` (sale siempre, una vez) y `leaderName` (cómo se llama en esta historia) |
+| `duel` | Combate entre jugadores, nunca a muerte: `mode` (`ffa`, todos contra todos, o `teams`), `allowItems` y `xpPrize` (experiencia para cada ganador). Solo si `players` empieza en 2 o más |
 
 ```json
 { "difficulty": "balanced", "enemies": ["goblin", "goblin_archer"], "leader": "goblin_shaman" }
@@ -272,6 +274,10 @@ Un cambio dice qué pasa en esa escena o en una posterior por lo que decidieron 
 ```
 
 La experiencia de la misión y las recompensas debe dejar a un grupo del nivel mínimo con nivel para la aventura siguiente, aunque se salte los combates. `npm test` lo comprueba jugándolas seguidas.
+
+## Compañeros (`companions.json`)
+
+Quienes acompañan en las aventuras a los grupos de uno o dos jugadores, hasta ser tres. Cada uno lleva `id`, `name`, `description` (notas del máster) y `portraitId`. El máster los crea como NPC con un botón, en el orden de la lista. Su vida, su daño y su puntería salen del nivel del grupo (`frontend/src/lib/companions.ts`).
 
 Cuántos enemigos salen depende del tamaño y del nivel del grupo. Pon en `enemies` algunos cercanos al nivel mínimo y otros al máximo; si no, a un grupo grande le sabrá a poco. `npm test` lo comprueba.
 

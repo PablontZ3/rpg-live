@@ -192,7 +192,8 @@
             "goblin",
             "goblin_archer",
             "skeleton",
-            "dark_acolyte"
+            "dark_acolyte",
+            "cultist"
           ],
           "leader": "goblin_shaman",
           "leaderName": "Ñasco, el chamán"
@@ -1919,6 +1920,375 @@
         "reward": {
           "text": "Tila arranca la última hoja y os la da. Es un dibujo de todos vosotros. Nadie mira al lado equivocado.",
           "xpReward": 600
+        }
+      }
+    ]
+  },
+  {
+    "id": "casilda_wake",
+    "name": "El velatorio de Casilda",
+    "levels": [
+      1,
+      2
+    ],
+    "players": [
+      1,
+      2
+    ],
+    "description": "En Valseca, a los muertos los vela quien no los conoció. Esta noche hace falta alguien. Basta con una persona que aguante despierta, o con dos que se turnen.",
+    "cast": [
+      {
+        "id": "abel",
+        "name": "Abel",
+        "description": "Sobrino de Casilda. Paga por adelantado, no mira el ataúd y se marcha antes de que oscurezca. Sabe lo de la deuda y no lo dice si no se lo preguntan.",
+        "portraitId": "portrait_farmer"
+      },
+      {
+        "id": "casilda",
+        "name": "Casilda",
+        "description": "Muerta desde el martes, y con sed. Vendió candiles toda su vida. A los veinte años pidió prestada una noche más, para despedirse de alguien, y nunca la devolvió. No tiene miedo: tiene prisa.",
+        "portraitId": "portrait_moon"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Se busca a quien no la conociera",
+        "text": "El anuncio está clavado en la fuente: «Se paga por velar a Casilda. Una noche. Abstenerse amigos». En la casa huele a cera y a manzanas. Abel os da la llave, un saco de velas y un consejo: «Que no se apague ninguna. Y si llaman, no abráis a la primera».",
+        "hint": "La costumbre tiene motivo: a quien la quiso le podrían pedir que ocupe su sitio. Si preguntan a Abel por qué no se queda, que se le note.",
+        "cast": [
+          "abel"
+        ],
+        "quest": {
+          "title": "El velatorio de Casilda",
+          "description": "Vela a Casilda hasta que amanezca, con las velas encendidas y sin que nadie se la lleve.",
+          "xpReward": 220,
+          "goldReward": 50,
+          "itemRewards": [
+            {
+              "itemId": "health_potion",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "title": "Las once",
+        "text": "La primera vela se apaga sola. La segunda, también. A la tercera veis la mano que la pellizca: pequeña, sucia y con prisa. Debajo del ataúd hay alguien, y está llenando un saco.",
+        "check": {
+          "label": "Oír a los ladrones antes de que os oigan",
+          "stat": "dex",
+          "difficulty": 11,
+          "success": "Una tabla cruje donde no pisa nadie de esta casa.",
+          "failure": "El que cruje es el suelo, y bajo vuestros pies.",
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "Los pillan con las manos en la cera: el grupo sale con ventaja de iniciativa.",
+              "initiative": "party"
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "giant_rat",
+            "goblin",
+            "kobold_slinger"
+          ]
+        },
+        "reward": {
+          "text": "en el saco hay velas, un reloj parado y las monedas de tres velatorios.",
+          "xpReward": 40,
+          "goldReward": 15
+        }
+      },
+      {
+        "title": "La una",
+        "text": "Casilda se sienta en el ataúd y se coloca el moño. «No gritéis, que los vecinos madrugan», dice. «¿Hay agua? Llevo desde el martes con la boca seca». Bebe. El agua no va a ninguna parte. «A las tres vendrá alguien a cobrar. ¿Jugáis a algo mientras tanto?».",
+        "hint": "Lo que hagan con ella cambia el final del combate y el de la historia. Casilda contesta a todo, menos a quién fue a despedir aquella noche.",
+        "cast": [
+          "casilda"
+        ],
+        "options": [
+          {
+            "label": "Jugar a las cartas y dejarla hablar",
+            "text": "Hace trampas. Mal, y a propósito. Entre mano y mano os cuenta cómo es quien va a venir: cobra por escrito, y le tiene miedo a la luz.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Casilda les contó su punto débil: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 6,
+                "note": "Pasaron la noche jugando con ella.",
+                "text": "En la mesa queda una partida a medias. Le tocaba repartir a ella. Alguien, antes de que cierren la tapa, le pone la baraja en el bolsillo."
+              }
+            ]
+          },
+          {
+            "label": "Preguntarle por la deuda",
+            "text": "«Pedí una noche. Era para despedirme de alguien», dice. «Llegué tarde igual». Y os enseña el papel, que ha llevado cosido al vestido cuarenta años. La letra pequeña dice que la deuda se salda con «una noche en vela».",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Han leído el contrato: la noche que debía ya la ha pagado velándose a sí misma. Pueden discutírselo y saltarse el combate.",
+                "skipEncounter": true
+              },
+              {
+                "scene": 6,
+                "note": "Saben a quién fue a despedir.",
+                "text": "Por el camino del cementerio se paran delante de otra lápida, pequeña, con un nombre que ya conocéis. Hay sitio al lado. Lo había reservado ella."
+              }
+            ]
+          },
+          {
+            "label": "Pedirle que se tumbe y cerrar la tapa",
+            "text": "Obedece. Desde dentro, muy bajito, se la oye contar las velas.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Nadie les ha avisado y el cobrador llega con más gente: el combate sube a equilibrado.",
+                "difficulty": "balanced"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Las tres menos cuarto",
+        "text": "Llaman a la puerta. «Soy su hermana», dice una voz. Llaman a la ventana. «Soy su hermana», dice la misma voz. Llaman, muy flojo, desde dentro del reloj de pared.",
+        "hint": "Casilda no tuvo hermanas. Si abren, no pasa nada malo todavía: solo entra frío y se apagan la mitad de las velas.",
+        "check": {
+          "label": "Aguantar sin abrir y con las velas encendidas",
+          "stat": "wis",
+          "difficulty": 12,
+          "success": "La voz se cansa. En el umbral queda un charco y, en el charco, una llave.",
+          "failure": "La mitad de las velas se apaga. En la otra mitad, la llama se inclina hacia la puerta.",
+          "onFailure": [
+            {
+              "scene": 5,
+              "note": "Con la mitad de las velas apagadas, el cobrador sale con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ]
+        },
+        "reward": {
+          "text": "en la caja del reloj, donde ya no llama nadie, Casilda guardaba su mejor candil y algo para el frío.",
+          "xpReward": 40,
+          "goldReward": 10,
+          "itemRewards": [
+            {
+              "itemId": "health_potion",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "title": "El cobrador",
+        "text": "A las tres entra sin llamar. Trae un libro de cuentas, un abrigo buenísimo y nada dentro del abrigo. «Doña Casilda Ríos: una noche, más intereses», lee. Luego os mira y moja la pluma. «¿O pagan los señores?».",
+        "hint": "Si le ofrecen una noche suya para saldar la cuenta, puede aceptar: pulsa «Se rinde» en su nombre. Que sepan que se cobra, algún día.",
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "skeleton",
+            "goblin",
+            "giant_rat"
+          ],
+          "leader": "imp",
+          "leaderName": "Don Ferreol, el cobrador"
+        }
+      },
+      {
+        "title": "Amanece",
+        "text": "La luz entra por la ventana y va apagando las velas, una a una, como quien da las gracias. Casilda se tumba y se alisa la falda. «Al final no era tan larga», dice. Cuando Abel abre la puerta, solo ve a una mujer muerta que sonríe, y a alguien que se ha quedado toda la noche.",
+        "hint": "Completa la misión y cuenta el resumen. Si quieres seguir: el libro de cuentas se quedó en la mesa, y hay más nombres.",
+        "cast": [
+          "abel"
+        ],
+        "reward": {
+          "text": "Casilda dejó escrito que su candil fuera para quien la velase. No gasta aceite. Pide, a cambio, que se le cuente algo.",
+          "xpReward": 100,
+          "goldReward": 25,
+          "itemRewards": [
+            {
+              "itemId": "greater_health_potion",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "borrowed_sword",
+    "name": "El torneo de la espada prestada",
+    "levels": [
+      6,
+      9
+    ],
+    "players": [
+      2,
+      7
+    ],
+    "description": "En Altarriba no hay reyes: hay un torneo al año, y quien lo gana manda hasta que anochece. Este año el grupo está en la lista, unos contra otros. Y la espada del trofeo tiene dueño.",
+    "cast": [
+      {
+        "id": "olalla",
+        "name": "Olalla, la pregonera",
+        "description": "Anuncia los combates con más emoción que quien los pelea. Lleva la cuenta de las apuestas en el brazo, con tinta. Reinó un día hace seis años y prohibió los lunes.",
+        "portraitId": "portrait_public_speaker"
+      },
+      {
+        "id": "gaspar",
+        "name": "Gaspar",
+        "description": "Cocinero del castillo. Echa adormidera en el vino para que se duerman todos y no haya final: el año pasado su hijo murió en la arena y quiere que esto se acabe.",
+        "portraitId": "portrait_cook"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Un trono con turno",
+        "text": "El trono de Altarriba está en la plaza, al sol, y ahora mismo lo ocupa un gato. «¡Vosotros!», grita una mujer con una trompeta. «¡Me faltan nombres! Quien gane reina hasta la noche, con espada, corona y derecho a una ley». La espada está clavada en un queso. Es la espada más bonita que habéis visto nunca.",
+        "hint": "Los combates entre ellos no son a muerte y al acabar recuperan la vida y el recurso con los que entraron. Que cada uno diga ya qué ley pondría: hará falta al final.",
+        "cast": [
+          "olalla"
+        ],
+        "shopId": "blacksmith",
+        "quest": {
+          "title": "El torneo de Altarriba",
+          "description": "Pelead en el torneo, averiguad quién quiere estropearlo y que alguien reine hasta que anochezca.",
+          "xpReward": 600,
+          "goldReward": 150
+        }
+      },
+      {
+        "title": "Todos contra todos",
+        "text": "La arena es la plaza del mercado con las verduras apartadas. Olalla sube a un barril. «¡Se conocen! ¡Han dormido en la misma tienda! ¡Saben quién ronca!», grita. El público, encantado. Os miráis. Es verdad que lo sabéis.",
+        "hint": "Quien quede en pie gana la ronda. Pregunta después a los demás qué le han visto hacer que no supieran.",
+        "duel": {
+          "mode": "ffa",
+          "allowItems": false,
+          "xpPrize": 60
+        }
+      },
+      {
+        "title": "El vino del descanso",
+        "text": "En el descanso sirven vino. El gato del trono lo huele, os mira y se va a dormir al otro lado de la plaza. El cocinero, detrás de la mesa, no ha apartado los ojos de vuestras copas.",
+        "cast": [
+          "gaspar"
+        ],
+        "hint": "Gaspar no quiere matar a nadie: quiere que se duerman todos y que no haya final. Su hijo murió en esta arena el año pasado.",
+        "check": {
+          "label": "Notar lo que lleva el vino",
+          "stat": "int",
+          "difficulty": 14,
+          "success": "Adormidera. Mucha. Y una pizca de laurel, porque sigue siendo cocinero.",
+          "failure": "Está bueno. Está sospechosamente bueno.",
+          "onFailure": [
+            {
+              "scene": 5,
+              "note": "Han bebido y llegan espesos al combate: los enemigos salen con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ]
+        },
+        "options": [
+          {
+            "label": "Denunciarlo ante todos",
+            "text": "Se lo llevan sin que se resista. Al pasar junto a la arena se agacha y toca el suelo, en un sitio concreto.",
+            "changes": [
+              {
+                "scene": 6,
+                "note": "Denunciaron a Gaspar.",
+                "text": "Alguien ha dejado una cazuela tapada junto al trono. Nadie la reclama. Está fría desde hace horas, y huele a laurel."
+              }
+            ]
+          },
+          {
+            "label": "Sentarse con él y escucharle",
+            "text": "Os habla de un muchacho que quería reinar un día para poner la ley de que no lloviera. Luego os dice que la espada no es del pueblo, y que hoy vienen a buscarla.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Gaspar les ha dicho quién viene y por dónde: el combate baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Escucharon a Gaspar.",
+                "text": "Gaspar se ha sentado en primera fila, en una silla. Al lado ha puesto otra, vacía. Por una vez, aplaude."
+              }
+            ]
+          },
+          {
+            "label": "Callar y tirar el vino",
+            "text": "El vino cae entre las piedras. Gaspar recoge las copas una a una, sin preguntar.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Nadie está dormido: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "La final, por equipos",
+        "text": "«¡Cambio de reglas!», grita Olalla, que acaba de inventárselo. «¡La final es por equipos! ¡Se reina a medias!». El público discute si eso es legal. La última persona que reinó lo hizo legal hace cinco años, sin querer, en una ley sobre gansos.",
+        "hint": "Reparte los equipos en la ventana del encuentro. Con dos personas es un duelo; si sois impares, que el equipo pequeño lleve a quien ganó la primera ronda.",
+        "duel": {
+          "mode": "teams",
+          "allowItems": true,
+          "xpPrize": 60
+        },
+        "reward": {
+          "text": "el público tira a la arena monedas, flores y un zapato. El zapato no lo reclama nadie.",
+          "xpReward": 100,
+          "goldReward": 60
+        }
+      },
+      {
+        "title": "Quien prestó la espada",
+        "text": "Cuando la espada sale del queso, se hace el silencio que hacen los caballos cuando va a caer un rayo. Al fondo de la plaza hay alguien con armadura negra. «La presté por un día», dice. «Hace doscientos años. Hoy vengo con gente».",
+        "hint": "Que quienes acaban de pelear entre ellos vuelvan a estar en el mismo bando es el centro de la historia: dales un momento. Si alguien le devuelve la espada con buenas palabras, puede irse: pulsa «Se rinde» en su nombre.",
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "animated_armor",
+            "orc_warrior",
+            "ogre",
+            "troll",
+            "minotaur",
+            "stone_golem"
+          ],
+          "leader": "renegade_knight",
+          "leaderName": "Ser Ausencio"
+        }
+      },
+      {
+        "title": "Hasta que anochezca",
+        "text": "La corona es de papel y le queda grande a todo el mundo. Olalla abre el libro de leyes por una página en blanco, moja la pluma y espera. Todo Altarriba espera. Hasta el gato. «Bueno», dice. «¿Qué mandáis?».",
+        "hint": "Quien ganó pone una ley, y se cumple para siempre. Completa la misión y cuenta el resumen. Si quieres seguir: la ley, dentro de un año, habrá traído consecuencias.",
+        "cast": [
+          "olalla"
+        ],
+        "reward": {
+          "text": "en el queso, debajo de la espada, había un hueco, y en el hueco, el tesoro de doscientos años de reyes de un día: lo que cada cual llevaba en los bolsillos.",
+          "xpReward": 200,
+          "goldReward": 120,
+          "itemRewards": [
+            {
+              "itemId": "ancient_coin",
+              "quantity": 1
+            },
+            {
+              "itemId": "greater_health_potion",
+              "quantity": 1
+            }
+          ]
         }
       }
     ]

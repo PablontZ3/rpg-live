@@ -65,9 +65,9 @@ describe('dificultad de un encuentro', () => {
   });
 
   it('los combates de las aventuras salen con la dificultad que dicen, de tres a siete jugadores', () => {
-    for (const { name, levels, scenes } of adventures) {
+    for (const { name, levels, scenes, players } of adventures) {
       for (const level of levels) {
-        for (const size of [3, 5, 7]) {
+        for (const size of players ?? [3, 5, 7]) {
           scenes.forEach(({ encounter }: any, i: number) => {
             if (!encounter) return;
             const options = encounter.enemies.map((id: string) => ({ ...enemies.find((e: any) => e.id === id), category: undefined }));
@@ -78,6 +78,16 @@ describe('dificultad de un encuentro', () => {
           });
         }
       }
+    }
+  });
+
+  it('no junta más de dos curanderos, contando al que manda', () => {
+    const healer = { id: 'curandero', level: 1, xpReward: 20, behavior: 'support' };
+    const pool = [healer, { id: 'otro', level: 1, xpReward: 20, behavior: 'support' }, { id: 'bruto', level: 1, xpReward: 20 }];
+    const heals = (id: string) => id !== 'bruto';
+    for (let i = 0; i < 200; i++) {
+      expect(proposeEnemies(pool, Array(10).fill(3), 'hard').filter(heals).length).toBeLessThanOrEqual(2);
+      expect(proposeEnemies(pool, Array(10).fill(3), 'hard', Math.random, healer).filter(heals).length).toBeLessThanOrEqual(2);
     }
   });
 

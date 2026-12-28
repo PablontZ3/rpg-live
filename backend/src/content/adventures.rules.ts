@@ -1,11 +1,12 @@
 import { MAX_LEVELS_ABOVE, DIFFICULTIES } from '../campaigns/encounter.rules';
 import { NPC_DAMAGE_PATTERN } from '../campaigns/dto/npc.dto';
-import { cumulativeXpForLevel, levelForXp } from '../combat/combat.formulas';
+import { MAX_XP_AWARD, cumulativeXpForLevel, levelForXp } from '../combat/combat.formulas';
 
 /** Reglas puras de content/adventures.json: historias por escenas que el máster cuenta desde su panel */
 
 export const STATS = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
 const MAX_DESCRIPTION = 500; // la de una misión y la de un NPC
+const PVP_MODES = ['ffa', 'teams'];
 const MAX_LABEL = 200; // lo que admite una decisión
 
 export interface Adventure {
@@ -13,6 +14,7 @@ export interface Adventure {
   name: string;
   description: string;
   levels: [number, number];
+  players?: [number, number]; // para cuántos es, si no vale para cualquiera. Va suelta: no cuenta en la cadena de aventuras seguidas
   cast?: AdventureNpc[];
   scenes: AdventureScene[];
 }
@@ -62,6 +64,7 @@ export interface AdventureScene {
   reward?: { text: string } & Reward; // para cada uno de los que están
   shopId?: string;
   encounter?: { difficulty: string; enemies: string[]; leader?: string; leaderName?: string };
+  duel?: { mode: string; allowItems: boolean; xpPrize: number }; // entre jugadores, nunca a muerte
 }
 
 interface Catalogs {
@@ -74,15 +77,23 @@ interface Catalogs {
 /** Experiencia que da a cada uno sin contar los combates, que pueden saltarse */
 export const adventureXp = ({ scenes }: Adventure): number => scenes.reduce((sum, { quest, reward }) => sum + (quest?.xpReward ?? 0) + (reward?.xpReward ?? 0), 0);
 
-/** Jugadas seguidas, de menor a mayor nivel: con qué nivel llega a cada una quien empieza la primera con el mínimo */
+/** Jugadas seguidas (sin las sueltas), de menor a mayor nivel: con qué nivel llega a cada una quien empieza la primera con el mínimo */
 export function chainLevels(adventures: Adventure[]): { adventure: Adventure; arrives: number }[] {
-  const inOrder = [...adventures].sort((a, b) => a.levels[0] - b.levels[0]);
+  const inOrder = adventures.filter((a) => !a.players).sort((a, b) => a.levels[0] - b.levels[0]);
   let xp = cumulativeXpForLevel(inOrder[0]?.levels[0] ?? 1);
   return inOrder.map((adventure) => {
     const arrives = levelForXp(xp);
     xp += adventureXp(adventure);
     return { adventure, arrives };
   });
+}
+
+/** Errores típicos al editar companions.json a mano: quienes acompañan a los grupos de uno o dos */
+export function companionProblems(companions: { id: string; name?: string; description?: string; portraitId?: string }[], customization: Catalogs['customization']): string[] {
+  return companions.flatMap(({ id, name, description, portraitId }) => [
+    ...(name && description ? [] : ['necesita `name` y `description`']),
+    ...(customization.some((o) => o.type === 'portrait' && o.id === portraitId) ? [] : [`no existe el retrato "${portraitId}"`]),
+  ].map((problem) => `companions.json, "${id}": ${problem}`));
 }
 
 /** Errores típicos al editar adventures.json a mano */
@@ -95,6 +106,9 @@ export function adventureProblems(adventures: Adventure[], { enemies, items, sho
     if (!adventure.name || !adventure.scenes?.length) return [`adventures.json, "${adventure.id}": necesita \`name\` y al menos una escena`];
     if (!(from >= 1 && to >= from && to <= 20)) return [`adventures.json, "${adventure.id}": \`levels\` son dos niveles entre 1 y 20, el menor primero`];
 
+    const [fewest, most] = adventure.players ?? [1, 1];
+    if (!(fewest >= 1 && most >= fewest)) return [`adventures.json, "${adventure.id}": \`players\` son el mínimo y el máximo de jugadores`];
+
     const cast = adventure.cast ?? [];
     const castProblems = cast.flatMap((npc) => [
       ...(!npc.name || !npc.description || npc.description.length > MAX_DESCRIPTION ? [`necesita \`name\` y una \`description\` de ${MAX_DESCRIPTION} letras como mucho`] : []),
@@ -103,7 +117,7 @@ export function adventureProblems(adventures: Adventure[], { enemies, items, sho
     ].map((problem) => `adventures.json, "${adventure.id}", personaje "${npc.id}": ${problem}`));
 
     return [...castProblems, ...adventure.scenes.flatMap((scene, i) => {
-      const { options, check, quest, reward, encounter } = scene;
+      const { options, check, quest, reward, encounter, duel } = scene;
       const problems: string[] = [];
       if (!scene.title || !scene.text) problems.push('necesita `title` y `text`');
       if (options && (options.length < 2 || new Set(options.map((o) => o.label)).size < options.length || options.some((o) => !o.label || o.label.length > MAX_LABEL))) {
@@ -125,6 +139,8 @@ export function adventureProblems(adventures: Adventure[], { enemies, items, sho
       if (quest && (!quest.title || !quest.description || quest.description.length > MAX_DESCRIPTION)) problems.push(`\`quest\` necesita \`title\` y una \`description\` de ${MAX_DESCRIPTION} letras como mucho`);
       for (const { itemId } of [...(quest?.itemRewards ?? []), ...(reward?.itemRewards ?? [])]) if (!has(items, itemId)) problems.push(`no existe el objeto "${itemId}"`);
       if (scene.shopId && !has(shops, scene.shopId)) problems.push(`no existe la tienda "${scene.shopId}"`);
+      if (duel && (!PVP_MODES.includes(duel.mode) || typeof duel.allowItems !== 'boolean' || !(duel.xpPrize >= 0 && duel.xpPrize <= MAX_XP_AWARD))) problems.push(`\`duel\` necesita \`mode\` (${PVP_MODES.join(' o ')}), \`allowItems\` y \`xpPrize\``);
+      if (duel && (adventure.players?.[0] ?? 1) < 2) problems.push('un `duel` necesita que `players` empiece en 2 o más');
       if (encounter) {
         const all = [...(encounter.enemies ?? []), ...(encounter.leader ? [encounter.leader] : [])];
         for (const id of all) if (!((enemyById.get(id)?.xpReward ?? 0) > 0)) problems.push(`no existe el enemigo "${id}", o es una invocación`);

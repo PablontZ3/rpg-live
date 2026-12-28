@@ -394,6 +394,7 @@ export interface AdventureScene {
   reward?: { text: string } & Reward; // para cada uno de los que están
   shopId?: string;
   encounter?: { difficulty: string; enemies: string[]; leader?: string; leaderName?: string };
+  duel?: Pick<PvpRules, 'mode' | 'allowItems' | 'xpPrize'>;
 }
 
 export interface Adventure {
@@ -401,6 +402,7 @@ export interface Adventure {
   name: string;
   description: string;
   levels: [number, number];
+  players?: [number, number]; // para cuántos es, si no vale para cualquiera
   cast?: AdventureNpc[];
   scenes: AdventureScene[];
 }
