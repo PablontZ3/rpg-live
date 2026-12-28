@@ -1,4 +1,4 @@
-import { AbilityCheck, Adventure, AdventureProgress, GameEvent, SceneResult } from './types';
+import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, GameEvent, SceneChange, SceneResult } from './types';
 import { optionLabel } from './votes';
 
 const EMPTY = { rev: 1, scene: 0, done: [], since: '', results: {} };
@@ -24,8 +24,8 @@ const latest = <T extends { createdAt: string }>(list: T[]): T | undefined =>
   list.reduce<T | undefined>((last, item) => (!last || item.createdAt > last.createdAt ? item : last), undefined);
 
 /** La última vez que se planteó esa decisión en esta aventura */
-export const decisionOf = (options: string[] | undefined, events: GameEvent[], since: string) =>
-  options && latest(events.filter((e) => e.type === 'DECISION' && e.createdAt > since && e.options?.map(optionLabel).join('\n') === options.join('\n')));
+export const decisionOf = (options: AdventureScene['options'], events: GameEvent[], since: string) =>
+  options && latest(events.filter((e) => e.type === 'DECISION' && e.createdAt > since && e.options?.map(optionLabel).join('\n') === options.map(optionLabel).join('\n')));
 
 /** La última vez que se pidió esa tirada en esta aventura */
 export const checkOf = (label: string | undefined, checks: AbilityCheck[], since: string) =>
@@ -45,6 +45,18 @@ export function settledResults(adventure: Adventure, { since, results }: Adventu
   });
   return settled;
 }
+
+/** Lo que ha cambiado en una escena por lo que decidieron o consiguieron antes, o en ella misma */
+export const changesIn = (adventure: Adventure, { results }: AdventureProgress, scene: number): SceneChange[] =>
+  adventure.scenes
+    .flatMap(({ options, check }, i) => {
+      const result = results[i] ?? {};
+      return [
+        ...(options?.find((o) => o.label === result.choice)?.changes ?? []),
+        ...((result.check === undefined ? undefined : result.check ? check?.onSuccess : check?.onFailure) ?? []),
+      ];
+    })
+    .filter((change) => change.scene === scene + 1);
 
 /** Lo que se cuenta a los jugadores al acabar */
 export function adventureSummary(adventure: Adventure, { results }: AdventureProgress, characters: { name: string; level: number }[]): string {

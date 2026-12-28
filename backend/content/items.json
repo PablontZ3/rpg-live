@@ -2391,5 +2391,108 @@
     "description": "Tres plumas, tres historias, ninguna cierta.",
     "equipable": {"slot": "helmet", "armorBonus": 1, "equipmentBonus": 2},
     "statModifiers": {"cha": 2, "con": 1}
+  },
+  {
+    "id": "lina_bread",
+    "name": "Pan de Lina",
+    "category": "Consumibles",
+    "sellPrice": 5,
+    "description": "Está torcido. Cura como si no lo estuviera.",
+    "usable": {
+      "effect": "heal",
+      "target": "ally",
+      "value": 30
+    }
+  },
+  {
+    "id": "pocket_mirror",
+    "name": "Espejo de Bolsillo",
+    "category": "Accesorios",
+    "sellPrice": 40,
+    "description": "Tu reflejo parpadea medio segundo antes que tú. Ayuda a ver venir las cosas.",
+    "equipable": {
+      "slot": "accessory1",
+      "equipmentBonus": 2
+    },
+    "statModifiers": {
+      "dex": 1,
+      "cha": 1
+    }
+  },
+  {
+    "id": "alcaravan_bell",
+    "name": "Campanilla de Alcaraván",
+    "category": "Accesorios",
+    "sellPrice": 50,
+    "description": "No suena casi nunca. Cuando suena, conviene mirar atrás.",
+    "equipable": {
+      "slot": "necklace",
+      "equipmentBonus": 1
+    },
+    "statModifiers": {
+      "wis": 2,
+      "con": 2
+    }
+  },
+  {
+    "id": "open_jar",
+    "name": "Frasco Abierto",
+    "category": "Accesorios",
+    "sellPrice": 80,
+    "description": "A veces, dentro, llueve un poco.",
+    "equipable": {
+      "slot": "accessory1",
+      "regeneration": 3
+    },
+    "statModifiers": {
+      "con": 2,
+      "spd": 2
+    }
+  },
+  {
+    "id": "patient_key",
+    "name": "Llave de la Ciudad Paciente",
+    "category": "Accesorios",
+    "sellPrice": 130,
+    "description": "No abre nada. Es para que sepas que puedes volver.",
+    "equipable": {
+      "slot": "necklace",
+      "armorBonus": 2,
+      "equipmentBonus": 2
+    },
+    "statModifiers": {
+      "con": 4
+    }
+  },
+  {
+    "id": "bookmark_ribbon",
+    "name": "Punto de Lectura",
+    "category": "Accesorios",
+    "sellPrice": 150,
+    "description": "Marca siempre la página por la que vas, aunque no estés leyendo.",
+    "equipable": {
+      "slot": "accessory1",
+      "equipmentBonus": 2
+    },
+    "statModifiers": {
+      "int": 2,
+      "wis": 2,
+      "dex": 2
+    }
+  },
+  {
+    "id": "thaw_heart",
+    "name": "Piedra de Deshielo",
+    "category": "Accesorios",
+    "sellPrice": 200,
+    "description": "Está caliente. Nadie sabe por qué, y no hace falta.",
+    "equipable": {
+      "slot": "ring1",
+      "regeneration": 8
+    },
+    "statModifiers": {
+      "con": 4,
+      "str": 2
+    }
   }
 ]
