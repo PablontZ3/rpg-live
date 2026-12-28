@@ -182,7 +182,7 @@ const TUTORIALS = {
       { target: 'm-adventure', title: 'Aventura preparada', text: '¿No tienes historia? Elige una. Trae los textos, las tiradas, la misión y los combates, y tú los vas lanzando escena a escena.' },
       { target: 'm-encounter', title: 'Encuentro', text: 'Prepara un combate: quién lucha, contra qué enemigos y dónde empieza cada uno. También combates entre jugadores.' },
       { target: 'm-combat', title: 'Combate activo', text: 'Mientras dura, ajustas la vida, pones estados, ves el mapa y llevas a tus NPC.' },
-      { target: 'm-players', title: 'Jugadores', text: 'Pulsa un nombre para abrir su ficha y darle oro, experiencia u objetos. Debajo están el descanso, dar experiencia y oro a todos a la vez, separar al grupo en dos escenas y, tras una victoria, el botín por repartir.' },
+      { target: 'm-players', title: 'Jugadores', text: 'Pulsa un nombre para abrir su ficha y darle oro, experiencia u objetos. Debajo están el descanso, dar experiencia y oro a todos a la vez y separar al grupo en dos escenas. El botín de cada victoria sale arriba del todo, hasta que lo repartes.' },
       { target: 'm-check', title: 'Pedir una tirada', text: '¿Consiguen abrir la puerta? Elige atributo, dificultad y quién tira. La dificultad puede ser secreta.' },
       { target: 'm-npc', title: 'NPC', text: 'Tus personajes. Si les pones vida, pueden luchar junto al grupo, manejados por ti o solos.' },
       { target: 'm-shop', title: 'Tienda', text: 'Ábrela cuando el grupo llegue a un sitio que la tenga y ciérrala cuando se vayan.' },

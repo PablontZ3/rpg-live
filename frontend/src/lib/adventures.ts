@@ -1,23 +1,67 @@
-/** Por dónde va el máster en la aventura de cada campaña. Se guarda en su navegador: los jugadores no lo ven */
-export interface AdventureProgress {
-  adventureId: string;
-  scene: number;
-  done: string[]; // "escena:paso"
-  placed?: { scene: number; enemyInstanceIds: string[] }; // los del último combate preparado
+import { AbilityCheck, Adventure, AdventureProgress, GameEvent, SceneResult } from './types';
+import { optionLabel } from './votes';
+
+const EMPTY = { rev: 1, scene: 0, done: [], since: '', results: {} };
+
+/** Lo último que ha pasado en la campaña, para no confundirlo con lo que pase en la aventura que empieza ahora */
+export function startAdventure(adventureId: string, happened: { createdAt: string }[]): AdventureProgress {
+  return { ...EMPTY, adventureId, since: happened.reduce((last, { createdAt }) => (createdAt > last ? createdAt : last), '') };
 }
 
-const key = (campaignId: string) => `rpg_adventure_${campaignId}`;
-
-export function readAdventureProgress(campaignId: string): AdventureProgress | null {
+/** Antes se guardaba en el navegador del máster. Se recoge una vez y se borra */
+export function takeSavedInBrowser(campaignId: string): AdventureProgress | null {
+  const key = `rpg_adventure_${campaignId}`;
   try {
-    const saved = JSON.parse(localStorage.getItem(key(campaignId)) ?? 'null');
-    return saved && typeof saved.adventureId === 'string' && saved.scene >= 0 && Array.isArray(saved.done) ? saved : null;
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null');
+    localStorage.removeItem(key);
+    return typeof saved?.adventureId === 'string' ? { ...EMPTY, ...saved } : null;
   } catch {
     return null;
   }
 }
 
-export function saveAdventureProgress(campaignId: string, progress: AdventureProgress | null) {
-  if (progress) localStorage.setItem(key(campaignId), JSON.stringify(progress));
-  else localStorage.removeItem(key(campaignId));
+const latest = <T extends { createdAt: string }>(list: T[]): T | undefined =>
+  list.reduce<T | undefined>((last, item) => (!last || item.createdAt > last.createdAt ? item : last), undefined);
+
+/** La última vez que se planteó esa decisión en esta aventura */
+export const decisionOf = (options: string[] | undefined, events: GameEvent[], since: string) =>
+  options && latest(events.filter((e) => e.type === 'DECISION' && e.createdAt > since && e.options?.map(optionLabel).join('\n') === options.join('\n')));
+
+/** La última vez que se pidió esa tirada en esta aventura */
+export const checkOf = (label: string | undefined, checks: AbilityCheck[], since: string) =>
+  label ? latest(checks.filter((c) => c.label === label && c.createdAt > since)) : undefined;
+
+/** Si tiran varios, sale bien cuando lo consigue al menos la mitad */
+export const isCheckPassed = ({ rolls }: AbilityCheck) => rolls.filter((r) => r.success).length * 2 >= rolls.length;
+
+/** Lo que han dado de sí las decisiones y las tiradas ya cerradas de cada escena */
+export function settledResults(adventure: Adventure, { since, results }: AdventureProgress, events: GameEvent[], checks: AbilityCheck[]): Record<string, SceneResult> {
+  const settled = { ...results };
+  adventure.scenes.forEach((scene, i) => {
+    const choice = decisionOf(scene.options, events, since)?.resolution;
+    if (choice) settled[i] = { ...settled[i], choice };
+    const check = checkOf(scene.check?.label, checks, since);
+    if (check && !check.isOpen && check.rolls.length > 0) settled[i] = { ...settled[i], check: isCheckPassed(check) };
+  });
+  return settled;
+}
+
+/** Lo que se cuenta a los jugadores al acabar */
+export function adventureSummary(adventure: Adventure, { results }: AdventureProgress, characters: { name: string; level: number }[]): string {
+  const scenes = adventure.scenes.map((scene, i) => ({ scene, result: results[i] ?? {} }));
+  const choices = scenes.flatMap(({ result }) => (result.choice ? [`· ${result.choice}`] : []));
+  const checks = scenes.flatMap(({ scene, result }) => (scene.check && result.check !== undefined ? [`· ${scene.check.label}: ${result.check ? 'lo conseguisteis' : 'no salió'}`] : []));
+  const won = scenes.filter(({ result }) => result.combat === 'victory').map(({ scene }) => scene.title);
+  const defeats = scenes.reduce((sum, { result }) => sum + (result.defeats ?? 0), 0);
+  const fights = [
+    ...(won.length > 0 ? [`Combates ganados: ${won.join(', ')}.`] : []),
+    ...(defeats > 0 ? [`Caísteis ${defeats === 1 ? 'una vez' : `${defeats} veces`}, y aun así seguisteis.`] : []),
+  ];
+  return [
+    `Fin de «${adventure.name}».`,
+    ...(choices.length > 0 ? [`Lo que decidisteis:\n${choices.join('\n')}`] : []),
+    ...(checks.length > 0 ? [`Lo que intentasteis:\n${checks.join('\n')}`] : []),
+    ...(fights.length > 0 ? [fights.join(' ')] : []),
+    `La historia la escribisteis: ${characters.map((c) => `${c.name} (nivel ${c.level})`).join(', ')}.`,
+  ].join('\n\n');
 }

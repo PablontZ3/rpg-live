@@ -98,6 +98,7 @@ model Campaign {
   currentTurn Int            @default(0)
   location    String? // "ubicación actual" que muestra la Pantalla General
   openShopId  String? // tienda abierta ahora, id de content/shops.json; null = ninguna
+  adventure   Json? // aventura preparada en marcha (campaigns/adventure.rules.ts); solo la ve el máster
 
   masterId String
   master   User   @relation("CampaignMaster", fields: [masterId], references: [id])

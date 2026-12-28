@@ -146,11 +146,11 @@ El combate se desarrolla en un mapa de cuadrícula:
 
 ## Aventuras preparadas
 
-- `content/adventures.json`: historias por escenas (texto, nota del máster, decisión, tirada, misión, tienda y combate). En pantalla, `master/[code]/adventure-panel.tsx`. Usa los mismos eventos y peticiones que hacerlo a mano: no hay nada propio en la base de datos
+- `content/adventures.json`: historias por escenas (texto, nota del máster, decisión, tirada, misión, tienda y combate). En pantalla, `master/[code]/adventure-panel.tsx`. Usa los mismos eventos y peticiones que hacerlo a mano
 - El combate de una escena es una dificultad y una lista de enemigos posibles; `/encounters/propose` elige cuántos con `enemyIds` y `leaderId`, y `EncounterModal` se abre con ellos marcados (`placedEnemies`)
 - El máster elige en la escena quién tira y con qué dificultad se prepara el combate. Al prepararlo otra vez se quitan los enemigos de la anterior
 - **Que una nota (`hint`) pida solo lo que se puede hacer desde la pantalla**, con el nombre real del botón, y que el combate más duro lo gane un grupo novato del nivel mínimo (`npm run balance … novatos`): el simulador se construye mejor que mucha gente
-- Por dónde va el máster se guarda en su navegador (`rpg_adventure_<campaignId>`, `lib/adventures.ts`)
+- Por dónde va el máster y qué ha pasado en cada escena se guarda en `Campaign.adventure` (`campaigns/adventure.rules.ts`, `PUT /campaigns/:id/adventure`), y solo lo recibe él. Lo lee y escribe `useAdventureProgress`; `rev` decide cuál es más nuevo. `lib/adventures.ts` saca los resultados de las decisiones, tiradas y combates, y con ellos el resumen final
 - `npm test` comprueba que cada combate sale con su dificultad para tres, cinco y siete jugadores en los dos extremos de `levels`
 
 ## Combates entre jugadores
@@ -389,7 +389,7 @@ Hay **9 slots**:
 - Los equipables se guardan de uno en uno; el resto se apila por `itemId`
 - Frontend: `player/[code]/shop-panel.tsx`, `crafting-panel.tsx`, `item-actions.tsx` y `master/[code]/shop-control.tsx`. El hook `useAction` muestra el resultado de una acción y evita el doble toque
 
-**Botín y recompensas**: al ganar, `combat-lifecycle.service.ts` tira `content/loot.json` (reglas en `economy/loot.rules.ts`) y lo deja en `Combat.loot` hasta que el máster lo reparte, una sola vez (`loot.service.ts`, `POST /campaigns/:id/loot/:combatId`; en pantalla, `loot-panel.tsx`, que propone un reparto entre los conectados). Las misiones dan XP, oro y objetos a cada uno (`grantQuestReward`). Los dos entregan con `characters.service.ts:grantSpoils`
+**Botín y recompensas**: al ganar, `combat-lifecycle.service.ts` tira `content/loot.json` (reglas en `economy/loot.rules.ts`) y lo deja en `Combat.loot` hasta que el máster lo reparte, una sola vez (`loot.service.ts`, `POST /campaigns/:id/loot/:combatId`; en pantalla, `loot-panel.tsx`, encima de las pestañas, que propone un reparto entre los conectados y puede hacer descansar al grupo después). Las misiones dan XP, oro y objetos a cada uno (`grantQuestReward`). Los dos entregan con `characters.service.ts:grantSpoils`
 
 **Curar fuera de combate**: `POST /characters/:id/skills/:skillId/use` gasta el recurso y aplica solo las curas de la habilidad, a quien esté en la misma escena. En pantalla, `healing-panel.tsx`
 

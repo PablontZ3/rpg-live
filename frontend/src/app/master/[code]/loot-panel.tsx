@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useState } from 'react';
 import { useAction } from '@/hooks/useAction';
 import { api } from '@/lib/api';
 import { localizeName } from '@/lib/stats';
@@ -24,31 +24,57 @@ interface LootPanelProps {
   token: string;
   combatId?: string; // al acabar uno puede haber botín nuevo
   onChanged: () => void;
-  onPending: (count: number) => void; // cuántos botines esperan, para avisar desde otra pestaña
 }
 
+type Rest = 'short' | 'long';
+
 /** Botín de cada victoria, hasta que el máster lo reparte. Lo que suelta cada enemigo está en backend/content/loot.json */
-export function LootPanel({ campaignId, characters, itemTemplates, token, combatId, onChanged, onPending }: LootPanelProps) {
+export function LootPanel({ campaignId, characters, itemTemplates, token, combatId, onChanged }: LootPanelProps) {
   const [pending, setPending] = useState<PendingLoot[]>([]);
   const load = useCallback(() => { api.getLoot(campaignId, token).then((l: any) => setPending(l)).catch(() => {}); }, [campaignId, token]);
   useEffect(load, [load, combatId]);
-  useEffect(() => onPending(pending.length), [onPending, pending.length]);
+  const [rest, setRest] = useState<Rest | ''>(''); // se recuerda para la próxima victoria
   const { run, busy, notice } = useAction(() => { load(); onChanged(); });
 
-  if (pending.length === 0) return <div className="empty:hidden">{notice}</div>;
+  /** Reparte y, si se ha elegido, descansan: así no hay que ir después a «Jugadores» */
+  async function share(loot: PendingLoot, shares: any[]) {
+    const given: any = await api.distributeLoot(campaignId, loot.combatId, shares, token);
+    if (!rest || combatId) return given;
+    try {
+      const { message } = await api.rest(campaignId, rest, token);
+      return { message: `${given?.message ?? 'Botín repartido.'} ${message}` };
+    } catch (err: any) {
+      throw new Error(`Botín repartido, pero no han podido descansar: ${err.message}`);
+    } finally {
+      load();
+    }
+  }
+
+  // Fuera de las pestañas del móvil: tras ganar se ve sin buscarlo
+  if (pending.length === 0) return <div className="lg:col-span-3 empty:hidden">{notice}</div>;
   return (
-    <div className="mt-4 pt-3 border-t border-stone-700 space-y-3">
-      <h3 className="text-gold-500">Botín por repartir</h3>
+    <section aria-label="Botín por repartir" className="lg:col-span-3 panel p-4 border-gold-500 space-y-3">
+      <h2 className="text-gold-500">Botín por repartir</h2>
       {notice}
       {pending.map((loot) => (
-        <LootShares key={loot.combatId} loot={loot} characters={characters} itemTemplates={itemTemplates} busy={busy} onShare={(shares) => run(() => api.distributeLoot(campaignId, loot.combatId, shares, token))} />
+        <LootShares key={loot.combatId} loot={loot} characters={characters} itemTemplates={itemTemplates} busy={busy} onShare={(shares) => run(() => share(loot, shares))}>
+          {!combatId && (
+            <label className="flex flex-wrap items-center gap-2 text-parchment-500">Y después
+              <select value={rest} onChange={(e) => setRest(e.target.value as Rest | '')} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1">
+                <option value="">seguir sin descansar</option>
+                <option value="short">descanso corto</option>
+                <option value="long">descanso largo</option>
+              </select>
+            </label>
+          )}
+        </LootShares>
       ))}
-    </div>
+    </section>
   );
 }
 
 /** Propone un reparto a partes iguales entre quienes están; el máster lo cambia antes de darlo */
-function LootShares({ loot, characters, itemTemplates, busy, onShare }: { loot: PendingLoot; characters: Person[]; itemTemplates: any[]; busy: boolean; onShare: (shares: any[]) => void }) {
+function LootShares({ loot, characters, itemTemplates, busy, onShare, children }: { children?: ReactNode; loot: PendingLoot; characters: Person[]; itemTemplates: any[]; busy: boolean; onShare: (shares: any[]) => void }) {
   const units = loot.items.flatMap((i) => Array.from({ length: i.quantity }, () => i.itemId));
   const here = characters.filter((c) => c.here);
   const receivers = here.length > 0 ? here : characters;
@@ -74,7 +100,7 @@ function LootShares({ loot, characters, itemTemplates, busy, onShare }: { loot: 
   }
 
   return (
-    <div className="border border-gold-600 rounded-sm p-3 space-y-3 text-sm">
+    <div className="max-w-2xl space-y-3 text-sm">
       {loot.gold > 0 && (
         <div className="space-y-2">
           <p className="text-parchment-300">{loot.gold} de oro{left !== 0 && <span className={left < 0 ? 'text-ember-400' : 'text-parchment-700'}>{left < 0 ? ` · te pasas en ${-left}` : ` · quedan ${left}`}</span>}</p>
@@ -95,6 +121,7 @@ function LootShares({ loot, characters, itemTemplates, busy, onShare }: { loot: 
           </select>
         </label>
       ))}
+      {children}
       <div className="flex flex-wrap gap-2">
         <button onClick={share} disabled={busy || left < 0} className="btn-primary text-sm disabled:opacity-40">Repartir</button>
         <button onClick={() => confirm('¿Dejar el botín? No se podrá recuperar.') && onShare([])} disabled={busy} className="btn-secondary text-sm disabled:opacity-40">Dejarlo</button>

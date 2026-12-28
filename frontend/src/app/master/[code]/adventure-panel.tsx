@@ -1,28 +1,37 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { EnemyIcon } from '@/components/shared/ParticipantIcon';
 import { LoadingText } from '@/components/shared/Working';
 import { useAction } from '@/hooks/useAction';
 import { useCatalog } from '@/hooks/useCatalog';
-import { AdventureProgress, readAdventureProgress, saveAdventureProgress } from '@/lib/adventures';
+import { useAdventureProgress } from '@/hooks/useAdventureProgress';
+import { adventureSummary, checkOf, decisionOf, isCheckPassed, settledResults, startAdventure } from '@/lib/adventures';
 import { api } from '@/lib/api';
 import { DIFFICULTIES } from '@/lib/encounters';
 import { STAT_LABELS } from '@/lib/itemStats';
 import { questReward } from '@/lib/quests';
 import { localizeName } from '@/lib/stats';
-import { AbilityCheck, Adventure, AdventureScene, CheckRequest } from '@/lib/types';
+import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, CampaignMember, CheckRequest, CombatOutcome, CombatState, GameEvent } from '@/lib/types';
+import { votersOf } from '@/lib/votes';
 
 interface AdventurePanelProps {
   campaignId: string;
-  characters: { id: string; name: string; currentHp: number }[];
+  saved?: AdventureProgress | null; // por dónde va, según el servidor
+  characters: { id: string; name: string; currentHp: number; level: number }[];
+  members: CampaignMember[];
+  events: GameEvent[];
+  quests: { id: string; title: string; completed: boolean }[];
   enemies: { id: string }[]; // los que hay ahora en la campaña
   checks: AbilityCheck[];
   itemTemplates: any[];
   enemyTemplates: any[];
+  combat: CombatState | null;
+  outcome: CombatOutcome | null; // cómo acabó el último
   canFight: boolean; // sin combate en curso, pausa ni final
   token: string;
   onNarrate: (event: { type: 'NARRATION' | 'DECISION'; text: string; options?: { label: string }[] }) => boolean;
+  onResolve: (eventId: string, option: string) => void;
   onRequestCheck: (check: CheckRequest) => boolean;
   onEnemiesPlaced: (enemyInstanceIds: string[]) => void;
   onChanged: () => void;
@@ -31,22 +40,45 @@ interface AdventurePanelProps {
 const levelsText = ([from, to]: [number, number]) => `Niveles ${from} a ${to}`;
 
 /** Historias ya escritas (backend/content/adventures.json): el máster las cuenta escena a escena con un botón para cada cosa */
-export function AdventurePanel({ campaignId, characters, enemies: placedInCampaign, checks, itemTemplates, enemyTemplates, canFight, token, onNarrate, onRequestCheck, onEnemiesPlaced, onChanged }: AdventurePanelProps) {
+export function AdventurePanel({ campaignId, saved, characters, members, events, quests, enemies: placedInCampaign, checks, itemTemplates, enemyTemplates, combat, outcome, canFight, token, onNarrate, onResolve, onRequestCheck, onEnemiesPlaced, onChanged }: AdventurePanelProps) {
   const adventures = useCatalog<Adventure>('adventures');
   const shops = useCatalog('shops');
-  const [progress, setProgress] = useState<AdventureProgress | null>(() => readAdventureProgress(campaignId));
+  const { progress, update, error: saveError } = useAdventureProgress(campaignId, saved, token);
   const { run, busy, notice } = useAction(onChanged);
   const [excluded, setExcluded] = useState<string[]>([]); // de entrada tiran todos
   const [chosenDifficulty, setChosenDifficulty] = useState<string | null>(null); // null = la que trae la escena
 
-  function update(next: AdventureProgress | null) {
-    setProgress(next);
-    saveAdventureProgress(campaignId, next);
-  }
+  const adventure = adventures.find((a) => a.id === progress?.adventureId);
+
+  // Lo que se va resolviendo se apunta en su escena, se haga aquí, en «Narrativa» o en «Pedir una tirada»
+  useEffect(() => {
+    if (!adventure) return;
+    update((now) => {
+      if (now?.adventureId !== adventure.id) return now;
+      const results = settledResults(adventure, now, events, checks);
+      return Object.keys(results).every((i) => results[i].choice === now.results[i]?.choice && results[i].check === now.results[i]?.check) ? now : { ...now, results };
+    });
+  }, [adventure, events, checks, update]);
+
+  // Y cómo acaba el combate que se preparó aquí
+  useEffect(() => {
+    update((now) => {
+      const placed = now?.placed;
+      if (!now || !placed) return now;
+      if (combat) {
+        const isThis = combat.participants.some((p) => p.enemy && placed.enemyInstanceIds.includes(p.enemy.id));
+        const combatId = isThis ? combat.id : undefined; // uno preparado a mano no cuenta para la escena
+        return placed.combatId === combatId ? now : { ...now, placed: { ...placed, combatId } };
+      }
+      if (!placed.combatId || (outcome !== 'victory' && outcome !== 'defeat')) return now;
+      const before = now.results[placed.scene];
+      const result = { ...before, combat: outcome, ...(outcome === 'defeat' ? { defeats: (before?.defeats ?? 0) + 1 } : {}) };
+      return { ...now, placed: { scene: placed.scene, enemyInstanceIds: placed.enemyInstanceIds }, results: { ...now.results, [placed.scene]: result } };
+    });
+  }, [combat, outcome, update]);
 
   if (adventures.length === 0) return <LoadingText text="Cargando aventuras…" className="text-sm" />;
 
-  const adventure = adventures.find((a) => a.id === progress?.adventureId);
   if (!progress || !adventure) {
     return (
       <div className="space-y-3">
@@ -59,7 +91,7 @@ export function AdventurePanel({ campaignId, characters, enemies: placedInCampai
                 <p className="text-xs font-mono text-parchment-700">{levelsText(a.levels)} · {a.scenes.length} escenas</p>
               </div>
               <p className="text-sm text-parchment-500 grow">{a.description}</p>
-              <button onClick={() => update({ adventureId: a.id, scene: 0, done: [] })} className="btn-secondary text-sm" aria-label={`Dirigir «${a.name}»`}>Dirigir esta</button>
+              <button onClick={() => update(() => startAdventure(a.id, [...events, ...checks]))} className="btn-secondary text-sm" aria-label={`Dirigir «${a.name}»`}>Dirigir esta</button>
             </li>
           ))}
         </ul>
@@ -72,18 +104,16 @@ export function AdventurePanel({ campaignId, characters, enemies: placedInCampai
   function goTo(next: number) {
     setExcluded([]);
     setChosenDifficulty(null);
-    update({ ...progress!, scene: next });
+    update((now) => now && { ...now, scene: next });
   }
   const isDone = (step: string) => progress.done.includes(`${index}:${step}`);
   function markDone(step: string) {
-    // Sobre lo último guardado: mientras el servidor contestaba, el máster ha podido cambiar de escena
-    const current = readAdventureProgress(campaignId) ?? progress!;
     const key = `${index}:${step}`;
-    if (!current.done.includes(key)) update({ ...current, done: [...current.done, key] });
+    update((now) => (!now || now.done.includes(key) ? now : { ...now, done: [...now.done, key] }));
   }
 
   function leave() {
-    if (confirm('¿Dejar esta aventura? Lo que ya has contado sigue en la partida, pero se pierde por qué escena ibas.')) update(null);
+    if (confirm('¿Dejar esta aventura? Lo que ya has contado sigue en la partida, pero se pierde por qué escena ibas.')) update(() => null);
   }
 
   const difficulty = chosenDifficulty ?? scene.encounter?.difficulty ?? 'balanced';
@@ -98,13 +128,19 @@ export function AdventurePanel({ campaignId, characters, enemies: placedInCampai
     const { enemyIds }: any = await api.proposeEncounter({ campaignId, characterIds: standing, difficulty, enemyIds: enemies, leaderId: leader }, token);
     const { enemyInstanceIds }: any = await api.placeEnemies(campaignId, enemyIds, token);
     markDone('encounter');
-    update({ ...(readAdventureProgress(campaignId) ?? progress!), placed: { scene: index, enemyInstanceIds } });
+    update((now) => now && { ...now, placed: { scene: index, enemyInstanceIds } });
     onEnemiesPlaced(enemyInstanceIds);
   });
 
   const { options, check, quest, shopId, encounter } = scene;
   const rolling = characters.filter((c) => !excluded.includes(c.id));
-  const rolled = check && [...checks].reverse().find((c) => c.label === check.label && c.rolls.length > 0);
+  const asked = checkOf(check?.label, checks, progress.since);
+  const rolled = asked && asked.rolls.length > 0 ? asked : undefined;
+  const passed = rolled && isCheckPassed(rolled);
+  const decision = decisionOf(options, events, progress.since);
+  const result = progress.results[index] ?? {};
+  const isLast = index === adventure.scenes.length - 1;
+  const openQuest = quests.find((q) => q.id === progress.questId && !q.completed);
   const winners = rolled ? rolled.rolls.filter((r) => r.success).length : 0;
   const foes = encounter ? [...(encounter.leader ? [encounter.leader] : []), ...encounter.enemies] : [];
   const button = (step: string, label: string, onClick: () => void, disabled = false) => (
@@ -128,6 +164,7 @@ export function AdventurePanel({ campaignId, characters, enemies: placedInCampai
       </div>
 
       {notice}
+      {saveError && <p role="alert" className="text-sm text-ember-400">{saveError}</p>}
 
       <div className="space-y-2">
         <p className="text-parchment-300 whitespace-pre-line">{scene.text}</p>
@@ -141,7 +178,8 @@ export function AdventurePanel({ campaignId, characters, enemies: placedInCampai
           <li className="space-y-1">
             <p className="text-parchment-500">Misión: {quest.title}. <span className="text-parchment-700">{quest.description} Da {questReward(quest, itemTemplates)}.</span></p>
             {button('quest', 'Crear la misión', () => run(async () => {
-              await api.createQuest(campaignId, quest, token);
+              const { id: questId } = await api.createQuest(campaignId, quest, token);
+              update((now) => now && { ...now, questId });
               markDone('quest');
               return { message: 'Misión creada. Está en «Misiones».' };
             }))}
@@ -161,7 +199,23 @@ export function AdventurePanel({ campaignId, characters, enemies: placedInCampai
           <li className="space-y-1">
             <p className="text-parchment-500">Decisión: <span className="text-parchment-700">{options.join(' · ')}</span></p>
             {button('options', 'Preguntar qué hacen', () => onNarrate({ type: 'DECISION', text: '¿Qué hacéis?', options: options.map((label) => ({ label })) }) && markDone('options'))}
-            {isDone('options') && <p className="text-xs text-parchment-700">Sus votos salen en «Narrativa», más arriba. Pulsa allí la opción que ocurre.</p>}
+            {decision && !decision.resolution && (
+              <div className="space-y-2 pt-1">
+                <p className="text-xs text-parchment-700">Pulsa lo que ocurre. Sus votos orientan, pero decides tú.</p>
+                <div className="flex flex-wrap gap-2">
+                  {options.map((option) => {
+                    const voters = votersOf(decision, option, members);
+                    return (
+                      <button key={option} onClick={() => onResolve(decision.id, option)} className="text-left px-3 py-2 rounded-sm border border-stone-600 text-parchment-300 hover:border-gold-500">
+                        {option}
+                        {voters.length > 0 && <span className="block text-xs text-gold-500">{voters.length} {voters.length === 1 ? 'voto' : 'votos'}: {voters.join(', ')}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {result.choice && <p role="status" className="text-arcane-400">Ocurre: {result.choice}</p>}
           </li>
         )}
         {check && (
@@ -180,9 +234,10 @@ export function AdventurePanel({ campaignId, characters, enemies: placedInCampai
               const { label, stat, difficulty } = check;
               if (onRequestCheck({ label, stat, difficulty, hidden: false, characterIds: rolling.map((c) => c.id) })) markDone('check');
             }, rolling.length === 0)}
+            {!rolled && result.check !== undefined && <p role="status" className={result.check ? 'text-arcane-400' : 'text-ember-400'}>{result.check ? 'Salió bien.' : 'Salió mal.'}</p>}
             {rolled && (
-              <p role="status" className={winners * 2 >= rolled.rolls.length ? 'text-arcane-400' : 'text-ember-400'}>
-                {winners === 1 ? 'Lo consigue 1' : `Lo consiguen ${winners}`} de {rolled.rolls.length}{rolled.isOpen ? ', y faltan por tirar' : winners * 2 >= rolled.rolls.length ? ': sale bien' : ': sale mal'}.
+              <p role="status" className={passed ? 'text-arcane-400' : 'text-ember-400'}>
+                {winners === 1 ? 'Lo consigue 1' : `Lo consiguen ${winners}`} de {rolled.rolls.length}{rolled.isOpen ? ', y faltan por tirar' : passed ? ': sale bien' : ': sale mal'}.
               </p>
             )}
             {rolling.length > 1 && <p className="text-xs text-parchment-700">Deja marcado solo a quien lo intente. Si tiran varios, sale bien cuando lo consigue al menos la mitad.</p>}
@@ -201,6 +256,20 @@ export function AdventurePanel({ campaignId, characters, enemies: placedInCampai
               </select>
             </label>
             {button('encounter', 'Preparar el combate', () => placeEnemies(encounter), !canFight)}
+            {result.combat && <p role="status" className={result.combat === 'victory' ? 'text-arcane-400' : 'text-ember-400'}>{result.combat === 'victory' ? 'Ganado.' : 'Perdido.'}</p>}
+          </li>
+        )}
+        {isLast && (
+          <li className="space-y-2">
+            <p className="text-parchment-500">Para terminar. <span className="text-parchment-700">El resumen recuerda a los jugadores lo que decidieron, lo que intentaron y los combates que ganaron.</span></p>
+            <div className="flex flex-wrap gap-2">
+              {openQuest && button('complete', `Completar «${openQuest.title}»`, () => run(async () => {
+                await api.setQuestCompleted(campaignId, openQuest.id, true, token);
+                markDone('complete');
+                return { message: 'Misión completada: la recompensa ya está entregada.' };
+              }))}
+              {button('summary', 'Contar el resumen', () => onNarrate({ type: 'NARRATION', text: adventureSummary(adventure, progress, characters) }) && markDone('summary'))}
+            </div>
           </li>
         )}
       </ul>
