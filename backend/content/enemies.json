@@ -874,7 +874,7 @@
     "speed": 10,
     "range": 5,
     "skills": ["dark_mend", "unholy_ward", "dark_orb"],
-    "xpReward": 285,
+    "xpReward": 380,
     "behavior": "support"
   },
   {
@@ -908,7 +908,7 @@
     "speed": 12,
     "range": 3,
     "skills": ["chain_lash"],
-    "xpReward": 350,
+    "xpReward": 410,
     "behavior": "assassin",
     "skillChance": 0.45
   },
@@ -978,7 +978,7 @@
     "speed": 12,
     "range": 5,
     "skills": ["void_ray"],
-    "xpReward": 450,
+    "xpReward": 600,
     "behavior": "spellcaster",
     "skillChance": 0.45
   },
@@ -1082,7 +1082,7 @@
     "speed": 15,
     "range": 5,
     "skills": ["fallen_light", "unholy_ward", "dark_orb"],
-    "xpReward": 585,
+    "xpReward": 780,
     "behavior": "support"
   },
   {
@@ -1269,7 +1269,7 @@
     "speed": 7,
     "range": 4,
     "skills": ["sap_mend", "mandrake_scream", "thorn_lash"],
-    "xpReward": 440,
+    "xpReward": 500,
     "behavior": "support",
     "skillChance": 0.5
   },
@@ -1316,13 +1316,13 @@
     "description": "Vigila una puerta que ya no existe.",
     "level": 13,
     "hp": 190,
-    "damage": 152,
+    "damage": 134,
     "defense": 17,
     "accuracy": 12,
     "speed": 6,
     "range": 6,
     "skills": ["disintegrate", "void_ray"],
-    "xpReward": 520,
+    "xpReward": 600,
     "behavior": "spellcaster",
     "skillChance": 0.45
   },
@@ -1340,7 +1340,7 @@
     "speed": 5,
     "range": 7,
     "skills": ["boulder_throw", "bleeding_shot"],
-    "xpReward": 600,
+    "xpReward": 700,
     "behavior": "spellcaster",
     "skillChance": 0.45
   },
@@ -1391,7 +1391,7 @@
     "accuracy": 13,
     "speed": 14,
     "skills": ["soul_whip", "spectral_wail", "life_siphon"],
-    "xpReward": 520,
+    "xpReward": 620,
     "behavior": "assassin",
     "skillChance": 0.45
   },

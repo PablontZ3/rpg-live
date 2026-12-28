@@ -441,6 +441,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             characters={members.filter((m: any) => m.character).map((m: any) => m.character)}
             itemTemplates={itemTemplates}
             enemyTemplates={enemyTemplates}
+            enemies={campaign.enemies ?? []}
+            checks={checks}
             canFight={!combatState && !stopped}
             token={token}
             onNarrate={(event) => raiseEvent({ campaignId: campaign.id, ...event })}
@@ -1505,9 +1507,9 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
       {event.resolution && <p className="text-xs text-arcane-400 mt-1">Resuelto: {event.resolution}</p>}
       {isPendingDecision && (
         <div className="mt-2 space-y-2">
-          {players.length > 0 && (
+          {players.length > 0 && options.some((o) => o.itemId || o.goldReward || o.xpReward) && (
             <select value={targetUserId} onChange={(e) => { setTargetUserId(e.target.value); setError(null); }} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs">
-              <option value="">¿A quién se lo das si hay recompensa?</option>
+              <option value="">¿Quién recibe la recompensa?</option>
               {players.map((m: any) => <option key={m.userId} value={m.userId}>{m.character.name}</option>)}
             </select>
           )}

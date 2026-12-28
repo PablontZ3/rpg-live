@@ -3,6 +3,7 @@ export interface AdventureProgress {
   adventureId: string;
   scene: number;
   done: string[]; // "escena:paso"
+  placed?: { scene: number; enemyInstanceIds: string[] }; // los del último combate preparado
 }
 
 const key = (campaignId: string) => `rpg_adventure_${campaignId}`;

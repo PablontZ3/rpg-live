@@ -370,6 +370,7 @@ export const GUIDE: GuideChapter[] = [
         text: [
           'Si es tu primera vez, o no has tenido tiempo de inventar nada, elige una en «Aventura preparada». Cada escena trae el texto que lees a los jugadores, una nota solo para ti y los botones de lo que pasa en ella: contar, preguntar qué hacen, pedir una tirada, crear la misión, abrir la tienda o preparar el combate.',
           'Los enemigos se eligen según cuántos sois y vuestro nivel, así que la misma aventura vale para tres que para siete. «Preparar el combate» lo deja todo marcado y tú pulsas «Iniciar combate» cuando quieras.',
+          'En una tirada eliges quién tira, y debajo sale cuántos lo consiguen. Si el grupo pierde un combate, haz un descanso largo y prepáralo otra vez con menos dificultad, o cuenta qué pasa tras la derrota.',
           'Nada es obligatorio: sáltate escenas, repítelas o inventa por el medio. Por dónde vas se guarda en tu navegador, no en la campaña: si cambias de aparato, elige la aventura otra vez y busca la escena.',
         ],
       },
