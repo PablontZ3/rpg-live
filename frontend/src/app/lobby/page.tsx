@@ -1,6 +1,7 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
+import { ReactNode, Suspense, useEffect, useRef, useState, useCallback } from 'react';
+import { Fold } from '@/components/shared/Fold';
 import { Logo } from '@/components/shared/Logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { forgetPlayed } from '@/lib/characterChanges';
@@ -210,11 +211,9 @@ function UnifiedHub() {
       {tab !== 'mis-campañas' && playedCampaigns.length > 0 && (
         <section aria-label="Tus partidas" className="mb-6">
           <h2 className="text-parchment-300 mb-3">Tus partidas</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {playedCampaigns.map((c) => (
-              <PlayedCampaignCard key={c.id} campaign={c} token={token} onEnter={() => router.push(`/player/${c.code}`)} onLeft={() => refresh(token)} />
-            ))}
-          </div>
+          <CampaignList campaigns={playedCampaigns} card={(c) => (
+            <PlayedCampaignCard key={c.id} campaign={c} token={token} onEnter={() => router.push(`/player/${c.code}`)} onLeft={() => refresh(token)} />
+          )} />
         </section>
       )}
 
@@ -237,24 +236,22 @@ function UnifiedHub() {
       {tab === 'mis-campañas' && (
         <section className="space-y-4">
           <button data-tour="create-campaign" onClick={() => setShowCreateCampaign(true)} className="btn-primary text-sm">+ Crear campaña</button>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {masteredCampaigns.map((c) => (
-              <CampaignCard
-                key={c.id}
-                campaign={c}
-                token={token}
-                onChanged={() => refresh(token)}
-                onEdit={() => setEditingCampaign(c)}
-                onEnter={() => router.push(`/master/${c.code}`)}
-              />
-            ))}
-            {!loaded.mastered && !error && <LoadingText text="Cargando tus campañas…" className="col-span-full" />}
-            {loaded.mastered && masteredCampaigns.length === 0 && (
-              <p className="col-span-full text-parchment-700 text-sm">
-                Todavía no has creado ninguna campaña. Crea una para convertirte en Máster.
-              </p>
-            )}
-          </div>
+          <CampaignList campaigns={masteredCampaigns} card={(c) => (
+            <CampaignCard
+              key={c.id}
+              campaign={c}
+              token={token}
+              onChanged={() => refresh(token)}
+              onEdit={() => setEditingCampaign(c)}
+              onEnter={() => router.push(`/master/${c.code}`)}
+            />
+          )} />
+          {!loaded.mastered && !error && <LoadingText text="Cargando tus campañas…" />}
+          {loaded.mastered && masteredCampaigns.length === 0 && (
+            <p className="text-parchment-700 text-sm">
+              Todavía no has creado ninguna campaña. Crea una para convertirte en Máster.
+            </p>
+          )}
           {showCreateCampaign && (
             <CampaignFormModal
               token={token}
@@ -373,6 +370,18 @@ const STATUS_NAMES: Record<string, string> = {
   PAUSED: 'En pausa',
   FINISHED: 'Terminada',
 };
+
+/** Las que siguen en marcha, a la vista; las terminadas, plegadas debajo */
+function CampaignList({ campaigns, card }: { campaigns: any[]; card: (campaign: any) => ReactNode }) {
+  const current = campaigns.filter((c) => c.status !== 'FINISHED');
+  const finished = campaigns.filter((c) => c.status === 'FINISHED');
+  return (
+    <div className="space-y-3">
+      {current.length > 0 && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{current.map(card)}</div>}
+      {finished.length > 0 && <Fold title="Terminadas" count={finished.length}><div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{finished.map(card)}</div></Fold>}
+    </div>
+  );
+}
 
 /** Una campaña en la que se juega: volver a entrar sin tener que recordar el código */
 function PlayedCampaignCard({ campaign, token, onEnter, onLeft }: any) {

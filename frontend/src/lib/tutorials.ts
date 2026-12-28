@@ -45,7 +45,7 @@ const TUTORIALS = {
       { target: 'join-character', title: 'Primero, tu personaje', text: 'Elige con quién vas a jugar. Una vez dentro no puedes cambiarlo tú; el máster sí puede.' },
       { target: 'join-code', title: 'Con código', text: 'Si te han pasado uno, escríbelo aquí. La contraseña solo hace falta si la campaña la tiene.' },
       { target: 'join-public', title: 'O elige una abierta', text: 'Estas son las campañas públicas que todavía no han empezado y admiten jugadores.' },
-      { title: 'Para volver', text: 'Las partidas en las que ya juegas salen arriba, en «Tus partidas». No hace falta que recuerdes el código.' },
+      { title: 'Para volver', text: 'Las partidas en las que ya juegas salen arriba, en «Tus partidas». No hace falta que recuerdes el código. Las terminadas están plegadas debajo.' },
     ],
   },
   'crear-personaje': {
@@ -84,7 +84,7 @@ const TUTORIALS = {
     chapter: 'objetos',
     steps: [
       { target: 'equipment', title: 'Lo que llevas puesto', text: 'Hay nueve huecos. Un arma a dos manos ocupa también la mano secundaria.' },
-      { target: 'backpack', title: 'Tu mochila', text: '«Equipar» te lo pone y «Usar» gasta una poción o parecido, para ti o para un compañero. «Dar / tirar» sirve para pasárselo a un compañero.' },
+      { target: 'backpack', title: 'Tu mochila', text: 'Con la mochila llena, los objetos se pliegan por tipo: toca un título para abrirlo y un objeto para leer más. «Equipar» te lo pone y «Usar» gasta una poción o parecido, para ti o para un compañero. «Dar / tirar» sirve para pasárselo a un compañero.' },
       { title: 'En combate', text: 'Usar un objeto o cambiar de equipo gasta tu acción secundaria, y solo puedes en tu turno.' },
     ],
   },
@@ -111,7 +111,7 @@ const TUTORIALS = {
     name: 'Misiones',
     chapter: 'historia',
     steps: [
-      { target: 'quests', title: 'Lo que tenéis pendiente', text: 'El máster añade las misiones y las marca como completadas. Si dan recompensa, la ves aquí.' },
+      { target: 'quests', title: 'Lo que tenéis pendiente', text: 'El máster añade las misiones y las marca como completadas. Si dan recompensa, la ves aquí. Las completadas quedan plegadas debajo.' },
       { title: 'Hay que estar', text: 'La recompensa solo la recibe quien está conectado al completarla, o se ha ido hace menos de un minuto.' },
     ],
   },
@@ -128,7 +128,7 @@ const TUTORIALS = {
     name: 'Tienda',
     chapter: 'objetos',
     steps: [
-      { target: 'shop', title: 'Compra y vende', text: 'Cambia entre «Comprar» y «Vender». Cada objeto dice lo que hace, lo que cuesta, para qué receta sirve y qué cambia frente a lo que llevas puesto.' },
+      { target: 'shop', title: 'Compra y vende', text: 'Cambia entre «Comprar» y «Vender». Los objetos van plegados por tipo, y puedes buscar uno o ver solo lo que mejora lo que llevas. Toca su nombre para leer más y saber para qué receta sirve.' },
       { title: 'Para vender algo que llevas puesto', text: 'Quítatelo antes en el inventario.' },
       { title: 'No está siempre', text: 'La tienda la abre el máster cuando llegáis a un sitio que la tiene, y se cierra al iros o al empezar un combate.' },
     ],
@@ -137,7 +137,7 @@ const TUTORIALS = {
     name: 'Fabricar',
     chapter: 'objetos',
     steps: [
-      { target: 'crafting', title: 'Convierte materiales en objetos', text: 'Cada receta dice qué necesitas y cuánto tienes. Las que ya puedes hacer salen primero, con el borde dorado.' },
+      { target: 'crafting', title: 'Convierte materiales en objetos', text: 'Cada receta dice qué necesitas y cuánto tienes. A la vista están las que ya puedes hacer, con el borde dorado; las demás, plegadas debajo. También puedes buscar por objeto o por material.' },
       { title: 'De dónde salen los materiales', text: 'Del botín de los combates, de las tiendas o de lo que os dé el máster. Lo que llevas puesto no se gasta.' },
     ],
   },
@@ -197,10 +197,10 @@ const TUTORIALS = {
     chapter: 'encuentros',
     steps: [
       { target: 'e-type', title: 'Qué tipo de combate', text: 'Contra enemigos, o entre jugadores con tus reglas: por equipos o todos contra todos, a muerte o no.' },
-      { target: 'e-players', title: 'Marca quién lucha', text: 'Uno a uno, o con «Marcar a todos». Quien esté a 0 de vida no puede entrar: cúralo antes. La ventaja de iniciativa ayuda a actuar antes.' },
+      { target: 'e-players', title: 'Marca quién lucha', text: 'Uno a uno, o con «Marcar a todos». Quien esté a 0 de vida no puede entrar: cúralo antes. Más abajo puedes dar ventaja de iniciativa a quien deba actuar antes.' },
       { target: 'e-enemies', title: 'Enemigos', text: 'Marca los que ya has colocado. Puedes ponerles nombre y guardar el grupo para usarlo en cualquiera de tus campañas.' },
       { target: 'e-proposal', title: '¿No sabes qué poner?', text: 'Con los jugadores marcados, pide una propuesta a su medida. No se coloca nada hasta que la aceptas.' },
-      { target: 'e-catalog', title: 'O elígelos tú', text: 'Busca en el catálogo, añádelos a la campaña y márcalos arriba para que participen.' },
+      { target: 'e-catalog', title: 'O elígelos tú', text: 'Abre el catálogo, añádelos a la campaña y márcalos arriba para que participen.' },
       { target: 'e-positions', title: 'Colócalos en el mapa', text: 'Es opcional: si no lo haces, se reparten solos, cada bando en un lado.' },
       { target: 'e-start', title: 'Mira la dificultad y empieza', text: 'La estimación sale encima de estos botones cuando hay jugadores y enemigos marcados.' },
     ],
@@ -224,7 +224,7 @@ const TUTORIALS = {
     steps: [
       { target: 'p-vitals', title: 'Vida y recurso', text: 'Una trampa, una caída, una bendición: cámbialos cuando lo pida la historia, sin combate.' },
       { target: 'p-rewards', title: 'Oro y experiencia', text: 'Escribe la cantidad y usa + o −. Si con ella sube de nivel, recibe sus puntos al momento.' },
-      { target: 'p-inventory', title: 'Objetos', text: 'Quítale los que quieras o dale uno del catálogo.' },
+      { target: 'p-inventory', title: 'Objetos', text: 'Abre su inventario para quitarle los que quieras, o el catálogo para darle uno.' },
       { title: 'Más abajo', text: 'Puedes cambiarle el personaje por otro de los suyos o expulsarlo de la campaña.' },
     ],
   },

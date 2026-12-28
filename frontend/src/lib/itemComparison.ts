@@ -56,6 +56,9 @@ export function compareWithWorn(def: any, inventory: any[], itemTemplates: any[]
   return { replaces: removed.map((d) => d.name), changes };
 }
 
+/** Mejora algo de lo puesto y no empeora nada */
+export const isPureGain = ({ changes }: ItemComparison) => changes.length > 0 && changes.every((c) => c.delta > 0);
+
 /** Por qué un arma le rendiría menos que otra de su clase, o null si le va bien */
 export function weaponWarning(def: any, character: any, klass: { mainStat?: string } | undefined): string | null {
   if (def?.equipable?.slot !== 'mainHand' || !def.equipable.weaponDamage || !klass?.mainStat) return null;

@@ -58,6 +58,7 @@ import { StatusEditor } from './status-editor';
 import { ShopControl } from './shop-control';
 import { getItemStats } from '@/lib/itemStats';
 import { questReward } from '@/lib/quests';
+import { Fold } from '@/components/shared/Fold';
 import { FULL_PARTY } from '@/lib/companions';
 import { canDiscard } from '@/lib/discard';
 
@@ -678,6 +679,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const availableNpcs = (campaign.npcs ?? []).filter((n: any) => n.currentHp > 0);
   // Con uno o dos jugadores, las aventuras cuentan con quien los acompaña
   const [selectedNpcs, setSelectedNpcs] = useState<string[]>(placedEnemies && playerCharacters.length < FULL_PARTY ? availableNpcs.map((n: any) => n.id) : []);
+  const [npcsOpen] = useState(selectedNpcs.length > 0); // si ya vienen marcados, a la vista
   const [modifiers, setModifiers] = useState<Record<string, number>>(() => {
     const favoured: string[] = advantage === 'party' ? standing : advantage === 'enemies' ? placedEnemies ?? [] : [];
     return Object.fromEntries(favoured.map((id) => [id, INITIATIVE_ADVANTAGE]));
@@ -692,6 +694,9 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const fighters = playerCharacters.filter((c: any) => selectedChars.includes(c.id));
   const foes = (campaign.enemies ?? []).filter((e: any) => selectedEnemies.includes(e.id));
   const difficulty = !isPvp && fighters.length > 0 && foes.length > 0 && encounterDifficulty(foes.map((e: any) => e.enemyId), fighters.map((c: any) => c.level), enemyTemplates);
+
+  const favoured = [...fighters, ...(isPvp ? [] : foes)].filter((x: any) => modifiers[x.id]);
+  const [advantageOpen] = useState(!!advantage);
 
   const fighterIds = fighters.map((c: any) => c.id); // en el orden de la lista: de él salen los equipos que se ven
   const pvpProblem = isPvp ? pvpMissing(pvp, fighterIds) : null;
@@ -769,25 +774,12 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
             ))}
             {playerCharacters.length === 0 && <p className="text-parchment-700 text-sm col-span-full">Nadie tiene personaje asignado todavía.</p>}
           </div>
-          {selectedChars.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-2">
-              {selectedChars.map((id) => {
-                const c = playerCharacters.find((x: any) => x.id === id);
-                return (
-                  <button key={id} onClick={() => toggleModifier(id, INITIATIVE_ADVANTAGE)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === INITIATIVE_ADVANTAGE ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>
-                    {c?.name}: Ventaja de iniciativa (+{INITIATIVE_ADVANTAGE}) {modifiers[id] === INITIATIVE_ADVANTAGE ? '✓' : ''}
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
 
         {isPvp && <PvpSetup fighters={fighters} choice={pvp} onChange={setPvp} />}
 
         {!isPvp && availableNpcs.length > 0 && (
-          <div>
-            <p className="text-parchment-300 mb-2">NPC que luchan junto al grupo (opcional)</p>
+          <Fold title={`NPC que luchan junto al grupo: ${selectedNpcs.length} de ${availableNpcs.length}`} open={npcsOpen}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {availableNpcs.map((n: any) => (
                 <label key={n.id} className={`flex items-center justify-between gap-3 px-3 py-2 rounded-sm border cursor-pointer ${selectedNpcs.includes(n.id) ? 'border-parchment-500 bg-stone-800' : 'border-stone-700'}`}>
@@ -800,7 +792,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
                 </label>
               ))}
             </div>
-          </div>
+          </Fold>
         )}
 
         {!isPvp && <div>
@@ -810,28 +802,28 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           <div data-tour="e-proposal" className="mb-3">
             <EncounterProposal campaignId={campaign.id} characters={fighters} enemyTemplates={enemyTemplates} token={token} onPlaced={(ids) => { setSelectedEnemies((prev) => [...prev, ...ids]); onCampaignChanged(); }} />
           </div>
-          {selectedEnemies.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-3">
-              {selectedEnemies.map((id) => {
-                const e = campaign.enemies.find((x: any) => x.id === id);
-                if (!e) return null; // recién colocado: todavía no ha llegado la campaña nueva
-                return (
-                  <button key={id} onClick={() => toggleModifier(id, INITIATIVE_ADVANTAGE)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === INITIATIVE_ADVANTAGE ? 'border-ember-500 bg-stone-800 text-ember-400' : 'border-stone-700 text-parchment-700'}`}>
-                    {e?.displayName}: Ventaja de iniciativa (+{INITIATIVE_ADVANTAGE}) {modifiers[id] === INITIATIVE_ADVANTAGE ? '✓' : ''}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
           <div data-tour="e-catalog">
-            <p className="text-parchment-300 mb-2 text-sm">Catálogo de enemigos</p>
-            <EnemyCatalog enemyTemplates={enemyTemplates} skillTemplates={skillTemplates} selectedId={addingEnemyId} onSelect={setAddingEnemyId} />
+            <Fold title="Catálogo de enemigos" count={enemyTemplates.length}>
+              <EnemyCatalog enemyTemplates={enemyTemplates} skillTemplates={skillTemplates} selectedId={addingEnemyId} onSelect={setAddingEnemyId} />
+              <button onClick={addEnemyFromCatalog} disabled={!addingEnemyId} className="btn-secondary text-sm disabled:opacity-40">Añadir a la campaña</button>
+            </Fold>
           </div>
-          <button onClick={addEnemyFromCatalog} disabled={!addingEnemyId} className="btn-secondary text-sm disabled:opacity-40">Añadir a la campaña</button>
           {added && <p role="status" className="text-sm text-arcane-400 mt-2">Añadido: {added}. Márcalo arriba para que participe.</p>}
           <div className="mt-2 empty:hidden"><ErrorNotice message={error} onClose={() => setError(null)} /></div>
         </div>}
+
+        {(fighters.length > 0 || (!isPvp && foes.length > 0)) && (
+          <Fold title="Ventaja de iniciativa (opcional)" count={favoured.length || undefined} open={advantageOpen}>
+            <p className="text-xs text-parchment-700 mb-2">Marca a quien tenga +{INITIATIVE_ADVANTAGE} para actuar antes: una emboscada, un aviso a tiempo…</p>
+            <div className="flex flex-wrap gap-2">
+              {[...fighters.map((c: any) => ({ id: c.id, name: c.name, on: 'border-gold-500 text-gold-500' })), ...(isPvp ? [] : foes).map((e: any) => ({ id: e.id, name: e.displayName, on: 'border-ember-500 text-ember-400' }))].map(({ id, name, on }) => (
+                <button key={id} type="button" aria-pressed={!!modifiers[id]} onClick={() => toggleModifier(id, INITIATIVE_ADVANTAGE)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] ? `bg-stone-800 ${on}` : 'border-stone-700 text-parchment-700'}`}>
+                  {name}{modifiers[id] ? ' ✓' : ''}
+                </button>
+              ))}
+            </div>
+          </Fold>
+        )}
 
         <div data-tour="e-positions" className="border-t border-stone-700 pt-4 mt-4">
           <button
@@ -854,23 +846,26 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           )}
         </div>
 
-        {difficulty && (
-          <p className="text-sm text-parchment-500">
-            Dificultad estimada: <span className={difficulty.color}>{difficulty.label}</span>
-            <span className="block text-xs text-parchment-700">Cuenta con el grupo descansado y sin ayuda de NPC.</span>
-          </p>
-        )}
-        {pvpProblem && <p className="text-sm text-parchment-500">{pvpProblem}</p>}
-        <ErrorNotice message={startError} onClose={onClearStartError} />
-        <div data-tour="e-start" className="flex gap-2 justify-end pt-2 border-t border-stone-700 mt-4">
-          <button onClick={close} className="btn-secondary">Cancelar</button>
-          <button
-            onClick={start}
-            disabled={!ready || starting}
-            className="btn-primary disabled:opacity-40"
-          >
-            {starting ? 'Preparando…' : 'Iniciar combate'}
-          </button>
+        {/* Siempre a la vista: la lista de arriba puede ser muy larga */}
+        <div className="sticky -bottom-4 sm:-bottom-8 -mx-4 sm:-mx-8 -mb-4 sm:-mb-8 px-4 sm:px-8 py-3 bg-stone-900 border-t border-stone-700 space-y-2">
+          {difficulty && (
+            <p className="text-sm text-parchment-500">
+              Dificultad estimada: <span className={difficulty.color}>{difficulty.label}</span>
+              <span className="block text-xs text-parchment-700">Cuenta con el grupo descansado y sin ayuda de NPC.</span>
+            </p>
+          )}
+          {pvpProblem && <p className="text-sm text-parchment-500">{pvpProblem}</p>}
+          <ErrorNotice message={startError} onClose={onClearStartError} />
+          <div data-tour="e-start" className="flex gap-2 justify-end">
+            <button onClick={close} className="btn-secondary">Cancelar</button>
+            <button
+              onClick={start}
+              disabled={!ready || starting}
+              className="btn-primary disabled:opacity-40"
+            >
+              {starting ? 'Preparando…' : 'Iniciar combate'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1034,23 +1029,24 @@ function PlayerDetailModal({ campaignId, finished, inCombat, member, token, item
           </div>
 
           <div data-tour="p-inventory">
-            <p className="text-sm text-parchment-500 mb-2">Inventario</p>
-            <ul className="text-sm font-mono space-y-1 mb-3">
-              {c.inventory?.length ? c.inventory.map((it: any) => {
-                const def = it.itemId ? itemTemplates.find((t: any) => t.id === it.itemId) : it.definition;
-                return (
-                  <li key={it.id} className="text-parchment-300 flex items-center gap-1">
-                    <span>{def?.name ?? it.itemId}{it.quantity > 1 ? ` ×${it.quantity}` : ''}</span>
-                    {it.equippedSlot && <span className="text-[10px] text-arcane-400 border border-arcane-500 rounded-sm px-1">{slotName(it.equippedSlot)}</span>}
-                    <button onClick={() => takeAway(it, def?.name ?? it.itemId)} aria-label={`Quitar ${def?.name ?? it.itemId}`} className="ml-auto text-xs text-ember-400 hover:underline">Quitar</button>
-                  </li>
-                );
-              }) : <li className="text-parchment-700">Sin objetos todavía.</li>}
-            </ul>
-
-            <p className="text-xs text-parchment-700 mb-2">Catálogo de objetos:</p>
-            <ItemCatalog itemTemplates={itemTemplates} selectedId={itemId} onSelect={setItemId} />
-            <button onClick={grant} disabled={!itemId} className="btn-secondary text-sm disabled:opacity-40">Dar objeto</button>
+            <Fold title="Inventario" count={c.inventory?.length ?? 0} className="mb-2">
+              <ul className="text-sm font-mono space-y-1">
+                {c.inventory?.length ? c.inventory.map((it: any) => {
+                  const def = it.itemId ? itemTemplates.find((t: any) => t.id === it.itemId) : it.definition;
+                  return (
+                    <li key={it.id} className="text-parchment-300 flex items-center gap-1">
+                      <span>{def?.name ?? it.itemId}{it.quantity > 1 ? ` ×${it.quantity}` : ''}</span>
+                      {it.equippedSlot && <span className="text-[10px] text-arcane-400 border border-arcane-500 rounded-sm px-1">{slotName(it.equippedSlot)}</span>}
+                      <button onClick={() => takeAway(it, def?.name ?? it.itemId)} aria-label={`Quitar ${def?.name ?? it.itemId}`} className="ml-auto text-xs text-ember-400 hover:underline">Quitar</button>
+                    </li>
+                  );
+                }) : <li className="text-parchment-700">Sin objetos todavía.</li>}
+              </ul>
+            </Fold>
+            <Fold title="Darle un objeto del catálogo">
+              <ItemCatalog itemTemplates={itemTemplates} selectedId={itemId} onSelect={setItemId} />
+              <button onClick={grant} disabled={!itemId} className="btn-secondary text-sm disabled:opacity-40">Dar objeto</button>
+            </Fold>
           </div>
           <CharacterSwitch campaignId={campaignId} member={member} classTemplates={classTemplates} token={token} onChanged={onItemGranted} />
         </fieldset>
@@ -1154,27 +1150,34 @@ function QuestsPanel({ campaign, itemTemplates, token, onChanged }: any) {
     );
   }
 
+  const pending = quests.filter((q: any) => !q.completed);
+  const done = quests.filter((q: any) => q.completed);
+  const list = (some: any[]) => (
+    <ul className="space-y-2 text-sm">
+      {some.map((q: any) => (
+        <li key={q.id} className="flex items-center flex-wrap justify-between gap-2 border border-stone-700 rounded-sm p-2">
+          <div className="flex-1 min-w-[10rem]">
+            <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
+            {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
+            {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">🎯 {questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} ${q.selectedPlayers.length === 1 ? 'jugador' : 'jugadores'})` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
+          </div>
+          <div className="flex gap-2 text-xs shrink-0">
+            <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>
+            <button onClick={() => remove(q)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <div className="space-y-4">
       {error && <p role="alert" className="text-ember-400 text-sm">{error}</p>}
       {rewardNotice && <button role="status" onClick={() => setRewardNotice(null)} className="block w-full text-left text-sm text-arcane-400 bg-arcane-500/10 border border-arcane-500 rounded-sm px-3 py-2">{rewardNotice} (toca para cerrar)</button>}
 
-      <ul className="space-y-2 text-sm">
-        {quests.map((q: any) => (
-          <li key={q.id} className="flex items-center flex-wrap justify-between gap-2 border border-stone-700 rounded-sm p-2">
-            <div className="flex-1 min-w-[10rem]">
-              <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
-              {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
-              {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">🎯 {questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} ${q.selectedPlayers.length === 1 ? 'jugador' : 'jugadores'})` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
-            </div>
-            <div className="flex gap-2 text-xs shrink-0">
-              <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>
-              <button onClick={() => remove(q)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
-            </div>
-          </li>
-        ))}
-        {quests.length === 0 && <li className="text-parchment-700">Todavía no hay misiones.</li>}
-      </ul>
+      {quests.length === 0 && <p className="text-sm text-parchment-700">Todavía no hay misiones.</p>}
+      {pending.length > 0 && list(pending)}
+      {done.length > 0 && <Fold title="Completadas" count={done.length}>{list(done)}</Fold>}
       <details>
         <summary className="cursor-pointer text-sm text-parchment-300 mb-2">Añadir una misión</summary>
       <div className="space-y-2">

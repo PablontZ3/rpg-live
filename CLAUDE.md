@@ -305,6 +305,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `CharacterEditModal` — Cambiar nombre, aspecto y personalidad, solo desde el lobby: dentro de la partida no hay botón
   - `StartingSummary` — Con qué empieza un personaje
   - `PointHistory` — En qué se gastaron los puntos de cada nivel
+  - `Fold` y `SearchBox` — Sección plegable y buscador, para que una lista larga no llene la pantalla. Los objetos se agrupan con `lib/itemGroups.ts` y se busca con `lib/search.ts`
   - `ItemStatsLine` — Efectos reales de un objeto (`lib/itemStats.ts`)
   - `CraftingUse` — Para qué recetas sirve un objeto
   - `ItemComparisonLine` — Qué cambia frente a lo que se lleva puesto (`lib/itemComparison.ts`)

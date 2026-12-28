@@ -52,6 +52,8 @@ import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } 
 import { AreaPreviewDialog } from '@/components/shared/AreaPreviewDialog';
 import { TargetSelect, sortTargets } from '@/components/shared/TargetSelect';
 import { questReward } from '@/lib/quests';
+import { Fold } from '@/components/shared/Fold';
+import { SHORT_LIST, groupItems, itemGroup } from '@/lib/itemGroups';
 import { GuardControls } from '@/components/shared/GuardControls';
 import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFireDialog';
 import { LoadingText } from '@/components/shared/Working';
@@ -614,15 +616,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         )}
         {tab === 'nivel' && <LevelPanel character={character} inCombat={!!myParticipant} token={token} onChanged={onCharacterChanged} />}
         {tab === 'misiones' && (
-          <ul data-tour="quests" className="space-y-2 text-sm text-parchment-500">
-            {campaign.quests?.length ? campaign.quests.map((q: any) => (
-              <li key={q.id} className="border border-stone-700 rounded-sm p-3">
-                <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
-                {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
-                {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">{questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar, si estás conectado o te has ido hace menos de un minuto'}</p>}
-              </li>
-            )) : <li className="text-parchment-700">Sin misiones activas todavía.</li>}
-          </ul>
+          <QuestsTab quests={campaign.quests ?? []} itemTemplates={itemTemplates} />
         )}
         {tab === 'chat' && (
           <ChatPanel
@@ -657,6 +651,29 @@ function useAutoClear(notice: unknown, clear: () => void) {
   }, [notice]);
 }
 
+function QuestsTab({ quests, itemTemplates }: { quests: any[]; itemTemplates: any[] }) {
+  const pending = quests.filter((q) => !q.completed);
+  const done = quests.filter((q) => q.completed);
+  const list = (some: any[]) => (
+    <ul className="space-y-2">
+      {some.map((q) => (
+        <li key={q.id} className="border border-stone-700 rounded-sm p-3">
+          <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
+          {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
+          {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">{questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar'}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div data-tour="quests" className="space-y-3 text-sm text-parchment-500">
+      {pending.length > 0 ? list(pending) : <p className="text-parchment-700">No tenéis misiones pendientes.</p>}
+      {pending.some((q) => questReward(q, itemTemplates)) && <p className="text-xs text-parchment-700">La recompensa la recibe quien esté conectado al completarla, o se haya ido hace menos de un minuto.</p>}
+      {done.length > 0 && <Fold title="Completadas" count={done.length}>{list(done)}</Fold>}
+    </div>
+  );
+}
+
 function itemTooltip(def: any, statusTemplates: any[]): string {
   if (!def) return '';
   return [def.name, def.description, formatItemStatsMultiline(def, statusTemplates)].filter(Boolean).join('\n');
@@ -666,6 +683,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   const [targets, setTargets] = useState<Record<string, string>>({});
   const [openActions, setOpenActions] = useState<string | null>(null);
+  const [detailed, setDetailed] = useState<string | null>(null);
   const { run, busy, notice } = useAction(onChanged);
   // Con el grupo separado, solo quien está en la misma escena
   const scene = members.find((m: any) => m.character?.id === character.id)?.scene ?? null;
@@ -718,6 +736,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
     const equipable = !!(def?.equipable);
     const usable = !!(def?.usable);
     const isEquipped = item.equippedSlot !== null;
+    const showMore = detailed === item.id;
     const options = usable ? targetOptions(def) : null;
     const targetId = options?.find((o) => o.id === targets[item.id] && !o.far)?.id ?? options?.[0]?.id;
 
@@ -725,11 +744,13 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
       <li key={item.id} className="border border-stone-700 rounded-sm p-3" title={itemTooltip(def, statusTemplates)}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex-1 basis-48">
-            <p className="text-parchment-100">{name} {item.quantity > 1 ? `×${item.quantity}` : ''}</p>
-            {def?.description && <p className="text-xs text-parchment-700 mb-1">{def.description}</p>}
+            {isEquipped && <p className="text-xs text-gold-500">{slotName(item.equippedSlot)}</p>}
+            <button type="button" onClick={() => setDetailed(showMore ? null : item.id)} aria-expanded={showMore} className="text-left text-parchment-100">
+              {name} {item.quantity > 1 ? `×${item.quantity}` : ''} <span aria-hidden className="text-xs text-parchment-700">{showMore ? '▼' : '▶'}</span>
+            </button>
             <ItemStatsLine def={def} statusTemplates={statusTemplates} />
-            {!isEquipped && <CraftingUse itemId={item.itemId} itemTemplates={itemTemplates} />}
-            {isEquipped && <p className="text-xs text-gold-500 mt-1">Equipado en: {slotName(item.equippedSlot)}</p>}
+            {showMore && def?.description && <p className="text-xs text-parchment-700">{def.description}</p>}
+            {showMore && !isEquipped && <CraftingUse itemId={item.itemId} itemTemplates={itemTemplates} />}
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
             {equipable && (
@@ -772,27 +793,34 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
     );
   }
 
-  // Función para renderizar un slot (equipado o vacío)
-  function EquipmentSlot(slot: typeof EQUIPMENT_SLOTS[0]) {
-    const equippedItem = items.find((i: any) => i.equippedSlot === slot.key);
+  const usable = restItems.map((item: any) => itemDefinition(item, itemTemplates)).find((def: any) => def?.usable);
+  const firstUsableGroup = usable && itemGroup(usable);
+  const freeSlots = EQUIPMENT_SLOTS.filter((slot) => !items.some((i: any) => i.equippedSlot === slot.key));
 
-    if (equippedItem) {
-      return Row(equippedItem);
-    }
+  const equipment = (
+    <div key="equipment" data-tour="equipment">
+      <p className="text-sm text-parchment-500 mb-2">Equipamiento ({equippedItems.length}/{EQUIPMENT_SLOTS.length} huecos)</p>
+      <ul className="grid gap-2 lg:grid-cols-2">
+        {EQUIPMENT_SLOTS.map((slot) => equippedItems.find((i: any) => i.equippedSlot === slot.key)).filter(Boolean).map((item) => Row(item))}
+      </ul>
+      {freeSlots.length > 0 && <p className="text-xs text-parchment-700 mt-2">Libres: {freeSlots.map((slot) => slot.name).join(', ')}.</p>}
+    </div>
+  );
 
-    // Slot vacío
-    return (
-      <li key={slot.key} className="border border-stone-600 border-dashed rounded-sm p-3 bg-stone-900/30">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl opacity-60">{slot.icon}</span>
-          <div>
-            <p className="text-xs text-parchment-700 font-mono">{slot.name}</p>
-            <p className="text-xs text-parchment-700">Vacío</p>
-          </div>
-        </div>
-      </li>
-    );
-  }
+  // Con la mochila llena, solo queda abierto lo que se usa: lo demás se busca por su hueco
+  const backpack = (
+    <div key="backpack" data-tour="backpack">
+      <p className="text-sm text-parchment-500 mb-2">Mochila ({restItems.length})</p>
+      {restItems.length === 0 && <p className="text-xs text-parchment-700">Nada más en la mochila.</p>}
+      <div className="space-y-2">
+        {groupItems(restItems, (item: any) => itemDefinition(item, itemTemplates)).map(([group, entries]) => (
+          <Fold key={group} title={group} count={entries.length} open={restItems.length <= SHORT_LIST || group === firstUsableGroup}>
+            <ul className="grid gap-2 lg:grid-cols-2">{entries.map((item: any) => Row(item))}</ul>
+          </Fold>
+        ))}
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -802,20 +830,8 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
           {blocked ?? (itemsBanned ? 'En este combate no se pueden usar objetos. Cambiar de equipo gasta tu acción secundaria de este turno.' : 'Usar un objeto o cambiar de equipo gasta tu acción secundaria de este turno.')}
         </p>
       )}
-      <div data-tour="equipment">
-        <p className="text-sm text-parchment-500 mb-2">Equipamiento ({equippedItems.length}/9 slots)</p>
-        <ul className="space-y-2">
-          {EQUIPMENT_SLOTS.map(slot => EquipmentSlot(slot))}
-        </ul>
-      </div>
-      <div data-tour="backpack">
-        <p className="text-sm text-parchment-500 mb-2">Resto del inventario</p>
-        {restItems.length > 0 ? (
-          <ul className="space-y-2">{restItems.map((item: any) => Row(item))}</ul>
-        ) : (
-          <p className="text-xs text-parchment-700">Nada más en la mochila.</p>
-        )}
-      </div>
+      {/* Luchando se viene a por una poción, no a mirar lo puesto */}
+      {me ? [backpack, equipment] : [equipment, backpack]}
     </div>
   );
 }
@@ -879,17 +895,6 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
             {notice}
           </div>
         )}
-      </div>
-
-      <div className="bg-stone-800 border border-stone-700 rounded-sm p-4">
-        <p className="text-parchment-300 mb-2">Árbol de Habilidades</p>
-        <p className="text-xs text-parchment-700 mb-3">
-          Las habilidades se gestionan desde la pestaña <strong className="text-gold-500">"Habilidades"</strong>.
-          Allí encontrarás el árbol completo con todas las opciones disponibles para tu clase.
-        </p>
-        <p className="text-xs text-parchment-700">
-          💡 Ganas 1 punto de habilidad cada 2 niveles. Nivel 20 máximo = 10 puntos totales.
-        </p>
       </div>
     </div>
   );
