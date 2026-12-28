@@ -280,6 +280,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       describeRecipients={(m) => recipientNames(m.recipientIds, members)}
       onSend={(channel, text, options) => sendMessage({ campaignId: campaign.id, channel, text, ...options })}
       onRoll={(command) => rollDice(command, 'all')}
+      onTyping={socket.setTyping}
     />
   );
   const stopped = status === 'PAUSED' || finished;
@@ -585,6 +586,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             raiseEvent(payload);
             setShowNarrativeModal(false);
           }}
+          onTyping={socket.setTyping}
         />
       )}
     </main>
@@ -1396,7 +1398,7 @@ function DicePanel({ onRoll, rolls, players }: DicePanelProps) {
   );
 }
 
-function NarrativeModal({ campaignId, scene, itemTemplates, onClose, onRaise }: any) {
+function NarrativeModal({ campaignId, scene, itemTemplates, onClose, onRaise, onTyping }: any) {
   useTutorial('master-narrativa');
   const [text, setText] = useState('');
   const [audience, setAudience] = useState<Audience>('all');
@@ -1405,9 +1407,13 @@ function NarrativeModal({ campaignId, scene, itemTemplates, onClose, onRaise }: 
   const [error, setError] = useState<string | null>(null);
   const [optionItems, setOptionItems] = useState<Record<number, { mode: 'none' | 'catalog' | 'custom'; itemId?: string; definition?: any }>>({});
 
+  useEffect(() => () => onTyping(false), [onTyping]); // lanzado o descartado
+  const typing = (written: string) => onTyping(!!written.trim(), scene ? { audience } : undefined);
+
   const close = () => canDiscard(!!text.trim() || optionLabels.some((label) => label.trim())) && onClose();
 
   function updateOptionLabel(i: number, value: string) {
+    typing(value || text);
     setOptionLabels((prev) => prev.map((o, idx) => (idx === i ? value : o)));
   }
 
@@ -1446,7 +1452,7 @@ function NarrativeModal({ campaignId, scene, itemTemplates, onClose, onRaise }: 
           <button onClick={close} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
         </div>
 
-        <textarea data-tour="n-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Oís un ruido detrás de la puerta…" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-24 text-sm" />
+        <textarea data-tour="n-text" value={text} onChange={(e) => { setText(e.target.value); typing(e.target.value); }} placeholder="Oís un ruido detrás de la puerta…" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-24 text-sm" />
 
         {scene && <AudienceSelect scene={scene} value={audience} onChange={setAudience} className="block" />}
 

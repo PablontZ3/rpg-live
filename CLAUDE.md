@@ -205,6 +205,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - Los jugadores votan las decisiones (`vote_event`, `GameEvent.votes`): solo orienta, el resultado lo pone el máster
 - El máster puede escribir con el nombre de otro (`ChatMessage.speaker`): un NPC, un enemigo o el que ponga
 - Una decisión lleva al menos dos opciones distintas y se resuelve una sola vez, con una de ellas
+- **«El máster está escribiendo»** (`master_typing`, en `/chat`, `{ writing, audience?, recipientId? }`): solo lo enciende el máster y solo lo ve quien va a recibirlo. No se guarda: hay que repetirlo cada 3 segundos (`lib/masterTyping.ts`), y cada pantalla lo quita a los 10 sin renovar; el servidor lo quita si el máster se desconecta. En pantalla, `MasterTyping`
 - `ChatPanel` es el chat compartido por jugador y máster. `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
 - El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateEvents` y `hydrateChat` recuperan lo último (20 textos, 100 mensajes); `OlderButton` pide lo anterior por tandas (`common/history.ts`) hasta el principio, también con la campaña terminada
 
@@ -344,6 +345,7 @@ El sistema emite eventos de Socket.IO para mantener todas las pantallas sincroni
 - **`game_started`**: El máster empieza la partida
 - **`narrative_event`** también llega de lo que narra el propio juego, como un descanso (evento interno `narrative.raised`)
 - **`new_message`**, **`dice_result`**, **`narrative_event`**, **`narrative_voted`**, **`narrative_resolved`**: Chat, dados y narración
+- **`master_typing`**: `{ writing }`, el máster escribe o ha dejado de hacerlo
 - **`checks`** / **`check_updated`**: Tiradas pedidas por el máster: las abiertas al conectar, y cada cambio
 - **`campaign_list_updated`**: Emitido globalmente a todos los clientes del lobby cuando se crea, edita o elimina una campaña — permite sincronización instantánea de las listas sin recargar
 - **`combat_sync`**: El combate activo (o `null`), enviado a cada cliente al conectar — así se recupera tras recargar o perder la red

@@ -9,6 +9,7 @@ import { reportExpiredSession } from '@/lib/session';
 import { decodeUserId } from '@/lib/token';
 import { CombatEvent, CombatLogEntry, actionToDiceRolls, describeEvent, flattenAction, readingTime, splitTurns } from '@/lib/combatLog';
 import { Playback, fitHolds } from '@/lib/combatPace';
+import { TYPING_EXPIRES_MS, TypingSignal, TypingTo } from '@/lib/masterTyping';
 import { combatAt, hpChanges } from '@/lib/combat';
 import { Audience } from '@/lib/scenes';
 import { AbilityCheck, ChatMessage, CheckRequest, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus, CombatObjective, CombatOutcome, PvpRules, TurnStep } from '@/lib/types';
@@ -92,6 +93,10 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [combatState, setCombatState] = useState<CombatState | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [unreadMessages, setUnreadMessages] = useState(0); // de otros, llegados desde la última vez que se miró el chat
+  const [masterTyping, setMasterTyping] = useState(false);
+  const typing = useRef(new TypingSignal((payload) => {
+    if (chatSocket.current?.connected) chatSocket.current.emit('master_typing', payload); // en un corte no pasa nada: se renueva
+  }));
   const [diceRolls, setDiceRolls] = useState<DiceRollResult[]>([]);
   const [checks, setChecks] = useState<AbilityCheck[]>([]);
   const [events, setEvents] = useState<GameEvent[]>([]);
@@ -137,6 +142,16 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     const onExpired = () => { if (decodeUserId(token)) reportExpiredSession(token); };
     const sockets = [rootSocket, combatSocket, chatSocket, diceSocket, narrativeSocket, lobbySocket];
     for (const socket of sockets) socket.current!.on('session_expired', onExpired);
+
+    // Quien lo enciende lo renueva: si deja de hacerlo sin despedirse, se quita solo
+    let typingTimer: ReturnType<typeof setTimeout> | undefined;
+    const showMasterTyping = (writing: boolean) => {
+      clearTimeout(typingTimer);
+      setMasterTyping(writing);
+      if (writing) typingTimer = setTimeout(() => setMasterTyping(false), TYPING_EXPIRES_MS);
+    };
+    chatSocket.current.on('master_typing', ({ writing }: { writing: boolean }) => showMasterTyping(writing));
+    chatSocket.current.on('disconnect', () => showMasterTyping(false));
 
     let lost = false;
     rootSocket.current.on('connect', () => {
@@ -378,6 +393,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       playback.current.stop();
+      typing.current.stop();
+      showMasterTyping(false);
       playback.current = new Playback();
       unseen.current = 0;
       setIsBehind(false);
@@ -399,6 +416,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       combatSocket.current?.off('combat_finished');
 
       chatSocket.current?.off('new_message');
+      chatSocket.current?.off('master_typing');
+      chatSocket.current?.off('disconnect');
       chatSocket.current?.off('exception');
       diceSocket.current?.off('dice_result');
       diceSocket.current?.off('checks');
@@ -430,10 +449,15 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const sendMessage = useCallback(
     (payload: { campaignId: string; channel: ChatMessage['channel']; text: string; characterId?: string; recipientId?: string; speaker?: string; audience?: Audience }) => {
       setChatError(null);
-      return send(chatSocket.current, 'send_message', { ...payload, campaignCode }, setChatError);
+      const sent = send(chatSocket.current, 'send_message', { ...payload, campaignCode }, setChatError);
+      if (sent) typing.current.stop();
+      return sent;
     },
     [campaignCode],
   );
+
+  /** El máster está escribiendo algo que verán los jugadores. Con `false`, lo ha borrado o lo ha dejado */
+  const setTyping = useCallback((writing: boolean, to?: TypingTo) => (writing ? typing.current.type(to) : typing.current.stop()), []);
 
   const rollDice = useCallback(
     (command: string, visibility: DiceRollResult['visibility'] = 'all', targetUserId?: string) => {
@@ -692,6 +716,9 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     clearCombatOutcome: () => setCombatOutcome(null),
     combatLog,
     sendMessage,
+    /** El máster está escribiendo algo que me va a llegar */
+    masterTyping,
+    setTyping,
     rollDice,
     useSkill,
     guard,

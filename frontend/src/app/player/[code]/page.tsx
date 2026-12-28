@@ -19,6 +19,7 @@ import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { AbsentNotice } from '@/components/shared/AbsentNotice';
 import { CharacterSwitchNotice } from '@/components/shared/CharacterSwitchNotice';
 import { ChatPanel } from '@/components/shared/ChatPanel';
+import { MasterTyping } from '@/components/shared/MasterTyping';
 import { HealingPanel } from './healing-panel';
 import { CheerControls } from '@/components/shared/CheerControls';
 import { CombatObjectives } from '@/components/shared/CombatObjectives';
@@ -283,6 +284,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
       </header>
 
       <ConnectionNotice lost={connectionLost} />
+      <MasterTyping writing={socket.masterTyping} />
       <CampaignImage url={campaign.imageUrl} className="w-full h-40 mb-4" />
       <div className="mb-4 empty:hidden"><ErrorNotice message={actionError} onClose={clearActionError} /></div>
       <AbsentNotice campaign={campaign} presence={presence} className="mb-4" />
@@ -469,6 +471,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       </header>
 
       <div className={front}><ConnectionNotice lost={connectionLost} /></div>
+      <MasterTyping writing={socket.masterTyping} aboveTabs />
       <CampaignStatusNotice status={campaign.status} className="mx-4 mb-4" />
       <AbsentNotice campaign={campaign} presence={presence} className="mx-4 mb-4" />
 
