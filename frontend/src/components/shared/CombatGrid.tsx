@@ -50,7 +50,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
           const x = idx % width;
           const y = Math.floor(idx / width);
           const participant = getParticipantAt(x, y);
-          const isCurrentTurn = participant?.id === currentTurnParticipantId;
+          const isCurrentTurn = !!participant && participant.id === currentTurnParticipantId;
           const isCharacter = !!participant?.character;
           // Entre jugadores, el color dice quién va contigo; a quien solo mira, de qué equipo es cada uno
           const isRival = !!participant?.team && !!own && !sameSide(own, participant);

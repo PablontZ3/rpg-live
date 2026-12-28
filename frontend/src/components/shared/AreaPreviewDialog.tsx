@@ -27,7 +27,7 @@ export function AreaPreviewDialog({ actor, target, participants, skillName, area
         <h3 id="area-preview" className="text-lg text-gold-500">{skillName} · área {area}</h3>
         <p className="text-sm text-parchment-300">
           Objetivo: <strong>{participantName(target)}</strong>.{' '}
-          {others.length > 0 ? <>También golpea a <strong>{others.map(participantName).join(', ')}</strong>.</> : 'No alcanza a nadie más.'}
+          {others.length > 0 ? <>También golpea a <strong>{new Intl.ListFormat('es').format(others.map(participantName))}</strong>.</> : 'No alcanza a nadie más.'}
         </p>
         {isMate && <p className="text-sm text-ember-400">⚠ {participantName(target)} es de tu bando: le harás daño de verdad y puede caer.</p>}
         <CombatGrid
