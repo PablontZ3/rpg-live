@@ -148,6 +148,8 @@ El combate se desarrolla en un mapa de cuadrícula:
 
 - `content/adventures.json`: historias por escenas (texto, nota del máster, decisión, tirada, misión, tienda y combate). En pantalla, `master/[code]/adventure-panel.tsx`. Usa los mismos eventos y peticiones que hacerlo a mano: no hay nada propio en la base de datos
 - El combate de una escena es una dificultad y una lista de enemigos posibles; `/encounters/propose` elige cuántos con `enemyIds` y `leaderId`, y `EncounterModal` se abre con ellos marcados (`placedEnemies`)
+- El máster elige en la escena quién tira y con qué dificultad se prepara el combate. Al prepararlo otra vez se quitan los enemigos de la anterior
+- **Que una nota (`hint`) pida solo lo que se puede hacer desde la pantalla**, con el nombre real del botón, y que el combate más duro lo gane un grupo novato del nivel mínimo (`npm run balance … novatos`): el simulador se construye mejor que mucha gente
 - Por dónde va el máster se guarda en su navegador (`rpg_adventure_<campaignId>`, `lib/adventures.ts`)
 - `npm test` comprueba que cada combate sale con su dificultad para tres, cinco y siete jugadores en los dos extremos de `levels`
 

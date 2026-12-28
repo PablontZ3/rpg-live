@@ -7,14 +7,17 @@ import { useAction } from '@/hooks/useAction';
 import { useCatalog } from '@/hooks/useCatalog';
 import { AdventureProgress, readAdventureProgress, saveAdventureProgress } from '@/lib/adventures';
 import { api } from '@/lib/api';
+import { DIFFICULTIES } from '@/lib/encounters';
 import { STAT_LABELS } from '@/lib/itemStats';
 import { questReward } from '@/lib/quests';
 import { localizeName } from '@/lib/stats';
-import { Adventure, AdventureScene, CheckRequest } from '@/lib/types';
+import { AbilityCheck, Adventure, AdventureScene, CheckRequest } from '@/lib/types';
 
 interface AdventurePanelProps {
   campaignId: string;
-  characters: { id: string; currentHp: number }[];
+  characters: { id: string; name: string; currentHp: number }[];
+  enemies: { id: string }[]; // los que hay ahora en la campaña
+  checks: AbilityCheck[];
   itemTemplates: any[];
   enemyTemplates: any[];
   canFight: boolean; // sin combate en curso, pausa ni final
@@ -28,11 +31,13 @@ interface AdventurePanelProps {
 const levelsText = ([from, to]: [number, number]) => `Niveles ${from} a ${to}`;
 
 /** Historias ya escritas (backend/content/adventures.json): el máster las cuenta escena a escena con un botón para cada cosa */
-export function AdventurePanel({ campaignId, characters, itemTemplates, enemyTemplates, canFight, token, onNarrate, onRequestCheck, onEnemiesPlaced, onChanged }: AdventurePanelProps) {
+export function AdventurePanel({ campaignId, characters, enemies: placedInCampaign, checks, itemTemplates, enemyTemplates, canFight, token, onNarrate, onRequestCheck, onEnemiesPlaced, onChanged }: AdventurePanelProps) {
   const adventures = useCatalog<Adventure>('adventures');
   const shops = useCatalog('shops');
   const [progress, setProgress] = useState<AdventureProgress | null>(() => readAdventureProgress(campaignId));
   const { run, busy, notice } = useAction(onChanged);
+  const [excluded, setExcluded] = useState<string[]>([]); // de entrada tiran todos
+  const [chosenDifficulty, setChosenDifficulty] = useState<string | null>(null); // null = la que trae la escena
 
   function update(next: AdventureProgress | null) {
     setProgress(next);
@@ -64,7 +69,11 @@ export function AdventurePanel({ campaignId, characters, itemTemplates, enemyTem
 
   const index = Math.min(progress.scene, adventure.scenes.length - 1);
   const scene = adventure.scenes[index];
-  const goTo = (next: number) => update({ ...progress, scene: next });
+  function goTo(next: number) {
+    setExcluded([]);
+    setChosenDifficulty(null);
+    update({ ...progress!, scene: next });
+  }
   const isDone = (step: string) => progress.done.includes(`${index}:${step}`);
   function markDone(step: string) {
     // Sobre lo último guardado: mientras el servidor contestaba, el máster ha podido cambiar de escena
@@ -77,16 +86,26 @@ export function AdventurePanel({ campaignId, characters, itemTemplates, enemyTem
     if (confirm('¿Dejar esta aventura? Lo que ya has contado sigue en la partida, pero se pierde por qué escena ibas.')) update(null);
   }
 
-  const placeEnemies = ({ difficulty, enemies, leader }: NonNullable<AdventureScene['encounter']>) => run(async () => {
+  const difficulty = chosenDifficulty ?? scene.encounter?.difficulty ?? 'balanced';
+  const placeEnemies = ({ enemies, leader }: NonNullable<AdventureScene['encounter']>) => run(async () => {
     const standing = characters.filter((c) => c.currentHp > 0).map((c) => c.id);
     if (standing.length === 0) throw new Error('No hay ningún personaje en pie para luchar.');
+    // Al repetirlo, tras una derrota o por no gustar los que han salido, sobran los de la vez anterior
+    const before = progress?.placed;
+    if (before?.scene === index) {
+      for (const { id } of placedInCampaign) if (before.enemyInstanceIds.includes(id)) await api.removeEnemy(campaignId, id, token);
+    }
     const { enemyIds }: any = await api.proposeEncounter({ campaignId, characterIds: standing, difficulty, enemyIds: enemies, leaderId: leader }, token);
     const { enemyInstanceIds }: any = await api.placeEnemies(campaignId, enemyIds, token);
     markDone('encounter');
+    update({ ...(readAdventureProgress(campaignId) ?? progress!), placed: { scene: index, enemyInstanceIds } });
     onEnemiesPlaced(enemyInstanceIds);
   });
 
   const { options, check, quest, shopId, encounter } = scene;
+  const rolling = characters.filter((c) => !excluded.includes(c.id));
+  const rolled = check && [...checks].reverse().find((c) => c.label === check.label && c.rolls.length > 0);
+  const winners = rolled ? rolled.rolls.filter((r) => r.success).length : 0;
   const foes = encounter ? [...(encounter.leader ? [encounter.leader] : []), ...encounter.enemies] : [];
   const button = (step: string, label: string, onClick: () => void, disabled = false) => (
     <button onClick={onClick} disabled={busy || disabled} className="btn-secondary text-sm disabled:opacity-40">{isDone(step) && <span aria-label="hecho">✓ </span>}{label}</button>
@@ -142,15 +161,31 @@ export function AdventurePanel({ campaignId, characters, itemTemplates, enemyTem
           <li className="space-y-1">
             <p className="text-parchment-500">Decisión: <span className="text-parchment-700">{options.join(' · ')}</span></p>
             {button('options', 'Preguntar qué hacen', () => onNarrate({ type: 'DECISION', text: '¿Qué hacéis?', options: options.map((label) => ({ label })) }) && markDone('options'))}
+            {isDone('options') && <p className="text-xs text-parchment-700">Sus votos salen en «Narrativa», más arriba. Pulsa allí la opción que ocurre.</p>}
           </li>
         )}
         {check && (
           <li className="space-y-1">
             <p className="text-parchment-500">Tirada de {STAT_LABELS[check.stat]} contra {check.difficulty}: {check.label}. <span className="text-parchment-700">Si lo consiguen: {check.success} Si no: {check.failure}</span></p>
-            {button('check', 'Pedirla a todos', () => {
+            {characters.length > 1 && (
+              <div className="flex flex-wrap gap-2 py-1" role="group" aria-label="Quién tira">
+                {characters.map(({ id, name }) => (
+                  <label key={id} className={`text-xs px-2 py-1 rounded-sm border cursor-pointer ${excluded.includes(id) ? 'border-stone-700 text-parchment-700' : 'border-gold-500 bg-stone-800'}`}>
+                    <input type="checkbox" checked={!excluded.includes(id)} onChange={() => setExcluded(excluded.includes(id) ? excluded.filter((x) => x !== id) : [...excluded, id])} className="mr-1" />{name}
+                  </label>
+                ))}
+              </div>
+            )}
+            {button('check', 'Pedir la tirada', () => {
               const { label, stat, difficulty } = check;
-              if (onRequestCheck({ label, stat, difficulty, hidden: false, characterIds: characters.map((c) => c.id) })) markDone('check');
-            }, characters.length === 0)}
+              if (onRequestCheck({ label, stat, difficulty, hidden: false, characterIds: rolling.map((c) => c.id) })) markDone('check');
+            }, rolling.length === 0)}
+            {rolled && (
+              <p role="status" className={winners * 2 >= rolled.rolls.length ? 'text-arcane-400' : 'text-ember-400'}>
+                {winners === 1 ? 'Lo consigue 1' : `Lo consiguen ${winners}`} de {rolled.rolls.length}{rolled.isOpen ? ', y faltan por tirar' : winners * 2 >= rolled.rolls.length ? ': sale bien' : ': sale mal'}.
+              </p>
+            )}
+            {rolling.length > 1 && <p className="text-xs text-parchment-700">Deja marcado solo a quien lo intente. Si tiran varios, sale bien cuando lo consigue al menos la mitad.</p>}
           </li>
         )}
         {encounter && (
@@ -159,6 +194,12 @@ export function AdventurePanel({ campaignId, characters, itemTemplates, enemyTem
               {foes.map((id) => <span key={id} className="text-parchment-700"><EnemyIcon enemyId={id} className="inline w-4 h-4 mr-1 align-text-bottom" />{localizeName(enemyTemplates, id)}</span>)}
             </p>
             <p className="text-xs text-parchment-700">Se elige cuántos y cuáles según quién esté en pie. Después puedes cambiarlo antes de empezar.</p>
+            <p className="text-xs text-parchment-700">Entre un combate y otro, dales un descanso en «Jugadores». Si pierden, haz un descanso largo y prepáralo otra vez con menos dificultad, o sigue la historia desde la derrota.</p>
+            <label className="flex items-center gap-2 text-parchment-500">Dificultad
+              <select value={difficulty} onChange={(e) => setChosenDifficulty(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1">
+                {DIFFICULTIES.filter((d) => d.id !== 'deadly').map((d) => <option key={d.id} value={d.id}>{d.label}{d.id === encounter.difficulty && ' (la de la escena)'}</option>)}
+              </select>
+            </label>
             {button('encounter', 'Preparar el combate', () => placeEnemies(encounter), !canFight)}
           </li>
         )}

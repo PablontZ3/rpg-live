@@ -49,7 +49,7 @@
       {
         "title": "La puerta del molino",
         "text": "Las aspas giran sin viento. Por las rendijas sale una luz verde que late despacio, como si el molino tuviera fiebre. Desde dentro, una voz de niña canta para no llorar.",
-        "hint": "Las tres opciones valen. Por la puerta les esperan; por el agua o el tejado, llegan sin que los vean.",
+        "hint": "Las tres opciones valen. Por la puerta les esperan. Por la ventana o el canal llegan sin que los vean: en la escena siguiente, dales ventaja de iniciativa al preparar el combate.",
         "options": [
           "Entrar por la puerta principal",
           "Trepar hasta la ventana del grano",
@@ -73,7 +73,7 @@
       {
         "title": "El chamán de la piedra verde",
         "text": "Arriba, junto a la muela, un chamán alza un puñado de polvo verde sobre Lina. «Una noche más», dice. «Una noche más y mi hermano se levantará». A sus pies hay un goblin muy quieto, tapado con una manta.",
-        "hint": "Puede acabar hablando: el chamán solo quería recuperar a su hermano. Si lo convencen, entrega a Lina y se va. Si no, pelea.",
+        "hint": "Puede acabar hablando: el chamán solo quería recuperar a su hermano. Si lo convencen, entrega a Lina y se va: sáltate el combate. Si no, pelea.",
         "check": {
           "label": "Convencer al chamán de que suelte a Lina",
           "stat": "cha",
@@ -129,7 +129,7 @@
       {
         "title": "Los que llaman a la puerta",
         "text": "Vienen en fila, con el sombrero en la mano. No quieren haceros daño. Quieren entrar en sus casas, y en sus casas ya vive otra gente.",
-        "hint": "Un personaje que les hable de sus nombres puede calmar a alguno: quítalo del combate con «Rendirse o huir».",
+        "hint": "Un personaje que les hable de sus nombres puede calmar a alguno: en «Combate activo», pulsa «Huye» en ese enemigo.",
         "encounter": {
           "difficulty": "balanced",
           "enemies": [
@@ -143,6 +143,7 @@
       {
         "title": "El secreto de Osmundo",
         "text": "El libro de cuentas del alcalde tiene una página arrancada. La siguiente guarda la marca de la pluma: la campana nunca llegó a la ciudad. Se hundió en el lago con la barca, y con los que la llevaban.",
+        "hint": "Osmundo ruega que no lo contéis. Lo que decidan no cambia el lago, pero sí el final: apúntalo.",
         "check": {
           "label": "Leer la marca de la página arrancada",
           "stat": "int",
@@ -159,7 +160,7 @@
       {
         "title": "El lago",
         "text": "El agua está tan quieta que refleja estrellas que hoy no han salido. Bajo la barca suena un golpe. Otro. Es bronce. Es la campana, que late.",
-        "hint": "Al que se tire al agua, pídele la tirada. Si falla, quítale algo de vida desde su ficha.",
+        "hint": "Pregunta quién se tira al agua y deja marcado solo a ese personaje en la tirada. Si falla, quítale vida desde su ficha: pulsa su nombre en «Jugadores».",
         "check": {
           "label": "Bucear hasta la campana",
           "stat": "con",
@@ -180,7 +181,7 @@
       {
         "title": "El barquero",
         "text": "De la niebla sale la otra barca, la que se hundió. El agua se le sube a las botas como un perro fiel. El barquero levanta el remo: «Cobré por llevarla y no la llevé. No puedo irme sin acabar el trabajo. Y vosotros no os la podéis llevar».",
-        "hint": "Añade el objetivo «Subir la campana a la orilla» al combate: tres intentos con Fuerza. Si lo cumplen, el barquero deja de pelear.",
+        "hint": "Empezado el combate, pulsa «Añadir un objetivo»: «Subir la campana a la orilla», 3 veces, con tirada de Fuerza. Si lo cumplen, el barquero deja de pelear: pulsa «Se rinde» en el Espectro.",
         "encounter": {
           "difficulty": "hard",
           "enemies": [
@@ -202,7 +203,7 @@
     "id": "patient_city",
     "name": "La ciudad paciente",
     "levels": [
-      9,
+      10,
       12
     ],
     "description": "Bajo el desierto hay una ciudad de engranajes que lleva mil años esperando una orden. Trampas, autómatas y una decisión difícil.",
@@ -233,9 +234,9 @@
       {
         "title": "La avenida de los pasos",
         "text": "Al pisar la primera losa se encienden las farolas. Una a una. Hasta el fondo. Después suena un tictac a cuatro patas, y luego muchos.",
-        "hint": "Si dijeron que sí en la puerta, los sabuesos huelen primero y atacan después: dales ventaja de iniciativa.",
+        "hint": "Si dijeron que sí en la puerta, los guardianes dudan antes de atacar: dales ventaja de iniciativa al preparar el combate.",
         "encounter": {
-          "difficulty": "balanced",
+          "difficulty": "easy",
           "enemies": [
             "clockwork_hound",
             "stone_golem",
@@ -246,7 +247,7 @@
       {
         "title": "El patio de las agujas",
         "text": "El suelo es la esfera de un reloj, y la aguja grande corta. Al otro lado están los restos de los Buitres: tres mochilas, dos cuerpos y unas huellas que siguen.",
-        "hint": "En las mochilas hay pociones: dáselas desde la ficha de quien las coja.",
+        "hint": "En las mochilas hay pociones: pulsa en «Jugadores» el nombre de quien las coja y dáselas. A quien falle, quítale ahí la vida.",
         "check": {
           "label": "Cruzar entre dos vueltas de la aguja",
           "stat": "dex",
@@ -262,7 +263,6 @@
           "difficulty": "balanced",
           "enemies": [
             "renegade_knight",
-            "fallen_priest",
             "ghoul",
             "wraith",
             "gloom_stalker"
@@ -272,7 +272,7 @@
       {
         "title": "El Corazón",
         "text": "Es una esfera del tamaño de una casa, y late. Al acercaros, la ciudad entera os habla con voz de niño: «Lo he cuidado todo. Las calles. Las camas. ¿Dónde está la gente?». Algo enorme se despliega a su alrededor para protegerlo, y las forjas despiertan.",
-        "hint": "La ciudad no es malvada: tiene miedo. Quien le diga la verdad puede ganar un aliado en lugar de un combate.",
+        "hint": "La ciudad no es malvada: tiene miedo. Si superan la tirada, sáltate el combate y pasa a la escena siguiente.",
         "check": {
           "label": "Contarle a la ciudad que ya no va a volver nadie",
           "stat": "cha",
@@ -281,7 +281,7 @@
           "failure": "«Mientes». Las luces se vuelven rojas."
         },
         "encounter": {
-          "difficulty": "hard",
+          "difficulty": "balanced",
           "enemies": [
             "clockwork_hound",
             "stone_golem",
@@ -336,7 +336,7 @@
           "label": "Recordarles un trato más antiguo que el del Rey Brujo",
           "stat": "int",
           "difficulty": 17,
-          "success": "La mitad de los gigantes se aparta: usa la dificultad fácil.",
+          "success": "Algunos gigantes se apartan: baja la dificultad del combate a fácil.",
           "failure": "Se ríen, y cae nieve."
         },
         "encounter": {
@@ -366,14 +366,14 @@
       {
         "title": "El campeón que se rindió",
         "text": "Sir Aldric murió hace diez años defendiendo este puente. Lo sigue defendiendo, del otro lado. «Me devolvió a mi hija», dice, sin levantar la visera. «¿Qué me ofrecéis vosotros?».",
-        "hint": "Tiene razones de verdad. Si no combaten, deja que la escena dure: es la mejor de la aventura.",
+        "hint": "Tiene razones de verdad. Si le prometen cuidar de su hija, baja la espada: sáltate el combate y deja que la escena dure. Si no, pelea.",
         "options": [
           "Prometerle que cuidaréis de su hija",
           "Decirle que esa niña no es su hija",
           "Desenvainar"
         ],
         "encounter": {
-          "difficulty": "balanced",
+          "difficulty": "easy",
           "enemies": [
             "regal_wraith",
             "death_knight",
@@ -385,9 +385,9 @@
       {
         "title": "El trono de hielo",
         "text": "El Rey Brujo no se levanta. No puede: hace años que el trono y él son la misma cosa. «Por fin», dice, y mira solo a uno de vosotros. «Has tardado, heredero».",
-        "hint": "Añade el objetivo «Romper el corazón del trono» si hablaron con el árbol. Si lo cumplen, quítale vida al rey a mano.",
+        "hint": "Si hablaron con el árbol, pulsa «Añadir un objetivo» al empezar el combate: «Romper el corazón del trono», 2 veces, con tirada de Fuerza. Si lo cumplen, quítale 100 de vida al Rey Brujo con «Dañar».",
         "encounter": {
-          "difficulty": "hard",
+          "difficulty": "balanced",
           "enemies": [
             "regal_wraith",
             "death_knight",

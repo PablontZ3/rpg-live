@@ -255,6 +255,8 @@ Historias ya escritas que el máster dirige desde su panel. `levels` son el nive
 
 Cuántos enemigos salen depende del tamaño y del nivel del grupo. Pon en `enemies` algunos cercanos al nivel mínimo y otros al máximo; si no, a un grupo grande le sabrá a poco. `npm test` lo comprueba.
 
+Un combate `balanced` ya cuesta, y uno `hard` contra enemigos de más nivel que el grupo se pierde casi siempre: con el nivel mínimo, mídelo con `npm run balance` en modo `novatos`. En `hint`, nombra los botones como salen en pantalla y no pidas nada que no se pueda hacer desde ella.
+
 ## Equipo inicial (`classes.json`)
 
 `startingItems` (`[{ "itemId", "quantity" }]`) y `startingGold`. Lo equipable va puesto en su ranura si está libre; el resto, a la mochila. Solo afecta a los personajes nuevos.
