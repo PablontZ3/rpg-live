@@ -190,7 +190,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       const holds = fitHolds(parts.map((part) => readingTime(describeEvent(part))));
       steps.forEach((step: TurnStep, i: number) => {
         playback.current.add(() => {
-          const then = combatAt(state, step);
+          const then = combatAt(state, step, shown.current);
           setReplay({ turn: i + 1, of: steps.length });
           showCombat(then);
           record(parts[i]);
