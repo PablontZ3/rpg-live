@@ -3,7 +3,8 @@ import { plain } from './search';
 /**
  * La guía de la web (`/guia` y el botón «Guía»). Cuenta las reglas como están en
  * el juego: si cambia una, cambia aquí su apartado. No pongas aquí cuántas clases
- * u objetos hay: eso sale de los JSON y se quedaría viejo.
+ * u objetos hay ni qué hacen: de eso se encargan los catálogos (`lib/compendium.ts`),
+ * que salen de los JSON.
  */
 export interface GuideSection {
   title: string;
@@ -78,6 +79,7 @@ export const GUIDE: GuideChapter[] = [
           'Aspecto: retrato, color, título y descripción. Opcional.',
           'Personalidad: hasta tres rasgos y tu historia. Opcional. Aquí ves también con qué empezarás.',
         ],
+        text: ['Si quieres comparar con calma, esta guía tiene un catálogo de clases, otro de razas y otro de trasfondos.'],
       },
       {
         title: 'Qué hace cada atributo',
@@ -107,7 +109,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Unirse',
         text: [
-          'En «Unirse», elige primero el personaje. Luego escribe el código o elige una campaña pública. Las públicas solo salen en la lista hasta que empiezan; después se entra con el código, si el máster la mantiene abierta.',
+          'En «Unirse», elige primero el personaje. Luego escribe el código, o pega el enlace que te hayan pasado, o elige una campaña pública. Las públicas solo salen en la lista hasta que empiezan; después se entra con el código, si el máster la mantiene abierta.',
           'Una vez dentro, no puedes cambiar de personaje. El máster sí puede cambiártelo por otro de los tuyos.',
         ],
       },
@@ -235,7 +237,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Estados',
-        text: ['Veneno, quemaduras, aturdimiento, escudos... Duran un número de turnos de quien los lleva. Si te ponen otra vez el mismo, se renueva en vez de acumularse. Al acabar el combate se quitan todos.'],
+        text: ['Veneno, quemaduras, aturdimiento, escudos... Duran un número de turnos de quien los lleva. Si te ponen otra vez el mismo, se renueva en vez de acumularse. Al acabar el combate se quitan todos. En «Estados», entre los catálogos de esta guía, está lo que hace cada uno.'],
       },
       {
         title: 'Si caes a 0',
@@ -487,7 +489,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Botín',
-        text: ['Tras una victoria aparece «Botín por repartir» encima de todo, con una propuesta a partes iguales entre los conectados. Cámbiala si quieres, elige si después descansáis y pulsa «Repartir». Lo que no asignes a nadie se pierde.'],
+        text: ['Tras una victoria aparece «Botín por repartir» encima de todo, con una propuesta a partes iguales entre los conectados. Los objetos iguales van en una línea: repártelos, dáselos todos a uno o elige uno a uno. Elige también si luego descansáis y pulsa «Repartir». Lo que no asignes a nadie se pierde.'],
       },
       {
         title: 'Descanso',

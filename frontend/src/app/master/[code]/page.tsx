@@ -31,6 +31,7 @@ import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { MAX_XP_AWARD, localizeName } from '@/lib/stats';
 import { slotName } from '@/lib/equipment';
+import { BEHAVIORS } from '@/lib/behaviors';
 import { deathSaveText, describePvp, guardianOf, isOffline, isPartySide, isStanding, participantEntity, participantName, wayOutText } from '@/lib/combat';
 import { reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
@@ -1618,21 +1619,6 @@ function MapTab({ combatState, changes, mover, onCellClick }: { combatState: Com
   );
 }
 
-// Los arquetipos de backend/src/combat/enemy-ai.ts, en cristiano
-const BEHAVIOR_NAMES: Record<string, string> = {
-  aggressive_weakest: 'Agresivo',
-  tank: 'Tanque',
-  coward: 'Cobarde',
-  boss: 'Jefe',
-  spellcaster: 'Ataca de lejos',
-  support: 'Cuida de los suyos',
-  pack: 'Caza en manada',
-  assassin: 'Va a por el peor protegido',
-  guardian: 'Protege al más herido',
-  berserker: 'Furioso',
-  erratic: 'Imprevisible',
-};
-
 function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: { enemyTemplates: any[]; skillTemplates: any[]; selectedId: string; onSelect: (id: string) => void }) {
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [showDetailModal, setShowDetailModal] = useState<any>(null);
@@ -1709,7 +1695,7 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
                 <span className="text-parchment-500">Recompensa XP:</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.xpReward}</span>
                 <span className="text-parchment-500">Comportamiento:</span>
-                <span className="text-gold-400 font-mono">{BEHAVIOR_NAMES[showDetailModal.behavior] ?? showDetailModal.behavior}</span>
+                <span className="text-gold-400 font-mono">{BEHAVIORS[showDetailModal.behavior]?.name ?? showDetailModal.behavior}</span>
               </div>
               {showDetailModal.skills && showDetailModal.skills.length > 0 && (
                 <>

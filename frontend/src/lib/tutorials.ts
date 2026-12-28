@@ -26,7 +26,7 @@ const TUTORIALS = {
       { target: 'lobby-tabs', title: 'Tres pestañas', text: 'Personajes: los tuyos. Mis Campañas: las que diriges tú. Unirse: entrar en la partida de otra persona.' },
       { target: 'create-character', title: 'Empieza por aquí', text: 'Crea un personaje. Lo necesitas para unirte a cualquier partida, y puedes tener varios.' },
       { target: 'account', title: 'Tu cuenta', text: 'Elige con qué entras, cambia tu contraseña o crea el código que te deja recuperarla. Guárdalo: no mandamos correos.' },
-      { target: 'help', title: 'Si no te acuerdas de algo', text: '«Tutorial» repite la explicación de la pantalla en la que estás. «Guía» lo cuenta todo, con buscador.' },
+      { target: 'help', title: 'Si no te acuerdas de algo', text: '«Tutorial» repite la explicación de la pantalla en la que estás. «Guía» lo cuenta todo, con buscador y con la lista de clases, objetos, enemigos y demás.' },
     ],
   },
   'lobby-campanas': {
