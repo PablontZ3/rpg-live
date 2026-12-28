@@ -4,13 +4,15 @@ import { useState } from 'react';
 import { CheckResults, checkTitle } from '@/components/shared/CheckResults';
 import { ErrorNotice } from '@/components/shared/Notices';
 import { STAT_LABELS } from '@/lib/itemStats';
-import { AbilityCheck, CheckRequest } from '@/lib/types';
+import { recipientNames } from '@/lib/scenes';
+import { AbilityCheck, CampaignMember, CheckRequest } from '@/lib/types';
 
 const FIELD = 'bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm';
 
 interface CheckPanelProps {
   checks: AbilityCheck[];
   characters: { id: string; name: string }[];
+  members: CampaignMember[];
   error: string | null;
   onClearError: () => void;
   onRequest: (check: CheckRequest) => boolean;
@@ -18,11 +20,12 @@ interface CheckPanelProps {
 }
 
 /** El máster pide una tirada de atributo contra una dificultad y ve cómo le va a cada uno */
-export function CheckPanel({ checks, characters, error, onClearError, onRequest, onClose }: CheckPanelProps) {
+export function CheckPanel({ checks, characters, members, error, onClearError, onRequest, onClose }: CheckPanelProps) {
   const [label, setLabel] = useState('');
   const [stat, setStat] = useState('str');
   const [difficulty, setDifficulty] = useState('12');
   const [hidden, setHidden] = useState(false);
+  const [secret, setSecret] = useState(false);
   const [excluded, setExcluded] = useState<string[]>([]); // de entrada tiran todos
   const chosen = characters.filter((c) => !excluded.includes(c.id));
   const dc = Number(difficulty);
@@ -30,7 +33,7 @@ export function CheckPanel({ checks, characters, error, onClearError, onRequest,
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (ready && onRequest({ label, stat, difficulty: dc, hidden, characterIds: chosen.map((c) => c.id) })) setLabel('');
+    if (ready && onRequest({ label, stat, difficulty: dc, hidden, secret, characterIds: chosen.map((c) => c.id) })) setLabel('');
   }
 
   return (
@@ -52,17 +55,20 @@ export function CheckPanel({ checks, characters, error, onClearError, onRequest,
           ))}
         </div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />No enseñar la dificultad</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={secret} onChange={(e) => setSecret(e.target.checked)} />Que solo la vean quienes tiran</label>
         <button type="submit" disabled={!ready} className="btn-primary text-sm disabled:opacity-40">Pedir tirada</button>
       </form>
       <ErrorNotice message={error} onClose={onClearError} />
       {[...checks].reverse().map((c) => {
         const waiting = c.isOpen ? characters.filter((p) => c.characterIds.includes(p.id) && !c.rolls.some((r) => r.characterId === p.id)) : [];
+        const seenBy = recipientNames(c.recipientIds, members);
         return (
           <section key={c.id} aria-label={`Tirada: ${c.label}`} className="border-t border-stone-700 pt-3 space-y-1">
             <div className="flex justify-between gap-2 text-sm">
-              <p className="break-words min-w-0">{c.label} <span className="font-mono text-xs text-parchment-500">{checkTitle(c)}{c.hidden && ' (secreta)'}</span></p>
+              <p className="break-words min-w-0">{c.label} <span className="font-mono text-xs text-parchment-500">{checkTitle(c)}{c.hidden && ' (dificultad oculta)'}</span></p>
               {c.isOpen && <button onClick={() => onClose(c.id)} className="text-xs text-ember-400 hover:underline">Cerrar</button>}
             </div>
+            {seenBy && <p className="text-xs text-parchment-700">Solo la ve {seenBy}</p>}
             <CheckResults check={c} />
             {waiting.length > 0 && <p className="text-xs text-parchment-700">Faltan: {waiting.map((p) => p.name).join(', ')}</p>}
           </section>

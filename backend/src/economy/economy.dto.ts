@@ -31,6 +31,16 @@ export class GiveItemDto extends SellItemDto {
   toCharacterId: string;
 }
 
+export class GiveGoldDto {
+  @IsString()
+  toCharacterId: string;
+
+  @IsInt({ message: 'El oro debe ser un número entero.' })
+  @Min(1, { message: 'Da al menos 1 de oro.' })
+  @Max(1_000_000, { message: 'De una vez, como mucho un millón de oro.' })
+  amount: number;
+}
+
 export class CraftDto {
   @IsString() @IsValidContentId('recipes')
   recipeId: string;

@@ -145,6 +145,23 @@ export class CombatMovementService {
   }
 
   /**
+   * El máster coloca a cualquiera en otra casilla, sea de quien sea el turno: un
+   * empujón, una caída, una puerta. No gasta movimiento ni provoca ataques.
+   */
+  async relocate(combatId: string, participantId: string, toX: number, toY: number): Promise<string> {
+    const to: Cell = { x: toX, y: toY };
+    if (!isInsideMap(to)) throw new BadRequestException('Posición fuera del mapa (0-9, 0-9).');
+    const field = await loadField(this.prisma, combatId);
+    if (field.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    const moved = findCombatant(field, participantId);
+    if (!this.cellOf(moved)) throw new BadRequestException(`${this.nameOf(moved)} ya no está en el mapa.`);
+    const { standing, fallen } = this.obstaclesFor(field.participants, participantId);
+    if (isOccupied(to, [...standing, ...fallen])) throw new BadRequestException('Esa casilla está ocupada.');
+    await this.place(moved, to, 0);
+    return `${this.nameOf(moved)} pasa a la casilla (${to.x}, ${to.y}).`;
+  }
+
+  /**
    * Movimiento manual de un personaje (o de un NPC, por el máster), solo en su turno y dentro de su movimiento.
    * Si se aleja de enemigos adyacentes, estos atacan ANTES de que se mueva; si
    * lo derriban, se queda donde estaba.

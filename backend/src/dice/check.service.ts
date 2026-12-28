@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma.service';
 import { CharactersService } from '../characters/characters.service';
 import { MainStatKey, statAbbr } from '../combat/combat.formulas';
+import { receivedBy, sceneIdsOf } from '../campaigns/scenes';
 import { requireText } from '../common/validators/text';
 import { CHECK_STATS, MAX_DIFFICULTY, rollCheck } from './check.rules';
 
@@ -15,6 +16,8 @@ export interface CheckRequest {
   stat?: unknown;
   difficulty?: unknown;
   hidden?: unknown;
+  /** Solo la ven quienes tiran y el máster */
+  secret?: unknown;
   characterIds?: unknown;
 }
 
@@ -33,11 +36,12 @@ export class CheckService {
 
     const wanted = Array.isArray(dto.characterIds) ? [...new Set(dto.characterIds.map(String))] : [];
     if (wanted.length === 0) throw new BadRequestException('Elige quién tira.');
-    const playing = await this.prisma.campaignMember.count({ where: { campaignId, kicked: false, characterId: { in: wanted } } });
-    if (playing !== wanted.length) throw new BadRequestException('Alguno de esos personajes ya no está en la campaña.');
+    const members = await this.prisma.campaignMember.findMany({ where: { campaignId, kicked: false }, select: { userId: true, scene: true, characterId: true } });
+    const rollers = members.filter((m) => m.characterId && wanted.includes(m.characterId)).map((m) => m.userId);
+    if (rollers.length !== wanted.length) throw new BadRequestException('Alguno de esos personajes ya no está en la campaña.');
 
     return this.prisma.abilityCheck.create({
-      data: { campaignId, label, stat: dto.stat as string, difficulty, hidden: dto.hidden === true, characterIds: wanted },
+      data: { campaignId, label, stat: dto.stat as string, difficulty, hidden: dto.hidden === true, characterIds: wanted, recipientIds: dto.secret === true ? rollers : sceneIdsOf(members, rollers) },
       include: withRolls,
     });
   }
@@ -60,7 +64,7 @@ export class CheckService {
       this.prisma.abilityCheck.update({ where: { id: check.id }, data: { isOpen: check.characterIds.some((id) => !rolled.has(id)) }, include: withRolls }),
       this.prisma.diceRoll.create({
         data: {
-          campaignId, userId, rolledBy: character.name, sides: 20, result: die + modifier, visibility: 'all',
+          campaignId, userId, rolledBy: character.name, sides: 20, result: die + modifier, visibility: 'all', recipientIds: check.recipientIds,
           expression: `${check.label}, ${success ? 'superada' : 'fallada'}: ${die} ${sign} ${Math.abs(modifier)} ${statAbbr(stat)}`,
         },
       }),
@@ -73,10 +77,10 @@ export class CheckService {
     return this.prisma.abilityCheck.update({ where: { id }, data: { isOpen: false }, include: withRolls });
   }
 
-  /** Al entrar: a los jugadores, las que siguen abiertas; al máster, también las últimas */
-  async recent(campaignId: string, isMaster: boolean) {
-    const open = await this.prisma.abilityCheck.findMany({ where: { campaignId, isOpen: true }, orderBy: { createdAt: 'desc' }, take: 20, include: withRolls });
-    const closed = isMaster ? await this.prisma.abilityCheck.findMany({ where: { campaignId, isOpen: false }, orderBy: { createdAt: 'desc' }, take: RECENT, include: withRolls }) : [];
+  /** Al entrar: a un jugador, las que siguen abiertas y le llegaron; al máster (sin `playerId`), todas y también las últimas */
+  async recent(campaignId: string, playerId?: string) {
+    const open = await this.prisma.abilityCheck.findMany({ where: { campaignId, isOpen: true, ...(playerId ? receivedBy(playerId) : {}) }, orderBy: { createdAt: 'desc' }, take: 20, include: withRolls });
+    const closed = playerId ? [] : await this.prisma.abilityCheck.findMany({ where: { campaignId, isOpen: false }, orderBy: { createdAt: 'desc' }, take: RECENT, include: withRolls });
     return [...closed, ...open].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
   }
 

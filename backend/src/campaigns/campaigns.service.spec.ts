@@ -134,7 +134,7 @@ describe('cambiar el personaje de un jugador', () => {
     await run();
     expect(db.quest.update).toHaveBeenCalledWith({ where: { id: 'q' }, data: { selectedPlayers: ['nuevo', 'otro'] } });
     expect(db.quest.findMany.mock.calls[0][0].where).toMatchObject({ rewardGranted: false });
-    expect(emit).toHaveBeenCalledWith('checks.changed', { campaignCode: 'X-1', checks: [{ id: 't', characterIds: ['otro', 'nuevo'] }] });
+    expect(emit).toHaveBeenCalledWith('checks.changed', { campaignCode: 'X-1', masterId: 'master', checks: [{ id: 't', characterIds: ['otro', 'nuevo'] }] });
   });
 
   it('elegir el mismo o no tener ninguno antes no toca nada', async () => {

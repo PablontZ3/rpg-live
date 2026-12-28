@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { OlderButton } from '@/components/shared/OlderButton';
-import { optionLabel, votersOf } from '@/lib/votes';
+import { isPendingDecision, optionLabel, votersOf } from '@/lib/votes';
 import { CampaignMember, GameEvent } from '@/lib/types';
 
 interface StoryPanelProps {
@@ -38,7 +38,7 @@ export function StoryPanel({ events, members, userId, className = '', onVote, on
 
 function StoryEvent({ event, members, userId, onVote }: { event: GameEvent } & Pick<StoryPanelProps, 'members' | 'userId' | 'onVote'>) {
   const options: any[] = Array.isArray(event.options) ? event.options : [];
-  const isPending = event.type === 'DECISION' && !event.resolution;
+  const isPending = isPendingDecision(event);
   const mine = event.votes?.[userId];
   return (
     <li>
@@ -68,6 +68,7 @@ function StoryEvent({ event, members, userId, onVote }: { event: GameEvent } & P
         </>
       )}
       {event.resolution && <p className="text-sm text-arcane-400 mt-1">Resultado: {event.resolution}</p>}
+      {event.cancelled && <p className="text-sm text-parchment-700 mt-1">El Máster ha retirado esta decisión.</p>}
     </li>
   );
 }

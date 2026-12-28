@@ -57,7 +57,7 @@ export class DiceGateway implements OnGatewayConnection {
     await runForClient(client, async () => {
       const { id, masterId } = await this.access.findCampaign({ code: client.data.campaignCode });
       const isMaster = client.data.user.sub === masterId;
-      const checks = await this.checks.recent(id, isMaster);
+      const checks = await this.checks.recent(id, isMaster ? undefined : client.data.user.sub);
       client.emit('checks', isMaster ? checks : checks.map(publicCheck));
     });
   }
@@ -81,36 +81,39 @@ export class DiceGateway implements OnGatewayConnection {
   rollCheck(@ConnectedSocket() client: Socket, @MessageBody() body: { campaignCode: string; checkId: string }) {
     return runForClient(client, async () => {
       const userId = client.data.user.sub;
-      const { id, code } = await this.access.assertMember({ code: body?.campaignCode }, userId);
+      const campaign = await this.access.assertMember({ code: body?.campaignCode }, userId);
+      const { id } = campaign;
       await this.lock.campaign(id, async () => {
         await this.access.assertNotFinished(id);
         const { check, diceRoll } = await this.checks.roll(id, userId, body.checkId);
-        this.announceCheck(code, check);
-        this.server.to(this.rooms.campaignRoom(code)).emit('dice_result', diceRoll);
+        this.announceCheck(campaign, check);
+        this.rooms.emitToAudience(campaign, diceRoll.recipientIds, '/dice', 'dice_result', diceRoll);
       });
     });
   }
 
   private asMaster(client: Socket, campaignCode: string, action: (campaignId: string) => Promise<AbilityCheck>) {
     return runForClient(client, async () => {
-      const { id, code } = await this.access.assertMaster({ code: campaignCode }, client.data.user.sub);
+      const campaign = await this.access.assertMaster({ code: campaignCode }, client.data.user.sub);
+      const { id } = campaign;
       await this.lock.campaign(id, async () => {
         await this.access.assertNotFinished(id);
-        this.announceCheck(code, await action(id));
+        this.announceCheck(campaign, await action(id));
       });
     });
   }
 
   /** El máster ha cambiado el personaje de un jugador con tiradas pendientes */
   @OnEvent('checks.changed')
-  handleChecksChanged(event: { campaignCode: string; checks: AbilityCheck[] }) {
-    for (const check of event.checks) this.announceCheck(event.campaignCode, check);
+  handleChecksChanged(event: { campaignCode: string; masterId: string; checks: AbilityCheck[] }) {
+    for (const check of event.checks) this.announceCheck({ code: event.campaignCode, masterId: event.masterId }, check);
   }
 
-  /** Si la dificultad es secreta, solo la recibe el máster */
-  private announceCheck(code: string, check: AbilityCheck) {
+  /** Si la dificultad es secreta, solo la recibe el máster. Con `recipientIds`, solo la ven esos jugadores */
+  private announceCheck({ code, masterId }: { code: string; masterId: string }, check: AbilityCheck) {
     const master = this.rooms.masterPrivateRoom(code);
-    this.server.to(this.rooms.campaignRoom(code)).except(master).emit('check_updated', publicCheck(check));
+    if (check.recipientIds.length === 0) this.server.to(this.rooms.campaignRoom(code)).except(master).emit('check_updated', publicCheck(check));
+    for (const userId of check.recipientIds) if (userId !== masterId) this.rooms.emitToUser(code, userId, '/dice', 'check_updated', publicCheck(check));
     this.server.to(master).emit('check_updated', check);
   }
 
@@ -119,7 +122,8 @@ export class DiceGateway implements OnGatewayConnection {
   async handleRoll(@ConnectedSocket() client: Socket, @MessageBody() dto: RollCommandDto) {
     return runForClient(client, async () => {
       const userId = client.data.user.sub;
-      const { id, code, masterId } = await this.access.assertMember({ code: dto.campaignCode }, userId);
+      const campaign = await this.access.assertMember({ code: dto.campaignCode }, userId);
+      const { id, code, masterId } = campaign;
       const visibility = dto.visibility ?? 'all';
       if (!VISIBILITIES.includes(visibility)) throw new BadRequestException('Esa visibilidad no existe.');
       // El máster elige qué jugador la ve; la de un jugador es suya y del máster
@@ -129,7 +133,7 @@ export class DiceGateway implements OnGatewayConnection {
       });
 
       if (visibility === 'all') {
-        this.server.to(this.rooms.campaignRoom(code)).emit('dice_result', payload);
+        this.rooms.emitToAudience(campaign, payload.recipientIds, '/dice', 'dice_result', payload);
       } else {
         this.server.to(this.rooms.masterPrivateRoom(code)).emit('dice_result', payload);
         const player = target?.userId ?? userId;

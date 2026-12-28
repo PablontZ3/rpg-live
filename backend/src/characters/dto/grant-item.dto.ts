@@ -1,17 +1,26 @@
 import { applyDecorators } from '@nestjs/common';
-import { IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
 import { MAX_XP_AWARD } from '../../combat/combat.formulas';
 import { IsValidContentId } from '../../common/validators/is-valid-content-id.validator';
 
 /**
- * El máster da un objeto a un personaje. Siempre por `itemId`, referencia al
- * catálogo de content/items.json — ya no se admiten objetos improvisados
- * desde la interfaz. Si hace falta un objeto nuevo, se añade al JSON.
+ * El máster da un objeto a un personaje: uno de content/items.json (`itemId`) o
+ * uno que se inventa (`name`). El inventado puede servir para lo mismo que otro
+ * del catálogo, también con `itemId`; sin él, es solo un recuerdo o una pista.
  */
 export class GrantItemDto {
-  @IsString()
-  @IsValidContentId('items')
-  itemId: string;
+  @IsOptional() @IsString() @IsValidContentId('items')
+  itemId?: string;
+
+  @IsOptional() @IsString() @MaxLength(60, { message: 'El nombre admite como mucho 60 caracteres.' })
+  name?: string;
+
+  @IsOptional() @IsString() @MaxLength(300, { message: 'La descripción admite como mucho 300 caracteres.' })
+  description?: string;
+
+  /** Lo que dan por él en una tienda; 0 = nadie lo compra */
+  @IsOptional() @IsInt({ message: 'El precio debe ser un número entero.' }) @Min(0, { message: 'El precio no puede ser negativo.' }) @Max(100_000, { message: 'El precio no puede pasar de 100000.' })
+  sellPrice?: number;
 
   @IsOptional() @IsInt() @Min(1) @Max(999, { message: 'No se pueden dar más de 999 de una vez.' })
   quantity?: number;

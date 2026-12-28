@@ -23,9 +23,9 @@ export function takeSavedInBrowser(campaignId: string): AdventureProgress | null
 const latest = <T extends { createdAt: string }>(list: T[]): T | undefined =>
   list.reduce<T | undefined>((last, item) => (!last || item.createdAt > last.createdAt ? item : last), undefined);
 
-/** La última vez que se planteó esa decisión en esta aventura */
+/** La última vez que se planteó esa decisión en esta aventura. El máster ha podido añadirle opciones, que van detrás */
 export const decisionOf = (options: AdventureScene['options'], events: GameEvent[], since: string) =>
-  options && latest(events.filter((e) => e.type === 'DECISION' && e.createdAt > since && e.options?.map(optionLabel).join('\n') === options.map(optionLabel).join('\n')));
+  options && latest(events.filter((e) => e.type === 'DECISION' && !e.cancelled && e.createdAt > since && options.every((o, i) => !!e.options?.[i] && optionLabel(e.options[i]) === optionLabel(o))));
 
 /** La última vez que se pidió esa tirada en esta aventura */
 export const checkOf = (label: string | undefined, checks: AbilityCheck[], since: string) =>

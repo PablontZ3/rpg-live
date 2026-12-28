@@ -15,7 +15,7 @@ import { questReward } from '@/lib/quests';
 import { localizeName } from '@/lib/stats';
 import { signed } from '@/lib/skills';
 import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, CampaignMember, Character, CheckRequest, CombatOutcome, CombatState, CoreStats, GameEvent, NpcInstance, SceneChange } from '@/lib/types';
-import { votersOf } from '@/lib/votes';
+import { optionLabel, votersOf } from '@/lib/votes';
 
 interface AdventurePanelProps {
   campaignId: string;
@@ -255,7 +255,7 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
               <div className="space-y-2 pt-1">
                 <p className="text-xs text-parchment-700">Pulsa lo que ocurre. Sus votos orientan, pero decides tú.</p>
                 <div className="flex flex-wrap gap-2">
-                  {options.map(({ label: option }) => {
+                  {decision.options!.map(optionLabel).map((option) => {
                     const voters = votersOf(decision, option, members);
                     return (
                       <button key={option} onClick={() => onResolve(decision.id, option)} className="text-left px-3 py-2 rounded-sm border border-stone-600 text-parchment-300 hover:border-gold-500">

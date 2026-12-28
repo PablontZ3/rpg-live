@@ -110,9 +110,7 @@ export class CombatItemsService {
         if (after <= patient.hp) throw new BadRequestException(patient.other ? `${patient.other} ya tiene la vida al máximo.` : 'Ya tienes la vida al máximo.');
         return {
           message: `${patient.other ? `${patient.other} ` : ''}recupera ${after - patient.hp} de vida.`,
-          apply: () => ('characterId' in patient.owner
-            ? this.characters.setVitals(patient.owner.characterId, { currentHp: after })
-            : this.prisma.npcInstance.update({ where: { id: patient.owner.npcInstanceId }, data: { currentHp: after } })),
+          apply: () => this.setHp(patient.owner, after, !combat),
         };
       }
       case 'restore_mana': {
@@ -157,10 +155,10 @@ export class CombatItemsService {
       }
       case 'revive': {
         const ally = await this.fallenAlly(ctx);
-        const hp = Math.max(1, Math.round((await this.characters.getMaxHp(ally.id) * usable.hpPercent) / 100));
+        const hp = Math.max(1, Math.round((ally.maxHp * usable.hpPercent) / 100));
         return {
-          message: `${ally.name} vuelve a levantarse con ${hp} de vida.`,
-          apply: () => this.characters.setVitals(ally.id, { currentHp: hp }),
+          message: `${ally.other} vuelve a levantarse con ${hp} de vida.`,
+          apply: () => this.setHp(ally.owner, hp, !combat),
         };
       }
       case 'teleport': {
@@ -232,6 +230,8 @@ export class CombatItemsService {
       return { owner: { characterId }, other: null, ...(await this.vitalsOf(characterId)) };
     }
     if (!combat) {
+      const npc = await this.npcNearby(characterId, targetId);
+      if (npc) return this.standing(npc);
       const ally = await this.prisma.character.findUnique({ where: { id: targetId }, select: { name: true } });
       if (!ally || !(await this.meet(characterId, targetId))) throw new BadRequestException('Ese compañero no está contigo.');
       if ((await this.prisma.combatParticipant.count({ where: { characterId: targetId, combat: { status: 'ACTIVE' } } })) > 0) {
@@ -262,14 +262,39 @@ export class CombatItemsService {
     return patient;
   }
 
+  /** `announce`: en combate, la vida de un NPC ya llega a las pantallas con su estado; fuera, hay que avisar */
+  private async setHp(owner: Patient['owner'], hp: number, announce: boolean) {
+    if ('characterId' in owner) return this.characters.setVitals(owner.characterId, { currentHp: hp });
+    const { campaignId } = await this.prisma.npcInstance.update({ where: { id: owner.npcInstanceId }, data: { currentHp: hp } });
+    if (!announce) return;
+    const { code } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { code: true } });
+    this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
+  }
+
+  /** Un NPC que puede luchar, de una campaña en la que juega el personaje. Fuera de combate */
+  private async npcNearby(characterId: string, npcId: string): Promise<Patient | null> {
+    const npc = await this.prisma.npcInstance.findFirst({
+      where: { id: npcId, currentHp: { not: null }, campaign: { members: { some: { characterId, kicked: false } } } },
+      include: { combatants: { where: { combat: { status: 'ACTIVE' } }, select: { id: true } } },
+    });
+    if (!npc) return null;
+    if (npc.combatants.length > 0) throw new BadRequestException(`${npc.name} está en combate.`);
+    return { owner: { npcInstanceId: npc.id }, other: npc.name, hp: npc.currentHp!, maxHp: npc.maxHp ?? npc.currentHp! };
+  }
+
   /** Un compañero caído: del mismo combate o, fuera de él, de la misma campaña y escena */
-  private async fallenAlly({ characterId, targetId, combat, self }: UseContext) {
+  private async fallenAlly({ characterId, targetId, combat, self }: UseContext): Promise<Patient> {
+    const npcFighting = combat?.participants.find((p) => p.npcId && p.npcId === targetId && !this.isRival(self!, p));
+    const npc = npcFighting
+      ? { owner: { npcInstanceId: targetId! }, other: npcFighting.npc!.name, hp: participantHp(npcFighting), maxHp: npcFighting.maxHp ?? 1 }
+      : !combat && targetId ? await this.npcNearby(characterId, targetId) : null;
+    if (npc && npc.hp <= 0) return npc;
     const ally = targetId ? await this.prisma.character.findUnique({ where: { id: targetId } }) : null;
     const together = combat
       ? combat.participants.some((p) => p.characterId === targetId && !this.isRival(self!, p))
       : await this.meet(characterId, targetId ?? '');
     if (!ally || !together || ally.currentHp > 0) throw new BadRequestException('Elige un compañero caído.');
-    return ally;
+    return { owner: { characterId: ally.id }, other: ally.name, hp: ally.currentHp, maxHp: await this.characters.getMaxHp(ally.id) };
   }
 
   /** ¿Juegan juntos en alguna campaña y, si el grupo está separado, en la misma escena? */

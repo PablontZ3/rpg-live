@@ -458,6 +458,7 @@ model GameEvent {
   text       String
   options    Json? // ["Abrir", "Escuchar", "Forzar", "Ignorar"]
   resolution String? // decidido por el máster
+  cancelled  Boolean @default(false) // una decisión que el máster ha retirado sin elegir nada
   votes      Json? // qué opción prefiere cada jugador: { userId: opción }. Solo orienta al máster
   recipientIds String[] @default([]) // a qué jugadores va, con el grupo separado; vacío = a todos
   createdAt  DateTime      @default(now())
@@ -523,6 +524,7 @@ model AbilityCheck {
   difficulty   Int
   hidden       Boolean  @default(false) // los jugadores no ven la dificultad
   characterIds String[] // a quién se le pide
+  recipientIds String[] @default([]) // qué jugadores la ven: una escena, o solo quienes tiran; vacío = todos
   isOpen       Boolean  @default(true) // se cierra cuando han tirado todos, o el máster
   createdAt    DateTime @default(now())
 
@@ -559,6 +561,7 @@ model DiceRoll {
   sides        Int
   result       Int
   visibility   String // "all" | "master_only" | "player_only"
+  recipientIds String[] @default([]) // con "all", qué jugadores la vieron; vacío = todos
   createdAt    DateTime @default(now())
 
   @@index([campaignId, createdAt])

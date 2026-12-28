@@ -4,11 +4,11 @@ import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CharactersService, XpGrant } from '../characters/characters.service';
 import { RoomService } from '../realtime/room.service';
-import { PvpRules, PvpSetup, assignTeams, pvpProblem, pvpRules, pvpSummary, recoverySummary } from './combat.pvp';
+import { PvpRules, PvpSetup, assignTeams, endsAtFirstBlood, pvpProblem, pvpRules, pvpSummary, recoverySummary } from './combat.pvp';
 import { nearestFreeCell, placeCombatants, placeTeams } from './combat.grid';
 import { describeSpoils, isEmpty, rollLoot } from '../economy/loot.rules';
 import { rewardSummary } from './combat.log';
-import { NPC_STATS, combatOutcome, teamsStanding } from './combat.sides';
+import { NPC_STATS, combatOutcome, teamsAhead } from './combat.sides';
 import { rollInitiative, sortByInitiative } from './combat.formulas';
 
 export interface StartCombatDto {
@@ -296,11 +296,11 @@ export class CombatLifecycleService {
 
   private async isDecided(combatId: string): Promise<boolean> {
     const hp = { select: { currentHp: true } } as const;
-    const participants = await this.prisma.combatParticipant.findMany({
-      where: { combatId },
-      select: { team: true, isAlly: true, character: hp, enemy: hp, npc: hp },
+    const { pvp, participants } = await this.prisma.combat.findUniqueOrThrow({
+      where: { id: combatId },
+      select: { pvp: true, participants: { select: { team: true, isAlly: true, startHp: true, damageSinceTurn: true, character: hp, enemy: hp, npc: hp } } },
     });
-    return combatOutcome(participants) !== null;
+    return combatOutcome(participants, endsAtFirstBlood(pvp)) !== null;
   }
 
   /** Cierra el combate si un bando ha caído y entrega la XP, todo o nada: si el servidor se para en medio, se repite entero al volver */
@@ -317,7 +317,7 @@ export class CombatLifecycleService {
 
       const characterParticipants = combat.participants.filter((p) => p.character);
 
-      const outcome = combatOutcome(combat.participants);
+      const outcome = combatOutcome(combat.participants, endsAtFirstBlood(combat.pvp));
       if (!outcome) return undecided;
 
       // Condicional en la propia escritura: si dos acciones acaban el combate a la vez, solo una reparte XP
@@ -354,14 +354,14 @@ export class CombatLifecycleService {
     });
   }
 
-  /** Final de un combate entre jugadores: devuelve la vida, si toca, y premia al equipo que queda en pie, caídos incluidos */
+  /** Final de un combate entre jugadores: devuelve la vida, si toca, y premia a los ganadores (`teamsAhead`), caídos incluidos */
   private async settlePvp(
     tx: Prisma.TransactionClient,
     combat: Prisma.CombatGetPayload<{ include: { campaign: { select: { code: true } }; participants: { include: { character: true; enemy: true; npc: true } } } }>,
   ) {
     const rules = combat.pvp as unknown as PvpRules;
-    const [team] = teamsStanding(combat.participants);
-    const winners = team === undefined ? [] : combat.participants.filter((p) => p.team === team && p.character).map((p) => p.character!);
+    const teams = teamsAhead(combat.participants, endsAtFirstBlood(rules)).sort((a, b) => a - b);
+    const winners = combat.participants.filter((p) => teams.includes(p.team!) && p.character).map((p) => p.character!);
     const present = winners.filter((c) => this.rooms.isPresent(combat.campaign.code, c.ownerId));
     const absent = winners.filter((c) => !present.includes(c));
 
@@ -371,7 +371,7 @@ export class CombatLifecycleService {
     if (rules.xpPrize > 0) for (const c of present) rewards.push(await this.characters.grantXp(tx, c.id, rules.xpPrize));
 
     const names = (list: { name: string }[]) => list.map((c) => c.name);
-    const summary = pvpSummary(rules, winners.length > 0 ? { team, names: names(winners) } : null, names(present), names(absent));
+    const summary = pvpSummary(rules, winners.length > 0 ? { teams, names: names(winners) } : null, names(present), names(absent));
     await tx.combat.update({ where: { id: combat.id }, data: { summary } });
     return { outcome: 'pvp' as const, rewards, restored };
   }

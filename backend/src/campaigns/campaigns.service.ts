@@ -723,7 +723,7 @@ export class CampaignsService {
         return { member, checks };
       });
     });
-    if (checks.length > 0) this.eventEmitter.emit('checks.changed', { campaignCode: code, checks });
+    if (checks.length > 0) this.eventEmitter.emit('checks.changed', { campaignCode: code, masterId, checks });
     this.eventEmitter.emit('lobby.membersChanged', new CampaignMembersChangedEvent(code));
     return member;
   }

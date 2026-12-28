@@ -16,7 +16,7 @@ function setup(ally: object) {
     combat: { findFirst: async () => ({ id: 'c' }) },
     combatParticipant: { updateMany: jest.fn(async () => ({ count: 1 })) },
     inventoryItem: { deleteMany: jest.fn(async () => ({ count: 1 })) },
-    npcInstance: { update: jest.fn() },
+    npcInstance: { update: jest.fn(async () => ({ campaignId: 'k' })) },
   };
   const characters = {
     findById: async (id: string) => (id === 'lumbre' ? lumbre : zarza),

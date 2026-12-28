@@ -345,6 +345,18 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
   }
 
+  /** El máster coloca a cualquiera en otra casilla */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_move')
+  async dmMove(@ConnectedSocket() client: Socket, @MessageBody() body: { participantId: string; toX: number; toY: number }) {
+    return this.run(client, 'dm_move', async () => {
+      const { combatId, campaign } = await this.access.assertParticipantMaster(body.participantId, client.data.user.sub);
+      await this.lock.campaign(campaign.id, async () => {
+        await this.broadcastNotice(campaign.code, combatId, await this.combat.relocate(combatId, body.participantId, body.toX, body.toY));
+      });
+    });
+  }
+
   /** Un enemigo se rinde o huye */
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('dm_enemy_leaves')

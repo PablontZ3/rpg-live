@@ -94,6 +94,8 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Tirada de salvación** (`combat.death.ts`): un personaje a 0 tira 1d20 solo, al llegar su turno. Tres éxitos o un 20 lo levantan con el 10 % de la vida y actúa a partir del turno siguiente; tres fallos y solo lo levanta otro. No hay en los combates entre jugadores, y si caen todos sigue siendo derrota
 - **Aguante** (`combat.formulas.ts:endure`): cuando un personaje ha perdido media vida desde su último turno (`CombatParticipant.damageSinceTurn`), lo que le quiten de más cuenta la mitad. Entre jugadores no se aplica
 - **Animar** (`cheer`): quien ha fallado las tres salvaciones puede dar, una vez por ronda y sin esperar su turno, el estado marcado con `cheerAction`
+- **El máster cambia de casilla a cualquiera** con `dm_move`, en cualquier turno: no gasta movimiento ni provoca ataques. En pantalla, bajo el mapa (`freeCells` en `lib/grid.ts`)
+- **Una habilidad que solo cura se rechaza sin gastar nada** si nadie de los que alcanza ha perdido vida (`combat-attack.service.ts:assertHealsSomeone`)
 - **Rendirse o huir** (`dm_enemy_leaves`): lo decide el máster y no se deshace. El enemigo cuenta como vencido (da XP; botín solo si se rinde), sale del mapa con `leftAs` y recupera su vida al acabar el combate
 - **Objetivos** (`Combat.objectives`, reglas en `combat.objectives.ts`): los pone el máster, y cada intento gasta la acción principal. Cumplirlos no acaba el combate
 - **Bandos**: `isPartySide` (`combat.sides.ts`). Las criaturas invocadas por un jugador son `EnemyInstance` con `isAlly`; las invocadas no dan XP y desaparecen al acabar el combate.
@@ -166,13 +168,14 @@ El combate se desarrolla en un mapa de cuadrícula:
 - El máster los prepara en el mismo constructor de encuentros (`master/[code]/pvp-setup.tsx`): todos contra todos o por equipos, y las reglas (a muerte, objetos, experiencia para cada ganador). Sin enemigos ni NPC
 - `Combat.pvp` guarda las reglas (`combat.pvp.ts:PvpRules`; `null` = combate normal) y `CombatParticipant.team`, el equipo. En todos contra todos cada uno es su propio equipo
 - **Quién va con quién lo decide siempre `combat.sides.ts:sameSide`** (réplica en `frontend/src/lib/combat.ts`), no `isPartySide`: de ahí salen áreas, curas, ataques de oportunidad, objetos e IA de las invocaciones
+- Con `firstBlood` acaba en cuanto alguien pierde vida (`combat.sides.ts:teamsAhead`): pierde su equipo y ganan los demás, que pueden ser varios. No se junta con `lethal`
 - Acaba (`outcome: 'pvp'`) cuando queda un equipo con algún personaje en pie. Si no es a muerte, todos recuperan la vida y el recurso con que entraron (`startHp`, `startMp`), también si lo cierra el máster. A muerte, nadie recupera nada y los caídos se quedan a 0; el personaje nunca se borra
 - Nadie entra en uno ya empezado
 
 ## Dos escenas a la vez
 
 - El máster separa al grupo con `POST /campaigns/:id/scenes` (`SplitParty`). Quien se va lleva el nombre de la otra escena en `CampaignMember.scene`; `null` es la principal. Reglas puras en `campaigns/scenes.ts`
-- La narración (`audience`) y el canal Grupo llegan solo a una escena. Cada `GameEvent` y `ChatMessage` guarda a quién le llegó (`recipientIds`; vacío = a todos), y eso filtra también el historial (`receivedBy`). Se difunde con `RoomService.emitToAudience`
+- La narración (`audience`), el canal Grupo, los dados de los jugadores y las tiradas pedidas (`sceneIdsOf`) llegan solo a una escena. Cada `GameEvent`, `ChatMessage`, `DiceRoll` y `AbilityCheck` guarda a quién le llegó (`recipientIds`; vacío = a todos), y eso filtra también el historial (`receivedBy`). Se difunde con `RoomService.emitToAudience`
 - Sigue habiendo un combate por campaña. A quien está en la otra escena no le afecta (`AccessService.isFightElsewhere`, replicada en `frontend/src/lib/combat.ts`): puede comprar, fabricar y curarse. Los objetos y las curas solo pasan entre quienes están en la misma escena (`AccessService.isTogether`)
 
 ## NPC
@@ -200,11 +203,11 @@ El combate se desarrolla en un mapa de cuadrícula:
 - Las tiradas a mano (`DiceRoll`) y lo que pasa en cada combate (`CombatLogEntry`) se guardan: al entrar o recargar llegan por `GET /dice/:campaignId/rolls` y por el evento `combat_log`
 - Las tiradas a mano admiten varios dados y suma, `/3d8+2` (`dice/dice.rules.ts`)
 - El máster contesta en privado con `recipientId` y enseña una tirada a un solo jugador con `player_only` y `targetUserId`
-- **Tirada contra una dificultad** (`AbilityCheck`): el máster la pide a uno o a varios (`request_check`, en `/dice`), cada jugador tira una vez con su atributo ya con el equipo (`roll_check`, reglas en `dice/check.rules.ts`) y se cierra sola cuando han tirado todos. Con `hidden`, los jugadores no reciben la dificultad (`publicCheck`). En pantalla, `check-panel.tsx` y `check-notice.tsx`
+- **Tirada contra una dificultad** (`AbilityCheck`): el máster la pide a uno o a varios (`request_check`, en `/dice`), cada jugador tira una vez con su atributo ya con el equipo (`roll_check`, reglas en `dice/check.rules.ts`) y se cierra sola cuando han tirado todos. Con `hidden`, los jugadores no reciben la dificultad (`publicCheck`); con `secret`, solo la ven quienes tiran y el máster (`recipientIds`). En pantalla, `check-panel.tsx` y `check-notice.tsx`
 - El chat mezcla mensajes y tiradas; cada uno elige en su navegador si ve todas, solo las hechas a mano (de entrada) o ninguna (`ChatPanel`)
 - Los jugadores votan las decisiones (`vote_event`, `GameEvent.votes`): solo orienta, el resultado lo pone el máster
 - El máster puede escribir con el nombre de otro (`ChatMessage.speaker`): un NPC, un enemigo o el que ponga
-- Una decisión lleva al menos dos opciones distintas y se resuelve una sola vez, con una de ellas
+- Una decisión lleva al menos dos opciones distintas y se resuelve una sola vez, con una de ellas. Mientras está abierta, el máster le añade opciones (`add_event_option`, siempre detrás: las aventuras la reconocen por las primeras) o la retira (`cancel_event`, `GameEvent.cancelled`)
 - **«El máster está escribiendo»** (`master_typing`, en `/chat`, `{ writing, audience?, recipientId? }`): solo lo enciende el máster y solo lo ve quien va a recibirlo. No se guarda: hay que repetirlo cada 3 segundos (`lib/masterTyping.ts`), y cada pantalla lo quita a los 10 sin renovar; el servidor lo quita si el máster se desconecta. En pantalla, `MasterTyping`
 - `ChatPanel` es el chat compartido por jugador y máster. `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
 - El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateEvents` y `hydrateChat` recuperan lo último (20 textos, 100 mensajes); `OlderButton` pide lo anterior por tandas (`common/history.ts`) hasta el principio, también con la campaña terminada
@@ -345,7 +348,7 @@ El sistema emite eventos de Socket.IO para mantener todas las pantallas sincroni
 - **`lobby_updated`**: Cambios en miembros de una campaña específica
 - **`game_started`**: El máster empieza la partida
 - **`narrative_event`** también llega de lo que narra el propio juego, como un descanso (evento interno `narrative.raised`)
-- **`new_message`**, **`dice_result`**, **`narrative_event`**, **`narrative_voted`**, **`narrative_resolved`**: Chat, dados y narración
+- **`new_message`**, **`dice_result`**, **`narrative_event`**, **`narrative_voted`**, **`narrative_resolved`**, **`narrative_updated`** (cancelada, o con otra opción): Chat, dados y narración
 - **`master_typing`**: `{ writing }`, el máster escribe o ha dejado de hacerlo
 - **`checks`** / **`check_updated`**: Tiradas pedidas por el máster: las abiertas al conectar, y cada cambio
 - **`campaign_list_updated`**: Emitido globalmente a todos los clientes del lobby cuando se crea, edita o elimina una campaña — permite sincronización instantánea de las listas sin recargar
@@ -402,14 +405,15 @@ Hay **9 slots**:
 
 - `backend/src/economy/`: reglas puras en `economy.rules.ts`, operaciones en `economy.service.ts`. Precios, tiendas, recetas y equipo inicial salen de `items.json`, `shops.json`, `recipes.json` y `classes.json` (formato en `backend/content/README.md`)
 - `Campaign.openShopId` es la tienda que el máster tiene abierta (`PUT /campaigns/:id/shop`; `null` = ninguna)
-- Comprar, vender, dar y fabricar usan siempre el personaje con el que el usuario juega en esa campaña, y solo en `EXPLORATION`. Tirar vale para el dueño y para su máster
+- Comprar, vender, dar (objetos u oro) y fabricar usan siempre el personaje con el que el usuario juega en esa campaña, y solo en `EXPLORATION`. Tirar vale para el dueño y para su máster
 - **Todo lo que cambie el oro o mueva objetos** va en una transacción con `lockCharacters`, `addItem` y `takeFromStack` (`characters/inventory.util.ts`): así dos peticiones a la vez no gastan el mismo oro ni duplican objetos
+- **Objetos inventados**: el máster da uno con nombre propio (`InventoryItem.itemId` `null` y `definition`), que puede copiar los efectos de otro del catálogo (`characters/invented-item.rules.ts`). Lee siempre los objetos con `resolveItemDefinition` o, en la web, `itemDefinition`
 - Los equipables se guardan de uno en uno; el resto se apila por `itemId`
 - Frontend: `player/[code]/shop-panel.tsx`, `crafting-panel.tsx`, `item-actions.tsx` y `master/[code]/shop-control.tsx`. El hook `useAction` muestra el resultado de una acción y evita el doble toque
 
 **Botín y recompensas**: al ganar, `combat-lifecycle.service.ts` tira `content/loot.json` (reglas en `economy/loot.rules.ts`) y lo deja en `Combat.loot` hasta que el máster lo reparte, una sola vez (`loot.service.ts`, `POST /campaigns/:id/loot/:combatId`; en pantalla, `loot-panel.tsx`, encima de las pestañas, que propone un reparto entre los conectados y puede hacer descansar al grupo después). Las misiones dan XP, oro y objetos a cada uno (`grantQuestReward`). Los dos entregan con `characters.service.ts:grantSpoils`
 
-**Curar fuera de combate**: `POST /characters/:id/skills/:skillId/use` gasta el recurso y aplica solo las curas de la habilidad, a quien esté en la misma escena. En pantalla, `healing-panel.tsx`
+**Curar fuera de combate**: `POST /characters/:id/skills/:skillId/use` gasta el recurso y aplica solo las curas de la habilidad, a quien esté en la misma escena y a los NPC con vida, que no están en ninguna. Las pociones, igual. En pantalla, `healing-panel.tsx`
 
 **Consumibles**: su efecto es el campo `usable` de `content/items.json`; el formato está en `backend/content/README.md`. Con `target: "ally"` valen para uno mismo o para un compañero en pie; en combate, al lado. Reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`.
 

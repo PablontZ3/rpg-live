@@ -3,7 +3,7 @@ import { AuthGuard } from '@nestjs/passport';
 import { AccessService } from '../access/access.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { DmGuard } from '../auth/dm.guard';
-import { BuyItemDto, CraftDto, DiscardItemDto, DistributeLootDto, GiveItemDto, SellItemDto, SetShopDto } from './economy.dto';
+import { BuyItemDto, CraftDto, DiscardItemDto, DistributeLootDto, GiveGoldDto, GiveItemDto, SellItemDto, SetShopDto } from './economy.dto';
 import { EconomyService } from './economy.service';
 import { LootService } from './loot.service';
 
@@ -69,6 +69,12 @@ export class EconomyController {
   @Post('campaigns/:id/give')
   give(@Req() req, @Param('id') id: string, @Body() dto: GiveItemDto) {
     return this.lock.campaign(id, () => this.economy.give(id, req.user.sub, dto.inventoryItemId, dto.toCharacterId, dto.quantity));
+  }
+
+  @UseGuards(AuthGuard('jwt'))
+  @Post('campaigns/:id/give-gold')
+  giveGold(@Req() req, @Param('id') id: string, @Body() dto: GiveGoldDto) {
+    return this.lock.campaign(id, () => this.economy.giveGold(id, req.user.sub, dto.toCharacterId, dto.amount));
   }
 
   @UseGuards(AuthGuard('jwt'))

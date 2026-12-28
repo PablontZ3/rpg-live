@@ -22,6 +22,7 @@ interface RaiseEventInput {
   audience?: Audience;
 }
 
+const CLOSED = 'Esa decisión ya está resuelta o cancelada.';
 const labelOf = (option: unknown) => (typeof option === 'string' ? option : (option as DecisionOption | null)?.label);
 const rewardOf = (amount: unknown) => (Number.isSafeInteger(amount) && (amount as number) > 0 ? (amount as number) : undefined);
 
@@ -78,8 +79,7 @@ export class NarrativeService {
 
   /** Solo orienta: el resultado lo sigue fijando el máster. Hay que llamarlo dentro de la cola de la campaña */
   async vote(eventId: string, userId: string, option: string) {
-    const { campaignId, type, options, resolution, votes, recipientIds } = await this.prisma.gameEvent.findUniqueOrThrow({ where: { id: eventId } });
-    if (type !== 'DECISION' || resolution !== null) throw new BadRequestException('Esa decisión ya está resuelta.');
+    const { campaignId, options, votes, recipientIds } = await this.openDecision(eventId);
     if (!Array.isArray(options) || !options.some((o) => labelOf(o) === option)) throw new BadRequestException('Esa opción no estaba en la decisión.');
     const plays = (await this.members(campaignId)).some((m) => m.userId === userId);
     if (!plays || (recipientIds.length > 0 && !recipientIds.includes(userId))) throw new BadRequestException('Esa decisión no es para ti.');
@@ -94,9 +94,30 @@ export class NarrativeService {
     if (Array.isArray(options) && options.length > 0 && !options.some((o) => labelOf(o) === text)) {
       throw new BadRequestException('Esa opción no estaba en la decisión.');
     }
-    const { count } = await this.prisma.gameEvent.updateMany({ where: { id: eventId, resolution: null }, data: { resolution: text } });
-    if (count === 0) throw new BadRequestException('Esa decisión ya está resuelta.');
+    const { count } = await this.prisma.gameEvent.updateMany({ where: { id: eventId, resolution: null, cancelled: false }, data: { resolution: text } });
+    if (count === 0) throw new BadRequestException(CLOSED);
     return this.prisma.gameEvent.findUniqueOrThrow({ where: { id: eventId } });
+  }
+
+  /** Se retira sin elegir nada, y se queda en la historia como cancelada */
+  async cancel(eventId: string) {
+    await this.openDecision(eventId);
+    return this.prisma.gameEvent.update({ where: { id: eventId }, data: { cancelled: true } });
+  }
+
+  /** Lo que se les ocurre a los jugadores y no estaba previsto. Los votos ya dados se conservan */
+  async addOption(eventId: string, option: string | DecisionOption) {
+    const { options } = await this.openDecision(eventId);
+    const added = readOption(option);
+    const current = Array.isArray(options) ? options : [];
+    if (current.some((o) => labelOf(o) === added.label)) throw new BadRequestException('Esa opción ya está en la decisión.');
+    return this.prisma.gameEvent.update({ where: { id: eventId }, data: { options: [...current, added] as unknown as Prisma.InputJsonValue } });
+  }
+
+  private async openDecision(eventId: string) {
+    const event = await this.prisma.gameEvent.findUniqueOrThrow({ where: { id: eventId } });
+    if (event.type !== 'DECISION' || event.resolution !== null || event.cancelled) throw new BadRequestException(CLOSED);
+    return event;
   }
 
   grantReward(campaignId: string, text: string) {

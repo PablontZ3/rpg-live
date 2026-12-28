@@ -163,7 +163,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Recuperar vida y recurso',
         list: [
-          'Con pociones, tuyas o de un compañero que esté a tu lado, y habilidades de curación. En «habilidades», «Curar ahora» sirve también fuera de combate.',
+          'Con pociones, tuyas o de un compañero que esté a tu lado, y habilidades de curación. En «habilidades», «Curar ahora» sirve también fuera de combate. Los NPC que luchan con vosotros se curan igual.',
           'Al subir de nivel ganas la vida y el recurso nuevos, pero no te cura lo que te falte.',
           'Con un descanso, que lo da el máster. El corto devuelve la mitad y no levanta a los caídos. El largo lo devuelve todo y los levanta.',
         ],
@@ -307,7 +307,7 @@ export const GUIDE: GuideChapter[] = [
         text: [
           'Fuera de combate usas los objetos cuando quieras. En combate gastan tu acción secundaria, y algunos, como las bombas, solo sirven ahí.',
           'Las pociones, el antídoto y las vendas también valen para un compañero en pie: elígelo antes de pulsar «Usar». En combate tienes que estar a su lado.',
-          'Puedes dar objetos a tus compañeros cuando no hay combate. Lo que tiras no se recupera.',
+          'Puedes dar objetos y oro a tus compañeros cuando no hay combate. Lo que tiras no se recupera.',
         ],
       },
       {
@@ -331,18 +331,19 @@ export const GUIDE: GuideChapter[] = [
     sections: [
       {
         title: 'La narración',
-        text: ['Lo que cuenta el máster sale en grande encima de las pestañas de los jugadores. Si plantea una decisión, toca la opción que prefieras: se ve qué ha votado cada uno y puedes cambiarla. El resultado lo marca el máster. Debajo puedes desplegar lo anterior y leer la historia desde el principio, también cuando la campaña ha terminado.'],
+        text: ['Lo que cuenta el máster sale en grande encima de las pestañas de los jugadores. Si plantea una decisión, toca la opción que prefieras: se ve qué ha votado cada uno y puedes cambiarla. El resultado lo marca el máster, que también puede añadir lo que se os ocurra o retirarla. Debajo puedes desplegar lo anterior y leer la historia desde el principio, también cuando la campaña ha terminado.'],
       },
       {
         title: 'Tiradas contra una dificultad',
         text: [
           'El máster pide una tirada, por ejemplo de Destreza para no hacer ruido, y a los jugadores que elige les sale el botón «Tirar». Es un dado de 20 más el modificador de ese atributo, contando el equipo, y se supera si iguala o pasa la dificultad.',
+          'Con el grupo separado, solo la ven los de tu escena. El máster también puede pedirla en secreto: entonces solo la veis quienes tiráis y él.',
           'Si la dificultad es secreta, solo ves si lo has conseguido.',
         ],
       },
       {
         title: 'Si el grupo se separa',
-        text: ['El máster puede llevar dos escenas a la vez. Mientras dura, el canal del grupo y parte de la narración llegan solo a quienes están contigo. Si los otros luchan, tú puedes comprar, fabricar o curarte, pero solo puedes dar objetos o curar a quien esté contigo. Al reuniros, cada uno conserva lo que vivió.'],
+        text: ['El máster puede llevar dos escenas a la vez. Mientras dura, el canal del grupo y parte de la narración llegan solo a quienes están contigo. Si los otros luchan, tú puedes comprar, fabricar o curarte, pero solo puedes dar cosas o curar a quien esté contigo. Al reuniros, cada uno conserva lo que vivió.'],
       },
       {
         title: 'Chat y dados',
@@ -400,7 +401,8 @@ export const GUIDE: GuideChapter[] = [
         title: 'Una sesión, paso a paso',
         list: [
           'Cuenta dónde están y qué ven, con «Nuevo evento narrativo».',
-          'Cuando intenten algo que pueda salir mal, pide una tirada.',
+          'Cuando intenten algo que pueda salir mal, pide una tirada. Con «Que solo la vean quienes tiran», los demás no se enteran.',
+          'Si se les ocurre algo que no estaba en la decisión, añádelo en ella con «Añadir opción». Si ya no viene a cuento, «Cancelar decisión».',
           'Si llega la pelea, prepara un encuentro.',
           'Al ganar, reparte el botín y, si quieres, descansad a la vez. En «Grupo» puedes dar experiencia y oro a todo el grupo cuando se lo gane de otra forma.',
           'Dales un descanso, abre una tienda si llegan a un pueblo y completa la misión.',
@@ -455,6 +457,7 @@ export const GUIDE: GuideChapter[] = [
         list: [
           'Los enemigos juegan solos. Cada uno tiene su forma de luchar.',
           'Puedes dañar, curar y poner o quitar estados a cualquiera.',
+          'Debajo del mapa, «Cambiar de sitio a» pone a cualquiera en la casilla que toques, sea de quien sea el turno: un empujón, una caída, una puerta. No gasta movimiento ni provoca ataques.',
           '«Se rinde» y «Huye» sacan a un enemigo del combate. Cuenta como vencido y da su experiencia; si huye, se lleva su botín. Sigue vivo en la campaña y no se puede deshacer.',
           '«Añadir un objetivo» pone algo que conseguir: cuántas veces, con qué tirada y junto a qué casilla. Cumplirlo no acaba el combate; si quieres que acabe, haz que los enemigos huyan.',
           'Si alguien llega tarde, sale un botón para meterlo.',
@@ -474,6 +477,7 @@ export const GUIDE: GuideChapter[] = [
         text: [
           'En «Nuevo encuentro», elige «Entre jugadores» y marca al menos a dos. Pueden ir todos contra todos o por equipos, hasta cuatro. Gana el último en pie o el último equipo.',
           'Si no es a muerte, al acabar todos recuperan la vida y el recurso con que entraron. Si es a muerte, nadie recupera nada y los caídos se quedan a 0 hasta que los cures. El personaje no se borra nunca.',
+          'A primera sangre acaba en cuanto alguien pierde vida: pierde quien la recibe, o su equipo, y ganan los demás. Al acabar, todos recuperan lo que tenían.',
           'También decides si se pueden usar objetos, que no se devuelven, y cuánta experiencia se lleva cada ganador. No hay tiradas para levantarse, y nadie entra una vez empezado.',
         ],
       },
@@ -486,7 +490,7 @@ export const GUIDE: GuideChapter[] = [
     sections: [
       {
         title: 'La ficha de un jugador',
-        text: ['Pulsa su nombre en «Jugadores». Ahí cambias su vida, su recurso, su oro, su experiencia y sus objetos, y ves qué eligió en cada nivel.'],
+        text: ['Pulsa su nombre en «Jugadores». Ahí cambias su vida, su recurso, su oro, su experiencia y sus objetos, y ves qué eligió en cada nivel. Con «Darle un objeto inventado» le pones nombre y descripción a algo que no está en el catálogo: puede ser solo un recuerdo o funcionar como otro objeto.'],
       },
       {
         title: 'Botín',

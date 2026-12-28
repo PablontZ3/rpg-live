@@ -1,5 +1,6 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
+import { companionIds, receivedBy } from '../campaigns/scenes';
 import { rollDie } from '../combat/combat.formulas';
 import { describeDice, parseDice } from './dice.rules';
 
@@ -32,8 +33,10 @@ export class DiceService {
 
   async rollInCampaign({ campaignId, userId, rolledBy, command, visibility, target }: RollRequest) {
     const { expression, sides, result } = this.roll(command, visibility);
+    // Con el grupo separado, la de un jugador solo la ven los de su escena
+    const members = visibility === 'all' ? await this.prisma.campaignMember.findMany({ where: { campaignId, kicked: false }, select: { userId: true, scene: true } }) : [];
     return this.prisma.diceRoll.create({
-      data: { campaignId, userId, rolledBy, expression, sides, result, visibility, targetUserId: target?.userId, targetName: target?.name },
+      data: { campaignId, userId, rolledBy, expression, sides, result, visibility, targetUserId: target?.userId, targetName: target?.name, recipientIds: companionIds(members, userId) },
     });
   }
 
@@ -42,7 +45,7 @@ export class DiceService {
     const rolls = await this.prisma.diceRoll.findMany({
       where: {
         campaignId,
-        ...(isMaster ? {} : { OR: [{ visibility: 'all' }, { visibility: 'player_only', userId }, { visibility: 'player_only', targetUserId: userId }] }),
+        ...(isMaster ? {} : { OR: [{ visibility: 'all', ...receivedBy(userId) }, { visibility: 'player_only', userId }, { visibility: 'player_only', targetUserId: userId }] }),
       },
       orderBy: { createdAt: 'desc' },
       take: HISTORY_SIZE,

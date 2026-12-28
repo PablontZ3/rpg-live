@@ -46,4 +46,18 @@ describe('NarrativeService', () => {
     gameEvent.findUniqueOrThrow.mockResolvedValue({ ...open, resolution: 'Huir' });
     await expect(service.vote('e', 'ana', 'Huir')).rejects.toThrow('ya está resuelta');
   });
+
+  it('el máster añade una opción sin perder los votos, o la retira; ya cerrada, ninguna de las dos', async () => {
+    const open = { campaignId: 'c', type: 'DECISION', options: [{ label: 'Abrir' }, 'Huir'], resolution: null, cancelled: false, votes: { leo: 'Abrir' }, recipientIds: [] };
+    gameEvent.findUniqueOrThrow.mockResolvedValue(open);
+    await expect(service.addOption('e', ' Quemarla ')).resolves.toEqual({ options: [{ label: 'Abrir' }, 'Huir', { label: 'Quemarla' }] });
+    await expect(service.addOption('e', 'Huir')).rejects.toThrow('ya está en la decisión');
+    await expect(service.cancel('e')).resolves.toEqual({ cancelled: true });
+    for (const closed of [{ cancelled: true }, { resolution: 'Huir' }, { type: 'NARRATION' }]) {
+      gameEvent.findUniqueOrThrow.mockResolvedValue({ ...open, ...closed });
+      await expect(service.addOption('e', 'Quemarla')).rejects.toThrow('ya está resuelta o cancelada');
+      await expect(service.cancel('e')).rejects.toThrow('ya está resuelta o cancelada');
+      await expect(service.vote('e', 'leo', 'Huir')).rejects.toThrow('ya está resuelta o cancelada');
+    }
+  });
 });

@@ -31,6 +31,7 @@ import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPo
 import { ShopPanel } from './shop-panel';
 import { CraftingPanel } from './crafting-panel';
 import { PartyPanel } from './party-panel';
+import { GiveGold } from './give-gold';
 import { ItemActions } from './item-actions';
 import { CraftingUse } from '@/components/shared/CraftingUse';
 import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
@@ -572,7 +573,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             <PartyPanel members={campaign.members} ownCharacterId={character.id} characterHp={characterHp} presence={presence} classTemplates={classTemplates} />
           </div>
         )}
-        {tab === 'inventario' && <InventoryTab campaignId={campaign.id} canTrade={canTrade} character={character} token={token} itemTemplates={itemTemplates} combatState={combatState} members={campaign.members ?? []} onChanged={onCharacterChanged} />}
+        {tab === 'inventario' && <InventoryTab campaignId={campaign.id} canTrade={canTrade} character={character} token={token} itemTemplates={itemTemplates} combatState={combatState} members={campaign.members ?? []} npcs={campaign.npcs ?? []} onChanged={onCharacterChanged} />}
         {tab === 'tienda' && shop && <ShopPanel shop={shop} campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
         {tab === 'fabricar' && canTrade && <CraftingPanel campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
         {tab === 'habilidades' && (
@@ -607,7 +608,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               if (combatState && myParticipant) socket.cheer({ combatId: combatState.id, actorParticipantId: myParticipant.id, targetParticipantId });
             }}
             healing={!myParticipant && !['PAUSED', 'FINISHED'].includes(campaign.status) && (
-              <HealingPanel campaignId={campaign.id} character={character} members={campaign.members} characterHp={characterHp} skillTemplates={skillTemplates} klass={klass} token={token} onChanged={onCharacterChanged} />
+              <HealingPanel campaignId={campaign.id} character={character} members={campaign.members} npcs={campaign.npcs ?? []} characterHp={characterHp} skillTemplates={skillTemplates} klass={klass} token={token} onChanged={onCharacterChanged} />
             )}
             onEndTurn={() => combatState && endTurn(combatState)}
             token={token}
@@ -679,7 +680,7 @@ function itemTooltip(def: any, statusTemplates: any[]): string {
   return [def.name, def.description, formatItemStatsMultiline(def, statusTemplates)].filter(Boolean).join('\n');
 }
 
-function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, combatState, members, onChanged }: { campaignId: string; canTrade: boolean; character: any; token: string; itemTemplates: any[]; combatState: any; members: any[]; onChanged: () => void }) {
+function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, combatState, members, npcs, onChanged }: { campaignId: string; canTrade: boolean; character: any; token: string; itemTemplates: any[]; combatState: any; members: any[]; npcs: any[]; onChanged: () => void }) {
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   const [targets, setTargets] = useState<Record<string, string>>({});
   const [openActions, setOpenActions] = useState<string | null>(null);
@@ -688,6 +689,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
   // Con el grupo separado, solo quien está en la misma escena
   const scene = members.find((m: any) => m.character?.id === character.id)?.scene ?? null;
   const companions = members.filter((m: any) => m.character && m.character.id !== character.id && (m.scene ?? null) === scene).map((m: any) => m.character);
+  const fighters = npcs.filter((npc) => npc.currentHp !== null); // también se les puede curar
   const items = character.inventory ?? [];
 
   // En combate, usar un objeto o cambiar de equipo es la acción secundaria del turno propio
@@ -720,11 +722,11 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
         ? combatState.participants
           .filter((p: any) => p.id !== me.id && sameSide(me, p) && isStanding(p) && (p.character || (p.npc && def.usable.effect !== 'restore_mana')))
           .map((p: any) => ({ id: participantEntity(p)!.id, name: participantName(p), far: distanceBetween(me, p) > 1 }))
-        : companions.filter((c: any) => c.currentHp > 0).map((c: any) => ({ id: c.id, name: c.name }));
+        : [...companions, ...(def.usable.effect === 'restore_mana' ? [] : fighters)].filter((c: any) => c.currentHp > 0).map((c: any) => ({ id: c.id, name: c.name }));
       return allies.length > 0 ? [{ id: character.id, name: 'Para ti' }, ...allies] : null;
     }
     if (def?.usable?.target === 'fallen_ally') {
-      const allies = combatState ? combatState.participants.filter((p: any) => me && sameSide(me, p)).map((p: any) => p.character) : companions;
+      const allies = combatState ? combatState.participants.filter((p: any) => me && sameSide(me, p)).map((p: any) => p.character ?? p.npc) : [...companions, ...fighters];
       return allies.filter((c: any) => c && c.id !== character.id && c.currentHp <= 0).map((c: any) => ({ id: c.id, name: c.name }));
     }
     return null;
@@ -830,6 +832,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
           {blocked ?? (itemsBanned ? 'En este combate no se pueden usar objetos. Cambiar de equipo gasta tu acción secundaria de este turno.' : 'Usar un objeto o cambiar de equipo gasta tu acción secundaria de este turno.')}
         </p>
       )}
+      {canTrade && <GiveGold gold={character.gold} companions={companions} busy={busy} onGive={(toCharacterId, amount) => run(() => api.giveGold(campaignId, { toCharacterId, amount }, token))} />}
       {/* Luchando se viene a por una poción, no a mirar lo puesto */}
       {me ? [backpack, equipment] : [equipment, backpack]}
     </div>
