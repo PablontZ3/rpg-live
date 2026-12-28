@@ -1120,7 +1120,7 @@ function QuestsPanel({ campaign, itemTemplates, token, onChanged }: any) {
             <div className="flex-1 min-w-[10rem]">
               <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
               {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
-              {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">🎯 {questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} jugadores)` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
+              {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">🎯 {questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} ${q.selectedPlayers.length === 1 ? 'jugador' : 'jugadores'})` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
             </div>
             <div className="flex gap-2 text-xs shrink-0">
               <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>

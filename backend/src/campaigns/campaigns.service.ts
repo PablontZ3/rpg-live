@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Quest } from '@prisma/client';
+import type { AbilityCheck, Prisma, Quest } from '@prisma/client';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma.service';
@@ -653,15 +653,43 @@ export class CampaignsService {
   async masterReassignCharacter(campaignId: string, masterId: string, memberUserId: string, characterId: string) {
     const { code } = await this.assertMaster(campaignId, masterId);
     await this.access.assertCharacterOwner(characterId, memberUserId);
-    const member = await this.change(campaignId, masterId, async () => {
+    const where = { campaignId_userId: { campaignId, userId: memberUserId } };
+    const { member, checks } = await this.change(campaignId, masterId, async () => {
       await this.assertMemberNotInCombat(campaignId, memberUserId, 'Está en combate: finalízalo antes de cambiar su personaje.');
-      return this.prisma.campaignMember.update({
-        where: { campaignId_userId: { campaignId, userId: memberUserId } },
-        data: { characterId },
+      const before = await this.prisma.campaignMember.findUnique({ where, select: { characterId: true } });
+      return this.prisma.$transaction(async (tx) => {
+        const member = await tx.campaignMember.update({ where, data: { characterId } });
+        const checks = before?.characterId ? await this.inheritPending(tx, campaignId, before.characterId, characterId) : [];
+        return { member, checks };
       });
     });
+    if (checks.length > 0) this.eventEmitter.emit('checks.changed', { campaignCode: code, checks });
     this.eventEmitter.emit('lobby.membersChanged', new CampaignMembersChangedEvent(code));
     return member;
+  }
+
+  /**
+   * Lo pedido al personaje anterior era para el jugador: sin esto, su tirada se quedaría abierta sin que
+   * nadie pudiera hacerla y su misión no pagaría a nadie. Devuelve las tiradas que cambian.
+   */
+  private async inheritPending(tx: Prisma.TransactionClient, campaignId: string, from: string, to: string) {
+    if (from === to) return [];
+    const swap = (ids: string[]) => [...new Set(ids.map((id) => (id === from ? to : id)))];
+    const quests = await tx.quest.findMany({ where: { campaignId, rewardGranted: false, selectedPlayers: { has: from } } });
+    for (const { id, selectedPlayers } of quests) await tx.quest.update({ where: { id }, data: { selectedPlayers: swap(selectedPlayers) } });
+
+    const waiting = await tx.abilityCheck.findMany({
+      where: { campaignId, isOpen: true, characterIds: { has: from }, rolls: { none: { characterId: from } } },
+    });
+    const checks: AbilityCheck[] = [];
+    for (const { id, characterIds } of waiting) {
+      checks.push(await tx.abilityCheck.update({
+        where: { id },
+        data: { characterIds: swap(characterIds) },
+        include: { rolls: { orderBy: { createdAt: 'asc' } } },
+      }));
+    }
+    return checks;
   }
 
   /** Los personajes de un jugador de la campaña, para que el máster elija por cuál cambiarle el suyo */

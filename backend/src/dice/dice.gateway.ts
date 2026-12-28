@@ -7,6 +7,7 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import { BadRequestException, UseGuards } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { DiceService, DiceVisibility } from './dice.service';
@@ -21,7 +22,7 @@ import { authenticateAndJoinRoom, runForClient } from '../realtime/socket-auth.u
 
 interface RollCommandDto {
   campaignCode: string;
-  command: string; // "/d20", "/3d8+2"...
+  command: string; // "/d20", "/d6"... (un solo dado)
   visibility?: DiceVisibility;
   targetUserId?: string; // con "player_only", a qué jugador se la enseña el máster
 }
@@ -98,6 +99,12 @@ export class DiceGateway implements OnGatewayConnection {
         this.announceCheck(code, await action(id));
       });
     });
+  }
+
+  /** El máster ha cambiado el personaje de un jugador con tiradas pendientes */
+  @OnEvent('checks.changed')
+  handleChecksChanged(event: { campaignCode: string; checks: AbilityCheck[] }) {
+    for (const check of event.checks) this.announceCheck(event.campaignCode, check);
   }
 
   /** Si la dificultad es secreta, solo la recibe el máster */

@@ -83,6 +83,7 @@ export class EconomyService {
       select: { character: { select: { name: true } } },
     });
     if (!recipient?.character) throw new NotFoundException('Ese personaje no está en la partida.');
+    if (!(await this.access.isTogether(campaignId, characterId, toCharacterId))) throw new BadRequestException('Ese compañero no está contigo.');
     await this.access.assertNotInCombat(toCharacterId, 'Está en combate: espera a que acabe.');
 
     const { item, definition, owner } = await this.unequippedItem(characterId, inventoryItemId, 'dar');

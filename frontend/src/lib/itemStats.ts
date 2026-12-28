@@ -29,7 +29,7 @@ function describeUsable(usable: any, statusTemplates: any[]): { label: string; v
     case 'apply_status': {
       const turns = usable.duration ?? status?.defaultDuration;
       const who = usable.target === 'enemies_in_range' ? ` a los enemigos${range}` : usable.target === 'enemy' ? ` a un enemigo${range}` : '';
-      return { label: 'Efecto', value: `${status?.name ?? 'Estado temporal'}${who}${turns ? ` (${turns} turnos)` : ''}` };
+      return { label: 'Efecto', value: `${status?.name ?? 'Estado temporal'}${who}${turns ? ` (${turns} ${turns === 1 ? 'turno' : 'turnos'})` : ''}` };
     }
     case 'revive':
       return { label: 'Reanima', value: `a un compañero con el ${usable.hpPercent}% de su vida` };

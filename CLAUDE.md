@@ -154,7 +154,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 
 - El máster separa al grupo con `POST /campaigns/:id/scenes` (`SplitParty`). Quien se va lleva el nombre de la otra escena en `CampaignMember.scene`; `null` es la principal. Reglas puras en `campaigns/scenes.ts`
 - La narración (`audience`) y el canal Grupo llegan solo a una escena. Cada `GameEvent` y `ChatMessage` guarda a quién le llegó (`recipientIds`; vacío = a todos), y eso filtra también el historial (`receivedBy`). Se difunde con `RoomService.emitToAudience`
-- Sigue habiendo un combate por campaña. A quien está en la otra escena no le afecta (`AccessService.isFightElsewhere`, replicada en `frontend/src/lib/combat.ts`): puede comprar, fabricar y curarse
+- Sigue habiendo un combate por campaña. A quien está en la otra escena no le afecta (`AccessService.isFightElsewhere`, replicada en `frontend/src/lib/combat.ts`): puede comprar, fabricar y curarse. Los objetos y las curas solo pasan entre quienes están en la misma escena (`AccessService.isTogether`)
 
 ## NPC
 
@@ -172,7 +172,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `maxPlayers` no puede quedar por debajo de los jugadores que hay
 - Un expulsado (`CampaignMember.kicked`) no puede volver a unirse hasta que el máster lo readmite, que borra su fila
 - Expulsar, abandonar o borrar un personaje se rechaza si está en un combate activo (`AccessService.assertNotInCombat`): dejaría un hueco en los turnos
-- El máster puede cambiar el personaje de un jugador por otro de los suyos (`CharacterSwitch` en su ficha, `POST /campaigns/:id/reassign-character`). `CharacterSwitchNotice` se lo dice al jugador, también si no estaba
+- El máster puede cambiar el personaje de un jugador por otro de los suyos (`CharacterSwitch` en su ficha, `POST /campaigns/:id/reassign-character`). `CharacterSwitchNotice` se lo dice al jugador, también si no estaba. El nuevo hereda las misiones sin pagar y las tiradas pendientes del anterior (`CampaignsService.inheritPending`)
 - Borrar un personaje lo saca de sus campañas; el jugador puede volver con otro
 
 ## Chat y narración
