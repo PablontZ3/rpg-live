@@ -1,3 +1,5 @@
+import { plain } from './search';
+
 /**
  * La guía de la web (`/guia` y el botón «Guía»). Cuenta las reglas como están en
  * el juego: si cambia una, cambia aquí su apartado. No pongas aquí cuántas clases
@@ -312,7 +314,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Fabricar',
-        text: ['En «fabricar» están todas las recetas, con lo que necesitas y lo que tienes. Las que ya puedes hacer salen primero. Algunas piden también oro.'],
+        text: ['En «fabricar» están todas las recetas, con lo que necesitas y lo que tienes. A la vista salen las que ya puedes hacer; las demás están plegadas, y puedes buscar por objeto o por material. Algunas piden también oro.'],
       },
       {
         title: 'Botín',
@@ -545,7 +547,6 @@ export const GUIDE: GuideChapter[] = [
 
 export const AUDIENCES: GuideChapter['audience'][] = ['Para todos', 'Si juegas', 'Si diriges'];
 
-const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 /** Apartados que contienen todas las palabras, sin mirar tildes ni mayúsculas. Primero los que las llevan en el título */
 export function searchGuide(query: string): { chapter: GuideChapter; section: GuideSection }[] {

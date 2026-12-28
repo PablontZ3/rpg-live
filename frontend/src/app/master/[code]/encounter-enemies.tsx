@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { EnemyIcon } from '@/components/shared/ParticipantIcon';
+import { Fold } from '@/components/shared/Fold';
 import { useAction } from '@/hooks/useAction';
 import { api } from '@/lib/api';
 import { summarizeEnemies } from '@/lib/encounters';
@@ -117,29 +118,30 @@ function SavedEncounters({ campaignId, enemyTemplates, selected, onLoaded, token
   });
 
   return (
-    <div className="border border-stone-700 rounded-sm p-3 space-y-2">
-      <p className="text-sm text-parchment-300">Encuentros guardados</p>
-      {saved.map((s) => (
-        <div key={s.id} className="flex items-center justify-between gap-2 text-sm">
-          <div className="min-w-0">
-            <p className="break-words">{s.name}</p>
-            <p className="text-xs text-parchment-700 break-words">{summarizeEnemies(s.enemies, enemyTemplates)}</p>
+    <Fold title="Encuentros guardados" count={saved.length}>
+      <div className="space-y-2">
+        {saved.map((s) => (
+          <div key={s.id} className="flex items-center justify-between gap-2 text-sm">
+            <div className="min-w-0">
+              <p className="break-words">{s.name}</p>
+              <p className="text-xs text-parchment-700 break-words">{summarizeEnemies(s.enemies, enemyTemplates)}</p>
+            </div>
+            <div className="flex gap-3 text-xs shrink-0">
+              <button onClick={() => place(s.id)} disabled={busy} className="text-gold-500 hover:underline disabled:opacity-40">Colocar</button>
+              <button onClick={() => confirm(`¿Borrar el encuentro «${s.name}»?`) && run(() => api.deleteEncounter(s.id, token))} disabled={busy} className="text-ember-400 hover:underline disabled:opacity-40">Borrar</button>
+            </div>
           </div>
-          <div className="flex gap-3 text-xs shrink-0">
-            <button onClick={() => place(s.id)} disabled={busy} className="text-gold-500 hover:underline disabled:opacity-40">Colocar</button>
-            <button onClick={() => confirm(`¿Borrar el encuentro «${s.name}»?`) && run(() => api.deleteEncounter(s.id, token))} disabled={busy} className="text-ember-400 hover:underline disabled:opacity-40">Borrar</button>
-          </div>
-        </div>
-      ))}
-      {selected.length > 0 ? (
-        <form onSubmit={(e) => { e.preventDefault(); save(); }} className="flex flex-wrap gap-2">
-          <input aria-label="Nombre del encuentro" placeholder={`Guardar ${selected.length === 1 ? 'el marcado' : `los ${selected.length} marcados`} como…`} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
-          <button type="submit" disabled={busy || !name.trim()} className="btn-secondary text-sm disabled:opacity-40">Guardar</button>
-        </form>
-      ) : (
-        <p className="text-xs text-parchment-700">Marca enemigos para guardarlos juntos y usarlos en cualquiera de tus campañas.</p>
-      )}
-      {notice}
-    </div>
+        ))}
+        {selected.length > 0 ? (
+          <form onSubmit={(e) => { e.preventDefault(); save(); }} className="flex flex-wrap gap-2">
+            <input aria-label="Nombre del encuentro" placeholder={`Guardar ${selected.length === 1 ? 'el marcado' : `los ${selected.length} marcados`} como…`} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
+            <button type="submit" disabled={busy || !name.trim()} className="btn-secondary text-sm disabled:opacity-40">Guardar</button>
+          </form>
+        ) : (
+          <p className="text-xs text-parchment-700">Marca enemigos para guardarlos juntos y usarlos en cualquiera de tus campañas.</p>
+        )}
+        {notice}
+      </div>
+    </Fold>
   );
 }

@@ -59,7 +59,7 @@ export function NpcPanel({ campaignId, npcs, combatState, token, onChanged }: Np
           const fighting = combatState?.participants.find((p) => p.npc?.id === npc.id)?.npc;
           const hp = fighting?.currentHp ?? npc.currentHp;
           return (
-            <li key={npc.id} className="flex items-center justify-between gap-3 border border-stone-700 rounded-sm p-2">
+            <li key={npc.id} className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-2 border border-stone-700 rounded-sm p-2">
               <NpcIcon npc={npc} className="w-10 h-10 shrink-0 text-parchment-300" />
               <div className="min-w-0 flex-1">
                 <p className="text-parchment-100 break-words">
@@ -73,7 +73,7 @@ export function NpcPanel({ campaignId, npcs, combatState, token, onChanged }: Np
                 </p>
                 {npc.description && <p className="text-xs text-parchment-700 whitespace-pre-line break-words">{npc.description}</p>}
               </div>
-              <div className="flex gap-2 text-xs shrink-0">
+              <div className="flex gap-2 text-xs shrink-0 max-sm:basis-full max-sm:pl-[3.25rem]">
                 <button onClick={() => setEditingId(npc.id)} className="btn-secondary px-2 py-1">Editar</button>
                 <button onClick={() => remove(npc)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
               </div>
