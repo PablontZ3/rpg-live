@@ -100,7 +100,7 @@ export class CombatLifecycleService {
         movementLeft: NPC_STATS.spd,
         posX: autoPositions[npc.id].x,
         posY: autoPositions[npc.id].y,
-        maxHp: npc.currentHp, // un NPC no tiene vida máxima propia: su tope es la vida con la que entra
+        maxHp: npc.maxHp ?? npc.currentHp,
       })),
       ...await Promise.all(
         enemies.map(async (e, idx) => {

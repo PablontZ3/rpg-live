@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ItemComparisonLine } from '@/components/shared/ItemComparisonLine';
 import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
 import { useQuantity } from '@/components/shared/QuantityInput';
 import { useAction } from '@/hooks/useAction';
+import { useCatalog } from '@/hooks/useCatalog';
 import { api } from '@/lib/api';
 import { itemDefinition, sellPrice } from '@/lib/economy';
+import { ItemComparison, compareWithWorn, weaponWarning } from '@/lib/itemComparison';
 import { Shop } from '@/lib/types';
 
 interface ShopPanelProps {
@@ -23,6 +26,7 @@ export function ShopPanel({ shop, campaignId, character, itemTemplates, token, o
   const [category, setCategory] = useState<string | null>(null);
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   const { run, busy, notice } = useAction(onChanged);
+  const klass = useCatalog('classes').find((c) => c.id === character.classId);
 
   useEffect(() => {
     api.getContent('status_effects').then(setStatusTemplates as any).catch(() => {});
@@ -76,6 +80,8 @@ export function ShopPanel({ shop, campaignId, character, itemTemplates, token, o
                 statusTemplates={statusTemplates}
                 unitPrice={def.price}
                 gold={character.gold}
+                comparison={compareWithWorn(def, character.inventory ?? [], itemTemplates)}
+                warning={weaponWarning(def, character, klass)}
                 verb="Comprar"
                 busy={busy}
                 onTrade={(quantity) => run(() => api.buyItem(campaignId, { itemId: def.id, quantity }, token))}
@@ -115,13 +121,15 @@ interface TradeRowProps {
   statusTemplates: any[];
   unitPrice: number;
   gold?: number; // al comprar: el oro que hay para pagar
+  comparison?: ItemComparison | null; // al comprar: qué cambia frente a lo puesto
+  warning?: string | null;
   owned?: number; // al vender: las unidades que se tienen
   verb: string;
   busy: boolean;
   onTrade: (quantity: number) => void;
 }
 
-function TradeRow({ def, statusTemplates, unitPrice, gold = Infinity, owned, verb, busy, onTrade }: TradeRowProps) {
+function TradeRow({ def, statusTemplates, unitPrice, gold = Infinity, comparison, warning, owned, verb, busy, onTrade }: TradeRowProps) {
   const { quantity, error, input, reset } = useQuantity(owned);
   const total = unitPrice * quantity;
   const tooExpensive = total > gold;
@@ -134,6 +142,8 @@ function TradeRow({ def, statusTemplates, unitPrice, gold = Infinity, owned, ver
       </div>
       {def.description && <p className="text-xs text-parchment-700">{def.description}</p>}
       <ItemStatsLine def={def} statusTemplates={statusTemplates} />
+      {comparison && <ItemComparisonLine comparison={comparison} />}
+      {warning && <p className="text-xs text-gold-500">⚠ {warning}</p>}
       <div className="flex items-center justify-end gap-2 text-xs mt-auto">
         {!error && tooExpensive && <span className="text-ember-400">Te faltan {total - gold} de oro</span>}
         {owned !== 1 && input(`Cantidad de ${def.name}`)}

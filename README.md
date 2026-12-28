@@ -180,7 +180,7 @@ Gana el último en pie o el último equipo. No entran enemigos ni NPC.
 - **Auto-guardado**: personajes y campañas se guardan al pulsar **Enter** o al salir del campo. **Escape** descarta los cambios de un personaje
 - **Salir de una partida**: "← Lobby" no cierra la sesión; "Cerrar sesión" sí. La sesión caduca a los 7 días
 - **Curar fuera de combate**: en la pestaña de habilidades, con las que curan o reaniman
-- **Chat**: `/d20` tira un dado. Cada uno elige si ve todas las tiradas, solo las hechas a mano o ninguna
+- **Chat**: `/d20` tira un dado y `/3d8+2`, varios con suma. Cada uno elige si ve todas las tiradas, solo las hechas a mano o ninguna
 - **Al recargar o volver de un corte** se recuperan el combate, el chat, las tiradas y la narración, y se avisa de lo que ha cambiado en el personaje
 
 ## Publicar gratis en internet

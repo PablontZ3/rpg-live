@@ -5,7 +5,7 @@
 import { UsableEffect } from '../common/interfaces/item-definition.interface';
 import { StatusApplication } from './combat.status';
 
-export type ItemTarget = 'self' | 'fallen_ally' | 'enemy' | 'enemies_in_range';
+export type ItemTarget = 'self' | 'ally' | 'fallen_ally' | 'enemy' | 'enemies_in_range';
 
 /** A quién afecta un consumible: lo dice su `target` y, si no, quien lo usa */
 export function itemTarget(usable: UsableEffect): ItemTarget {
@@ -23,9 +23,9 @@ export function itemStatus(usable: { statusId: string; duration?: number }, stat
 }
 
 const TARGETS_BY_EFFECT: Record<UsableEffect['effect'], ItemTarget[]> = {
-  heal: ['self'],
-  restore_mana: ['self'],
-  cure_status: ['self'],
+  heal: ['self', 'ally'],
+  restore_mana: ['self', 'ally'],
+  cure_status: ['self', 'ally'],
   apply_status: ['self', 'enemy', 'enemies_in_range'],
   revive: ['fallen_ally'],
   teleport: ['self'],

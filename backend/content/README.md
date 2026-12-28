@@ -182,8 +182,8 @@ Un consumible lleva `usable`, con uno de estos efectos:
 
 | `effect` | Campos | Qué hace |
 |---|---|---|
-| `heal`, `restore_mana` | `value` | Cura vida o recurso |
-| `cure_status` | `statusId` | Quita un estado |
+| `heal`, `restore_mana` | `value`, `target` | Cura vida o recurso. Con `target: "ally"` se puede dar también a un compañero en pie; en combate, si está al lado |
+| `cure_status` | `statusId`, `target` | Quita un estado, también a un compañero con `target: "ally"` |
 | `apply_status` | `statusId`, `duration`, `target` | Aplica un estado de `status_effects.json` a uno mismo (sin `target`), a un `enemy` o a los `enemies_in_range` |
 | `revive` | `target: "fallen_ally"`, `hpPercent` | Levanta a un compañero caído |
 | `teleport` | — | Lleva a la casilla libre más lejana de los enemigos |

@@ -215,6 +215,7 @@ export interface NpcInstance {
   description: string | null;
   controlledByMaster: boolean; // en combate: true = sus turnos los juega el máster; false = la IA
   currentHp: number | null; // null = no combate
+  maxHp: number | null; // a lo que vuelve con un descanso largo
   portraitId: string | null; // null = la silueta
   weaponDamage: string | null; // dados de su ataque; null = desarmado (1d4)
   accuracy: number;
@@ -321,7 +322,7 @@ export interface ItemTemplate {
     statusId?: string;
     duration?: number;
     hpPercent?: number;
-    target?: 'fallen_ally' | 'enemy' | 'enemies_in_range';
+    target?: 'ally' | 'fallen_ally' | 'enemy' | 'enemies_in_range';
     range?: number;
     targetCategories?: string[];
   };

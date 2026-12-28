@@ -25,9 +25,9 @@ interface EnemyTargeting {
 }
 
 export type UsableEffect =
-  | { effect: 'heal'; value: number }
-  | { effect: 'restore_mana'; value: number }
-  | { effect: 'cure_status'; statusId: string }
+  | { effect: 'heal'; value: number; target?: 'ally' } // con "ally", a uno mismo o a un compañero en pie que esté al lado
+  | { effect: 'restore_mana'; value: number; target?: 'ally' }
+  | { effect: 'cure_status'; statusId: string; target?: 'ally' }
   // Estado de content/status_effects.json; sin `target`, sobre quien usa el objeto
   | ({ effect: 'apply_status'; statusId: string; duration?: number; target?: 'enemy' | 'enemies_in_range' } & EnemyTargeting)
   | { effect: 'revive'; hpPercent: number; target: 'fallen_ally' }

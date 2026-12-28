@@ -91,7 +91,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Qué puedes cambiar después',
         text: [
-          'El nombre, el aspecto y la personalidad, siempre, en «Personalizar». Algunos títulos se consiguen al subir de nivel. Nada de esto da ventaja.',
+          'El nombre, el aspecto y la personalidad, siempre que quieras, con «Personalizar», en la lista de personajes del lobby. Dentro de una partida no se cambian. Algunos títulos se consiguen al subir de nivel. Nada de esto da ventaja.',
           'La raza, la clase y el trasfondo no se cambian. Si te arrepientes, crea otro personaje: puedes tener varios.',
         ],
       },
@@ -158,7 +158,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Recuperar vida y recurso',
         list: [
-          'Con pociones y habilidades de curación. En «habilidades», «Curar ahora» sirve también fuera de combate.',
+          'Con pociones, tuyas o de un compañero que esté a tu lado, y habilidades de curación. En «habilidades», «Curar ahora» sirve también fuera de combate.',
           'Al subir de nivel ganas la vida y el recurso nuevos, pero no te cura lo que te falte.',
           'Con un descanso, que lo da el máster. El corto devuelve la mitad y no levanta a los caídos. El largo lo devuelve todo y los levanta.',
         ],
@@ -286,12 +286,13 @@ export const GUIDE: GuideChapter[] = [
         title: 'Usar, dar y tirar',
         text: [
           'Fuera de combate usas los objetos cuando quieras. En combate gastan tu acción secundaria, y algunos, como las bombas, solo sirven ahí.',
+          'Las pociones, el antídoto y las vendas también valen para un compañero en pie: elígelo antes de pulsar «Usar». En combate tienes que estar a su lado.',
           'Puedes dar objetos a tus compañeros cuando no hay combate. Lo que tiras no se recupera.',
         ],
       },
       {
         title: 'Tienda',
-        text: ['Aparece cuando el máster la abre. Lo normal es que un objeto se venda por la mitad de lo que cuesta. Para vender o dar algo que llevas puesto, quítatelo antes.'],
+        text: ['Aparece cuando el máster la abre. Cada objeto dice qué ganas o pierdes frente a lo que llevas puesto, y avisa si un arma se usa con un atributo que no es el fuerte de tu clase. Lo normal es que un objeto se venda por la mitad de lo que cuesta. Para vender o dar algo que llevas puesto, quítatelo antes.'],
       },
       {
         title: 'Fabricar',
@@ -328,7 +329,7 @@ export const GUIDE: GuideChapter[] = [
         list: [
           'Grupo, Global y Combate los leen todos los de la partida.',
           '«Privado al máster» solo lo leéis tú y el máster, que puede contestarte también en privado.',
-          'Escribe /d20 para tirar un dado. Valen d4, d6, d8, d10, d12, d20 y d100, de uno en uno.',
+          'Escribe /d20 para tirar un dado, o /3d8+2 para tirar tres y sumar 2. Valen d4, d6, d8, d10, d12, d20 y d100, hasta 20 a la vez.',
           'Con el desplegable «Tiradas» eliges cuáles se mezclan con los mensajes.',
           '«Ver mensajes anteriores», arriba del todo, recupera los más antiguos.',
         ],
@@ -357,7 +358,7 @@ export const GUIDE: GuideChapter[] = [
           'Encuentro y Combate activo: preparar y dirigir combates.',
           'Narrativa: contar lo que pasa y plantear decisiones.',
           'En el móvil, todo esto va en cuatro pestañas: Historia, Combate, Grupo, y Chat y dados.',
-          'Dados: tira a la vista de todos, solo para ti o para un jugador.',
+          'Dados: tira uno o varios, con lo que quieras sumar, a la vista de todos, solo para ti o para un jugador.',
           'Jugadores: sus fichas, el descanso y el botín.',
           'Pedir una tirada, NPC, Tienda, Misiones y Chat.',
         ],
@@ -431,7 +432,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'NPC',
         text: [
-          'Son personajes tuyos. Sin vida, solo están en la historia. Con vida, los marcas en un encuentro y luchan junto al grupo, jugando tú sus turnos o solos.',
+          'Son personajes tuyos. Sin vida, solo están en la historia. Con vida, los marcas en un encuentro y luchan junto al grupo, jugando tú sus turnos o solos. Los descansos del grupo también les curan, hasta su vida máxima.',
           'Puedes elegirles un retrato. Su daño se escribe con dados: 1d8 es una espada normal, y 2d6+3, un golpe fuerte. Para alguien hostil, usa un enemigo del catálogo y cámbiale el nombre.',
         ],
       },
@@ -460,7 +461,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Descanso',
-        text: ['Corto: la mitad de la vida y del recurso, sin levantar a los caídos. Largo: todo, y los levanta. Es para todo el grupo y no se puede en combate.'],
+        text: ['Corto: la mitad de la vida y del recurso, sin levantar a los caídos. Largo: todo, y los levanta. Es para todo el grupo, NPC incluidos, y no se puede en combate.'],
       },
       {
         title: 'Misiones',

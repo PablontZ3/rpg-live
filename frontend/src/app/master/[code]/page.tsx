@@ -1267,12 +1267,21 @@ function DicePanel({ onRoll, rolls, players }: DicePanelProps) {
   const needsTarget = visibility === 'player_only' && !target;
   const scroll = useScrollToLatest<HTMLDivElement>(`${rolls.length} ${rolls[rolls.length - 1]?.createdAt}`);
   const dice = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
+  const [count, setCount] = useState('1');
+  const [modifier, setModifier] = useState('0');
+  const amount = Math.min(20, Math.max(1, parseInt(count, 10) || 1));
+  const extra = Math.min(999, Math.max(-999, parseInt(modifier, 10) || 0));
+  const roll = (die: string) => onRoll(`/${amount}${die}${extra > 0 ? `+${extra}` : extra || ''}`, visibility, target?.userId);
   return (
     <div className="flex flex-col grow min-h-0 gap-3 text-sm">
       <div className="flex gap-2 flex-wrap">
         {dice.map((cmd) => (
-          <button key={cmd} disabled={needsTarget} onClick={() => onRoll(`/${cmd}`, visibility, target?.userId)} className="btn-secondary font-mono text-xs disabled:opacity-40">{cmd}</button>
+          <button key={cmd} disabled={needsTarget} onClick={() => roll(cmd)} className="btn-secondary font-mono text-xs disabled:opacity-40">{cmd}</button>
         ))}
+      </div>
+      <div className="flex gap-3 flex-wrap text-xs text-parchment-500">
+        <label className="flex items-center gap-2">Dados <input type="number" min={1} max={20} value={count} onChange={(e) => setCount(e.target.value)} className="w-14 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-center" /></label>
+        <label className="flex items-center gap-2">Suma <input type="number" min={-999} max={999} value={modifier} onChange={(e) => setModifier(e.target.value)} className="w-16 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-center" /></label>
       </div>
       <div className="flex gap-2 flex-wrap">
         <select aria-label="Quién ve la tirada" value={visibility} onChange={(e) => setVisibility(e.target.value as any)} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs">

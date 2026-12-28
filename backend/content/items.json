@@ -5,7 +5,7 @@
     "category": "Consumibles",
     "price": 25,
     "description": "Líquido carmesí con aroma a hierbas de montaña. Cura heridas moderadas al instante.",
-    "usable": { "effect": "heal", "value": 30 }
+    "usable": { "effect": "heal", "target": "ally", "value": 30 }
   },
   {
     "id": "greater_health_potion",
@@ -13,7 +13,7 @@
     "category": "Consumibles",
     "price": 60,
     "description": "Versión mejorada de la poción estándar. Brilla con energía vital.",
-    "usable": { "effect": "heal", "value": 70 }
+    "usable": { "effect": "heal", "target": "ally", "value": 70 }
   },
   {
     "id": "mana_potion",
@@ -21,7 +21,7 @@
     "category": "Consumibles",
     "price": 25,
     "description": "Líquido azul etéreo que hormiguea en la lengua. Restaura energía arcana.",
-    "usable": { "effect": "restore_mana", "value": 30 }
+    "usable": { "effect": "restore_mana", "target": "ally", "value": 30 }
   },
   {
     "id": "greater_mana_potion",
@@ -29,7 +29,7 @@
     "category": "Consumibles",
     "price": 60,
     "description": "Concentrado puro de esencia arcana. Restaura maná extensamente.",
-    "usable": { "effect": "restore_mana", "value": 60 }
+    "usable": { "effect": "restore_mana", "target": "ally", "value": 60 }
   },
   {
     "id": "antidote",
@@ -37,7 +37,7 @@
     "category": "Consumibles",
     "price": 15,
     "description": "Neutraliza venenos comunes. Sabe horrible pero salva vidas.",
-    "usable": { "effect": "cure_status", "statusId": "poisoned" }
+    "usable": { "effect": "cure_status", "target": "ally", "statusId": "poisoned" }
   },
   {
     "id": "elixir_of_vigor",
@@ -1120,7 +1120,7 @@
     "category": "Consumibles",
     "price": 120,
     "description": "Elixir rojo profundo. Cura heridas graves.",
-    "usable": { "effect": "heal", "value": 120 }
+    "usable": { "effect": "heal", "target": "ally", "value": 120 }
   },
   {
     "id": "super_mana_potion",
@@ -1128,7 +1128,7 @@
     "category": "Consumibles",
     "price": 120,
     "description": "Esencia arcana concentrada. Restaura mucho maná.",
-    "usable": { "effect": "restore_mana", "value": 100 }
+    "usable": { "effect": "restore_mana", "target": "ally", "value": 100 }
   },
   {
     "id": "elixir_of_strength",
@@ -1864,7 +1864,7 @@
     "category": "Consumibles",
     "price": 12,
     "description": "Pan duro, queso y algo que fue carne. Cura un poco.",
-    "usable": { "effect": "heal", "value": 15 }
+    "usable": { "effect": "heal", "target": "ally", "value": 15 }
   },
   {
     "id": "bandages",
@@ -1872,7 +1872,7 @@
     "category": "Consumibles",
     "price": 12,
     "description": "Corta el sangrado.",
-    "usable": { "effect": "cure_status", "statusId": "bleeding" }
+    "usable": { "effect": "cure_status", "target": "ally", "statusId": "bleeding" }
   },
   {
     "id": "burn_salve",
@@ -1880,7 +1880,7 @@
     "category": "Consumibles",
     "price": 12,
     "description": "Fresco y pegajoso. Quita las quemaduras.",
-    "usable": { "effect": "cure_status", "statusId": "burned" }
+    "usable": { "effect": "cure_status", "target": "ally", "statusId": "burned" }
   },
   {
     "id": "purifying_salts",
@@ -1888,7 +1888,7 @@
     "category": "Consumibles",
     "price": 60,
     "description": "Frenan la descomposición.",
-    "usable": { "effect": "cure_status", "statusId": "decaying" }
+    "usable": { "effect": "cure_status", "target": "ally", "statusId": "decaying" }
   },
   {
     "id": "fire_flask",
