@@ -14,6 +14,8 @@ interface Memory {
 interface HelpState extends Memory {
   userId: string | null;
   tutorial: TutorialId | null;
+  /** Lo que señala ahora el tutorial (`data-tour`): la pantalla puede tener que abrir su pestaña */
+  pointed: string | null;
   /** Capítulo abierto de la guía */
   guide: string | null;
   /** Le toca jugar: la guía y los tutoriales lo dicen, porque tapan la pantalla */
@@ -45,6 +47,7 @@ export const useHelp = create<HelpState>((set, get) => ({
   seen: [],
   off: false,
   tutorial: null,
+  pointed: null,
   guide: null,
   myTurn: false,
   load: () => {

@@ -48,6 +48,10 @@ export function TutorialOverlay({ id }: { id: TutorialId }) {
   const finish = (stop?: boolean) => finishTutorial(id, stop);
 
   useEffect(() => { if (!dialog.current?.open) dialog.current?.showModal(); }, []);
+  useEffect(() => {
+    useHelp.setState({ pointed: step.target ?? null });
+    return () => useHelp.setState({ pointed: null });
+  }, [step]);
   const placed = layout !== null; // hasta entonces la tarjeta está oculta y no puede recibir el foco
   useEffect(() => next.current?.focus({ preventScroll: true }), [index, placed]);
 

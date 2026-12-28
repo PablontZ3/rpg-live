@@ -283,7 +283,7 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
               {foes.map((id) => <span key={id} className="text-parchment-700"><EnemyIcon enemyId={id} className="inline w-4 h-4 mr-1 align-text-bottom" />{localizeName(enemyTemplates, id)}</span>)}
             </p>
             <p className="text-xs text-parchment-700">Se elige cuántos y cuáles según quién esté en pie. Después puedes cambiarlo antes de empezar.</p>
-            <p className="text-xs text-parchment-700">Entre un combate y otro, dales un descanso en «Jugadores». Si pierden, haz un descanso largo y prepáralo otra vez con menos dificultad, o sigue la historia desde la derrota.</p>
+            <p className="text-xs text-parchment-700">Entre un combate y otro, dales un descanso en «Grupo». Si pierden, haz un descanso largo y prepáralo otra vez con menos dificultad, o sigue la historia desde la derrota.</p>
             <label className="flex items-center gap-2 text-parchment-500">Dificultad
               <select value={difficulty} onChange={(e) => setChosenDifficulty(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1">
                 {DIFFICULTIES.filter((d) => d.id !== 'deadly').map((d) => <option key={d.id} value={d.id}>{d.label}{d.id === ownDifficulty && ' (la de la escena)'}</option>)}
