@@ -501,6 +501,7 @@ Ver `CONEXION_EXTERNA.md` para detalles completos.
 `render.yaml` publica web y servidor como un solo servicio en Render, con la base en Neon. Pasos en `PUBLICAR.md`.
 
 - `SERVE_WEB=true`: el backend sirve también la web compilada (`common/serve-web.ts`), y `NEXT_PUBLIC_SAME_ORIGIN=true` (al compilar) hace que la web llame a su propia dirección. En el PC no se usa ninguna de las dos
+- **Render da 5 GB de salida al mes** y para la web si se agotan. Los sockets van comprimidos (`realtime/compressed-io.adapter.ts`), que es la cuarta parte. Las pruebas largas, mejor en local
 - `DATABASE_KEEPALIVE_SECONDS`: consulta periódica para que Neon no se duerma y corte las conexiones durante una pausa
 - `npm run deploy-db` aplica las migraciones al publicar. `common/database-url.ts` quita el `-pooler` de Neon
 - Está configurado para publicar cada cambio de `main` cuando pasan las comprobaciones de GitHub. No des por hecho que ha ocurrido: míralo en Render, y si no, **Manual Deploy**
