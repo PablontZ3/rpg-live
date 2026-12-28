@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
 import { Logo } from '@/components/shared/Logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { forgetPlayed } from '@/lib/characterChanges';
+import { campaignCode } from '@/lib/campaignCode';
 import { api } from '@/lib/api';
 import { Character, StartingState } from '@/lib/types';
 import { EMPTY_STYLE } from '@/lib/customization';
@@ -123,17 +124,18 @@ function UnifiedHub() {
     return <AuthGate title="RPG Live" subtitle="Crea personajes, juega aventuras, o dirige campañas." expired={expired} onAuth={enter} />;
   }
 
-  async function handleJoin(code: string) {
+  async function handleJoin(typed: string) {
     if (!token) return;
+    const code = campaignCode(typed);
     if (!joinCharacterId) {
       setJoinError('Elige primero con qué personaje entrarás — no podrás cambiarlo después de unirte.');
       return;
     }
     setJoinError(null);
     try {
-      await api.joinCampaign(code.toUpperCase(), { password: joinPassword || undefined, characterId: joinCharacterId }, token);
-      forgetPlayed(code.toUpperCase());
-      router.push(`/player/${code.toUpperCase()}`);
+      await api.joinCampaign(code, { password: joinPassword || undefined, characterId: joinCharacterId }, token);
+      forgetPlayed(code);
+      router.push(`/player/${code}`);
     } catch (err: any) {
       setJoinError(err.message);
     }
