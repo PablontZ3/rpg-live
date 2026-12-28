@@ -24,13 +24,15 @@ interface LootPanelProps {
   token: string;
   combatId?: string; // al acabar uno puede haber botín nuevo
   onChanged: () => void;
+  onPending: (count: number) => void; // cuántos botines esperan, para avisar desde otra pestaña
 }
 
 /** Botín de cada victoria, hasta que el máster lo reparte. Lo que suelta cada enemigo está en backend/content/loot.json */
-export function LootPanel({ campaignId, characters, itemTemplates, token, combatId, onChanged }: LootPanelProps) {
+export function LootPanel({ campaignId, characters, itemTemplates, token, combatId, onChanged, onPending }: LootPanelProps) {
   const [pending, setPending] = useState<PendingLoot[]>([]);
   const load = useCallback(() => { api.getLoot(campaignId, token).then((l: any) => setPending(l)).catch(() => {}); }, [campaignId, token]);
   useEffect(load, [load, combatId]);
+  useEffect(() => onPending(pending.length), [onPending, pending.length]);
   const { run, busy, notice } = useAction(() => { load(); onChanged(); });
 
   if (pending.length === 0) return <div className="empty:hidden">{notice}</div>;
