@@ -6,6 +6,7 @@ import { CharactersService, XpGrant } from '../characters/characters.service';
 import { RoomService } from '../realtime/room.service';
 import { PvpRules, PvpSetup, assignTeams, pvpProblem, pvpRules, pvpSummary, recoverySummary } from './combat.pvp';
 import { nearestFreeCell, placeCombatants, placeTeams } from './combat.grid';
+import { describeSpoils, isEmpty, rollLoot } from '../economy/loot.rules';
 import { rewardSummary } from './combat.log';
 import { NPC_STATS, combatOutcome, teamsStanding } from './combat.sides';
 import { rollInitiative, sortByInitiative } from './combat.formulas';
@@ -21,8 +22,12 @@ export interface StartCombatDto {
 }
 
 /** Sin la descripción: son notas del máster y este estado lo reciben todos */
-export const NPC_IN_COMBAT = { id: true, name: true, controlledByMaster: true, currentHp: true, statusEffects: true } as const;
+export const NPC_IN_COMBAT = { id: true, name: true, portraitId: true, controlledByMaster: true, currentHp: true, statusEffects: true } as const;
 
+export type CombatState = Awaited<ReturnType<CombatLifecycleService['getCombatState']>>;
+/** Cómo deja el combate un enemigo sin que lo derriben */
+export const WAYS_OUT = { surrendered: 'se rinde', fled: 'huye del combate' } as const;
+export type WayOut = keyof typeof WAYS_OUT;
 export type CombatOutcome = 'victory' | 'defeat' | 'pvp' | null;
 
 @Injectable()
@@ -95,7 +100,7 @@ export class CombatLifecycleService {
         movementLeft: NPC_STATS.spd,
         posX: autoPositions[npc.id].x,
         posY: autoPositions[npc.id].y,
-        maxHp: npc.currentHp, // un NPC no tiene vida máxima propia: su tope es la vida con la que entra
+        maxHp: npc.maxHp ?? npc.currentHp,
       })),
       ...await Promise.all(
         enemies.map(async (e, idx) => {
@@ -149,6 +154,29 @@ export class CombatLifecycleService {
     return character;
   }
 
+  /**
+   * El máster decide que un enemigo se rinde o huye. Cuenta como vencido: da su
+   * experiencia, y su botín si se rinde. Deja el mapa con la vida que tenía, que
+   * recupera al acabar (`cleanUp`), para que pueda volver a salir en la historia.
+   */
+  async enemyLeaves(participantId: string, how: WayOut): Promise<{ message: string; combatEnded: CombatOutcome }> {
+    if (!Object.keys(WAYS_OUT).includes(how)) throw new BadRequestException('Un enemigo solo puede rendirse o huir.');
+    const { combat, enemy, isAlly, combatId } = await this.prisma.combatParticipant.findUniqueOrThrow({
+      where: { id: participantId },
+      include: { enemy: true, combat: { select: { status: true } } },
+    });
+    if (combat.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    if (!enemy || isAlly) throw new BadRequestException('Solo pueden rendirse o huir los enemigos.');
+    if (enemy.currentHp <= 0) throw new BadRequestException('Ese enemigo ya está fuera de combate.');
+    await this.prisma.$transaction([
+      this.prisma.combatParticipant.update({ where: { id: participantId }, data: { leftAs: how, startHp: enemy.currentHp, posX: null, posY: null } }),
+      this.prisma.enemyInstance.update({ where: { id: enemy.id }, data: { currentHp: 0, isAlive: false } }),
+      this.prisma.statusEffectInstance.deleteMany({ where: { enemyInstanceId: enemy.id } }),
+    ]);
+    const name = enemy.displayName ?? this.content.findById('enemies', enemy.enemyId).name;
+    return { message: `${name} ${WAYS_OUT[how]}.`, combatEnded: await this.checkAndFinishCombat(combatId) };
+  }
+
   async getCombatState(combatId: string) {
     const combat = await this.prisma.combat.findUnique({
       where: { id: combatId },
@@ -176,6 +204,16 @@ export class CombatLifecycleService {
       })),
     }));
     return { ...combat, participants };
+  }
+
+  /** De quién es el turno, sin leer las fichas */
+  async currentTurn(combatId: string) {
+    const combat = await this.prisma.combat.findUnique({
+      where: { id: combatId },
+      select: { status: true, round: true, turnIndex: true, participants: { select: { id: true, initiative: true }, orderBy: { id: 'asc' } } },
+    });
+    if (!combat) throw new NotFoundException('Combate no encontrado.');
+    return { status: combat.status, round: combat.round, participantId: sortByInitiative(combat.participants)[combat.turnIndex]?.id };
   }
 
   async findActiveByCampaign(campaignId: string) {
@@ -231,6 +269,11 @@ export class CombatLifecycleService {
       where: { OR: [{ characterId: { in: characterIds } }, { enemyInstanceId: { in: enemyIds } }, { npcInstanceId: { in: npcIds } }] },
     });
 
+    // Quien se rindió o huyó sigue vivo en la campaña
+    for (const { enemyId, startHp } of participants.filter((p) => p.leftAs && !p.isSummon)) {
+      await db.enemyInstance.update({ where: { id: enemyId! }, data: { currentHp: startHp!, isAlive: true } });
+    }
+
     const summoned = participants.filter((p) => p.isSummon);
     await db.combatParticipant.deleteMany({ where: { id: { in: summoned.map((p) => p.id) } } });
     await db.enemyInstance.deleteMany({ where: { id: { in: summoned.flatMap((p) => p.enemyId ?? []) } } });
@@ -240,14 +283,24 @@ export class CombatLifecycleService {
    * Comprueba si el combate ha terminado (victoria o derrota) y lo cierra
    * automáticamente, repartiendo XP en caso de victoria.
    *
-   * Usa transaction para prevenir race conditions cuando múltiples enemigos
-   * actúan simultáneamente.
+   * Se mira después de cada golpe y casi siempre sigue: por eso primero se lee
+   * solo la vida, y la transacción que lo cierra se abre si de verdad acaba.
    */
   async checkAndFinishCombat(combatId: string): Promise<CombatOutcome> {
+    if (!(await this.isDecided(combatId))) return null;
     const { outcome, rewards, restored } = await this.closeIfDecided(combatId);
     for (const id of restored) await this.characters.clampVitals(id);
     for (const reward of rewards) await this.characters.announceXp(reward);
     return outcome;
+  }
+
+  private async isDecided(combatId: string): Promise<boolean> {
+    const hp = { select: { currentHp: true } } as const;
+    const participants = await this.prisma.combatParticipant.findMany({
+      where: { combatId },
+      select: { team: true, isAlly: true, character: hp, enemy: hp, npc: hp },
+    });
+    return combatOutcome(participants) !== null;
   }
 
   /** Cierra el combate si un bando ha caído y entrega la XP, todo o nada: si el servidor se para en medio, se repite entero al volver */
@@ -281,9 +334,9 @@ export class CombatLifecycleService {
       if (outcome === 'defeat') return { outcome, rewards: [], restored: [] };
       if (outcome === 'pvp') return this.settlePvp(tx, combat);
 
-      const totalXp = combat.participants
-        .filter((p) => p.enemy && !p.isSummon)
-        .reduce((sum, p) => sum + (this.content.findById('enemies', p.enemy!.enemyId).xpReward ?? 0), 0);
+      const rivals = combat.participants.filter((p) => p.enemy && !p.isSummon).map((p) => ({ fled: p.leftAs === 'fled', enemy: this.content.findById('enemies', p.enemy!.enemyId) }));
+      const beaten = rivals.map((r) => r.enemy);
+      const totalXp = beaten.reduce((sum, enemy) => sum + (enemy.xpReward ?? 0), 0);
       // Solo entre quienes están: un desconectado no recibe experiencia, y un caído sí
       const members = characterParticipants.map((p) => p.character!);
       const present = members.filter((c) => this.rooms.isPresent(combat.campaign.code, c.ownerId));
@@ -292,8 +345,11 @@ export class CombatLifecycleService {
       // Mismo camino que la XP del máster: da puntos de atributo y de habilidad
       if (share > 0) for (const c of present) rewards.push(await this.characters.grantXp(tx, c.id, share));
       const absent = members.filter((c) => !present.includes(c));
-      const summary = rewardSummary(share || totalXp, present.map((c) => c.name), absent.map((c) => c.name));
-      await tx.combat.update({ where: { id: combatId }, data: { summary } });
+      // Quien huye se lleva lo suyo. El botín queda pendiente: lo reparte el máster (economy/loot.service.ts)
+      const loot = rollLoot(rivals.filter((r) => !r.fled).map((r) => r.enemy), this.content.findAll('loot'));
+      const found = isEmpty(loot) ? '' : ` Botín: ${describeSpoils(loot, (id) => this.content.findById('items', id).name)}. Lo reparte el máster.`;
+      const summary = (rewardSummary(share || totalXp, present.map((c) => c.name), absent.map((c) => c.name)) + found).trim();
+      await tx.combat.update({ where: { id: combatId }, data: { summary, ...(found ? { loot: { ...loot } } : {}) } });
       return { outcome, rewards, restored: [] };
     });
   }
@@ -309,7 +365,7 @@ export class CombatLifecycleService {
     const present = winners.filter((c) => this.rooms.isPresent(combat.campaign.code, c.ownerId));
     const absent = winners.filter((c) => !present.includes(c));
 
-    // Antes que la experiencia: si con ella sube de nivel, se queda con la vida al máximo
+    // Antes que la experiencia: si con ella sube de nivel, la vida que gana se suma a la recuperada
     const restored = await this.restoreVitals(tx, combat.id, rules);
     const rewards: XpGrant[] = [];
     if (rules.xpPrize > 0) for (const c of present) rewards.push(await this.characters.grantXp(tx, c.id, rules.xpPrize));

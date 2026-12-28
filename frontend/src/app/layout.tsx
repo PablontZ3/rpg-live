@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { HelpHost } from '@/components/help/HelpHost';
+import { WorkingNotice } from '@/components/shared/Working';
 import '@/lib/errorLogger'; // Inicializa listeners globales
 
 export const metadata: Metadata = {
@@ -19,7 +21,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
-        <ErrorBoundary>{children}</ErrorBoundary>
+        <ErrorBoundary>
+          {children}
+          <HelpHost />
+          <WorkingNotice />
+        </ErrorBoundary>
       </body>
     </html>
   );

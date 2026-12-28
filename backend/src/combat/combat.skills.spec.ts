@@ -1,6 +1,6 @@
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
-import { applySkillRank, dealsDamage, skillEffects, skillProblems, skillRequiredLevel, skillTarget } from './combat.skills';
+import { applySkillRank, dealsDamage, healsOutsideCombat, skillEffects, skillProblems, skillRequiredLevel, skillTarget } from './combat.skills';
 import { combineStatuses, turnMovement } from './combat.status';
 import { enemyWeaponDamage, rollDice, rollWeaponDamage } from './combat.formulas';
 
@@ -40,7 +40,7 @@ describe('daño de enemigos', () => {
 
 describe('applySkillRank', () => {
   it('aplica los valores del rango y no toca la habilidad original', () => {
-    expect(applySkillRank(byId('power_strike'), 5)).toMatchObject({ bonusDamageDie: '3d6', damageMultiplier: 1.4 });
+    expect(applySkillRank(byId('power_strike'), 5)).toMatchObject({ bonusDamageDie: '2d6', damageMultiplier: 1.2 });
     expect(byId('power_strike').bonusDamageDie).toBe('1d6');
   });
 
@@ -55,6 +55,21 @@ describe('contenido', () => {
   const enemies: any[] = load('enemies.json');
   const exists = (type: string, id: string) => (type === 'enemies' ? enemies : statuses).some((x) => x.id === id);
 
+  it('ningún id se repite: el segundo taparía al primero', () => {
+    for (const file of readdirSync(join(__dirname, '../../content')).filter((f) => f.endsWith('.json'))) {
+      const ids: string[] = load(file).map((x: any) => x.id);
+      expect({ file, repeated: ids.filter((id, i) => ids.indexOf(id) !== i) }).toEqual({ file, repeated: [] });
+    }
+  });
+
+  it('ninguna clase recibe una habilidad de monstruo', () => {
+    for (const klass of load('classes.json')) {
+      for (const id of [...klass.startingSkills, ...(Object.values(klass.skillTiers).flat() as string[])]) {
+        expect({ id, owner: byId(id).owner }).toEqual({ id, owner: expect.stringMatching(/^class:/) });
+      }
+    }
+  });
+
   it('todas las habilidades hacen algo y sus referencias existen', () => {
     expect(skills.flatMap((s) => skillProblems(s, exists).map((p) => `${s.id}: ${p}`))).toEqual([]);
   });
@@ -68,6 +83,26 @@ describe('contenido', () => {
     expect(named.filter((id) => !byId(id))).toEqual([]);
   });
 
+  it('el árbol de cada clase no repite habilidades', () => {
+    const repeated = load('classes.json').map((c: any) => {
+      const tree = Object.values(c.skillTiers).flat();
+      return [c.id, tree.length, new Set(tree).size];
+    }).filter(([, all, distinct]: any) => all !== 12 || distinct !== 12);
+    expect(repeated).toEqual([]);
+  });
+
+  it('cada rango que se compra mejora algo', () => {
+    const useless = skills.filter((s) => s.upgradeable).flatMap((s) =>
+      Array.from({ length: s.maxRank - 1 }, (_, i) => i + 1)
+        .filter((rank) => JSON.stringify(applySkillRank(s, rank)) === JSON.stringify(applySkillRank(s, rank + 1)))
+        .map((rank) => `${s.id} ${rank + 1}`));
+    expect(useless).toEqual([]);
+  });
+
+  it('todos los enemigos dicen para qué nivel son', () => {
+    expect(enemies.filter((e) => !(e.level >= 1 && e.level <= 20)).map((e) => e.id)).toEqual([]);
+  });
+
   it('todos los enemigos tienen alguna habilidad de daño', () => {
     expect(enemies.filter((e) => !e.skills.some((id: string) => dealsDamage(byId(id)))).map((e) => e.id)).toEqual([]);
   });
@@ -78,7 +113,7 @@ describe('contenido', () => {
   });
 
   it('el rango aprendido cambia también los efectos', () => {
-    expect(skillEffects(applySkillRank(byId('shield_bash'), 10))).toEqual([{ type: 'status', statusId: 'stunned', duration: 5 }]);
+    expect(skillEffects(applySkillRank(byId('heal'), 6))).toEqual([{ type: 'heal', dice: '5d8', multiplier: 1.4, stat: 'wis' }]);
   });
 
   it('sin `target`, el daño va a un enemigo y lo demás a uno mismo', () => {
@@ -110,5 +145,14 @@ describe('skillRequiredLevel', () => {
     expect(skillRequiredLevel(klass, 'strike')).toBe(1);
     expect(skillRequiredLevel(klass, 'cleave')).toBe(5);
     expect(skillRequiredLevel(klass, 'whirlwind')).toBe(10);
+  });
+});
+
+describe('healsOutsideCombat', () => {
+  it('curar y reanimar sí; atacar o solo dar estados, no', () => {
+    expect(healsOutsideCombat({ target: 'ally', effects: [{ type: 'heal' }] })).toBe(true);
+    expect(healsOutsideCombat({ target: 'ally', effects: [{ type: 'revive' }] })).toBe(true);
+    expect(healsOutsideCombat({ damageSource: 'stat', effects: [{ type: 'heal', on: 'self' }] })).toBe(false);
+    expect(healsOutsideCombat({ target: 'self', effects: [{ type: 'status', statusId: 'shielded' }] })).toBe(false);
   });
 });

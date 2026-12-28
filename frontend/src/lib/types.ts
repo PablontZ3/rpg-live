@@ -8,9 +8,38 @@ export interface AuthPayload {
   user: { sub: string; role: 'PLAYER' | 'MASTER'; displayName: string };
 }
 
+/** Plataforma con la que se puede entrar (Google, Discord...) */
+export interface LoginProvider { id: string; name: string }
+
+export interface Account {
+  email: string | null; // las creadas con otra plataforma pueden no tener
+  displayName: string;
+  hasRecoveryCode: boolean;
+  hasPassword: boolean;
+  logins: LoginProvider[];
+}
+
+/** Cómo ha ido la entrada con otra plataforma */
+export type OauthResult = { returnTo: string } & (
+  | ({ step: 'enter' } & AuthPayload)
+  | { step: 'new'; provider: string; displayName: string; email: string | null; existing: { hasPassword: boolean; logins: string[] } | null }
+  | { step: 'linked'; provider: string }
+  | { step: 'error'; message: string }
+);
+
 export interface CoreStats {
   str: number; dex: number; con: number;
   int: number; wis: number; cha: number; spd: number;
+}
+
+/** Aspecto y personalidad: solo narrativos (content/customization.json) */
+export interface CharacterStyle {
+  portraitId: string | null;
+  colorId: string | null;
+  titleId: string | null;
+  traitIds: string[];
+  appearance: string;
+  backstory: string;
 }
 
 export interface Character extends CoreStats {
@@ -20,6 +49,11 @@ export interface Character extends CoreStats {
   classId: string;
   backgroundId: string | null; // null = creado antes de que hubiera trasfondos
   appearance: string | null;
+  portraitId: string | null;
+  colorId: string | null;
+  titleId: string | null;
+  traitIds: string[];
+  backstory: string | null;
   level: number;
   experience: number;
   unspentStatPoints: number;
@@ -32,6 +66,9 @@ export interface Character extends CoreStats {
   equipment: number;
   isAlive: boolean;
   ownerId?: string;
+  maxHp?: number; // solo en los miembros de una campaña
+  maxMp?: number;
+  modifiers?: CoreStats; // lo que suma cada atributo a una tirada, con el equipo
 }
 
 /** Con qué empezaría un personaje (GET /characters/preview) */
@@ -59,6 +96,7 @@ export interface CampaignMember {
   isReady: boolean;
   kicked: boolean;
   joinedAt: string;
+  scene?: string | null; // con el grupo separado, la otra escena; null = la principal
 }
 
 export type CampaignVisibility = 'PUBLIC' | 'PRIVATE';
@@ -122,6 +160,8 @@ export interface GameEvent {
   text: string;
   options?: string[] | null;
   resolution?: string | null;
+  votes?: Record<string, string> | null; // userId → opción que prefiere
+  recipientIds?: string[]; // a quién llegó, con el grupo separado; vacío = a todos
   createdAt: string;
 }
 
@@ -136,6 +176,27 @@ export interface DiceRollResult {
   targetName?: string | null; // a qué jugador se la enseñó el máster
 }
 
+/** Tirada de atributo que pide el máster */
+export interface AbilityCheck {
+  id: string;
+  label: string;
+  stat: string;
+  difficulty: number | null; // null = el máster no la enseña
+  hidden: boolean;
+  characterIds: string[];
+  isOpen: boolean;
+  rolls: { id: string; characterId: string; characterName: string; die: number; modifier: number; success: boolean }[];
+  createdAt: string;
+}
+
+export interface CheckRequest {
+  label: string;
+  stat: string;
+  difficulty: number;
+  hidden: boolean;
+  characterIds: string[];
+}
+
 export interface ChatMessage {
   id: string;
   channel: 'GLOBAL' | 'GROUP' | 'COMBAT' | 'MASTER_PRIVATE';
@@ -143,8 +204,10 @@ export interface ChatMessage {
   authorId: string | null;
   characterId: string | null;
   author?: { displayName: string } | null;
+  speaker?: string | null; // el máster habla como este personaje
+  recipientIds?: string[]; // quiénes estaban en esa escena, con el grupo separado; vacío = todos
   recipient?: { displayName: string } | null; // a quién contesta el máster en privado
-  character?: { name: string } | null;
+  character?: { name: string; classId: string; portraitId: string | null; colorId: string | null } | null;
   createdAt: string;
 }
 
@@ -154,6 +217,8 @@ export interface NpcInstance {
   description: string | null;
   controlledByMaster: boolean; // en combate: true = sus turnos los juega el máster; false = la IA
   currentHp: number | null; // null = no combate
+  maxHp: number | null; // a lo que vuelve con un descanso largo
+  portraitId: string | null; // null = la silueta
   weaponDamage: string | null; // dados de su ataque; null = desarmado (1d4)
   accuracy: number;
 }
@@ -169,6 +234,12 @@ export interface CombatParticipant {
   team?: number | null; // equipo en un combate entre jugadores
   usedMainAction: boolean;
   usedSecondaryAction: boolean;
+  guardedById?: string | null; // quién lo protege
+  deathSuccesses?: number; // tiradas de salvación mientras está a 0
+  deathFailures?: number;
+  startHp?: number | null; // vida con la que entró
+  leftAs?: 'surrendered' | 'fled' | null; // un enemigo que ya no pelea
+  cheeredRound?: number | null; // última ronda en que animó desde el suelo
   posX: number | null;
   posY: number | null;
   currentHp?: number;
@@ -178,6 +249,14 @@ export interface CombatParticipant {
   npc?: NpcInstance;
   /** Estados activos con su nombre, listos para mostrar */
   statuses?: { id: string; name: string; remainingTurns: number }[];
+}
+
+/** Cómo queda el mapa tras el turno de alguien. Réplica de backend/src/combat/combat-turn.service.ts:TurnStep */
+export interface TurnStep {
+  participantId: string;
+  round: number;
+  upTo: number;
+  board: Record<string, { hp: number; x: number | null; y: number | null }>;
 }
 
 /** Réplica de backend/src/combat/combat.pvp.ts:PvpRules */
@@ -190,6 +269,18 @@ export interface PvpRules {
 
 export type CombatOutcome = 'victory' | 'defeat' | 'pvp' | 'ended';
 
+/** Réplica de backend/src/combat/combat.objectives.ts:Objective */
+export interface CombatObjective {
+  id: string;
+  name: string;
+  stat: string | null; // null = sale siempre
+  difficulty: number | null;
+  needed: number;
+  done: number;
+  posX: number | null; // casilla junto a la que hay que estar; null = cualquiera
+  posY: number | null;
+}
+
 export interface CombatState {
   id: string;
   status: CombatStatus;
@@ -197,6 +288,7 @@ export interface CombatState {
   turnIndex: number;
   participants: CombatParticipant[];
   pvp?: PvpRules | null; // null = contra enemigos
+  objectives?: CombatObjective[] | null;
   // Lo último que ha pasado; lib/combatLog.ts lo convierte en frases
   lastAction?: any;
   turnLog?: any[];
@@ -240,7 +332,7 @@ export interface ItemTemplate {
     statusId?: string;
     duration?: number;
     hpPercent?: number;
-    target?: 'fallen_ally' | 'enemy' | 'enemies_in_range';
+    target?: 'ally' | 'fallen_ally' | 'enemy' | 'enemies_in_range';
     range?: number;
     targetCategories?: string[];
   };
@@ -261,6 +353,78 @@ export interface Recipe {
   quantity?: number;
   gold?: number;
   ingredients: { itemId: string; quantity?: number }[];
+}
+
+/** Lo que una decisión o una tirada cambia en esa escena o en una posterior */
+export interface SceneChange {
+  scene: number; // contando desde 1
+  note: string; // para el máster
+  text?: string; // se añade a lo que se cuenta
+  difficulty?: string;
+  initiative?: 'party' | 'enemies'; // quién sale con ventaja
+  skipEncounter?: boolean;
+  withoutLeader?: boolean;
+}
+
+export interface Reward {
+  xpReward?: number;
+  goldReward?: number;
+  itemRewards?: { itemId: string; quantity: number }[];
+}
+
+/** Alguien de la historia, listo para crearlo como NPC */
+export interface AdventureNpc {
+  id: string;
+  name: string;
+  description: string;
+  portraitId: string;
+  hp?: number; // sin vida no combate
+  weaponDamage?: string;
+  accuracy?: number;
+}
+
+export interface AdventureScene {
+  title: string;
+  text: string;
+  hint?: string; // solo para el máster
+  cast?: string[];
+  options?: { label: string; text?: string; changes?: SceneChange[] }[];
+  check?: { label: string; stat: string; difficulty: number; everyone?: boolean; lifeLost?: number; success: string; failure: string; onSuccess?: SceneChange[]; onFailure?: SceneChange[] };
+  quest?: { title: string; description: string } & Reward;
+  reward?: { text: string } & Reward; // para cada uno de los que están
+  shopId?: string;
+  encounter?: { difficulty: string; enemies: string[]; leader?: string; leaderName?: string };
+  duel?: Pick<PvpRules, 'mode' | 'allowItems' | 'xpPrize'>;
+}
+
+export interface Adventure {
+  id: string;
+  name: string;
+  description: string;
+  levels: [number, number];
+  players?: [number, number]; // para cuántos es, si no vale para cualquiera
+  cast?: AdventureNpc[];
+  scenes: AdventureScene[];
+}
+
+/** Qué pasó en una escena */
+export interface SceneResult {
+  choice?: string;
+  check?: boolean;
+  combat?: 'victory' | 'defeat';
+  defeats?: number;
+}
+
+/** Por dónde va el máster. Se guarda en la campaña y solo lo recibe él */
+export interface AdventureProgress {
+  adventureId: string;
+  rev: number; // sube con cada cambio
+  scene: number;
+  done: string[]; // "escena:paso"
+  since: string; // lo narrado hasta entonces es de antes de empezarla
+  questId?: string;
+  placed?: { scene: number; enemyInstanceIds: string[]; combatId?: string }; // los enemigos del último combate preparado
+  results: Record<string, SceneResult>;
 }
 
 export interface RaceTemplate {

@@ -1,11 +1,13 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { CombatLifecycleService } from './combat-lifecycle.service';
+import { HttpException, Injectable, Logger } from '@nestjs/common';
+import { CombatLifecycleService, CombatState, WayOut } from './combat-lifecycle.service';
 import { CombatAttackService } from './combat-attack.service';
 import { CombatMovementService } from './combat-movement.service';
 import { CombatLogService } from './combat-log.service';
 import { CombatLogEvent } from './combat.log';
 import { CombatTurnService } from './combat-turn.service';
-import { StartCombatDto, UseSkillDto, MoveDto, BasicAttackDto } from './dto/combat-events.dto';
+import { CombatObjectivesService } from './combat-objectives.service';
+import { ObjectiveSetup } from './combat.objectives';
+import { StartCombatDto, UseSkillDto, MoveDto, BasicAttackDto, GuardDto } from './dto/combat-events.dto';
 
 /**
  * CombatService (fachada)
@@ -24,7 +26,14 @@ export class CombatService {
     private readonly movement: CombatMovementService,
     private readonly turn: CombatTurnService,
     private readonly log: CombatLogService,
+    private readonly objectives: CombatObjectivesService,
   ) {}
+
+  /** Lo que las reglas no permiten («No llegas junto a…») ya se le dice al jugador: en el registro taparía los fallos de verdad */
+  private logFailure(what: string, error: any) {
+    if (error instanceof HttpException && error.getStatus() < 500) this.logger.debug(`${what}: ${error.message}`);
+    else this.logger.error(`${what}: ${error.message}`, error.stack);
+  }
 
   async startCombat(dto: StartCombatDto) {
     try {
@@ -34,7 +43,7 @@ export class CombatService {
       this.logger.log(`Combate ${result.id} iniciado exitosamente`);
       return result;
     } catch (error) {
-      this.logger.error(`Error al iniciar combate para campaña ${dto.campaignId}: ${error.message}`, error.stack);
+      this.logFailure(`Error al iniciar combate para campaña ${dto.campaignId}`, error);
       throw error;
     }
   }
@@ -43,16 +52,20 @@ export class CombatService {
     try {
       return await this.lifecycle.getCombatState(combatId);
     } catch (error) {
-      this.logger.error(`Error al obtener estado de combate ${combatId}: ${error.message}`, error.stack);
+      this.logFailure(`Error al obtener estado de combate ${combatId}`, error);
       throw error;
     }
+  }
+
+  currentTurn(combatId: string) {
+    return this.lifecycle.currentTurn(combatId);
   }
 
   async findActiveByCampaign(campaignId: string) {
     try {
       return await this.lifecycle.findActiveByCampaign(campaignId);
     } catch (error) {
-      this.logger.error(`Error al buscar combate activo para campaña ${campaignId}: ${error.message}`, error.stack);
+      this.logFailure(`Error al buscar combate activo para campaña ${campaignId}`, error);
       throw error;
     }
   }
@@ -61,8 +74,28 @@ export class CombatService {
     return this.lifecycle.addCharacter(combatId, characterId);
   }
 
-  passBlockedTurn(combatId: string) {
-    return this.turn.passBlockedTurn(combatId);
+  enemyLeaves(participantId: string, how: WayOut) {
+    return this.lifecycle.enemyLeaves(participantId, how);
+  }
+
+  addObjective(combatId: string, setup: ObjectiveSetup & { name?: unknown }) {
+    return this.objectives.add(combatId, setup);
+  }
+
+  removeObjective(combatId: string, objectiveId: unknown) {
+    return this.objectives.remove(combatId, objectiveId);
+  }
+
+  attemptObjective(combatId: string, actorParticipantId: string, objectiveId: unknown) {
+    return this.objectives.attempt(combatId, actorParticipantId, objectiveId);
+  }
+
+  cheer(combatId: string, actorParticipantId: string, targetParticipantId: string) {
+    return this.objectives.cheer(combatId, actorParticipantId, targetParticipantId);
+  }
+
+  passBlockedTurn(combatId: string, state?: CombatState) {
+    return this.turn.passBlockedTurn(combatId, state);
   }
 
   recordLog(combatId: string, event: CombatLogEvent) {
@@ -88,7 +121,7 @@ export class CombatService {
       this.logger.log(`Combate ${combatId} finalizado`);
       return result;
     } catch (error) {
-      this.logger.error(`Error al finalizar combate ${combatId}: ${error.message}`, error.stack);
+      this.logFailure(`Error al finalizar combate ${combatId}`, error);
       throw error;
     }
   }
@@ -98,7 +131,7 @@ export class CombatService {
       this.logger.debug(`Usando habilidad ${dto.skillId} en combate ${dto.combatId}`);
       return await this.attack.useSkill(dto);
     } catch (error) {
-      this.logger.error(`Error al usar habilidad ${dto.skillId}: ${error.message}`, error.stack);
+      this.logFailure(`Error al usar habilidad ${dto.skillId}`, error);
       throw error;
     }
   }
@@ -108,7 +141,7 @@ export class CombatService {
       this.logger.debug(`Ataque básico en combate ${dto.combatId}`);
       return await this.attack.basicAttack(dto);
     } catch (error) {
-      this.logger.error(`Error en ataque básico: ${error.message}`, error.stack);
+      this.logFailure(`Error en ataque básico`, error);
       throw error;
     }
   }
@@ -118,9 +151,17 @@ export class CombatService {
       this.logger.debug(`DM ajustando HP del participante ${participantId} en ${delta}`);
       return await this.attack.dmAdjustHp(participantId, delta);
     } catch (error) {
-      this.logger.error(`Error al ajustar HP: ${error.message}`, error.stack);
+      this.logFailure(`Error al ajustar HP`, error);
       throw error;
     }
+  }
+
+  guard(dto: GuardDto) {
+    return this.attack.guard(dto);
+  }
+
+  dmSetStatus(participantId: string, statusId: string, duration: number) {
+    return this.attack.dmSetStatus(participantId, statusId, duration);
   }
 
   async move(dto: MoveDto) {
@@ -128,7 +169,7 @@ export class CombatService {
       this.logger.debug(`Movimiento manual en combate ${dto.combatId} a (${dto.toX}, ${dto.toY})`);
       return await this.movement.manualMove(dto.combatId, dto.participantId, dto.toX, dto.toY);
     } catch (error) {
-      this.logger.error(`Error en movimiento: ${error.message}`, error.stack);
+      this.logFailure(`Error en movimiento`, error);
       throw error;
     }
   }
@@ -140,7 +181,7 @@ export class CombatService {
       this.logger.debug(`Turno finalizado en combate ${combatId}. Nuevo turno: ${result.turnIndex}, round: ${result.round}`);
       return result;
     } catch (error) {
-      this.logger.error(`Error al finalizar turno en combate ${combatId}: ${error.message}`, error.stack);
+      this.logFailure(`Error al finalizar turno en combate ${combatId}`, error);
       throw error;
     }
   }

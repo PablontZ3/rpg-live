@@ -1,10 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import { NpcIcon, ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
 import { useOnce } from '@/hooks/useOnce';
 import { api } from '@/lib/api';
 import { isStanding, participantName, sameSide } from '@/lib/combat';
+import { PortraitPicker } from '@/components/shared/PortraitPicker';
 import { TargetSelect, sortTargets } from '@/components/shared/TargetSelect';
+import { GuardControls } from '@/components/shared/GuardControls';
 import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFireDialog';
 import { CombatParticipant, CombatState, NpcInstance } from '@/lib/types';
 
@@ -56,12 +59,13 @@ export function NpcPanel({ campaignId, npcs, combatState, token, onChanged }: Np
           const fighting = combatState?.participants.find((p) => p.npc?.id === npc.id)?.npc;
           const hp = fighting?.currentHp ?? npc.currentHp;
           return (
-            <li key={npc.id} className="flex items-center justify-between gap-3 border border-stone-700 rounded-sm p-2">
-              <div className="min-w-0">
+            <li key={npc.id} className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-3 gap-y-2 border border-stone-700 rounded-sm p-2">
+              <NpcIcon npc={npc} className="w-10 h-10 shrink-0 text-parchment-300" />
+              <div className="min-w-0 flex-1">
                 <p className="text-parchment-100 break-words">
                   {npc.name}{' '}
                   <span className={`text-xs font-mono ${hp === 0 ? 'text-ember-400' : 'text-parchment-500'}`}>
-                    {hp === null ? 'no combate' : hp === 0 ? 'caído' : `${hp} HP`}
+                    {hp === null ? 'no combate' : hp === 0 ? 'caído' : `${hp}/${Math.max(npc.maxHp ?? 0, hp)} HP`}
                     {hp !== null && (npc.controlledByMaster ? ' · lo llevas tú' : ' · automático')}
                     {hp !== null && ` · daño ${npc.weaponDamage ?? '1d4'}${npc.accuracy ? ` · puntería +${npc.accuracy}` : ''}`}
                     {fighting && ' · en combate'}
@@ -69,7 +73,7 @@ export function NpcPanel({ campaignId, npcs, combatState, token, onChanged }: Np
                 </p>
                 {npc.description && <p className="text-xs text-parchment-700 whitespace-pre-line break-words">{npc.description}</p>}
               </div>
-              <div className="flex gap-2 text-xs shrink-0">
+              <div className="flex gap-2 text-xs shrink-0 max-sm:basis-full max-sm:pl-[3.25rem]">
                 <button onClick={() => setEditingId(npc.id)} className="btn-secondary px-2 py-1">Editar</button>
                 <button onClick={() => remove(npc)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
               </div>
@@ -86,13 +90,16 @@ export function NpcPanel({ campaignId, npcs, combatState, token, onChanged }: Np
 function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: string; npc?: NpcInstance; token: string; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(npc?.name ?? '');
   const [description, setDescription] = useState(npc?.description ?? '');
+  const [portraitId, setPortraitId] = useState(npc?.portraitId ?? null);
   const [fights, setFights] = useState(npc ? npc.currentHp !== null : false);
   const [hp, setHp] = useState(String(npc?.currentHp ?? 20));
+  const [maxHp, setMaxHp] = useState(String(npc?.maxHp ?? npc?.currentHp ?? 20));
   const [controlledByMaster, setControlledByMaster] = useState(npc?.controlledByMaster ?? true);
   const [weaponDamage, setWeaponDamage] = useState(npc?.weaponDamage ?? '');
   const [accuracy, setAccuracy] = useState(String(npc?.accuracy ?? 0));
   const [error, setError] = useState<string | null>(null);
 
+  const alreadyFights = !!npc && npc.currentHp !== null;
   const once = useOnce();
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -104,8 +111,11 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
     const data = {
       name: name.trim(),
       description: description.trim(),
+      portraitId,
       controlledByMaster,
-      currentHp: fights ? parseInt(hp, 10) || 0 : null,
+      // Al crearlo empieza con toda la vida
+      currentHp: fights ? parseInt(alreadyFights ? hp : maxHp, 10) || 0 : null,
+      maxHp: fights ? parseInt(maxHp, 10) || 0 : null,
       // "d8" y "1D8 + 2" también valen: el servidor guarda "1d8+2"
       weaponDamage: weaponDamage.toLowerCase().replace(/\s+/g, '').replace(/^d/, '1d') || null,
       accuracy: parseInt(accuracy, 10) || 0,
@@ -123,15 +133,22 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
     <form onSubmit={submit} className="border border-stone-700 rounded-sm p-3 space-y-2">
       <input autoFocus required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre del NPC" className={`w-full ${INPUT}`} />
       <textarea maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción (opcional)" className={`w-full h-16 ${INPUT}`} />
+      <PortraitPicker value={portraitId} onChange={setPortraitId} color="#e4d4ab" />
       <label className="flex items-center gap-2 text-sm text-parchment-500">
         <input type="checkbox" checked={fights} onChange={(e) => setFights(e.target.checked)} />
         Puede combatir junto al grupo
       </label>
       {fights && (
         <div className="flex gap-3 flex-wrap items-center text-sm text-parchment-500">
+          {alreadyFights && (
+            <label className="flex items-center gap-2">
+              Vida
+              <input type="number" min={0} max={9999} value={hp} onChange={(e) => setHp(e.target.value)} className={`w-24 ${INPUT}`} />
+            </label>
+          )}
           <label className="flex items-center gap-2">
-            Vida
-            <input type="number" min={0} max={9999} value={hp} onChange={(e) => setHp(e.target.value)} className={`w-24 ${INPUT}`} />
+            {alreadyFights ? 'Vida máxima' : 'Vida'}
+            <input type="number" min={1} max={9999} value={maxHp} onChange={(e) => setMaxHp(e.target.value)} className={`w-24 ${INPUT}`} />
           </label>
           <label className="flex items-center gap-2">
             Sus turnos
@@ -166,11 +183,12 @@ interface NpcTurnControlsProps {
   combatState: CombatState;
   participant: CombatParticipant;
   onAttack: (targetParticipantId: string) => void;
+  onGuard: (allyParticipantId?: string) => void;
   onEndTurn: () => void;
 }
 
 /** Turno de un NPC que lleva el máster: atacar desde aquí y moverse haciendo clic en el mapa. */
-export function NpcTurnControls({ combatState, participant, onAttack, onEndTurn }: NpcTurnControlsProps) {
+export function NpcTurnControls({ combatState, participant, onAttack, onGuard, onEndTurn }: NpcTurnControlsProps) {
   const [targetId, setTargetId] = useState('');
   const [friendlyFire, setFriendlyFire] = useState<FriendlyFire | null>(null);
   const targets = sortTargets(participant, combatState.participants).filter(isStanding);
@@ -192,11 +210,13 @@ export function NpcTurnControls({ combatState, participant, onAttack, onEndTurn 
       <div className="flex gap-2 flex-wrap">
         {target && (
           <button disabled={participant.usedMainAction} onClick={() => attack(target)} className="btn-secondary text-xs disabled:opacity-40">
+            <ParticipantIcon participant={target} className={`inline w-4 h-4 mr-1 align-text-bottom ${sideColor(target)}`} />
             Atacar a {participantName(target)}
           </button>
         )}
         <button onClick={onEndTurn} className="btn-primary text-xs">Terminar turno</button>
       </div>
+      <GuardControls actor={participant} participants={combatState.participants} onGuard={onGuard} />
       <FriendlyFireDialog pending={friendlyFire} onClose={() => setFriendlyFire(null)} />
     </div>
   );

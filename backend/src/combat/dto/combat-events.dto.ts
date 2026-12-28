@@ -82,3 +82,15 @@ export class BasicAttackDto {
   @IsUUID()
   targetParticipantId: string;
 }
+
+export class GuardDto {
+  @IsUUID()
+  combatId: string;
+
+  @IsUUID()
+  actorParticipantId: string;
+
+  @IsOptional()
+  @IsUUID()
+  targetParticipantId?: string;
+}

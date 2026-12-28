@@ -5,7 +5,7 @@
     "category": "Consumibles",
     "price": 25,
     "description": "Líquido carmesí con aroma a hierbas de montaña. Cura heridas moderadas al instante.",
-    "usable": { "effect": "heal", "value": 40 }
+    "usable": { "effect": "heal", "target": "ally", "value": 30 }
   },
   {
     "id": "greater_health_potion",
@@ -13,7 +13,7 @@
     "category": "Consumibles",
     "price": 60,
     "description": "Versión mejorada de la poción estándar. Brilla con energía vital.",
-    "usable": { "effect": "heal", "value": 80 }
+    "usable": { "effect": "heal", "target": "ally", "value": 70 }
   },
   {
     "id": "mana_potion",
@@ -21,7 +21,7 @@
     "category": "Consumibles",
     "price": 25,
     "description": "Líquido azul etéreo que hormiguea en la lengua. Restaura energía arcana.",
-    "usable": { "effect": "restore_mana", "value": 30 }
+    "usable": { "effect": "restore_mana", "target": "ally", "value": 30 }
   },
   {
     "id": "greater_mana_potion",
@@ -29,7 +29,7 @@
     "category": "Consumibles",
     "price": 60,
     "description": "Concentrado puro de esencia arcana. Restaura maná extensamente.",
-    "usable": { "effect": "restore_mana", "value": 60 }
+    "usable": { "effect": "restore_mana", "target": "ally", "value": 60 }
   },
   {
     "id": "antidote",
@@ -37,7 +37,7 @@
     "category": "Consumibles",
     "price": 15,
     "description": "Neutraliza venenos comunes. Sabe horrible pero salva vidas.",
-    "usable": { "effect": "cure_status", "statusId": "poisoned" }
+    "usable": { "effect": "cure_status", "target": "ally", "statusId": "poisoned" }
   },
   {
     "id": "elixir_of_vigor",
@@ -388,7 +388,13 @@
     "category": "Armas",
     "price": 125,
     "description": "Hoja envenenada. Silenciosa y mortal.",
-    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+DES", "onWeaponHit": { "statusId": "poisoned", "duration": 2 }, "handedness": "one", "weaponCategory": "dagger" },
+    "equipable": {
+      "slot": "mainHand",
+      "weaponDamage": "1d6+DES",
+      "onWeaponHit": [{ "statusId": "poisoned", "duration": 2 }],
+      "handedness": "one",
+      "weaponCategory": "dagger"
+    },
     "statModifiers": { "dex": 3 }
   },
   {
@@ -1114,7 +1120,7 @@
     "category": "Consumibles",
     "price": 120,
     "description": "Elixir rojo profundo. Cura heridas graves.",
-    "usable": { "effect": "heal", "value": 120 }
+    "usable": { "effect": "heal", "target": "ally", "value": 120 }
   },
   {
     "id": "super_mana_potion",
@@ -1122,7 +1128,7 @@
     "category": "Consumibles",
     "price": 120,
     "description": "Esencia arcana concentrada. Restaura mucho maná.",
-    "usable": { "effect": "restore_mana", "value": 100 }
+    "usable": { "effect": "restore_mana", "target": "ally", "value": 100 }
   },
   {
     "id": "elixir_of_strength",
@@ -1302,5 +1308,1207 @@
     "sellPrice": 1000,
     "description": "Diamante perfecto del tamaño de un puño.",
     "eventTag": "treasure_legendary"
+  },
+  {
+    "id": "wild_wand",
+    "name": "Varita Indómita",
+    "category": "Armas",
+    "price": 60,
+    "description": "Chisporrotea sola. Obedece a la voluntad más que a los libros.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d4+CAR", "handedness": "one", "weaponCategory": "wand" },
+    "statModifiers": { "cha": 2, "spd": 1 }
+  },
+  {
+    "id": "lute",
+    "name": "Laúd de Viaje",
+    "category": "Armas",
+    "price": 60,
+    "description": "Gastado, afinado y más duro de lo que parece.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+CAR", "handedness": "one", "weaponCategory": "instrument" },
+    "statModifiers": { "cha": 2 }
+  },
+  {
+    "id": "storm_scepter",
+    "name": "Cetro de la Tormenta",
+    "category": "Armas",
+    "price": 185,
+    "description": "Quien lo empuña siente el trueno antes de oírlo.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+CAR", "handedness": "one", "weaponCategory": "wand" },
+    "statModifiers": { "cha": 3, "con": 1 }
+  },
+  {
+    "id": "silver_harp",
+    "name": "Arpa de Plata",
+    "category": "Armas",
+    "price": 185,
+    "description": "Sus notas cortan el aire, y no es una forma de hablar.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+CAR", "handedness": "one", "weaponCategory": "instrument" },
+    "statModifiers": { "cha": 3, "dex": 1 }
+  },
+  {
+    "id": "sovereign_scepter",
+    "name": "Cetro del Soberano",
+    "category": "Armas",
+    "price": 600,
+    "description": "Hasta los dragones se callan cuando su dueño habla.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d10+CAR", "handedness": "one", "weaponCategory": "wand" },
+    "statModifiers": { "cha": 4 }
+  },
+  {
+    "id": "ring_of_charisma",
+    "name": "Anillo de Presencia",
+    "category": "Accesorios",
+    "price": 55,
+    "description": "Todos te miran al entrar.",
+    "equipable": { "slot": "ring1" },
+    "statModifiers": { "cha": 2 }
+  },
+  {
+    "id": "amulet_of_presence",
+    "name": "Amuleto de Presencia",
+    "category": "Accesorios",
+    "price": 105,
+    "description": "Tu voz suena más clara y más honda.",
+    "equipable": { "slot": "necklace" },
+    "statModifiers": { "cha": 3 }
+  },
+  {
+    "id": "cloak_of_the_star",
+    "name": "Capa de la Estrella",
+    "category": "Accesorios",
+    "price": 160,
+    "description": "Ondea aunque no haya viento.",
+    "equipable": { "slot": "accessory1" },
+    "statModifiers": { "cha": 3, "dex": 1 }
+  },
+  {
+    "id": "gloves_of_the_maestro",
+    "name": "Guantes del Maestro",
+    "category": "Accesorios",
+    "price": 105,
+    "description": "Dedos ligeros para cuerdas y hechizos.",
+    "equipable": { "slot": "accessory2" },
+    "statModifiers": { "cha": 3 }
+  },
+  {
+    "id": "club",
+    "name": "Garrote",
+    "category": "Armas",
+    "price": 10,
+    "description": "Un palo. Con ganas.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+FUE", "handedness": "one", "weaponCategory": "mace" }
+  },
+  {
+    "id": "light_hammer",
+    "name": "Martillo Ligero",
+    "category": "Armas",
+    "price": 45,
+    "description": "Vale para clavos y para cascos.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+FUE", "handedness": "one", "weaponCategory": "hammer" },
+    "statModifiers": { "con": 1 }
+  },
+  {
+    "id": "champion_sword",
+    "name": "Espada del Campeón",
+    "category": "Armas",
+    "price": 600,
+    "description": "Solo la empuña quien ya no necesita demostrar nada.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "2d8+FUE", "handedness": "one", "weaponCategory": "sword" },
+    "statModifiers": { "str": 4 }
+  },
+  {
+    "id": "runic_greatsword",
+    "name": "Mandoble Rúnico",
+    "category": "Armas",
+    "price": 650,
+    "description": "Las runas se encienden antes del golpe.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "3d6+FUE", "handedness": "two", "weaponCategory": "sword" },
+    "statModifiers": { "str": 4, "con": 1 }
+  },
+  {
+    "id": "dragonslayer_axe",
+    "name": "Hacha Matadragones",
+    "category": "Armas",
+    "price": 600,
+    "description": "Tiene muescas. Cada una mide diez metros de largo.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "2d10+FUE", "handedness": "two", "weaponCategory": "axe" },
+    "statModifiers": { "str": 4 }
+  },
+  {
+    "id": "titan_hammer",
+    "name": "Martillo del Titán",
+    "category": "Armas",
+    "price": 650,
+    "description": "Dos personas para levantarlo, o una muy enfadada.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "2d10+FUE", "handedness": "two", "weaponCategory": "hammer" },
+    "statModifiers": { "str": 3, "con": 2 }
+  },
+  {
+    "id": "storm_pike",
+    "name": "Pica del Rayo",
+    "category": "Armas",
+    "price": 500,
+    "description": "La punta zumba cuando va a llover.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "2d8+FUE", "handedness": "two", "weaponCategory": "spear", "range": 2 },
+    "statModifiers": { "str": 3, "dex": 1 }
+  },
+  {
+    "id": "shadow_fang",
+    "name": "Colmillo de Sombra",
+    "category": "Armas",
+    "price": 600,
+    "description": "No hace ruido al salir. Ni al entrar.",
+    "equipable": {
+      "slot": "mainHand",
+      "weaponDamage": "2d6+DES",
+      "handedness": "one",
+      "weaponCategory": "dagger",
+      "onWeaponHit": [{ "statusId": "poisoned", "duration": 2 }]
+    },
+    "statModifiers": { "dex": 4 }
+  },
+  {
+    "id": "moon_katana",
+    "name": "Katana de Luna",
+    "category": "Armas",
+    "price": 600,
+    "description": "Forjada en siete noches sin nubes.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "2d8+DES", "handedness": "one", "weaponCategory": "sword" },
+    "statModifiers": { "dex": 3, "spd": 1 }
+  },
+  {
+    "id": "phoenix_bow",
+    "name": "Arco del Fénix",
+    "category": "Armas",
+    "price": 650,
+    "description": "Las flechas llegan ardiendo.",
+    "equipable": {
+      "slot": "mainHand",
+      "weaponDamage": "2d8+DES",
+      "handedness": "two",
+      "weaponCategory": "bow",
+      "range": 7,
+      "onWeaponHit": [{ "statusId": "burned", "duration": 1 }]
+    },
+    "statModifiers": { "dex": 4 }
+  },
+  {
+    "id": "iron_knuckles",
+    "name": "Puños de Hierro",
+    "category": "Armas",
+    "price": 60,
+    "description": "Para quien prefiere hablar de cerca.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+DES", "handedness": "one", "weaponCategory": "exotic" },
+    "statModifiers": { "dex": 1, "con": 1 }
+  },
+  {
+    "id": "dragon_claws",
+    "name": "Garras de Dragón",
+    "category": "Armas",
+    "price": 600,
+    "description": "Tres uñas de wyrm atadas a los nudillos.",
+    "equipable": {
+      "slot": "mainHand",
+      "weaponDamage": "2d6+DES",
+      "handedness": "one",
+      "weaponCategory": "exotic",
+      "onWeaponHit": [{ "statusId": "bleeding", "duration": 2 }]
+    },
+    "statModifiers": { "dex": 4 }
+  },
+  {
+    "id": "oak_crook",
+    "name": "Cayado de Roble",
+    "category": "Armas",
+    "price": 45,
+    "description": "Aún le salen hojas en primavera.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d6+SAB", "handedness": "two", "weaponCategory": "staff" },
+    "statModifiers": { "wis": 2 }
+  },
+  {
+    "id": "moon_crook",
+    "name": "Cayado Lunar",
+    "category": "Armas",
+    "price": 185,
+    "description": "Brilla más cuanto más oscura es la noche.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+SAB", "handedness": "two", "weaponCategory": "staff" },
+    "statModifiers": { "wis": 3, "con": 1 }
+  },
+  {
+    "id": "seasons_crook",
+    "name": "Cayado de las Estaciones",
+    "category": "Armas",
+    "price": 600,
+    "description": "Florece, arde, se seca y se hiela. En ese orden.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d10+SAB", "handedness": "two", "weaponCategory": "staff" },
+    "statModifiers": { "wis": 4, "con": 1 }
+  },
+  {
+    "id": "dawn_mace",
+    "name": "Maza del Alba",
+    "category": "Armas",
+    "price": 600,
+    "description": "Quien la mira de noche ve amanecer.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d10+SAB", "handedness": "one", "weaponCategory": "mace" },
+    "statModifiers": { "wis": 4 }
+  },
+  {
+    "id": "crystal_wand",
+    "name": "Varita de Cristal",
+    "category": "Armas",
+    "price": 185,
+    "description": "Se empaña cuando alguien miente.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d8+INT", "handedness": "one", "weaponCategory": "wand" },
+    "statModifiers": { "int": 3, "spd": 1 }
+  },
+  {
+    "id": "eclipse_wand",
+    "name": "Varita del Eclipse",
+    "category": "Armas",
+    "price": 600,
+    "description": "La luz se dobla a su alrededor.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "1d10+INT", "handedness": "one", "weaponCategory": "wand" },
+    "statModifiers": { "int": 4 }
+  },
+  {
+    "id": "cursed_violin",
+    "name": "Violín Maldito",
+    "category": "Armas",
+    "price": 480,
+    "description": "Toca solo. Tú decides cuándo parar.",
+    "equipable": { "slot": "mainHand", "weaponDamage": "2d6+CAR", "handedness": "two", "weaponCategory": "instrument" },
+    "statModifiers": { "cha": 4, "con": -1 }
+  },
+  {
+    "id": "spiked_shield",
+    "name": "Escudo de Púas",
+    "category": "Armas",
+    "price": 120,
+    "description": "Defiende y contesta.",
+    "equipable": { "slot": "offHand", "armorBonus": 5 },
+    "statModifiers": { "str": 2 }
+  },
+  {
+    "id": "dragon_shield",
+    "name": "Escudo Dracónico",
+    "category": "Armas",
+    "price": 450,
+    "description": "Una sola escama, del tamaño de una puerta.",
+    "equipable": { "slot": "offHand", "armorBonus": 9, "equipmentBonus": 5 },
+    "statModifiers": { "con": 2 }
+  },
+  {
+    "id": "arcane_orb",
+    "name": "Orbe Arcano",
+    "category": "Armas",
+    "price": 90,
+    "description": "Flota a un dedo de la palma.",
+    "equipable": { "slot": "offHand", "equipmentBonus": 2 },
+    "statModifiers": { "int": 2 }
+  },
+  {
+    "id": "prayer_book",
+    "name": "Libro de Oraciones",
+    "category": "Armas",
+    "price": 90,
+    "description": "Las páginas más usadas son las del perdón.",
+    "equipable": { "slot": "offHand", "equipmentBonus": 2 },
+    "statModifiers": { "wis": 2 }
+  },
+  {
+    "id": "star_charm",
+    "name": "Talismán Estelar",
+    "category": "Armas",
+    "price": 90,
+    "description": "Un trozo de cielo colgado de un cordón.",
+    "equipable": { "slot": "offHand", "equipmentBonus": 2 },
+    "statModifiers": { "cha": 2 }
+  },
+  {
+    "id": "archmage_orb",
+    "name": "Orbe del Archimago",
+    "category": "Armas",
+    "price": 450,
+    "description": "Dentro hay una tormenta muy pequeña.",
+    "equipable": { "slot": "offHand", "equipmentBonus": 5 },
+    "statModifiers": { "int": 4 }
+  },
+  {
+    "id": "saint_reliquary",
+    "name": "Relicario del Santo",
+    "category": "Armas",
+    "price": 450,
+    "description": "Un hueso, una vela y mucha fe.",
+    "equipable": { "slot": "offHand", "equipmentBonus": 5 },
+    "statModifiers": { "wis": 4 }
+  },
+  {
+    "id": "siren_shell",
+    "name": "Caracola de la Sirena",
+    "category": "Armas",
+    "price": 450,
+    "description": "Si la acercas al oído, te da la razón.",
+    "equipable": { "slot": "offHand", "equipmentBonus": 5 },
+    "statModifiers": { "cha": 4 }
+  },
+  {
+    "id": "apprentice_robe",
+    "name": "Túnica de Aprendiz",
+    "category": "Armaduras",
+    "price": 70,
+    "description": "Con más bolsillos de los que se ven.",
+    "equipable": { "slot": "armor", "armorBonus": 3, "equipmentBonus": 2 },
+    "statModifiers": { "con": 1 }
+  },
+  {
+    "id": "rune_robe",
+    "name": "Túnica Rúnica",
+    "category": "Armaduras",
+    "price": 220,
+    "description": "Las runas cambian de sitio cuando no miras.",
+    "equipable": { "slot": "armor", "armorBonus": 5, "equipmentBonus": 6 },
+    "statModifiers": { "int": 2 }
+  },
+  {
+    "id": "blessed_vestments",
+    "name": "Vestiduras Benditas",
+    "category": "Armaduras",
+    "price": 220,
+    "description": "Huelen a incienso y a pan.",
+    "equipable": { "slot": "armor", "armorBonus": 5, "equipmentBonus": 6 },
+    "statModifiers": { "wis": 2 }
+  },
+  {
+    "id": "starry_robe",
+    "name": "Túnica Estrellada",
+    "category": "Armaduras",
+    "price": 220,
+    "description": "Las constelaciones son las de esta noche.",
+    "equipable": { "slot": "armor", "armorBonus": 5, "equipmentBonus": 6 },
+    "statModifiers": { "cha": 2 }
+  },
+  {
+    "id": "oracle_mantle",
+    "name": "Manto del Oráculo",
+    "category": "Armaduras",
+    "price": 625,
+    "description": "Ya sabías que te lo ibas a poner.",
+    "equipable": { "slot": "armor", "armorBonus": 8, "equipmentBonus": 10 },
+    "statModifiers": { "wis": 3 }
+  },
+  {
+    "id": "sovereign_vestments",
+    "name": "Vestiduras del Soberano",
+    "category": "Armaduras",
+    "price": 625,
+    "description": "Todos se apartan, incluso las flechas.",
+    "equipable": { "slot": "armor", "armorBonus": 8, "equipmentBonus": 10 },
+    "statModifiers": { "cha": 3 }
+  },
+  {
+    "id": "basilisk_leather",
+    "name": "Cuero de Basilisco",
+    "category": "Armaduras",
+    "price": 380,
+    "description": "Ligero como la tela y duro como la piedra.",
+    "equipable": { "slot": "armor", "armorBonus": 10 },
+    "statModifiers": { "dex": 2, "con": 1 }
+  },
+  {
+    "id": "nightweave_armor",
+    "name": "Armadura de Noche Tejida",
+    "category": "Armaduras",
+    "price": 700,
+    "description": "De lejos no se ve. De cerca, tampoco.",
+    "equipable": { "slot": "armor", "armorBonus": 13 },
+    "statModifiers": { "dex": 3, "spd": 1 }
+  },
+  {
+    "id": "acolyte_hood",
+    "name": "Capucha de Acólito",
+    "category": "Armaduras",
+    "price": 60,
+    "description": "Ayuda a no distraerse.",
+    "equipable": { "slot": "helmet", "armorBonus": 1 },
+    "statModifiers": { "wis": 2 }
+  },
+  {
+    "id": "masquerade_mask",
+    "name": "Máscara de Carnaval",
+    "category": "Armaduras",
+    "price": 60,
+    "description": "Sonríe por ti.",
+    "equipable": { "slot": "helmet", "armorBonus": 1 },
+    "statModifiers": { "cha": 2 }
+  },
+  {
+    "id": "assassin_mask",
+    "name": "Máscara del Asesino",
+    "category": "Armaduras",
+    "price": 265,
+    "description": "Nadie recuerda haberla visto.",
+    "equipable": { "slot": "helmet", "armorBonus": 3 },
+    "statModifiers": { "dex": 3 }
+  },
+  {
+    "id": "archmage_tiara",
+    "name": "Tiara del Archimago",
+    "category": "Armaduras",
+    "price": 265,
+    "description": "Piensa un poco antes que tú.",
+    "equipable": { "slot": "helmet", "armorBonus": 2, "equipmentBonus": 3 },
+    "statModifiers": { "int": 3 }
+  },
+  {
+    "id": "antler_headdress",
+    "name": "Tocado de Astas",
+    "category": "Armaduras",
+    "price": 265,
+    "description": "El bosque reconoce a quien lo lleva.",
+    "equipable": { "slot": "helmet", "armorBonus": 2, "equipmentBonus": 3 },
+    "statModifiers": { "wis": 3 }
+  },
+  {
+    "id": "silver_laurel",
+    "name": "Laurel de Plata",
+    "category": "Armaduras",
+    "price": 265,
+    "description": "Se gana una vez y se presume siempre.",
+    "equipable": { "slot": "helmet", "armorBonus": 2, "equipmentBonus": 3 },
+    "statModifiers": { "cha": 3 }
+  },
+  {
+    "id": "titan_ring",
+    "name": "Anillo del Titán",
+    "category": "Accesorios",
+    "price": 270,
+    "description": "Hubo que encogerlo.",
+    "equipable": { "slot": "ring1" },
+    "statModifiers": { "str": 4 }
+  },
+  {
+    "id": "hunter_ring",
+    "name": "Anillo del Cazador",
+    "category": "Accesorios",
+    "price": 270,
+    "description": "Tira un poco hacia la presa.",
+    "equipable": { "slot": "ring1" },
+    "statModifiers": { "dex": 4 }
+  },
+  {
+    "id": "archmage_ring",
+    "name": "Anillo del Archimago",
+    "category": "Accesorios",
+    "price": 270,
+    "description": "La piedra tiene su propia opinión.",
+    "equipable": { "slot": "ring1" },
+    "statModifiers": { "int": 4 }
+  },
+  {
+    "id": "saint_ring",
+    "name": "Anillo del Santo",
+    "category": "Accesorios",
+    "price": 270,
+    "description": "Está siempre tibio.",
+    "equipable": { "slot": "ring1" },
+    "statModifiers": { "wis": 4 }
+  },
+  {
+    "id": "siren_ring",
+    "name": "Anillo de la Sirena",
+    "category": "Accesorios",
+    "price": 270,
+    "description": "Todos te escuchan hasta el final.",
+    "equipable": { "slot": "ring1" },
+    "statModifiers": { "cha": 4 }
+  },
+  {
+    "id": "blood_medallion",
+    "name": "Medallón de Sangre",
+    "category": "Accesorios",
+    "price": 240,
+    "description": "Late más deprisa cuando peleas.",
+    "equipable": { "slot": "necklace", "lifeSteal": 0.1 },
+    "statModifiers": { "con": 2 }
+  },
+  {
+    "id": "troll_heart",
+    "name": "Corazón de Trol",
+    "category": "Accesorios",
+    "price": 260,
+    "description": "Seco, feo y todavía útil.",
+    "equipable": { "slot": "necklace", "regeneration": 8 },
+    "statModifiers": { "con": 2 }
+  },
+  {
+    "id": "pilgrim_cloak",
+    "name": "Capa del Peregrino",
+    "category": "Accesorios",
+    "price": 160,
+    "description": "Ha visto más caminos que tú.",
+    "equipable": { "slot": "accessory1" },
+    "statModifiers": { "wis": 3, "con": 1 }
+  },
+  {
+    "id": "healer_gloves",
+    "name": "Guantes de Curandero",
+    "category": "Accesorios",
+    "price": 105,
+    "description": "Manos firmes, incluso con prisa.",
+    "equipable": { "slot": "accessory2" },
+    "statModifiers": { "wis": 3 }
+  },
+  {
+    "id": "travel_ration",
+    "name": "Ración de Viaje",
+    "category": "Consumibles",
+    "price": 12,
+    "description": "Pan duro, queso y algo que fue carne. Cura un poco.",
+    "usable": { "effect": "heal", "target": "ally", "value": 15 }
+  },
+  {
+    "id": "bandages",
+    "name": "Vendas",
+    "category": "Consumibles",
+    "price": 12,
+    "description": "Corta el sangrado.",
+    "usable": { "effect": "cure_status", "target": "ally", "statusId": "bleeding" }
+  },
+  {
+    "id": "burn_salve",
+    "name": "Ungüento para Quemaduras",
+    "category": "Consumibles",
+    "price": 12,
+    "description": "Fresco y pegajoso. Quita las quemaduras.",
+    "usable": { "effect": "cure_status", "target": "ally", "statusId": "burned" }
+  },
+  {
+    "id": "purifying_salts",
+    "name": "Sales Purificadoras",
+    "category": "Consumibles",
+    "price": 60,
+    "description": "Frenan la descomposición.",
+    "usable": { "effect": "cure_status", "target": "ally", "statusId": "decaying" }
+  },
+  {
+    "id": "fire_flask",
+    "name": "Frasco de Fuego",
+    "category": "Consumibles",
+    "price": 40,
+    "description": "Fuego de alquimista: 25 de daño a un enemigo a 5 casillas o menos.",
+    "usable": { "effect": "damage", "value": 25, "target": "enemy", "range": 5 }
+  },
+  {
+    "id": "thunder_bomb",
+    "name": "Bomba de Trueno",
+    "category": "Consumibles",
+    "price": 90,
+    "description": "20 de daño a cada enemigo a 3 casillas o menos.",
+    "usable": { "effect": "damage", "value": 20, "target": "enemies_in_range", "range": 3 }
+  },
+  {
+    "id": "hellfire_bomb",
+    "name": "Bomba de Fuego Infernal",
+    "category": "Consumibles",
+    "price": 220,
+    "description": "60 de daño a cada enemigo a 3 casillas o menos. Aléjate tú también.",
+    "usable": { "effect": "damage", "value": 60, "target": "enemies_in_range", "range": 3 }
+  },
+  {
+    "id": "throwing_net",
+    "name": "Red",
+    "category": "Consumibles",
+    "price": 30,
+    "description": "Deja sin moverse 2 turnos a un enemigo a 4 casillas o menos.",
+    "usable": { "effect": "apply_status", "statusId": "rooted", "duration": 2, "target": "enemy", "range": 4 }
+  },
+  {
+    "id": "stun_powder",
+    "name": "Polvo Aturdidor",
+    "category": "Consumibles",
+    "price": 120,
+    "description": "Un puñado en la cara: el enemigo pierde 1 turno.",
+    "usable": { "effect": "apply_status", "statusId": "stunned", "duration": 1, "target": "enemy", "range": 2 }
+  },
+  {
+    "id": "silence_scroll",
+    "name": "Pergamino de Silencio",
+    "category": "Consumibles",
+    "price": 90,
+    "description": "Impide la magia de un enemigo durante 3 turnos.",
+    "usable": { "effect": "apply_status", "statusId": "silenced", "duration": 3, "target": "enemy", "range": 5 }
+  },
+  {
+    "id": "shield_scroll",
+    "name": "Pergamino de Escudo",
+    "category": "Consumibles",
+    "price": 70,
+    "description": "Un escudo de luz absorbe 30 de daño durante 3 turnos.",
+    "usable": { "effect": "apply_status", "statusId": "holy_shield", "duration": 3 }
+  },
+  {
+    "id": "fire_oil",
+    "name": "Aceite Ardiente",
+    "category": "Consumibles",
+    "price": 40,
+    "description": "Unta el arma: tus golpes queman durante 5 turnos.",
+    "usable": { "effect": "apply_status", "statusId": "burning_weapon", "duration": 5 }
+  },
+  {
+    "id": "elixir_of_wisdom",
+    "name": "Elixir de Sabiduría",
+    "category": "Consumibles",
+    "price": 60,
+    "description": "Sabe a té muy viejo. +4 de Sabiduría durante 10 turnos.",
+    "usable": { "effect": "apply_status", "statusId": "wise_heart", "duration": 10 }
+  },
+  {
+    "id": "elixir_of_charisma",
+    "name": "Elixir de Carisma",
+    "category": "Consumibles",
+    "price": 60,
+    "description": "Burbujas y buena conversación. +4 de Carisma durante 10 turnos.",
+    "usable": { "effect": "apply_status", "statusId": "magnetic", "duration": 10 }
+  },
+  {
+    "id": "ironskin_potion",
+    "name": "Poción de Piel Pétrea",
+    "category": "Consumibles",
+    "price": 60,
+    "description": "La piel se vuelve gris y dura: +2 a ambas armaduras durante 10 turnos.",
+    "usable": { "effect": "apply_status", "statusId": "stone_hide", "duration": 10 }
+  },
+  {
+    "id": "regeneration_potion",
+    "name": "Poción de Regeneración",
+    "category": "Consumibles",
+    "price": 70,
+    "description": "Las heridas se cierran solas durante 5 turnos.",
+    "usable": { "effect": "apply_status", "statusId": "regenerating", "duration": 5 }
+  },
+  {
+    "id": "haste_potion",
+    "name": "Poción de Velocidad",
+    "category": "Consumibles",
+    "price": 50,
+    "description": "Todo va más despacio menos tú: +4 de movimiento y +2 de precisión durante 3 turnos.",
+    "usable": { "effect": "apply_status", "statusId": "hasted", "duration": 3 }
+  },
+  {
+    "id": "healing_herb",
+    "name": "Hierba Curativa",
+    "category": "Materiales",
+    "price": 8,
+    "description": "Crece donde nadie pisa.",
+    "eventTag": "crafting_common"
+  },
+  {
+    "id": "wolf_pelt",
+    "name": "Piel de Lobo",
+    "category": "Materiales",
+    "price": 12,
+    "description": "Gruesa y con mal olor.",
+    "eventTag": "crafting_common"
+  },
+  {
+    "id": "beast_fang",
+    "name": "Colmillo de Bestia",
+    "category": "Materiales",
+    "price": 15,
+    "description": "Buen filo, sin afilar.",
+    "eventTag": "crafting_common"
+  },
+  {
+    "id": "bone_dust",
+    "name": "Polvo de Hueso",
+    "category": "Materiales",
+    "price": 12,
+    "description": "Mejor no preguntar de quién.",
+    "eventTag": "crafting_common"
+  },
+  {
+    "id": "iron_ingot",
+    "name": "Lingote de Hierro",
+    "category": "Materiales",
+    "price": 20,
+    "description": "La base de casi todo lo que corta.",
+    "eventTag": "crafting_common"
+  },
+  {
+    "id": "spider_silk",
+    "name": "Seda de Araña",
+    "category": "Materiales",
+    "price": 30,
+    "description": "Más fuerte que una cuerda y casi invisible.",
+    "eventTag": "crafting_common"
+  },
+  {
+    "id": "living_wood",
+    "name": "Madera Viva",
+    "category": "Materiales",
+    "price": 40,
+    "description": "Sigue creciendo después de cortada.",
+    "eventTag": "crafting_common"
+  },
+  {
+    "id": "arcane_gear",
+    "name": "Engranaje Arcano",
+    "category": "Materiales",
+    "price": 60,
+    "description": "Gira solo, siempre hacia el norte.",
+    "eventTag": "crafting_rare"
+  },
+  {
+    "id": "troll_blood",
+    "name": "Sangre de Trol",
+    "category": "Materiales",
+    "price": 80,
+    "description": "No se seca nunca.",
+    "eventTag": "crafting_rare"
+  },
+  {
+    "id": "elemental_core",
+    "name": "Núcleo Elemental",
+    "category": "Materiales",
+    "price": 120,
+    "description": "Fuego, hielo y trueno en una canica.",
+    "eventTag": "crafting_rare"
+  },
+  {
+    "id": "dragon_scale",
+    "name": "Escama de Dragón",
+    "category": "Materiales",
+    "price": 200,
+    "description": "Fría por fuera y caliente por dentro.",
+    "eventTag": "crafting_legendary"
+  },
+  {
+    "id": "silver_candlestick",
+    "name": "Candelabro de Plata",
+    "category": "Tesoros",
+    "sellPrice": 25,
+    "description": "Pesa más de lo que parece.",
+    "eventTag": "treasure"
+  },
+  {
+    "id": "ritual_mask",
+    "name": "Máscara Ritual",
+    "category": "Tesoros",
+    "sellPrice": 90,
+    "description": "Alguien pagará por ella. Y alguien la buscará.",
+    "eventTag": "treasure"
+  },
+  {
+    "id": "black_pearl",
+    "name": "Perla Negra",
+    "category": "Tesoros",
+    "sellPrice": 120,
+    "description": "Perfecta, y un poco triste.",
+    "eventTag": "treasure"
+  },
+  {
+    "id": "broken_crown",
+    "name": "Corona Rota",
+    "category": "Tesoros",
+    "sellPrice": 400,
+    "description": "De un reino que ya nadie nombra.",
+    "eventTag": "treasure_major"
+  },
+  {
+    "id": "torn_map",
+    "name": "Mapa Rasgado",
+    "category": "Objetos de Misión",
+    "description": "Falta justo el trozo de la equis.",
+    "eventTag": "map_quest"
+  },
+  {
+    "id": "sealed_letter",
+    "name": "Carta Lacrada",
+    "category": "Objetos de Misión",
+    "description": "El sello no es de ninguna casa conocida.",
+    "eventTag": "letter_quest"
+  },
+  {
+    "id": "locked_diary",
+    "name": "Diario Cerrado",
+    "category": "Objetos de Misión",
+    "description": "Tiene candado y muchas páginas arrancadas.",
+    "eventTag": "diary_quest"
+  },
+  {
+    "id": "hero_ashes",
+    "name": "Cenizas de un Héroe",
+    "category": "Objetos de Misión",
+    "description": "Pidió descansar en casa.",
+    "eventTag": "hero_quest"
+  },
+  {
+    "id": "strange_egg",
+    "name": "Huevo Extraño",
+    "category": "Objetos de Misión",
+    "description": "A veces se mueve.",
+    "eventTag": "egg_quest"
+  },
+  {
+    "id": "knight_blade",
+    "name": "Espada de Caballero",
+    "category": "Armas",
+    "price": 370,
+    "description": "Ha jurado más veces que su dueño.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "2d6+FUE", "handedness": "one", "weaponCategory": "sword"},
+    "statModifiers": {"str": 3}
+  },
+  {
+    "id": "duelist_saber",
+    "name": "Sable de Duelista",
+    "category": "Armas",
+    "price": 360,
+    "description": "Solo se desenvaina dos veces: al empezar y al ganar.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d12+DES", "handedness": "one", "weaponCategory": "sword"},
+    "statModifiers": {"dex": 3}
+  },
+  {
+    "id": "ranger_bow",
+    "name": "Arco de Montaraz",
+    "category": "Armas",
+    "price": 380,
+    "description": "La cuerda canta muy bajito antes de soltar.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "2d6+DES", "handedness": "two", "weaponCategory": "bow", "range": 6},
+    "statModifiers": {"dex": 3}
+  },
+  {
+    "id": "scholar_staff",
+    "name": "Báculo del Erudito",
+    "category": "Armas",
+    "price": 340,
+    "description": "Los nudos de la madera son notas al pie.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d10+INT", "handedness": "two", "weaponCategory": "staff"},
+    "statModifiers": {"int": 3, "con": 1}
+  },
+  {
+    "id": "ember_wand",
+    "name": "Varita de Ascuas",
+    "category": "Armas",
+    "price": 360,
+    "description": "Se guarda en agua. Por si acaso.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d10+INT", "handedness": "one", "weaponCategory": "wand"},
+    "statModifiers": {"int": 3, "spd": 1}
+  },
+  {
+    "id": "blessed_sling",
+    "name": "Honda Bendita",
+    "category": "Armas",
+    "price": 80,
+    "description": "Una piedra, una oración y buena puntería.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d6+SAB", "handedness": "one", "weaponCategory": "sling", "range": 4},
+    "statModifiers": {"wis": 2}
+  },
+  {
+    "id": "pilgrim_staff",
+    "name": "Bordón del Peregrino",
+    "category": "Armas",
+    "price": 340,
+    "description": "Tiene una muesca por cada pueblo que lo acogió.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d10+SAB", "handedness": "two", "weaponCategory": "staff", "range": 2},
+    "statModifiers": {"wis": 3, "con": 1}
+  },
+  {
+    "id": "thorn_sickle",
+    "name": "Hoz de Espinas",
+    "category": "Armas",
+    "price": 380,
+    "description": "Cosecha lo que otros sembraron.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d10+SAB", "handedness": "one", "weaponCategory": "sickle", "onWeaponHit": [{"statusId": "bleeding", "duration": 1}]},
+    "statModifiers": {"wis": 3}
+  },
+  {
+    "id": "judgement_hammer",
+    "name": "Martillo del Juicio",
+    "category": "Armas",
+    "price": 370,
+    "description": "Dicta sentencia y la cumple en el mismo golpe.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "2d6+SAB", "handedness": "two", "weaponCategory": "hammer"},
+    "statModifiers": {"wis": 3, "str": 1}
+  },
+  {
+    "id": "steel_fan",
+    "name": "Abanico de Acero",
+    "category": "Armas",
+    "price": 130,
+    "description": "Refresca el ambiente. Luego lo enfría del todo.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d8+CAR", "handedness": "one", "weaponCategory": "fan"},
+    "statModifiers": {"cha": 2, "dex": 1}
+  },
+  {
+    "id": "puppet_strings",
+    "name": "Hilos del Titiritero",
+    "category": "Armas",
+    "price": 130,
+    "description": "Tú tiras y otro baila.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d8+CAR", "handedness": "one", "weaponCategory": "thrown", "range": 4},
+    "statModifiers": {"cha": 2, "spd": 1}
+  },
+  {
+    "id": "silk_dagger",
+    "name": "Daga de Seda",
+    "category": "Armas",
+    "price": 350,
+    "description": "Se regala con una sonrisa.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d10+CAR", "handedness": "one", "weaponCategory": "dagger"},
+    "statModifiers": {"cha": 3, "wis": 1}
+  },
+  {
+    "id": "war_drum",
+    "name": "Tambor de Guerra",
+    "category": "Armas",
+    "price": 370,
+    "description": "El enemigo oye primero el miedo y después el golpe.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "2d6+CAR", "handedness": "two", "weaponCategory": "instrument"},
+    "statModifiers": {"cha": 3, "con": 1}
+  },
+  {
+    "id": "star_lantern",
+    "name": "Farol Estelar",
+    "category": "Armas",
+    "price": 390,
+    "description": "Dentro no hay vela: hay una estrella pequeña y enfadada.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d10+CAR", "handedness": "one", "weaponCategory": "focus", "range": 3},
+    "statModifiers": {"cha": 3, "spd": 1}
+  },
+  {
+    "id": "guardian_shield",
+    "name": "Escudo del Guardián",
+    "category": "Armas",
+    "price": 240,
+    "description": "Tiene más abolladuras que años.",
+    "equipable": {"slot": "offHand", "armorBonus": 7},
+    "statModifiers": {"con": 1, "str": 1}
+  },
+  {
+    "id": "runic_orb",
+    "name": "Orbe Rúnico",
+    "category": "Armas",
+    "price": 240,
+    "description": "Las runas giran cuando cree que nadie mira.",
+    "equipable": {"slot": "offHand", "equipmentBonus": 3},
+    "statModifiers": {"int": 3}
+  },
+  {
+    "id": "silver_censer",
+    "name": "Incensario de Plata",
+    "category": "Armas",
+    "price": 240,
+    "description": "El humo siempre va hacia quien miente.",
+    "equipable": {"slot": "offHand", "equipmentBonus": 3},
+    "statModifiers": {"wis": 3}
+  },
+  {
+    "id": "moon_shell",
+    "name": "Caracola Lunar",
+    "category": "Armas",
+    "price": 240,
+    "description": "Guarda una marea y dos secretos.",
+    "equipable": {"slot": "offHand", "equipmentBonus": 3},
+    "statModifiers": {"cha": 3}
+  },
+  {
+    "id": "wolfhide_coat",
+    "name": "Abrigo de Piel de Lobo",
+    "category": "Armaduras",
+    "price": 220,
+    "description": "Los perros se apartan al verlo pasar.",
+    "equipable": {"slot": "armor", "armorBonus": 8},
+    "statModifiers": {"dex": 1, "con": 1}
+  },
+  {
+    "id": "battlemage_robe",
+    "name": "Túnica del Mago de Batalla",
+    "category": "Armaduras",
+    "price": 390,
+    "description": "Quemada por los bordes, y orgullosa de ello.",
+    "equipable": {"slot": "armor", "armorBonus": 6, "equipmentBonus": 8},
+    "statModifiers": {"int": 2, "con": 1}
+  },
+  {
+    "id": "hierophant_robe",
+    "name": "Hábito del Hierofante",
+    "category": "Armaduras",
+    "price": 390,
+    "description": "Pesa lo que pesan las promesas.",
+    "equipable": {"slot": "armor", "armorBonus": 6, "equipmentBonus": 8},
+    "statModifiers": {"wis": 2, "con": 1}
+  },
+  {
+    "id": "virtuoso_coat",
+    "name": "Casaca del Virtuoso",
+    "category": "Armaduras",
+    "price": 390,
+    "description": "Imposible pasar desapercibido, que es la idea.",
+    "equipable": {"slot": "armor", "armorBonus": 6, "equipmentBonus": 8},
+    "statModifiers": {"cha": 2, "con": 1}
+  },
+  {
+    "id": "knight_helm",
+    "name": "Yelmo de Caballero",
+    "category": "Armaduras",
+    "price": 150,
+    "description": "Se ve poco. Se vive más.",
+    "equipable": {"slot": "helmet", "armorBonus": 5},
+    "statModifiers": {"str": 1, "con": 1}
+  },
+  {
+    "id": "ranger_hood",
+    "name": "Capucha de Montaraz",
+    "category": "Armaduras",
+    "price": 150,
+    "description": "Huele a pino y a no querer visitas.",
+    "equipable": {"slot": "helmet", "armorBonus": 3},
+    "statModifiers": {"dex": 2, "spd": 1}
+  },
+  {
+    "id": "sage_circlet",
+    "name": "Diadema del Sabio",
+    "category": "Armaduras",
+    "price": 150,
+    "description": "Aprieta un poco cuando te equivocas.",
+    "equipable": {"slot": "helmet", "armorBonus": 1, "equipmentBonus": 2},
+    "statModifiers": {"int": 2, "con": 1}
+  },
+  {
+    "id": "oracle_veil",
+    "name": "Velo del Oráculo",
+    "category": "Armaduras",
+    "price": 150,
+    "description": "Con él puesto se ve mejor.",
+    "equipable": {"slot": "helmet", "armorBonus": 1, "equipmentBonus": 2},
+    "statModifiers": {"wis": 2, "con": 1}
+  },
+  {
+    "id": "plumed_hat",
+    "name": "Sombrero de Plumas",
+    "category": "Armaduras",
+    "price": 150,
+    "description": "Tres plumas, tres historias, ninguna cierta.",
+    "equipable": {"slot": "helmet", "armorBonus": 1, "equipmentBonus": 2},
+    "statModifiers": {"cha": 2, "con": 1}
+  },
+  {
+    "id": "lina_bread",
+    "name": "Pan de Lina",
+    "category": "Consumibles",
+    "sellPrice": 5,
+    "description": "Está torcido. Cura como si no lo estuviera.",
+    "usable": {
+      "effect": "heal",
+      "target": "ally",
+      "value": 30
+    }
+  },
+  {
+    "id": "pocket_mirror",
+    "name": "Espejo de Bolsillo",
+    "category": "Accesorios",
+    "sellPrice": 40,
+    "description": "Tu reflejo parpadea medio segundo antes que tú. Ayuda a ver venir las cosas.",
+    "equipable": {
+      "slot": "accessory1",
+      "equipmentBonus": 2
+    },
+    "statModifiers": {
+      "dex": 1,
+      "cha": 1
+    }
+  },
+  {
+    "id": "alcaravan_bell",
+    "name": "Campanilla de Alcaraván",
+    "category": "Accesorios",
+    "sellPrice": 50,
+    "description": "No suena casi nunca. Cuando suena, conviene mirar atrás.",
+    "equipable": {
+      "slot": "necklace",
+      "equipmentBonus": 1
+    },
+    "statModifiers": {
+      "wis": 2,
+      "con": 2
+    }
+  },
+  {
+    "id": "open_jar",
+    "name": "Frasco Abierto",
+    "category": "Accesorios",
+    "sellPrice": 80,
+    "description": "A veces, dentro, llueve un poco.",
+    "equipable": {
+      "slot": "accessory1",
+      "regeneration": 3
+    },
+    "statModifiers": {
+      "con": 2,
+      "spd": 2
+    }
+  },
+  {
+    "id": "patient_key",
+    "name": "Llave de la Ciudad Paciente",
+    "category": "Accesorios",
+    "sellPrice": 130,
+    "description": "No abre nada. Es para que sepas que puedes volver.",
+    "equipable": {
+      "slot": "necklace",
+      "armorBonus": 2,
+      "equipmentBonus": 2
+    },
+    "statModifiers": {
+      "con": 4
+    }
+  },
+  {
+    "id": "bookmark_ribbon",
+    "name": "Punto de Lectura",
+    "category": "Accesorios",
+    "sellPrice": 150,
+    "description": "Marca siempre la página por la que vas, aunque no estés leyendo.",
+    "equipable": {
+      "slot": "accessory1",
+      "equipmentBonus": 2
+    },
+    "statModifiers": {
+      "int": 2,
+      "wis": 2,
+      "dex": 2
+    }
+  },
+  {
+    "id": "thaw_heart",
+    "name": "Piedra de Deshielo",
+    "category": "Accesorios",
+    "sellPrice": 200,
+    "description": "Está caliente. Nadie sabe por qué, y no hace falta.",
+    "equipable": {
+      "slot": "ring1",
+      "regeneration": 8
+    },
+    "statModifiers": {
+      "con": 4,
+      "str": 2
+    }
+  },
+  {
+    "id": "return_ticket",
+    "name": "Billete de Vuelta",
+    "category": "Accesorios",
+    "sellPrice": 220,
+    "description": "Amarillo, con vuestro nombre y sin fecha. Tranquiliza llevarlo en el bolsillo.",
+    "equipable": {
+      "slot": "accessory2",
+      "equipmentBonus": 2
+    },
+    "statModifiers": {
+      "cha": 3,
+      "con": 2,
+      "spd": 2
+    }
   }
 ]

@@ -1,0 +1,202 @@
+[
+  { "id": "humanoids", "category": "Humanoides", "goldPerXp": 0.4, "items": [
+    { "itemId": "health_potion", "chance": 0.2 },
+    { "itemId": "mana_potion", "chance": 0.1 },
+    { "itemId": "healing_herb", "chance": 0.25 },
+    { "itemId": "iron_ingot", "chance": 0.25 },
+    { "itemId": "dagger", "chance": 0.06 },
+    { "itemId": "leather_armor", "chance": 0.06 },
+    { "itemId": "spider_silk", "chance": 0.1 },
+    { "itemId": "bandages", "chance": 0.1 }
+  ] },
+  { "id": "beasts", "category": "Bestias", "goldPerXp": 0, "items": [
+    { "itemId": "beast_fang", "chance": 0.4 },
+    { "itemId": "wolf_pelt", "chance": 0.3 },
+    { "itemId": "healing_herb", "chance": 0.1 },
+    { "itemId": "troll_blood", "chance": 0.03 }
+  ] },
+  { "id": "undead", "category": "No-muertos", "goldPerXp": 0.3, "items": [
+    { "itemId": "bone_dust", "chance": 0.5 },
+    { "itemId": "moonstone", "chance": 0.15 },
+    { "itemId": "starlight_dust", "chance": 0.05 },
+    { "itemId": "ring_of_protection", "chance": 0.03 },
+    { "itemId": "holy_symbol", "chance": 0.02 }
+  ] },
+  { "id": "demons", "category": "Demonios", "goldPerXp": 0.4, "items": [
+    { "itemId": "demon_blood", "chance": 0.2 },
+    { "itemId": "fire_flask", "chance": 0.12 },
+    { "itemId": "fire_oil", "chance": 0.1 },
+    { "itemId": "moonstone", "chance": 0.12 }
+  ] },
+  { "id": "elementals", "category": "Elementales", "goldPerXp": 0, "items": [
+    { "itemId": "starlight_dust", "chance": 0.15 },
+    { "itemId": "elemental_core", "chance": 0.18 },
+    { "itemId": "moonstone", "chance": 0.15 },
+    { "itemId": "phoenix_feather", "chance": 0.03 }
+  ] },
+  { "id": "dragons", "category": "Dragones", "goldPerXp": 0.8, "items": [
+    { "itemId": "dragon_tooth", "chance": 0.5 },
+    { "itemId": "dragon_scale", "chance": 0.3 },
+    { "itemId": "greater_health_potion", "chance": 0.2 },
+    { "itemId": "phoenix_feather", "chance": 0.08 }
+  ] },
+  { "id": "aberrations", "category": "Aberraciones", "goldPerXp": 0.4, "items": [
+    { "itemId": "greater_mana_potion", "chance": 0.25 },
+    { "itemId": "void_essence", "chance": 0.12 },
+    { "itemId": "spider_silk", "chance": 0.3 },
+    { "itemId": "moonstone", "chance": 0.2 }
+  ] },
+  { "id": "giant_spider", "enemyId": "giant_spider", "items": [
+    { "itemId": "poison_vial", "chance": 0.25 },
+    { "itemId": "spider_silk", "chance": 0.5 }
+  ] },
+  { "id": "fire_elemental", "enemyId": "fire_elemental", "items": [
+    { "itemId": "starlight_dust", "chance": 0.1 },
+    { "itemId": "phoenix_feather", "chance": 0.08 }
+  ] },
+  { "id": "earth_elemental", "enemyId": "earth_elemental", "items": [
+    { "itemId": "starlight_dust", "chance": 0.1 },
+    { "itemId": "adamantine_ore", "chance": 0.05 }
+  ] },
+  { "id": "lich", "enemyId": "lich", "items": [
+    { "itemId": "greater_mana_potion", "chance": 0.5 },
+    { "itemId": "necromancer_staff", "chance": 0.35 }
+  ] },
+  { "id": "vampire_lord", "enemyId": "vampire_lord", "items": [
+    { "itemId": "greater_health_potion", "chance": 0.5 },
+    { "itemId": "vampiric_cloak", "chance": 0.35 }
+  ] },
+  { "id": "pit_fiend", "enemyId": "pit_fiend", "items": [
+    { "itemId": "demon_blood", "chance": 0.7 },
+    { "itemId": "greater_health_potion", "chance": 0.3 }
+  ] },
+  { "id": "ancient_dragon", "enemyId": "ancient_dragon", "items": [
+    { "itemId": "dragon_tooth", "chance": 1, "quantity": 2 },
+    { "itemId": "dragon_helm", "chance": 0.3 }
+  ] },
+  { "id": "plants", "category": "Plantas", "goldPerXp": 0, "items": [
+    { "itemId": "healing_herb", "chance": 0.6, "quantity": 2 },
+    { "itemId": "living_wood", "chance": 0.35 },
+    { "itemId": "antidote", "chance": 0.12 },
+    { "itemId": "regeneration_potion", "chance": 0.04 },
+    { "itemId": "unicorn_horn", "chance": 0.01 }
+  ] },
+  { "id": "constructs", "category": "Constructos", "goldPerXp": 0.2, "items": [
+    { "itemId": "iron_ingot", "chance": 0.5, "quantity": 2 },
+    { "itemId": "arcane_gear", "chance": 0.3 },
+    { "itemId": "thunder_bomb", "chance": 0.05 },
+    { "itemId": "adamantine_ore", "chance": 0.04 }
+  ] },
+  { "id": "giant_rat", "enemyId": "giant_rat", "items": [] },
+  { "id": "wild_wolf", "enemyId": "wild_wolf", "items": [
+    { "itemId": "wolf_pelt", "chance": 0.6 },
+    { "itemId": "beast_fang", "chance": 0.3 }
+  ] },
+  { "id": "dire_wolf", "enemyId": "dire_wolf", "items": [
+    { "itemId": "wolf_pelt", "chance": 0.7 },
+    { "itemId": "beast_fang", "chance": 0.4 }
+  ] },
+  { "id": "troll", "enemyId": "troll", "items": [
+    { "itemId": "troll_blood", "chance": 0.35 },
+    { "itemId": "health_potion", "chance": 0.15 }
+  ] },
+  { "id": "frost_wyrmling", "enemyId": "frost_wyrmling", "items": [
+    { "itemId": "dragon_tooth", "chance": 0.15 },
+    { "itemId": "dragon_scale", "chance": 0.08 }
+  ] },
+  { "id": "wyvern", "enemyId": "wyvern", "items": [
+    { "itemId": "dragon_tooth", "chance": 0.35 },
+    { "itemId": "dragon_scale", "chance": 0.15 }
+  ] },
+  { "id": "drake_guard", "enemyId": "drake_guard", "items": [
+    { "itemId": "dragon_scale", "chance": 0.12 },
+    { "itemId": "greater_health_potion", "chance": 0.2 }
+  ] },
+  { "id": "basilisk", "enemyId": "basilisk", "items": [
+    { "itemId": "beast_fang", "chance": 0.6, "quantity": 2 },
+    { "itemId": "basilisk_leather", "chance": 0.08 }
+  ] },
+  { "id": "fire_giant", "enemyId": "fire_giant", "items": [
+    { "itemId": "iron_ingot", "chance": 0.6, "quantity": 3 },
+    { "itemId": "elemental_core", "chance": 0.3 },
+    { "itemId": "greater_health_potion", "chance": 0.25 }
+  ] },
+  { "id": "war_mage", "enemyId": "war_mage", "items": [
+    { "itemId": "greater_mana_potion", "chance": 0.4 },
+    { "itemId": "archmage_ring", "chance": 0.08 },
+    { "itemId": "silence_scroll", "chance": 0.3 }
+  ] },
+  { "id": "death_knight", "enemyId": "death_knight", "items": [
+    { "itemId": "greater_health_potion", "chance": 0.3 },
+    { "itemId": "cursed_blade", "chance": 0.12 }
+  ] },
+  { "id": "elder_treant", "enemyId": "elder_treant", "items": [
+    { "itemId": "living_wood", "chance": 1, "quantity": 3 },
+    { "itemId": "seasons_crook", "chance": 0.2 },
+    { "itemId": "unicorn_horn", "chance": 0.3 }
+  ] },
+  { "id": "star_horror", "enemyId": "star_horror", "items": [
+    { "itemId": "void_essence", "chance": 0.8 },
+    { "itemId": "super_mana_potion", "chance": 0.4 },
+    { "itemId": "eclipse_wand", "chance": 0.12 }
+  ] },
+  { "id": "storm_titan", "enemyId": "storm_titan", "items": [
+    { "itemId": "elemental_core", "chance": 1, "quantity": 2 },
+    { "itemId": "titan_ring", "chance": 0.25 },
+    { "itemId": "storm_pike", "chance": 0.2 }
+  ] },
+  { "id": "fallen_angel", "enemyId": "fallen_angel", "items": [
+    { "itemId": "phoenix_feather", "chance": 0.2 },
+    { "itemId": "greater_health_potion", "chance": 0.3 },
+    { "itemId": "unicorn_horn", "chance": 0.15 }
+  ] },
+  { "id": "hydra", "enemyId": "hydra", "items": [
+    { "itemId": "beast_fang", "chance": 1, "quantity": 5 },
+    { "itemId": "troll_blood", "chance": 0.6 },
+    { "itemId": "poison_vial", "chance": 0.5, "quantity": 2 }
+  ] },
+  { "id": "clockwork_king", "enemyId": "clockwork_king", "items": [
+    { "itemId": "arcane_gear", "chance": 1, "quantity": 4 },
+    { "itemId": "adamantine_ore", "chance": 0.5 },
+    { "itemId": "runic_greatsword", "chance": 0.15 }
+  ] },
+  { "id": "witch_king", "enemyId": "witch_king", "items": [
+    { "itemId": "void_essence", "chance": 0.3 },
+    { "itemId": "super_mana_potion", "chance": 0.3 },
+    { "itemId": "crown_of_kings", "chance": 0.05 }
+  ] },
+  { "id": "legendary_champion", "enemyId": "legendary_champion", "items": [
+    { "itemId": "super_health_potion", "chance": 0.35 },
+    { "itemId": "champion_sword", "chance": 0.05 }
+  ] },
+  { "id": "royal_mummy", "enemyId": "royal_mummy", "items": [
+    { "itemId": "bone_dust", "chance": 0.6, "quantity": 2 },
+    { "itemId": "bandages", "chance": 0.8, "quantity": 2 },
+    { "itemId": "amulet_of_wisdom", "chance": 0.08 }
+  ] },
+  { "id": "saber_tooth", "enemyId": "saber_tooth", "items": [
+    { "itemId": "beast_fang", "chance": 0.8, "quantity": 2 },
+    { "itemId": "wolf_pelt", "chance": 0.5 }
+  ] },
+  { "id": "gallows_raven", "enemyId": "gallows_raven", "items": [
+    { "itemId": "ancient_coin", "chance": 0.3 },
+    { "itemId": "silver_candlestick", "chance": 0.12 }
+  ] },
+  { "id": "night_stag", "enemyId": "night_stag", "items": [
+    { "itemId": "starlight_dust", "chance": 0.3 },
+    { "itemId": "healing_herb", "chance": 0.6, "quantity": 3 }
+  ] },
+  { "id": "dune_worm", "enemyId": "dune_worm", "items": [
+    { "itemId": "gem_pouch", "chance": 0.15 },
+    { "itemId": "beast_fang", "chance": 0.7, "quantity": 3 }
+  ] },
+  { "id": "storm_eagle", "enemyId": "storm_eagle", "items": [
+    { "itemId": "phoenix_feather", "chance": 0.1 },
+    { "itemId": "elemental_core", "chance": 0.12 }
+  ] },
+  { "id": "behemoth", "enemyId": "behemoth", "items": [
+    { "itemId": "troll_blood", "chance": 0.6, "quantity": 2 },
+    { "itemId": "beast_fang", "chance": 1, "quantity": 4 },
+    { "itemId": "crown_jewel", "chance": 0.15 }
+  ] }
+]

@@ -25,9 +25,9 @@ interface EnemyTargeting {
 }
 
 export type UsableEffect =
-  | { effect: 'heal'; value: number }
-  | { effect: 'restore_mana'; value: number }
-  | { effect: 'cure_status'; statusId: string }
+  | { effect: 'heal'; value: number; target?: 'ally' } // con "ally", a uno mismo o a un compañero en pie que esté al lado
+  | { effect: 'restore_mana'; value: number; target?: 'ally' }
+  | { effect: 'cure_status'; statusId: string; target?: 'ally' }
   // Estado de content/status_effects.json; sin `target`, sobre quien usa el objeto
   | ({ effect: 'apply_status'; statusId: string; duration?: number; target?: 'enemy' | 'enemies_in_range' } & EnemyTargeting)
   | { effect: 'revive'; hpPercent: number; target: 'fallen_ally' }
@@ -41,7 +41,7 @@ export interface EquipableDefinition {
   weaponDamage?: string; // notación de dados, ej. "1d8+FUE" (solo cuenta en mainHand)
   handedness?: 'one' | 'two'; // para armas: a una o dos manos
   range?: number; // casillas a las que llega el arma; sin él, 1 (solo cuenta en mainHand)
-  onWeaponHit?: { statusId: string; duration: number }; // estado que deja al golpear (solo cuenta en mainHand)
+  onWeaponHit?: { statusId: string; duration: number }[]; // estados que deja al golpear (solo cuenta en mainHand)
   lifeSteal?: number; // fracción del daño hecho que vuelve como vida, en cualquier ranura
   regeneration?: number; // vida que recupera al empezar cada turno de combate, en cualquier ranura
   weaponCategory?: string; // sword, dagger, bow, staff, shield, etc.

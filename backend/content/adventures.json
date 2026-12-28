@@ -1,0 +1,2296 @@
+[
+  {
+    "id": "mill_lights",
+    "name": "Las luces del molino",
+    "levels": [
+      1,
+      3
+    ],
+    "description": "Una aldea sin harina, un molino que muele solo de noche y un chamán con prisa. Para estrenarse.",
+    "cast": [
+      {
+        "id": "lina",
+        "name": "Lina",
+        "description": "Hija del panadero. Canta para no llorar y cuenta las aspas para no dormirse. Ha visto que el chamán le habla a la manta.",
+        "portraitId": "portrait_rabbit_head"
+      },
+      {
+        "id": "baker",
+        "name": "Anselmo",
+        "description": "Panadero de Vadohondo y padre de Lina. Lleva nueve noches con el horno encendido por si ella vuelve con frío.",
+        "portraitId": "portrait_cook"
+      },
+      {
+        "id": "mayor",
+        "name": "La alcaldesa Berta",
+        "description": "No quiere que nadie diga «brujería». Perdió media aldea la última vez que alguien lo dijo.",
+        "portraitId": "portrait_public_speaker"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "La aldea sin pan",
+        "text": "Vadohondo huele a horno apagado. En la plaza, el panadero os enseña sus manos limpias como quien enseña una herida: «Hace nueve noches que el molino muele solo. Quien sube a mirar, no baja. Os daré lo que tenga, que es poco y está duro».",
+        "hint": "Deja que pregunten. El panadero sabe que las luces son verdes y que falta su hija, Lina. La alcaldesa solo quiere que nadie hable de brujería.",
+        "cast": [
+          "baker",
+          "mayor"
+        ],
+        "quest": {
+          "title": "Las luces del molino",
+          "description": "Averigua quién muele de noche en el molino de Vadohondo y trae de vuelta a Lina.",
+          "xpReward": 200,
+          "goldReward": 40,
+          "itemRewards": [
+            {
+              "itemId": "health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "shopId": "general_store"
+      },
+      {
+        "title": "El camino del río",
+        "text": "El sendero sube pegado al agua. A media cuesta, el carro del molinero está volcado y los sacos, abiertos a mordiscos. Algo respira entre los juncos.",
+        "hint": "Si superan la tirada, los ven antes y salen con ventaja de iniciativa. Si no, la ventaja es de las bestias.",
+        "check": {
+          "label": "Oír qué se esconde en los juncos",
+          "stat": "wis",
+          "difficulty": 11,
+          "success": "Oyen gruñidos a ambos lados y pueden prepararse.",
+          "failure": "Las bestias saltan cuando ya están en medio.",
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "Los han oído: el grupo sale con ventaja de iniciativa.",
+              "initiative": "party"
+            }
+          ],
+          "onFailure": [
+            {
+              "scene": 2,
+              "note": "No los han oído: las bestias salen con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ]
+        },
+        "reward": {
+          "text": "en el carro volcado queda algo que las bestias no saben abrir.",
+          "xpReward": 50,
+          "goldReward": 10,
+          "itemRewards": [
+            {
+              "itemId": "bandages",
+              "quantity": 2
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "wild_wolf",
+            "giant_rat",
+            "boar"
+          ]
+        }
+      },
+      {
+        "title": "La puerta del molino",
+        "text": "Las aspas giran sin viento. Por las rendijas sale una luz verde que late despacio, como si el molino tuviera fiebre. Desde dentro, una voz de niña canta para no llorar.",
+        "hint": "Las tres opciones valen y cambian la escena siguiente. Pulsa la que ocurra y cuenta lo que pasa.",
+        "options": [
+          {
+            "label": "Entrar por la puerta principal",
+            "text": "La puerta no está cerrada. Eso es lo que da miedo. Dentro, seis pares de ojos verdes se vuelven a la vez.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Los esperaban en la puerta: los goblins salen con ventaja de iniciativa.",
+                "initiative": "enemies"
+              }
+            ]
+          },
+          {
+            "label": "Trepar hasta la ventana del grano",
+            "text": "Desde la ventana se ve todo: los goblins, la muela y, arriba, una niña que os mira y se lleva un dedo a los labios.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Llegan por arriba sin que los vean: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              }
+            ]
+          },
+          {
+            "label": "Colarse por el canal de la rueda",
+            "text": "El agua está helada y sabe a cobre. Salís detrás de los sacos, empapados. Tres goblins tiran sus cuencos y huyen al ver salir gente del agua.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Algunos han huido al verlos salir del agua: el combate baja a fácil.",
+                "difficulty": "easy"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Los que muelen",
+        "text": "Los goblins no muelen trigo. Muelen huesos, y el polvo brilla y hasta se mueve. Uno levanta la cabeza, sonríe con demasiados dientes y grita: «¡Más grano!».",
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "goblin",
+            "goblin_archer",
+            "kobold_slinger",
+            "skeleton",
+            "ooze"
+          ]
+        }
+      },
+      {
+        "title": "El chamán de la piedra verde",
+        "text": "Arriba, junto a la muela, un chamán alza un puñado de polvo verde sobre Lina. «Una noche más», dice. «Una noche más y mi hermano se levantará». A sus pies hay un goblin muy quieto, tapado con una manta.",
+        "hint": "Puede acabar hablando: el chamán solo quería recuperar a su hermano. Si no lo convencen, pelea.",
+        "cast": [
+          "lina"
+        ],
+        "check": {
+          "label": "Convencer al chamán de que suelte a Lina",
+          "stat": "cha",
+          "difficulty": 13,
+          "success": "Baja el puñado de polvo y se echa a llorar.",
+          "failure": "«Vosotros no lo entendéis». Y silba.",
+          "onSuccess": [
+            {
+              "scene": 5,
+              "note": "El chamán se rinde: sáltate el combate y dales la recompensa.",
+              "skipEncounter": true
+            },
+            {
+              "scene": 6,
+              "note": "Perdonaron al chamán.",
+              "text": "En la puerta del horno, un goblin viejo barre la harina del suelo sin que nadie se lo haya pedido. Anselmo le deja un pan en el escalón y hace como que no lo ve."
+            }
+          ]
+        },
+        "reward": {
+          "text": "bajo la manta del hermano hay una bolsa con lo que el chamán guardaba para pagar un milagro.",
+          "xpReward": 50,
+          "goldReward": 30,
+          "itemRewards": [
+            {
+              "itemId": "moonstone",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "goblin",
+            "goblin_archer",
+            "skeleton",
+            "dark_acolyte",
+            "cultist"
+          ],
+          "leader": "goblin_shaman",
+          "leaderName": "Ñasco, el chamán"
+        }
+      },
+      {
+        "title": "Pan caliente",
+        "text": "El molino calla por fin. Al amanecer, Vadohondo entero huele a pan, y Lina reparte el primero todavía quemándose los dedos. El panadero os aparta uno a cada uno. Está torcido. Es el mejor que habéis probado.",
+        "hint": "Completa la misión para entregar la recompensa y cuenta el resumen. Si quieres seguir: ¿quién le vendió la piedra verde al chamán?",
+        "cast": [
+          "lina"
+        ],
+        "reward": {
+          "text": "Lina os envuelve pan para el camino.",
+          "xpReward": 100,
+          "itemRewards": [
+            {
+              "itemId": "lina_bread",
+              "quantity": 2
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "mirror_fair",
+    "name": "La feria de los espejos",
+    "levels": [
+      3,
+      5
+    ],
+    "description": "Una feria llega sin que nadie la haya visto llegar. Quien entra en el laberinto de espejos vuelve a casa cambiado, y sonríe con el lado equivocado.",
+    "cast": [
+      {
+        "id": "tila",
+        "name": "Tila",
+        "description": "Tiene nueve años y una madre que ahora es zurda. Lo ha apuntado todo en un cuaderno, con dibujos.",
+        "portraitId": "portrait_fox_head"
+      },
+      {
+        "id": "reflection",
+        "name": "Reme, la del espejo",
+        "description": "El reflejo de la madre de Tila. Lleva tres días viva y le gustan el pan, el ruido y que la llamen. No quiere volver al cristal.",
+        "portraitId": "portrait_woman_elf_face"
+      },
+      {
+        "id": "mother",
+        "name": "Reme",
+        "description": "La madre de verdad. Está al otro lado del cristal, golpeándolo sin que suene.",
+        "portraitId": "portrait_person"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "La feria llegó de noche",
+        "text": "Ayer el prado estaba vacío. Hoy hay carpas, farolillos y un organillo que toca una canción que todos conocéis y nadie recuerda haber aprendido. Una niña os tira de la manga y abre un cuaderno: «Mi madre entró en los espejos y ha salido otra. Mirad. Ahora se ríe con el otro lado».",
+        "hint": "Tila tiene razón en todo. En el pueblo hay ya once personas zurdas que antes no lo eran. Nadie más ha querido verlo.",
+        "cast": [
+          "tila"
+        ],
+        "quest": {
+          "title": "La feria de los espejos",
+          "description": "Averigua qué sale del laberinto de espejos y trae de vuelta a la madre de Tila.",
+          "xpReward": 600,
+          "goldReward": 90,
+          "itemRewards": [
+            {
+              "itemId": "greater_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "shopId": "traveling_bard"
+      },
+      {
+        "title": "Las casetas",
+        "text": "El tiro al blanco tiene un blanco que se aparta. El forzudo levanta una pesa que no toca. Cuando preguntáis por los espejos, la música se para, y todos los feriantes giran la cabeza a la vez, hacia el lado que no es.",
+        "check": {
+          "label": "Descubrir el truco de los feriantes",
+          "stat": "int",
+          "difficulty": 12,
+          "success": "Ninguno hace sombra. Son reflejos, y a los reflejos les asusta que apaguen la luz.",
+          "failure": "Parecen gente. Gente muy ensayada.",
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "Apagan los farolillos: el grupo sale con ventaja de iniciativa.",
+              "initiative": "party"
+            }
+          ]
+        },
+        "reward": {
+          "text": "en la caja del tiro al blanco quedan los premios que nadie ganó nunca.",
+          "xpReward": 150,
+          "goldReward": 25,
+          "itemRewards": [
+            {
+              "itemId": "smoke_bomb",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "bandit",
+            "imp",
+            "giant_rat",
+            "animated_armor",
+            "kobold_slinger"
+          ]
+        }
+      },
+      {
+        "title": "La madre de Tila",
+        "text": "Está en la cocina, probando la sal con la punta del dedo. «Sé lo que venís a pedirme», dice. «Llevo tres días viva. Hoy me he quemado con el horno. ¿Sabéis lo bien que duele?». Tila no se suelta de vuestra manga.",
+        "hint": "No es malvada: si vuelve al cristal, desaparece. Lo que decidan cambia al director de la feria y el final.",
+        "cast": [
+          "reflection"
+        ],
+        "options": [
+          {
+            "label": "Prometerle un sitio en el mundo",
+            "text": "Se seca las manos en el delantal, que es de otra. «Entonces os enseño por dónde entra él», dice.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Conocen la entrada del director: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 6,
+                "note": "Le prometieron un sitio a la Reme del espejo.",
+                "text": "En la cocina de Tila hay ahora dos sillas de más. Las dos Remes discuten sobre la sal. Es la primera vez que alguien del pueblo oye a Tila reírse."
+              }
+            ]
+          },
+          {
+            "label": "Obligarla a guiaros",
+            "text": "Va delante, sin hablar, tocándolo todo al pasar: la valla, el trigo, un perro. Como quien hace una maleta.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Los lleva por el camino corto: el laberinto baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Obligaron a la Reme del espejo a volver.",
+                "text": "En el espejo del pasillo, a veces, alguien toca el cristal desde dentro con la punta del dedo. Con cuidado. Como si probara la sal."
+              }
+            ]
+          },
+          {
+            "label": "Dejarla con Tila y seguir sin ella",
+            "text": "«Volved con la otra», os dice en la puerta. «Pero volved despacio».",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Van a ciegas: el director sale con ventaja de iniciativa.",
+                "initiative": "enemies"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "El laberinto",
+        "text": "Cien vosotros os miran desde cien cristales. Noventa y nueve levantan la mano cuando la levantáis. Uno llega tarde. Detrás de él, muy al fondo, una mujer golpea el cristal sin que se oiga nada.",
+        "cast": [
+          "mother"
+        ],
+        "reward": {
+          "text": "al romperse el último cristal cae al suelo todo lo que los reflejos habían ido robando.",
+          "xpReward": 150,
+          "goldReward": 40,
+          "itemRewards": [
+            {
+              "itemId": "moonstone",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "cultist",
+            "animated_armor",
+            "giant_spider",
+            "imp",
+            "dark_acolyte",
+            "skeleton"
+          ]
+        }
+      },
+      {
+        "title": "Don Reverso",
+        "text": "El director de la feria lleva la chistera en la mano y el corazón, si lo tiene, a la derecha. «Yo solo vendo entradas», dice. «Son ellos los que no quieren salir. Preguntadle a cualquiera de los vuestros cuál de los dos es más feliz».",
+        "hint": "Es el reflejo del primer dueño de la feria, y no sabe qué fue del de verdad. Si se lo dicen, puede rendirse: pulsa «Se rinde» en su nombre.",
+        "check": {
+          "label": "Romper el espejo grande antes de que hable más",
+          "stat": "str",
+          "difficulty": 13,
+          "success": "Se raja de arriba abajo, y a Don Reverso también se le ve la raja.",
+          "failure": "El espejo devuelve el golpe.",
+          "onSuccess": [
+            {
+              "scene": 5,
+              "note": "El espejo está rajado: el combate baja a fácil.",
+              "difficulty": "easy"
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "cultist",
+            "imp",
+            "animated_armor",
+            "harpy",
+            "dark_acolyte"
+          ],
+          "leader": "dark_shaman",
+          "leaderName": "Don Reverso"
+        }
+      },
+      {
+        "title": "Cristales",
+        "text": "Once personas salen del laberinto tapándose los ojos, como quien sale del cine a mediodía. La madre de Tila es la última. Tila le pide que se ría. Mira. Comprueba el cuaderno. Y entonces, sí, la abraza.",
+        "hint": "Completa la misión y cuenta el resumen. Si quieres seguir: falta por aparecer el Don Reverso de verdad.",
+        "cast": [
+          "mother",
+          "tila"
+        ],
+        "reward": {
+          "text": "Tila os regala el trozo de espejo que no se rompió. Vuestro reflejo parpadea medio segundo antes que vosotros.",
+          "xpReward": 300,
+          "itemRewards": [
+            {
+              "itemId": "pocket_mirror",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "drowned_bell",
+    "name": "La campana ahogada",
+    "levels": [
+      4,
+      6
+    ],
+    "description": "Un pueblo vendió su campana y ahora los muertos no saben cuándo acaba la noche. Misterio y no-muertos.",
+    "cast": [
+      {
+        "id": "osmundo",
+        "name": "Osmundo",
+        "description": "Alcalde de Alcaraván. Iba en la barca la noche que se hundió la campana, y nadó. Los demás, no. No ha dormido desde entonces.",
+        "portraitId": "portrait_old_king"
+      },
+      {
+        "id": "brisa",
+        "name": "Brisa",
+        "description": "Enterradora. Conoce a los muertos por su nombre y a los vivos, por lo que deben. Puede luchar con la pala.",
+        "portraitId": "portrait_nun_face",
+        "hp": 45,
+        "weaponDamage": "1d10+3",
+        "accuracy": 6
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Un pueblo que no duerme",
+        "text": "En Alcaraván nadie cierra los ojos. Os reciben con café y con prisa: «Antes la campana los devolvía a dormir. La vendimos. Era de bronce bueno y el invierno era malo». Fuera, algo araña la puerta con mucha educación.",
+        "hint": "El alcalde, Osmundo, esconde a quién se la vendió. La enterradora, Brisa, se lo contará a quien la ayude.",
+        "cast": [
+          "osmundo",
+          "brisa"
+        ],
+        "quest": {
+          "title": "La campana ahogada",
+          "description": "Encuentra la campana de Alcaraván y hazla sonar antes de que los muertos se queden.",
+          "xpReward": 1000,
+          "goldReward": 200,
+          "itemRewards": [
+            {
+              "itemId": "greater_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "shopId": "temple"
+      },
+      {
+        "title": "Los que llaman a la puerta",
+        "text": "Vienen en fila, con el sombrero en la mano. No quieren haceros daño. Quieren entrar en sus casas, y en sus casas ya vive otra gente.",
+        "hint": "Brisa sabe cómo se llamaba cada uno: si han hablado con ella, que tiren todos. Si no, solo quien quiera intentarlo.",
+        "check": {
+          "label": "Llamarlos por su nombre",
+          "stat": "cha",
+          "difficulty": 13,
+          "success": "Uno se quita el sombrero, da las buenas noches y se vuelve por donde vino. Otros lo siguen.",
+          "failure": "No es así como se llamaban. Les duele.",
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "Algunos se han ido al oír su nombre: el combate baja a fácil.",
+              "difficulty": "easy"
+            }
+          ]
+        },
+        "reward": {
+          "text": "los vecinos dejan en la puerta lo que tienen: comida, vendas y las gracias en voz baja.",
+          "xpReward": 250,
+          "goldReward": 20,
+          "itemRewards": [
+            {
+              "itemId": "health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "ghoul",
+            "skeleton_archer",
+            "zombie",
+            "wraith"
+          ]
+        }
+      },
+      {
+        "title": "El secreto de Osmundo",
+        "text": "El libro de cuentas del alcalde tiene una página arrancada. La siguiente guarda la marca de la pluma: la campana nunca llegó a la ciudad. Se hundió en el lago con la barca, y con los que la llevaban.",
+        "hint": "Osmundo ruega que no lo contéis. Lo que decidan cambia el combate con el barquero y el final.",
+        "cast": [
+          "osmundo"
+        ],
+        "options": [
+          {
+            "label": "Contarlo en la plaza",
+            "text": "Nadie grita. Es peor. Una mujer le devuelve a Osmundo el bastón de alcalde partido en dos, y tres pescadores van a por sus barcas: «Os llevamos nosotros».",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Los pescadores los acercan por detrás: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 6,
+                "note": "Lo contaron en la plaza.",
+                "text": "En la puerta del ayuntamiento hay una silla vacía y un cartel: «Se busca alcalde. Que sepa nadar»."
+              }
+            ]
+          },
+          {
+            "label": "Guardarle el secreto a cambio de ayuda",
+            "text": "Osmundo saca de debajo de la cama un cofre que no ha abierto en un mes. «Es lo que me pagaron por ella. No he sido capaz de gastar ni una moneda».",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Osmundo les ha dado lo que cobró por la campana: es la recompensa de esta escena."
+              },
+              {
+                "scene": 6,
+                "note": "Le guardaron el secreto a Osmundo.",
+                "text": "Osmundo cuenta las campanadas desde la ventana, con la luz apagada. Al acabar, sigue contando."
+              }
+            ]
+          },
+          {
+            "label": "Obligarle a venir al lago",
+            "text": "Osmundo tiembla, pero sube a la barca. «Yo remo», dice. «Es lo justo».",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "El barquero ve a Osmundo y duda: el combate baja a equilibrado.",
+                "difficulty": "balanced",
+                "text": "El barquero ve a Osmundo y baja el remo un palmo. «Tú nadaste», dice."
+              },
+              {
+                "scene": 6,
+                "note": "Osmundo dio la cara en el lago.",
+                "text": "Osmundo tiene las manos en carne viva de tirar de la cuerda. Es el primero en quedarse dormido, allí mismo, sentado contra la campana."
+              }
+            ]
+          }
+        ],
+        "check": {
+          "label": "Leer la marca de la página arrancada",
+          "stat": "int",
+          "difficulty": 13,
+          "success": "Descubren el punto exacto del lago y que Osmundo iba en la barca.",
+          "failure": "Solo saben que está en el lago; tardarán más y llegarán de noche.",
+          "onSuccess": [
+            {
+              "scene": 4,
+              "note": "Saben el punto exacto: el combate del lago puede evitarse. Prepáralo solo si te apetece.",
+              "skipEncounter": true
+            }
+          ],
+          "onFailure": [
+            {
+              "scene": 4,
+              "note": "Llegan de noche y buscando a ciegas: los ahogados salen con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ]
+        }
+      },
+      {
+        "title": "El lago",
+        "text": "El agua está tan quieta que refleja estrellas que hoy no han salido. Bajo la barca suena un golpe. Otro. Es bronce. Es la campana, que late.",
+        "hint": "Pregunta quién se tira al agua y deja marcado solo a ese personaje en la tirada.",
+        "check": {
+          "label": "Bucear hasta la campana",
+          "stat": "con",
+          "difficulty": 13,
+          "lifeLost": 0.25,
+          "success": "Atan la cuerda a la primera.",
+          "failure": "Sube sin aire: pierde un cuarto de su vida.",
+          "onFailure": [
+            {
+              "scene": 5,
+              "note": "Han hecho ruido bajo el agua: el barquero sale con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ]
+        },
+        "reward": {
+          "text": "entre las tablas de la barca hundida queda la bolsa que nadie llegó a cobrar.",
+          "xpReward": 250,
+          "goldReward": 60,
+          "itemRewards": [
+            {
+              "itemId": "greater_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "wraith",
+            "ghoul",
+            "ooze",
+            "giant_spider"
+          ]
+        }
+      },
+      {
+        "title": "El barquero",
+        "text": "De la niebla sale la otra barca, la que se hundió. El agua se le sube a las botas como un perro fiel. El barquero levanta el remo: «Cobré por llevarla y no la llevé. No puedo irme sin acabar el trabajo. Y vosotros no os la podéis llevar».",
+        "hint": "Empezado el combate, pulsa «Añadir un objetivo»: «Subir la campana a la orilla», 3 veces, con tirada de Fuerza. Si lo cumplen, el barquero deja de pelear: pulsa «Se rinde» en su nombre.",
+        "cast": [
+          "brisa"
+        ],
+        "encounter": {
+          "difficulty": "hard",
+          "enemies": [
+            "ghoul",
+            "skeleton_archer",
+            "ice_elemental"
+          ],
+          "leader": "wraith",
+          "leaderName": "El Barquero"
+        }
+      },
+      {
+        "title": "Doce campanadas",
+        "text": "La primera campanada hace temblar los cristales. En la segunda, los muertos se quitan el sombrero. En la duodécima no queda nadie en la calle, y en Alcaraván, por primera vez en un mes, todo el mundo ronca.",
+        "hint": "Completa la misión y cuenta el resumen.",
+        "cast": [
+          "brisa"
+        ],
+        "reward": {
+          "text": "Brisa funde el badajo viejo y hace una campanilla para cada uno. No suena casi nunca. Cuando suena, conviene mirar atrás.",
+          "xpReward": 500,
+          "itemRewards": [
+            {
+              "itemId": "alcaravan_bell",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "storm_harvest",
+    "name": "La cosecha de tormentas",
+    "levels": [
+      7,
+      9
+    ],
+    "description": "En un valle sin lluvia venden relámpagos en frascos. Uno de los frascos llora, y su madre viene a buscarlo.",
+    "cast": [
+      {
+        "id": "jacinta",
+        "name": "Jacinta",
+        "description": "La más vieja del valle. Se acuerda de cuando llovía gratis. Le debe dinero a la Compañía, como todos.",
+        "portraitId": "portrait_farmer"
+      },
+      {
+        "id": "spark",
+        "name": "Chispa",
+        "description": "Una tormenta de tres semanas de edad encerrada en un frasco de mermelada. Tiene hipo, y cada hipo es un rayo pequeño.",
+        "portraitId": "portrait_lightning_trio"
+      },
+      {
+        "id": "foreman",
+        "name": "Vilma",
+        "description": "Capataz de la Compañía del Rayo. Empezó cazando tormentas para que su pueblo tuviera luz. Ya no se acuerda de qué pueblo era. Puede luchar.",
+        "portraitId": "portrait_barbarian",
+        "hp": 90,
+        "weaponDamage": "2d6+4",
+        "accuracy": 8
+      }
+    ],
+    "scenes": [
+      {
+        "title": "El valle seco",
+        "text": "Aquí no llueve desde hace seis años. A cambio, hay luz: en cada ventana, un frasco con un relámpago dentro. «Son de la Compañía», dice la vieja Jacinta. «Se pagan a plazos». El suyo, en vez de zumbar, solloza.",
+        "hint": "La Compañía del Rayo caza las nubes antes de que lleguen al valle. Por eso no llueve, y por eso todos les deben dinero.",
+        "cast": [
+          "jacinta",
+          "spark"
+        ],
+        "quest": {
+          "title": "La cosecha de tormentas",
+          "description": "Descubre de dónde saca los relámpagos la Compañía del Rayo y qué está llorando dentro del frasco.",
+          "xpReward": 2250,
+          "goldReward": 350,
+          "itemRewards": [
+            {
+              "itemId": "greater_health_potion",
+              "quantity": 2
+            }
+          ]
+        },
+        "shopId": "alchemist"
+      },
+      {
+        "title": "Los cobradores",
+        "text": "Llegan al anochecer, en un carro cubierto de cadenas de cobre. «Ese frasco está sin pagar», dice el más grande, y se agacha para caber en la conversación.",
+        "check": {
+          "label": "Engañarlos con un frasco vacío",
+          "stat": "cha",
+          "difficulty": 14,
+          "success": "Se llevan un frasco con dos luciérnagas y hasta os dan recibo.",
+          "failure": "El frasco vacío no solloza. Se dan cuenta.",
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "Se han ido con las luciérnagas: sáltate el combate.",
+              "skipEncounter": true
+            }
+          ],
+          "onFailure": [
+            {
+              "scene": 2,
+              "note": "Han descubierto el engaño: los cobradores salen con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ]
+        },
+        "reward": {
+          "text": "el libro de cuentas de los cobradores, y lo que ya habían recaudado.",
+          "xpReward": 500,
+          "goldReward": 80,
+          "itemRewards": [
+            {
+              "itemId": "thunder_bomb",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "ogre",
+            "troll",
+            "orc_healer",
+            "dark_shaman",
+            "orc_warrior"
+          ]
+        }
+      },
+      {
+        "title": "Lo que hay en el frasco",
+        "text": "Dentro del cristal hay una nube del tamaño de un gato. Tiene hipo. Cada vez que hipa, se ilumina todo el valle, y al sur, muy lejos, algo enorme contesta.",
+        "hint": "Es Chispa, y su madre lleva tres semanas buscándola. Lo que decidan cambia la subida y el final.",
+        "cast": [
+          "spark"
+        ],
+        "options": [
+          {
+            "label": "Abrir el frasco",
+            "text": "Chispa da tres vueltas por el techo, moja a todo el mundo y se os acurruca en la capucha. Huele a tierra. Jacinta se echa a llorar sin saber por qué.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Chispa va con ellos y espanta a las criaturas de la escalera: el combate baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 5,
+                "note": "Chispa los ayuda contra Vilma: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              }
+            ]
+          },
+          {
+            "label": "Llevarla cerrada hasta su madre",
+            "text": "«Ya casi», le decís al frasco. Hipa. Os lo creéis a medias los dos.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "El llanto del frasco los delata: las criaturas salen con ventaja de iniciativa.",
+                "initiative": "enemies"
+              }
+            ]
+          },
+          {
+            "label": "Usarla como arma contra la Compañía",
+            "text": "El primer relámpago parte un roble. Es fantástico. El segundo tarda más. El tercero lo pide por favor.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Llegan con un rayo en la mano: el combate con Vilma baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Usaron a Chispa como arma.",
+                "text": "La madre la mira por todos lados, como se mira a quien vuelve de la guerra. Chispa ya no tiene hipo. Tampoco hace ruido."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "La escalera de cobre",
+        "text": "La torre de la Compañía pincha el cielo. Por fuera sube una escalera de cobre, y en cada rellano hay jaulas con nubes: grises, blancas, una rosa que era un atardecer. Los guardianes no llevan llaves. Llevan pararrayos.",
+        "hint": "Si abren las jaulas, que alguien las describa saliendo.",
+        "check": {
+          "label": "Subir sin tocar el cobre",
+          "stat": "dex",
+          "difficulty": 14,
+          "everyone": true,
+          "lifeLost": 0.25,
+          "success": "Llegan arriba con el pelo de punta y nada más.",
+          "failure": "Un chispazo recorre la escalera entera: pierden un cuarto de su vida."
+        },
+        "reward": {
+          "text": "las nubes sueltas dejan caer, al pasar, lo que llevaban dentro.",
+          "xpReward": 500,
+          "goldReward": 100,
+          "itemRewards": [
+            {
+              "itemId": "elemental_core",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "storm_elemental",
+            "earth_elemental",
+            "fire_elemental",
+            "animated_armor",
+            "stone_golem"
+          ]
+        }
+      },
+      {
+        "title": "La capataz",
+        "text": "Vilma está sola en lo alto, con un guante de cobre hasta el hombro. «¿Sabéis cuánta gente lee de noche gracias a mí?», dice. A su espalda, el horizonte se levanta. No es el horizonte.",
+        "hint": "Lo de la gente es verdad. Si le enseñan que el valle se ha secado por su culpa, duda. Si la convencen, sáltate el combate.",
+        "cast": [
+          "foreman"
+        ],
+        "check": {
+          "label": "Hacer que mire el valle desde arriba",
+          "stat": "cha",
+          "difficulty": 16,
+          "success": "Mira. Tarda mucho en dejar de mirar. Después se quita el guante.",
+          "failure": "«Lo que veo son luces», dice.",
+          "onSuccess": [
+            {
+              "scene": 5,
+              "note": "Vilma se quita el guante: sáltate el combate. Puedes crearla como NPC.",
+              "skipEncounter": true
+            },
+            {
+              "scene": 6,
+              "note": "Vilma se rindió.",
+              "text": "Vilma va casa por casa recogiendo frascos vacíos. En la tercera, alguien le pregunta de qué pueblo es. Se sienta en el escalón a pensarlo."
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "storm_elemental",
+            "fire_elemental",
+            "animated_armor",
+            "dark_shaman",
+            "earth_elemental"
+          ],
+          "leader": "renegade_knight",
+          "leaderName": "Vilma"
+        }
+      },
+      {
+        "title": "Lluvia",
+        "text": "La madre de Chispa cabe en el valle porque se agacha. Por un momento no se oye nada. Luego cae una gota, gordísima, en la nariz de Jacinta. Y otra. Y el valle entero sale a la calle con cubos, con sombreros, con la boca abierta.",
+        "hint": "Completa la misión y cuenta el resumen. Esa noche el valle está a oscuras por primera vez en seis años: alguien tendrá que hablar de eso.",
+        "cast": [
+          "jacinta",
+          "spark"
+        ],
+        "reward": {
+          "text": "Chispa os deja un frasco abierto. A veces, cuando estáis tristes, dentro llueve un poco.",
+          "xpReward": 1250,
+          "itemRewards": [
+            {
+              "itemId": "open_jar",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "patient_city",
+    "name": "La ciudad paciente",
+    "levels": [
+      10,
+      12
+    ],
+    "description": "Bajo el desierto hay una ciudad de engranajes que lleva mil años esperando una orden. Trampas, autómatas y una decisión difícil.",
+    "cast": [
+      {
+        "id": "nadira",
+        "name": "Nadira",
+        "description": "Arqueóloga. Paga la expedición y quiere el Corazón. Los Buitres los contrató ella, y se lo calla. Puede luchar.",
+        "portraitId": "portrait_woman_elf_face",
+        "hp": 110,
+        "weaponDamage": "2d8+4",
+        "accuracy": 9
+      },
+      {
+        "id": "city",
+        "name": "La voz de la ciudad",
+        "description": "Habla como un niño educado que lleva mil años solo. No miente nunca: nadie le enseñó.",
+        "portraitId": "portrait_crystal_ball"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "La puerta en la arena",
+        "text": "La tormenta ha destapado una puerta del tamaño de una plaza. No tiene cerradura. Tiene una pregunta grabada, gastada de tanto esperar: «¿HABÉIS VUELTO?».",
+        "hint": "La arqueóloga Nadira paga la expedición y quiere el Corazón de la ciudad. No dice que otro grupo, los Buitres, entró ayer. Lo que contesten cambia la escena siguiente y el Corazón.",
+        "cast": [
+          "nadira"
+        ],
+        "quest": {
+          "title": "La ciudad paciente",
+          "description": "Llega al Corazón de la ciudad y decide qué hacer con él.",
+          "xpReward": 3300,
+          "goldReward": 900,
+          "itemRewards": [
+            {
+              "itemId": "arcane_gear",
+              "quantity": 2
+            }
+          ]
+        },
+        "shopId": "arcane_bazaar",
+        "options": [
+          {
+            "label": "Contestar que sí",
+            "text": "La puerta se abre tan deprisa que levanta arena. Una voz pequeña dice: «He puesto la mesa».",
+            "changes": [
+              {
+                "scene": 2,
+                "note": "La ciudad cree que son los suyos: los guardianes dudan y el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 5,
+                "note": "Mintieron en la puerta, y la ciudad lo sabe: los guardianes salen con ventaja de iniciativa.",
+                "initiative": "enemies",
+                "text": "«Dijisteis que habíais vuelto», añade, más bajito."
+              }
+            ]
+          },
+          {
+            "label": "Contestar que no",
+            "text": "Silencio. Después, la puerta se abre despacio. «Gracias por decírmelo», dice una voz pequeña. «Los de ayer dijeron que sí».",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Le dijeron la verdad desde el principio: el combate del Corazón baja a fácil.",
+                "difficulty": "easy"
+              }
+            ]
+          },
+          {
+            "label": "No contestar y forzar la puerta",
+            "text": "El metal cede con un quejido. Al fondo, algo que llevaba mil años apagado abre un ojo.",
+            "changes": [
+              {
+                "scene": 2,
+                "note": "Han entrado por la fuerza: los guardianes salen con ventaja de iniciativa.",
+                "initiative": "enemies"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "La avenida de los pasos",
+        "text": "Al pisar la primera losa se encienden las farolas. Una a una. Hasta el fondo. Después suena un tictac a cuatro patas, y luego muchos.",
+        "hint": "Son guardianes, no asesinos: no persiguen a quien retrocede.",
+        "reward": {
+          "text": "entre las piezas de los guardianes hay engranajes que siguen girando solos.",
+          "xpReward": 500,
+          "goldReward": 100,
+          "itemRewards": [
+            {
+              "itemId": "arcane_gear",
+              "quantity": 1
+            },
+            {
+              "itemId": "greater_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "clockwork_hound",
+            "stone_golem",
+            "animated_armor"
+          ]
+        }
+      },
+      {
+        "title": "El patio de las agujas",
+        "text": "El suelo es la esfera de un reloj, y la aguja grande corta. Al otro lado están los restos de los Buitres: tres mochilas, dos cuerpos y unas huellas que siguen.",
+        "check": {
+          "label": "Cruzar entre dos vueltas de la aguja",
+          "stat": "dex",
+          "difficulty": 14,
+          "everyone": true,
+          "lifeLost": 0.33,
+          "success": "Pasan limpios y oyen, al otro lado, a alguien que respira.",
+          "failure": "La aguja los roza: pierden un tercio de su vida.",
+          "onSuccess": [
+            {
+              "scene": 4,
+              "note": "Lo han oído respirar antes de llegar: el grupo sale con ventaja de iniciativa.",
+              "initiative": "party"
+            }
+          ]
+        },
+        "reward": {
+          "text": "las mochilas de los Buitres. En una hay un contrato con la firma de Nadira.",
+          "xpReward": 500,
+          "goldReward": 150,
+          "itemRewards": [
+            {
+              "itemId": "super_health_potion",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "title": "Los Buitres",
+        "text": "El último de los Buitres os espera sentado, con la espada en las rodillas. «Llevo un día oyéndola respirar», dice. «No pienso compartirla». Detrás, los suyos se levantan. Despacio. Alguno no estaba vivo.",
+        "options": [
+          {
+            "label": "Enseñarle el contrato de Nadira",
+            "text": "Lee la firma dos veces. «Nos pagó a los dos», dice. Baja la espada, pero los que tiene detrás ya no leen.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Ródano se aparta: el combate es solo con los que se han levantado, y es fácil.",
+                "withoutLeader": true,
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Ródano sigue vivo y sabe lo del contrato.",
+                "text": "En la puerta, Ródano espera sentado. No quiere el Corazón. Quiere ver la cara de Nadira."
+              }
+            ]
+          },
+          {
+            "label": "Ofrecerle una parte",
+            "text": "«¿Una parte?», se ríe. «Oídla respirar. Eso no se parte»."
+          },
+          {
+            "label": "Desenvainar",
+            "text": "Ródano sonríe por primera vez en un día entero. «Menos mal», dice. «Ya no sabía estar callado»."
+          }
+        ],
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "ghoul",
+            "wraith",
+            "gloom_stalker",
+            "renegade_knight"
+          ],
+          "leader": "renegade_knight",
+          "leaderName": "Ródano, el último Buitre"
+        }
+      },
+      {
+        "title": "El Corazón",
+        "text": "Es una esfera del tamaño de una casa, y late. Al acercaros, la ciudad entera os habla con voz de niño: «Lo he cuidado todo. Las calles. Las camas. ¿Dónde está la gente?». Algo enorme se despliega a su alrededor para protegerlo, y las forjas despiertan.",
+        "hint": "La ciudad no es malvada: tiene miedo. Si superan la tirada, pasa a la escena siguiente.",
+        "cast": [
+          "city"
+        ],
+        "check": {
+          "label": "Contarle a la ciudad que ya no va a volver nadie",
+          "stat": "cha",
+          "difficulty": 16,
+          "success": "Los guardianes se detienen y les deja llegar al Corazón.",
+          "failure": "«Mientes». Las luces se vuelven rojas.",
+          "onSuccess": [
+            {
+              "scene": 5,
+              "note": "La ciudad los deja pasar: sáltate el combate.",
+              "skipEncounter": true
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "clockwork_hound",
+            "stone_golem",
+            "magma_elemental"
+          ],
+          "leader": "arcane_sentinel",
+          "leaderName": "El Guardián del Corazón"
+        }
+      },
+      {
+        "title": "La orden",
+        "text": "«Entonces», pregunta la ciudad, «¿qué hago ahora?». Mil años de farolas esperan vuestra respuesta.",
+        "hint": "No hay respuesta correcta. Pulsa la que ocurra, cuenta lo que pasa, completa la misión y cuenta el resumen.",
+        "cast": [
+          "city",
+          "nadira"
+        ],
+        "options": [
+          {
+            "label": "Decirle que descanse",
+            "text": "Las farolas se apagan una a una, sin prisa, desde el fondo. La última es la de la puerta. Os espera hasta que salís."
+          },
+          {
+            "label": "Abrir sus puertas a quien no tenga casa",
+            "text": "Esa misma noche, una familia que huía de la tormenta ve luces en el desierto. La puerta les pregunta algo. El niño contesta: «No, es la primera vez». Y la puerta, por fin, se ríe."
+          },
+          {
+            "label": "Entregarle el Corazón a Nadira",
+            "text": "Nadira lo envuelve en su manta y no mira a nadie. A cada paso que da, una calle se queda a oscuras. «¿Volveréis?», pregunta la ciudad. Luego ya no pregunta."
+          }
+        ],
+        "reward": {
+          "text": "la ciudad quiere que os llevéis una llave. No abre nada. Dice que es para que sepáis que podéis volver.",
+          "xpReward": 2000,
+          "itemRewards": [
+            {
+              "itemId": "patient_key",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "forgetful_library",
+    "name": "La biblioteca que olvida",
+    "levels": [
+      13,
+      15
+    ],
+    "description": "Los libros de la Gran Biblioteca se están quedando en blanco, y la gente que sale en ellos deja de haber existido. Esta mañana faltaba una página con vuestros nombres.",
+    "cast": [
+      {
+        "id": "custodia",
+        "name": "Custodia",
+        "description": "Bibliotecaria mayor. Le dio al Lector el primer recuerdo a cambio de olvidar a su hija muerta. Funcionó, y ahora no sabe por qué llora los martes.",
+        "portraitId": "portrait_owl"
+      },
+      {
+        "id": "nobody",
+        "name": "Nadie",
+        "description": "Un hombre al que ya han borrado casi del todo. Solo se le ve si se le mira de lado. Cree que era cartero.",
+        "portraitId": "portrait_cowled"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Una página en blanco",
+        "text": "La bibliotecaria os recibe con un libro abierto por la mitad. «Aquí se contaba cómo salvasteis esta ciudad», dice, y pasa el dedo por el papel vacío. «Yo no me acuerdo. ¿Vosotros sí?». Fuera, en la plaza, hay un pedestal sin estatua. Nadie sabe de quién era.",
+        "hint": "Pregunta a cada jugador por algo que hizo su personaje: eso es lo que hoy falta en los libros. Custodia calla que ella empezó todo.",
+        "cast": [
+          "custodia"
+        ],
+        "quest": {
+          "title": "La biblioteca que olvida",
+          "description": "Baja a los sótanos de la Gran Biblioteca, encuentra a quien se come los libros y recupera lo que aún se pueda recordar.",
+          "xpReward": 4050,
+          "goldReward": 900,
+          "itemRewards": [
+            {
+              "itemId": "super_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "shopId": "arcane_bazaar"
+      },
+      {
+        "title": "La sala de los silencios",
+        "text": "Las estanterías se han movido. Entre ellas esperan los guardianes de la biblioteca, que también han olvidado algo: a quién tenían que dejar pasar.",
+        "check": {
+          "label": "Recordar la contraseña grabada en el dintel",
+          "stat": "int",
+          "difficulty": 16,
+          "success": "Era «por favor». Algunos guardianes se apartan, aliviados.",
+          "failure": "Prueban siete palabras. A los guardianes no les gusta ninguna.",
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "Algunos guardianes los reconocen: el grupo sale con ventaja de iniciativa.",
+              "initiative": "party"
+            }
+          ]
+        },
+        "reward": {
+          "text": "en el pecho de un guardián hay un cajón con todo lo confiscado en trescientos años.",
+          "xpReward": 900,
+          "goldReward": 200,
+          "itemRewards": [
+            {
+              "itemId": "super_mana_potion",
+              "quantity": 1
+            },
+            {
+              "itemId": "moonstone",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "clockwork_hound",
+            "stone_golem",
+            "arcane_sentinel",
+            "royal_mummy"
+          ]
+        }
+      },
+      {
+        "title": "El hombre que era cartero",
+        "text": "«¿Me veis?», pregunta alguien desde donde no hay nadie. Si miráis de lado, sí: un hombre con una bolsa vacía al hombro. «Me quedan tres cosas. Una calle, un perro y un olor a naranjas. Sé dónde duerme el que se come lo demás. Pero para llevaros tengo que gastar una».",
+        "hint": "Lo que elijan cambia cómo llegan al Lector y el final. Pregunta a los jugadores cuál de las tres guardarían ellos.",
+        "cast": [
+          "nobody"
+        ],
+        "options": [
+          {
+            "label": "Dejar que gaste un recuerdo",
+            "text": "Elige la calle. La dice en voz alta por última vez y echa a andar muy seguro. A mitad de camino pregunta adónde vamos, pero no se equivoca en ninguna esquina.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Llegan por donde el Lector no mira: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 6,
+                "note": "Nadie gastó su calle para guiarlos.",
+                "text": "El cartero sale a la plaza y se queda quieto. Hay doce calles. Un perro se levanta en la tercera y echa a correr hacia él."
+              }
+            ]
+          },
+          {
+            "label": "Darle uno de los vuestros",
+            "text": "Uno de vosotros le regala una tarde entera. No diréis cuál: ya no la tenéis. El hombre se ríe, y por un momento se le ven los dos ojos.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "El hombre recuerda el camino bueno: el combate del pozo baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Le regalaron un recuerdo a Nadie.",
+                "text": "El cartero reparte ese mismo día. En su bolsa hay una carta para vosotros, escrita por él. Cuenta una tarde que no os suena de nada, y que parece haber sido muy buena."
+              }
+            ]
+          },
+          {
+            "label": "Seguir sin él",
+            "text": "«Claro», dice. «No pasa nada». Cuando volvéis la cabeza para despediros, no recordáis de quién.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Van a tientas: el Lector los siente llegar y sale con ventaja de iniciativa.",
+                "initiative": "enemies"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "El pozo de tinta",
+        "text": "Los sótanos acaban en un pozo. Toda la tinta que falta en los libros está ahí abajo, negra y quieta, y de vez en cuando sube una palabra, da una bocanada y se hunde.",
+        "check": {
+          "label": "Cruzar sin escuchar las palabras",
+          "stat": "wis",
+          "difficulty": 16,
+          "everyone": true,
+          "success": "Pasan tarareando. Alguna palabra los sigue un rato y se cansa.",
+          "failure": "Una les dice su propio nombre, mal. Tardan en corregirla.",
+          "onFailure": [
+            {
+              "scene": 4,
+              "note": "Se han distraído con las palabras: los enemigos salen con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ]
+        },
+        "reward": {
+          "text": "de la tinta sale, entera, una estantería que nadie había llegado a leer.",
+          "xpReward": 900,
+          "goldReward": 200,
+          "itemRewards": [
+            {
+              "itemId": "void_essence",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "void_elemental",
+            "mind_flayer",
+            "gloom_stalker",
+            "royal_mummy",
+            "war_mage"
+          ]
+        }
+      },
+      {
+        "title": "El Lector",
+        "text": "No tiene cara: tiene páginas. Pasa una y es vuestra madre. Pasa otra y es la primera persona a la que fallasteis. «Yo no quito nada», dice con la voz de todos. «Me lo traen. Nadie baja hasta aquí con un recuerdo bueno».",
+        "hint": "La primera en bajar fue Custodia. Si cada jugador le cuenta un recuerdo bueno de su personaje, pide la tirada con todos marcados.",
+        "check": {
+          "label": "Contarle un recuerdo que valga la pena",
+          "stat": "cha",
+          "difficulty": 17,
+          "success": "Se queda escuchando con las páginas quietas. Nadie le había leído nunca.",
+          "failure": "Se lo come antes de que acabéis la frase.",
+          "onSuccess": [
+            {
+              "scene": 5,
+              "note": "El Lector quiere oír el final: el combate baja a fácil.",
+              "difficulty": "easy"
+            },
+            {
+              "scene": 6,
+              "note": "Le contaron al Lector un recuerdo bueno.",
+              "text": "En el sótano, en el sitio donde estaba el Lector, hay un libro pequeño. Solo tiene una historia: la que le contasteis. La ha copiado con muy buena letra."
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "void_elemental",
+            "mind_flayer",
+            "war_mage",
+            "gloom_stalker",
+            "arcane_sentinel"
+          ],
+          "leader": "echo_devourer",
+          "leaderName": "El Lector"
+        }
+      },
+      {
+        "title": "Por orden alfabético",
+        "text": "La tinta vuelve a los libros con un ruido de lluvia. En la plaza, la gente rodea el pedestal: hay una estatua, y la estatua tiene el nombre bien escrito. Custodia lee una página suelta. La lee otra vez. «Se llamaba Inés», dice. «Era martes».",
+        "hint": "Pulsa lo que ocurra, cuenta lo que pasa, completa la misión y cuenta el resumen.",
+        "cast": [
+          "custodia",
+          "nobody"
+        ],
+        "options": [
+          {
+            "label": "Quedaros con ella hasta que oscurezca",
+            "text": "No habla de nada importante. Que le gustaban las peras. Que tenía miedo de los gansos. Cuando enciende la lámpara, ya sabéis quién era Inés, y ahora sois más a recordarla."
+          },
+          {
+            "label": "Ofrecerle olvidarla otra vez",
+            "text": "Custodia mira la página mucho rato. Después la dobla y se la guarda en la manga. «No», dice. «Pero gracias por preguntar»."
+          },
+          {
+            "label": "Contar a la ciudad lo que hizo",
+            "text": "Al día siguiente hay cola delante de su mesa. No vienen a gritar. Cada uno trae escrito algo que un día quiso olvidar, y le pide que lo guarde donde no se pierda."
+          }
+        ],
+        "reward": {
+          "text": "Custodia os da un punto de lectura. Marca siempre la página por la que vais, aunque no estéis leyendo.",
+          "xpReward": 2250,
+          "itemRewards": [
+            {
+              "itemId": "bookmark_ribbon",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "winter_crown",
+    "name": "La corona del invierno",
+    "levels": [
+      16,
+      20
+    ],
+    "description": "El Rey Brujo ha congelado el verano. Cuatro frentes, un traidor con razones y un trono de hielo. Para héroes hechos.",
+    "cast": [
+      {
+        "id": "queen",
+        "name": "La reina Ysolda",
+        "description": "Ha fundido su corona para comprar leña. No tiene hijos, y sabe por qué el Rey Brujo pide un heredero: fue su hermano.",
+        "portraitId": "portrait_crown"
+      },
+      {
+        "id": "old_tree",
+        "name": "El árbol que se quedó",
+        "description": "Habla despacio y se despide de todo. Vio al Rey Brujo guardar su corazón dentro del trono.",
+        "portraitId": "portrait_oak_leaf"
+      },
+      {
+        "id": "aldric",
+        "name": "Sir Aldric",
+        "description": "Murió hace diez años defendiendo este puente. El Rey Brujo le devolvió a su hija hecha de nieve. Si se une al grupo, puede luchar.",
+        "portraitId": "portrait_visored_helm",
+        "hp": 240,
+        "weaponDamage": "4d8+8",
+        "accuracy": 14
+      }
+    ],
+    "scenes": [
+      {
+        "title": "El último día de verano",
+        "text": "Nieva sobre los trigales segados a medias. La reina os recibe sin corona: la ha fundido para comprar leña. «El Rey Brujo pide un heredero o un invierno sin fin. No tengo hijos. Os tengo a vosotros».",
+        "hint": "El heredero que busca es uno de los personajes: elige al que más juego dé y no lo digas todavía.",
+        "cast": [
+          "queen"
+        ],
+        "quest": {
+          "title": "La corona del invierno",
+          "description": "Llega al trono de hielo y devuelve el verano al reino.",
+          "xpReward": 3400,
+          "goldReward": 1500,
+          "itemRewards": [
+            {
+              "itemId": "super_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "shopId": "royal_armory"
+      },
+      {
+        "title": "El paso de los gigantes",
+        "text": "El paso está cerrado por una muralla que ayer no estaba. La muralla abre los ojos. «Pequeños», dice, y la palabra hace aludes. «Él nos prometió que no volvería a haber primavera».",
+        "check": {
+          "label": "Recordarles un trato más antiguo que el del Rey Brujo",
+          "stat": "int",
+          "difficulty": 17,
+          "success": "Algunos gigantes se apartan y dejan de mirar.",
+          "failure": "Se ríen, y cae nieve.",
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "Algunos gigantes se apartan: el combate baja a fácil.",
+              "difficulty": "easy"
+            }
+          ]
+        },
+        "reward": {
+          "text": "los gigantes entierran a los suyos y os dejan lo que llevaban: «A ellos ya no les pesa».",
+          "xpReward": 750,
+          "goldReward": 300,
+          "itemRewards": [
+            {
+              "itemId": "super_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "frost_giant",
+            "war_mammoth",
+            "ice_elemental",
+            "crystal_elemental"
+          ]
+        }
+      },
+      {
+        "title": "El bosque que se fue",
+        "text": "Los árboles han echado a andar hacia el sur. En el claro que han dejado queda uno, viejo, que no ha querido irse sin despedirse. Lo que lo rodea no son sus hermanos.",
+        "hint": "Pide la tirada después del combate: antes no hay quien escuche.",
+        "cast": [
+          "old_tree"
+        ],
+        "check": {
+          "label": "Escuchar al árbol sin meterle prisa",
+          "stat": "wis",
+          "difficulty": 16,
+          "success": "«Su corazón no está en su pecho», dice al cabo de una hora. «Está en la silla».",
+          "failure": "Se duerme a media frase. Era la media que importaba.",
+          "onSuccess": [
+            {
+              "scene": 5,
+              "note": "Saben que el corazón está en el trono: al empezar el combate pulsa «Añadir un objetivo», «Romper el corazón del trono», 2 veces, con tirada de Fuerza. Si lo cumplen, quítale 100 de vida al Rey Brujo con «Dañar»."
+            }
+          ]
+        },
+        "reward": {
+          "text": "el árbol suelta tres hojas verdes, las últimas del reino.",
+          "xpReward": 750,
+          "itemRewards": [
+            {
+              "itemId": "living_wood",
+              "quantity": 2
+            },
+            {
+              "itemId": "regeneration_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "moss_colossus",
+            "mandrake_matron",
+            "elder_treant",
+            "strangler_vine"
+          ]
+        }
+      },
+      {
+        "title": "El campeón que se rindió",
+        "text": "Sir Aldric murió hace diez años defendiendo este puente. Lo sigue defendiendo, del otro lado. «Me devolvió a mi hija», dice, sin levantar la visera. «¿Qué me ofrecéis vosotros?».",
+        "hint": "Tiene razones de verdad: deja que la escena dure antes de pulsar lo que ocurre.",
+        "cast": [
+          "aldric"
+        ],
+        "options": [
+          {
+            "label": "Prometerle que cuidaréis de su hija",
+            "text": "Aldric mira a la niña de nieve. Ella le ata el cordón de la capa, muy seria. «Id», dice él. «Os alcanzo cuando se duerma».",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Aldric baja la espada: sáltate el combate. Puedes crearlo aquí y llevarlo contigo contra el Rey Brujo, marcándolo entre los NPC del encuentro.",
+                "skipEncounter": true
+              },
+              {
+                "scene": 6,
+                "note": "Prometieron cuidar de la hija de Aldric.",
+                "text": "A la salida os espera una niña de nieve con una capa enorme. No se derrite. Pregunta si falta mucho para casa."
+              }
+            ]
+          },
+          {
+            "label": "Decirle que esa niña no es su hija",
+            "text": "«Lo sé», dice Aldric. «Lo sé desde el primer día». Y levanta la espada con las dos manos, para que no se note que tiembla.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Aldric pelea sin ganas: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              }
+            ]
+          },
+          {
+            "label": "Desenvainar",
+            "text": "Aldric saluda, como se hacía antes. «Gracias», dice. «Nadie me lo pide ya por las buenas»."
+          }
+        ],
+        "reward": {
+          "text": "Aldric guardaba la paga de diez años de guardia. «Nadie vino a cobrármela».",
+          "xpReward": 750,
+          "goldReward": 300
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "regal_wraith",
+            "death_knight",
+            "royal_mummy"
+          ],
+          "leader": "legendary_champion",
+          "leaderName": "Sir Aldric"
+        }
+      },
+      {
+        "title": "El trono de hielo",
+        "text": "El Rey Brujo no se levanta. No puede: hace años que el trono y él son la misma cosa. «Por fin», dice, y mira solo a uno de vosotros. «Has tardado, heredero».",
+        "hint": "El Rey Brujo no odia a nadie: está cansado. Mientras hable, dejad que hable.",
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "regal_wraith",
+            "death_knight",
+            "crystal_elemental",
+            "frost_giant"
+          ],
+          "leader": "witch_king"
+        }
+      },
+      {
+        "title": "Deshielo",
+        "text": "La primera gota cae del techo y suena como una nota. Luego otra. Luego el palacio entero llueve. Queda un trono vacío, una corona en el suelo y, muy lejos, un pájaro que no sabe si es pronto.",
+        "hint": "Pulsa lo que ocurra, cuenta lo que pasa, completa la misión y cuenta el resumen. Si alguien se pone la corona, ya tienes la campaña siguiente.",
+        "cast": [
+          "queen"
+        ],
+        "options": [
+          {
+            "label": "Fundir la corona",
+            "text": "Cuesta más de lo que parecía. Al final queda un charco pequeño, y en el charco, por un momento, la cara de un hombre que por fin duerme."
+          },
+          {
+            "label": "Llevársela a la reina",
+            "text": "Ysolda la sostiene mucho rato. «Era de mi hermano», dice. La cuelga en el cobertizo de la leña, junto al hacha."
+          },
+          {
+            "label": "Ponérsela",
+            "text": "Está fría, y luego deja de estarlo. Los demás dan un paso atrás sin querer. Muy al norte, algo que estaba dormido dice un nombre: el tuyo."
+          }
+        ],
+        "reward": {
+          "text": "del trono queda una sola piedra que no se derrite y que está caliente.",
+          "xpReward": 750,
+          "itemRewards": [
+            {
+              "itemId": "thaw_heart",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "last_mirror",
+    "name": "El último espejo",
+    "levels": [
+      18,
+      20
+    ],
+    "description": "En mitad del mar ha aparecido un espejo, y al otro lado viven los que no fuisteis. El final de las siete historias, o un final a secas.",
+    "cast": [
+      {
+        "id": "tila",
+        "name": "Tila la del cuaderno",
+        "description": "Lleva años apuntando todo lo que cambia de lado. De pequeña perdió a su madre en un laberinto de espejos, y la recuperó. Dibuja muy bien y miente muy mal.",
+        "portraitId": "portrait_fox_head"
+      },
+      {
+        "id": "ticket_seller",
+        "name": "El taquillero",
+        "description": "El Don Reverso de verdad: abrió la primera feria y entró en su propio espejo a buscar a un hijo que nunca llegó a tener. Lleva cuarenta años vendiendo billetes de vuelta sin usar el suyo. Puede luchar.",
+        "portraitId": "portrait_public_speaker",
+        "hp": 260,
+        "weaponDamage": "4d8+8",
+        "accuracy": 14
+      },
+      {
+        "id": "baker",
+        "name": "El que se quedó en casa",
+        "description": "Es uno de los personajes si nunca hubiera salido a la aventura. Tiene una panadería, buenas rodillas y muchas preguntas.",
+        "portraitId": "portrait_cook"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Marea quieta",
+        "text": "El mar lleva tres días sin olas. En mitad de la bahía hay un espejo del tamaño de una catedral, y en el muelle, una mujer joven con un cuaderno. «Me llamo Tila», dice. «Ayer mi reflejo me dijo adiós con la mano. Yo no la había levantado».",
+        "hint": "Si habéis jugado «La feria de los espejos», es la misma Tila, unos años mayor. Pide a cada jugador que diga qué habría sido su personaje de no salir nunca de casa: lo usarás en la tercera escena.",
+        "cast": [
+          "tila"
+        ],
+        "quest": {
+          "title": "El último espejo",
+          "description": "Cruza el espejo de la bahía y descubre quién llama desde el otro lado.",
+          "xpReward": 4800,
+          "goldReward": 2000,
+          "itemRewards": [
+            {
+              "itemId": "super_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "shopId": "arcane_bazaar"
+      },
+      {
+        "title": "Llueve hacia arriba",
+        "text": "Al otro lado llueve hacia arriba y las gaviotas vuelan de espaldas. Alguien os llama por vuestro nombre desde la niebla. Lo dice bien, con cariño, con la voz de quien más echáis de menos.",
+        "check": {
+          "label": "No contestar a esa voz",
+          "stat": "wis",
+          "difficulty": 15,
+          "everyone": true,
+          "lifeLost": 0.25,
+          "success": "La voz se cansa. Debajo no había nadie: solo hambre.",
+          "failure": "Contestan. Algo se lleva la respuesta y un cuarto de su vida.",
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "No han contestado y las cosas de la niebla no saben dónde están: el grupo sale con ventaja de iniciativa.",
+              "initiative": "party"
+            }
+          ]
+        },
+        "reward": {
+          "text": "en la orilla hay botellas con mensajes que nadie llegó a mandar. Dentro de una queda poción.",
+          "xpReward": 600,
+          "itemRewards": [
+            {
+              "itemId": "super_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "echo_devourer",
+            "void_elemental",
+            "crystal_elemental",
+            "storm_elemental"
+          ]
+        }
+      },
+      {
+        "title": "Los que no fuisteis",
+        "text": "Hay un pueblo, y en el pueblo estáis vosotros. Uno tiene una panadería. Otra enseña a leer. Nadie lleva espada. Os miran las cicatrices como quien mira un barco. «¿Y qué tal?», pregunta por fin el panadero. «¿Mereció la pena?».",
+        "hint": "Es la escena más importante y no tiene dados. Que cada jugador hable un rato con quien habría sido su personaje: haz tú las preguntas, con el nombre de cada uno en el chat.",
+        "cast": [
+          "baker"
+        ],
+        "options": [
+          {
+            "label": "Decirles que sí",
+            "text": "El panadero asiente despacio, como si le hubieran quitado un peso. «Entonces os debemos una», dice, y va a por el rodillo. Detrás salen los demás: con palas, con sartenes, con un remo.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Los que no fuisteis pelean a vuestro lado: el combate baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Les dijeron que mereció la pena.",
+                "text": "En la otra orilla, un panadero cuelga un cartel en la puerta: «Vuelvo en una temporada»."
+              }
+            ]
+          },
+          {
+            "label": "Decirles que no lo sabéis",
+            "text": "«Ya», dice el panadero. «Nosotros tampoco». Os sentáis todos en el mismo escalón. Hay pan. Al rato, alguien os cuenta por dónde se entra al espejo sin que os vean.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Conocen la entrada de atrás: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 6,
+                "note": "Les dijeron que no lo sabían.",
+                "text": "En la otra orilla, alguien ha dejado sitio en el escalón. Por si volvéis."
+              }
+            ]
+          },
+          {
+            "label": "Decirles que se cambien por vosotros",
+            "text": "Se hace un silencio de los que pesan. El panadero se mira las manos. «No», dice. «Pero gracias por no desearnos lo vuestro». Y cierran las contraventanas, una a una.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "El pueblo los ha delatado: los acomodadores salen con ventaja de iniciativa.",
+                "initiative": "enemies"
+              },
+              {
+                "scene": 6,
+                "note": "Quisieron cambiarse por ellos.",
+                "text": "En la otra orilla hay luz detrás de las contraventanas. Nadie se asoma."
+              }
+            ]
+          }
+        ],
+        "reward": {
+          "text": "antes de iros, cada uno os da lo que tenía guardado para una aventura que no llegó.",
+          "xpReward": 600,
+          "goldReward": 400
+        }
+      },
+      {
+        "title": "La taquilla",
+        "text": "Al final del pueblo hay una carpa apagada y una taquilla con luz. Dentro, un viejo con chistera ordena billetes. Tiene el corazón a la izquierda, como todo el mundo. «Ida ya no quedan», dice sin mirar. «Vuelta, todas. Nadie ha venido nunca a por la suya».",
+        "hint": "Es el Don Reverso de verdad. El que dirigía la feria era su reflejo, que se escapó cuando él entró aquí. Al marcharos salen de la carpa los acomodadores a cobrar la entrada: no son suyos, son del espejo.",
+        "cast": [
+          "ticket_seller"
+        ],
+        "check": {
+          "label": "Convencerlo de que use su propio billete",
+          "stat": "cha",
+          "difficulty": 13,
+          "success": "Saca del cajón un billete amarillo, con su nombre. Le tiembla. «Enseñadme el camino», dice.",
+          "failure": "«Mañana», dice. Lleva cuarenta años diciéndolo.",
+          "onSuccess": [
+            {
+              "scene": 5,
+              "note": "El taquillero va con ellos: márcalo entre los NPC del encuentro."
+            },
+            {
+              "scene": 6,
+              "note": "El taquillero vuelve a casa.",
+              "text": "El taquillero pisa el muelle con un pie, y luego con el otro. Una ola pequeña le moja los zapatos. Es la primera en tres días, y se ríe hasta que se tiene que sentar."
+            }
+          ]
+        },
+        "reward": {
+          "text": "el taquillero os sella a cada uno un billete de vuelta. No tiene fecha.",
+          "xpReward": 600,
+          "itemRewards": [
+            {
+              "itemId": "return_ticket",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "death_knight",
+            "crystal_elemental",
+            "iron_golem",
+            "infernal_executioner"
+          ]
+        }
+      },
+      {
+        "title": "El último espejo",
+        "text": "No hay nadie detrás del espejo. Es el espejo. Lleva toda la vida mirando cómo otros eligen, y quiere saber qué se siente. Del cristal sale alguien con alas de vidrio y, por turnos, la cara de cada uno de vosotros. «Dejadme uno», dice. «Solo uno. Tenéis tantos».",
+        "hint": "No es cruel: tiene envidia. Si alguien se ofrece a contarle qué se siente al elegir, puede rendirse: pulsa «Se rinde» en su nombre.",
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "echo_devourer",
+            "void_elemental",
+            "crystal_elemental",
+            "regal_wraith"
+          ],
+          "leader": "fallen_angel",
+          "leaderName": "El último espejo"
+        }
+      },
+      {
+        "title": "La primera ola",
+        "text": "El cristal se vuelve agua sin avisar, y la bahía entera suspira. Llega la primera ola en tres días. Tila cierra el cuaderno: no quedan páginas. «Falta el final», dice, y os pasa el lápiz.",
+        "hint": "Pulsa lo que ocurra, cuenta lo que pasa, completa la misión y cuenta el resumen. Para despedir la campaña, que cada jugador escriba en el chat la última frase de su personaje.",
+        "cast": [
+          "tila"
+        ],
+        "options": [
+          {
+            "label": "Dejar el espejo abierto",
+            "text": "Queda un charco en la arena que no se seca nunca. Los niños se asoman, saludan, y a veces alguien les contesta al revés."
+          },
+          {
+            "label": "Cerrarlo para siempre",
+            "text": "El último trozo se hunde despacio. Antes de que se apague, los del otro lado levantan la mano. Esta vez, vosotros también."
+          },
+          {
+            "label": "Quedarse alguien en la taquilla",
+            "text": "Alguien tiene que vender las vueltas. Se pone la chistera, que le queda grande, y enciende la luz. «Id», dice. «Sé dónde encontraros: justo enfrente»."
+          }
+        ],
+        "reward": {
+          "text": "Tila arranca la última hoja y os la da. Es un dibujo de todos vosotros. Nadie mira al lado equivocado.",
+          "xpReward": 600
+        }
+      }
+    ]
+  },
+  {
+    "id": "casilda_wake",
+    "name": "El velatorio de Casilda",
+    "levels": [
+      1,
+      2
+    ],
+    "players": [
+      1,
+      2
+    ],
+    "description": "En Valseca, a los muertos los vela quien no los conoció. Esta noche hace falta alguien. Basta con una persona que aguante despierta, o con dos que se turnen.",
+    "cast": [
+      {
+        "id": "abel",
+        "name": "Abel",
+        "description": "Sobrino de Casilda. Paga por adelantado, no mira el ataúd y se marcha antes de que oscurezca. Sabe lo de la deuda y no lo dice si no se lo preguntan.",
+        "portraitId": "portrait_farmer"
+      },
+      {
+        "id": "casilda",
+        "name": "Casilda",
+        "description": "Muerta desde el martes, y con sed. Vendió candiles toda su vida. A los veinte años pidió prestada una noche más, para despedirse de alguien, y nunca la devolvió. No tiene miedo: tiene prisa.",
+        "portraitId": "portrait_moon"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Se busca a quien no la conociera",
+        "text": "El anuncio está clavado en la fuente: «Se paga por velar a Casilda. Una noche. Abstenerse amigos». En la casa huele a cera y a manzanas. Abel os da la llave, un saco de velas y un consejo: «Que no se apague ninguna. Y si llaman, no abráis a la primera».",
+        "hint": "La costumbre tiene motivo: a quien la quiso le podrían pedir que ocupe su sitio. Si preguntan a Abel por qué no se queda, que se le note.",
+        "cast": [
+          "abel"
+        ],
+        "quest": {
+          "title": "El velatorio de Casilda",
+          "description": "Vela a Casilda hasta que amanezca, con las velas encendidas y sin que nadie se la lleve.",
+          "xpReward": 220,
+          "goldReward": 50,
+          "itemRewards": [
+            {
+              "itemId": "health_potion",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "title": "Las once",
+        "text": "La primera vela se apaga sola. La segunda, también. A la tercera veis la mano que la pellizca: pequeña, sucia y con prisa. Debajo del ataúd hay alguien, y está llenando un saco.",
+        "check": {
+          "label": "Oír a los ladrones antes de que os oigan",
+          "stat": "dex",
+          "difficulty": 11,
+          "success": "Una tabla cruje donde no pisa nadie de esta casa.",
+          "failure": "El que cruje es el suelo, y bajo vuestros pies.",
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "Los pillan con las manos en la cera: el grupo sale con ventaja de iniciativa.",
+              "initiative": "party"
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "giant_rat",
+            "goblin",
+            "kobold_slinger"
+          ]
+        },
+        "reward": {
+          "text": "en el saco hay velas, un reloj parado y las monedas de tres velatorios.",
+          "xpReward": 40,
+          "goldReward": 15
+        }
+      },
+      {
+        "title": "La una",
+        "text": "Casilda se sienta en el ataúd y se coloca el moño. «No gritéis, que los vecinos madrugan», dice. «¿Hay agua? Llevo desde el martes con la boca seca». Bebe. El agua no va a ninguna parte. «A las tres vendrá alguien a cobrar. ¿Jugáis a algo mientras tanto?».",
+        "hint": "Lo que hagan con ella cambia el final del combate y el de la historia. Casilda contesta a todo, menos a quién fue a despedir aquella noche.",
+        "cast": [
+          "casilda"
+        ],
+        "options": [
+          {
+            "label": "Jugar a las cartas y dejarla hablar",
+            "text": "Hace trampas. Mal, y a propósito. Entre mano y mano os cuenta cómo es quien va a venir: cobra por escrito, y le tiene miedo a la luz.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Casilda les contó su punto débil: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 6,
+                "note": "Pasaron la noche jugando con ella.",
+                "text": "En la mesa queda una partida a medias. Le tocaba repartir a ella. Alguien, antes de que cierren la tapa, le pone la baraja en el bolsillo."
+              }
+            ]
+          },
+          {
+            "label": "Preguntarle por la deuda",
+            "text": "«Pedí una noche. Era para despedirme de alguien», dice. «Llegué tarde igual». Y os enseña el papel, que ha llevado cosido al vestido cuarenta años. La letra pequeña dice que la deuda se salda con «una noche en vela».",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Han leído el contrato: la noche que debía ya la ha pagado velándose a sí misma. Pueden discutírselo y saltarse el combate.",
+                "skipEncounter": true
+              },
+              {
+                "scene": 6,
+                "note": "Saben a quién fue a despedir.",
+                "text": "Por el camino del cementerio se paran delante de otra lápida, pequeña, con un nombre que ya conocéis. Hay sitio al lado. Lo había reservado ella."
+              }
+            ]
+          },
+          {
+            "label": "Pedirle que se tumbe y cerrar la tapa",
+            "text": "Obedece. Desde dentro, muy bajito, se la oye contar las velas.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Nadie les ha avisado y el cobrador llega con más gente: el combate sube a equilibrado.",
+                "difficulty": "balanced"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Las tres menos cuarto",
+        "text": "Llaman a la puerta. «Soy su hermana», dice una voz. Llaman a la ventana. «Soy su hermana», dice la misma voz. Llaman, muy flojo, desde dentro del reloj de pared.",
+        "hint": "Casilda no tuvo hermanas. Si abren, no pasa nada malo todavía: solo entra frío y se apagan la mitad de las velas.",
+        "check": {
+          "label": "Aguantar sin abrir y con las velas encendidas",
+          "stat": "wis",
+          "difficulty": 12,
+          "success": "La voz se cansa. En el umbral queda un charco y, en el charco, una llave.",
+          "failure": "La mitad de las velas se apaga. En la otra mitad, la llama se inclina hacia la puerta.",
+          "onFailure": [
+            {
+              "scene": 5,
+              "note": "Con la mitad de las velas apagadas, el cobrador sale con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ]
+        },
+        "reward": {
+          "text": "en la caja del reloj, donde ya no llama nadie, Casilda guardaba su mejor candil y algo para el frío.",
+          "xpReward": 40,
+          "goldReward": 10,
+          "itemRewards": [
+            {
+              "itemId": "health_potion",
+              "quantity": 1
+            }
+          ]
+        }
+      },
+      {
+        "title": "El cobrador",
+        "text": "A las tres entra sin llamar. Trae un libro de cuentas, un abrigo buenísimo y nada dentro del abrigo. «Doña Casilda Ríos: una noche, más intereses», lee. Luego os mira y moja la pluma. «¿O pagan los señores?».",
+        "hint": "Si le ofrecen una noche suya para saldar la cuenta, puede aceptar: pulsa «Se rinde» en su nombre. Que sepan que se cobra, algún día.",
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "skeleton",
+            "goblin",
+            "giant_rat"
+          ],
+          "leader": "imp",
+          "leaderName": "Don Ferreol, el cobrador"
+        }
+      },
+      {
+        "title": "Amanece",
+        "text": "La luz entra por la ventana y va apagando las velas, una a una, como quien da las gracias. Casilda se tumba y se alisa la falda. «Al final no era tan larga», dice. Cuando Abel abre la puerta, solo ve a una mujer muerta que sonríe, y a alguien que se ha quedado toda la noche.",
+        "hint": "Completa la misión y cuenta el resumen. Si quieres seguir: el libro de cuentas se quedó en la mesa, y hay más nombres.",
+        "cast": [
+          "abel"
+        ],
+        "reward": {
+          "text": "Casilda dejó escrito que su candil fuera para quien la velase. No gasta aceite. Pide, a cambio, que se le cuente algo.",
+          "xpReward": 100,
+          "goldReward": 25,
+          "itemRewards": [
+            {
+              "itemId": "greater_health_potion",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "borrowed_sword",
+    "name": "El torneo de la espada prestada",
+    "levels": [
+      6,
+      9
+    ],
+    "players": [
+      2,
+      7
+    ],
+    "description": "En Altarriba no hay reyes: hay un torneo al año, y quien lo gana manda hasta que anochece. Este año el grupo está en la lista, unos contra otros. Y la espada del trofeo tiene dueño.",
+    "cast": [
+      {
+        "id": "olalla",
+        "name": "Olalla, la pregonera",
+        "description": "Anuncia los combates con más emoción que quien los pelea. Lleva la cuenta de las apuestas en el brazo, con tinta. Reinó un día hace seis años y prohibió los lunes.",
+        "portraitId": "portrait_public_speaker"
+      },
+      {
+        "id": "gaspar",
+        "name": "Gaspar",
+        "description": "Cocinero del castillo. Echa adormidera en el vino para que se duerman todos y no haya final: el año pasado su hijo murió en la arena y quiere que esto se acabe.",
+        "portraitId": "portrait_cook"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Un trono con turno",
+        "text": "El trono de Altarriba está en la plaza, al sol, y ahora mismo lo ocupa un gato. «¡Vosotros!», grita una mujer con una trompeta. «¡Me faltan nombres! Quien gane reina hasta la noche, con espada, corona y derecho a una ley». La espada está clavada en un queso. Es la espada más bonita que habéis visto nunca.",
+        "hint": "Los combates entre ellos no son a muerte y al acabar recuperan la vida y el recurso con los que entraron. Que cada uno diga ya qué ley pondría: hará falta al final.",
+        "cast": [
+          "olalla"
+        ],
+        "shopId": "blacksmith",
+        "quest": {
+          "title": "El torneo de Altarriba",
+          "description": "Pelead en el torneo, averiguad quién quiere estropearlo y que alguien reine hasta que anochezca.",
+          "xpReward": 600,
+          "goldReward": 150
+        }
+      },
+      {
+        "title": "Todos contra todos",
+        "text": "La arena es la plaza del mercado con las verduras apartadas. Olalla sube a un barril. «¡Se conocen! ¡Han dormido en la misma tienda! ¡Saben quién ronca!», grita. El público, encantado. Os miráis. Es verdad que lo sabéis.",
+        "hint": "Quien quede en pie gana la ronda. Pregunta después a los demás qué le han visto hacer que no supieran.",
+        "duel": {
+          "mode": "ffa",
+          "allowItems": false,
+          "xpPrize": 60
+        }
+      },
+      {
+        "title": "El vino del descanso",
+        "text": "En el descanso sirven vino. El gato del trono lo huele, os mira y se va a dormir al otro lado de la plaza. El cocinero, detrás de la mesa, no ha apartado los ojos de vuestras copas.",
+        "cast": [
+          "gaspar"
+        ],
+        "hint": "Gaspar no quiere matar a nadie: quiere que se duerman todos y que no haya final. Su hijo murió en esta arena el año pasado.",
+        "check": {
+          "label": "Notar lo que lleva el vino",
+          "stat": "int",
+          "difficulty": 14,
+          "success": "Adormidera. Mucha. Y una pizca de laurel, porque sigue siendo cocinero.",
+          "failure": "Está bueno. Está sospechosamente bueno.",
+          "onFailure": [
+            {
+              "scene": 5,
+              "note": "Han bebido y llegan espesos al combate: los enemigos salen con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ]
+        },
+        "options": [
+          {
+            "label": "Denunciarlo ante todos",
+            "text": "Se lo llevan sin que se resista. Al pasar junto a la arena se agacha y toca el suelo, en un sitio concreto.",
+            "changes": [
+              {
+                "scene": 6,
+                "note": "Denunciaron a Gaspar.",
+                "text": "Alguien ha dejado una cazuela tapada junto al trono. Nadie la reclama. Está fría desde hace horas, y huele a laurel."
+              }
+            ]
+          },
+          {
+            "label": "Sentarse con él y escucharle",
+            "text": "Os habla de un muchacho que quería reinar un día para poner la ley de que no lloviera. Luego os dice que la espada no es del pueblo, y que hoy vienen a buscarla.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Gaspar les ha dicho quién viene y por dónde: el combate baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Escucharon a Gaspar.",
+                "text": "Gaspar se ha sentado en primera fila, en una silla. Al lado ha puesto otra, vacía. Por una vez, aplaude."
+              }
+            ]
+          },
+          {
+            "label": "Callar y tirar el vino",
+            "text": "El vino cae entre las piedras. Gaspar recoge las copas una a una, sin preguntar.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Nadie está dormido: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "La final, por equipos",
+        "text": "«¡Cambio de reglas!», grita Olalla, que acaba de inventárselo. «¡La final es por equipos! ¡Se reina a medias!». El público discute si eso es legal. La última persona que reinó lo hizo legal hace cinco años, sin querer, en una ley sobre gansos.",
+        "hint": "Reparte los equipos en la ventana del encuentro. Con dos personas es un duelo; si sois impares, que el equipo pequeño lleve a quien ganó la primera ronda.",
+        "duel": {
+          "mode": "teams",
+          "allowItems": true,
+          "xpPrize": 60
+        },
+        "reward": {
+          "text": "el público tira a la arena monedas, flores y un zapato. El zapato no lo reclama nadie.",
+          "xpReward": 100,
+          "goldReward": 60
+        }
+      },
+      {
+        "title": "Quien prestó la espada",
+        "text": "Cuando la espada sale del queso, se hace el silencio que hacen los caballos cuando va a caer un rayo. Al fondo de la plaza hay alguien con armadura negra. «La presté por un día», dice. «Hace doscientos años. Hoy vengo con gente».",
+        "hint": "Que quienes acaban de pelear entre ellos vuelvan a estar en el mismo bando es el centro de la historia: dales un momento. Si alguien le devuelve la espada con buenas palabras, puede irse: pulsa «Se rinde» en su nombre.",
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "animated_armor",
+            "orc_warrior",
+            "ogre",
+            "troll",
+            "minotaur",
+            "stone_golem"
+          ],
+          "leader": "renegade_knight",
+          "leaderName": "Ser Ausencio"
+        }
+      },
+      {
+        "title": "Hasta que anochezca",
+        "text": "La corona es de papel y le queda grande a todo el mundo. Olalla abre el libro de leyes por una página en blanco, moja la pluma y espera. Todo Altarriba espera. Hasta el gato. «Bueno», dice. «¿Qué mandáis?».",
+        "hint": "Quien ganó pone una ley, y se cumple para siempre. Completa la misión y cuenta el resumen. Si quieres seguir: la ley, dentro de un año, habrá traído consecuencias.",
+        "cast": [
+          "olalla"
+        ],
+        "reward": {
+          "text": "en el queso, debajo de la espada, había un hueco, y en el hueco, el tesoro de doscientos años de reyes de un día: lo que cada cual llevaba en los bolsillos.",
+          "xpReward": 200,
+          "goldReward": 120,
+          "itemRewards": [
+            {
+              "itemId": "ancient_coin",
+              "quantity": 1
+            },
+            {
+              "itemId": "greater_health_potion",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  }
+]

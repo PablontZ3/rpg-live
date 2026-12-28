@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsString, Matches, MinLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class RegisterDto {
@@ -6,7 +6,7 @@ export class RegisterDto {
     description: 'Email del usuario',
     example: 'jugador@example.com'
   })
-  @IsEmail()
+  @IsEmail({}, { message: 'Escribe un correo válido.' })
   email: string;
 
   @ApiProperty({
@@ -23,5 +23,6 @@ export class RegisterDto {
     example: 'Aragorn el Aventurero'
   })
   @IsString()
+  @Matches(/\S/, { message: 'Escribe tu nombre.' })
   displayName: string;
 }

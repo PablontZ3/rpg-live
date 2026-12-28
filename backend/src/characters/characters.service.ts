@@ -1,16 +1,19 @@
+import { Spoils } from '../economy/loot.rules';
 import { Injectable, Logger, NotFoundException, OnApplicationBootstrap, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { Character, CharacterSkill, InventoryItem, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { AccessService } from '../access/access.service';
 import { ContentService } from '../content/content.service';
-import { CharacterPreviewDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
+import { CharacterPreviewDto, CharacterStyleDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
 import { CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxResource, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
 import { skillRequiredLevel } from '../combat/combat.skills';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
+import { StyleField, styleError } from './customization.rules';
 import { startingKit } from './background.rules';
+import { RestType, restedVitals } from './rest.rules';
 import { PointKind, guessStatOrder, levelsOfNextPoints, missingSkillPoints } from './points.rules';
 import { clearStatusEffects } from '../combat/status-effects.util';
 import { addItem, lockCharacters, startingInventory } from './inventory.util';
@@ -87,6 +90,19 @@ export class CharactersService implements OnApplicationBootstrap {
       } catch (error) {
         // Un personaje de una raza o clase que ya no está en el catálogo no impide arrancar
         this.logger.warn(`No se pudo reconstruir el historial de puntos de ${character.name}: ${(error as Error).message}`);
+      }
+    }
+    await this.trimVitals();
+  }
+
+  /** Un cambio de equilibrio puede haber bajado los máximos: nadie se queda con más vida o recurso de los que le caben */
+  private async trimVitals() {
+    for (const character of await this.prisma.character.findMany({ include: { inventory: true } })) {
+      try {
+        const max = this.maxVitals(character);
+        if (character.currentHp > max.hp || character.currentMp > max.mp) await this.clampVitals(character.id);
+      } catch (error) {
+        this.logger.warn(`No se pudo revisar la vida de ${character.name}: ${(error as Error).message}`);
       }
     }
   }
@@ -176,6 +192,7 @@ export class CharactersService implements OnApplicationBootstrap {
   /** Crea un personaje desde el lobby, SIN campaña asociada */
   async create(ownerId: string, dto: CreateCharacterDto) {
     const { stats, gold, hp, mp, inventory } = this.startingState(dto);
+    const style = this.checkedStyle(dto, 1);
     const klass = this.content.findById('classes', dto.classId);
     return this.prisma.character.create({
       data: {
@@ -183,7 +200,7 @@ export class CharactersService implements OnApplicationBootstrap {
         raceId: dto.raceId,
         classId: dto.classId,
         backgroundId: dto.backgroundId,
-        appearance: dto.appearance,
+        ...style,
         ownerId,
         ...stats,
         pointsTracked: true,
@@ -237,7 +254,22 @@ export class CharactersService implements OnApplicationBootstrap {
 
   async update(characterId: string, ownerId: string, dto: UpdateCharacterDto) {
     await this.access.assertCharacterOwner(characterId, ownerId);
-    return this.prisma.character.update({ where: { id: characterId }, data: dto });
+    const { level } = await this.prisma.character.findUniqueOrThrow({ where: { id: characterId }, select: { level: true } });
+    return this.prisma.character.update({ where: { id: characterId }, data: { name: dto.name, ...this.checkedStyle(dto, level) } });
+  }
+
+  /** Lo elegido de customization.json debe existir, ser de su tipo y, si es un título, estar al alcance de su nivel */
+  private checkedStyle({ appearance, backstory, portraitId, colorId, titleId, traitIds }: CharacterStyleDto, level: number) {
+    const chosen: [StyleField, string | null | undefined][] = [
+      ['portrait', portraitId], ['color', colorId], ['title', titleId],
+      ...(traitIds ?? []).map((id): [StyleField, string] => ['trait', id]),
+    ];
+    const options = this.content.findAll('customization');
+    for (const [type, id] of chosen) {
+      const error = id ? styleError(type, options.find((o) => o.id === id), level) : null;
+      if (error) throw new BadRequestException(error);
+    }
+    return { appearance, backstory, portraitId, colorId, titleId, traitIds: traitIds ?? undefined };
   }
 
   async remove(characterId: string, ownerId: string) {
@@ -289,7 +321,7 @@ export class CharactersService implements OnApplicationBootstrap {
   }
 
   /** Vida y recurso máximos: dependen de su clase y nivel, no solo de las estadísticas */
-  private maxVitals(character: Character & { inventory: InventoryItem[] }): { hp: number; mp: number } {
+  maxVitals(character: Character & { inventory: InventoryItem[] }): { hp: number; mp: number } {
     const klass = this.content.findById('classes', character.classId);
     const { str, dex, con, int, wis, cha, spd } = character;
     const { stats } = resolveEquippedEffects({ str, dex, con, int, wis, cha, spd }, character.inventory, this.content);
@@ -300,27 +332,15 @@ export class CharactersService implements OnApplicationBootstrap {
     };
   }
 
-  async getMaxHp(characterId: string): Promise<number> {
-    return this.maxVitals(await this.findById(characterId)).hp;
+  /** Lo que suma cada atributo a una tirada, con el equipo puesto */
+  modifiers(character: Character & { inventory: InventoryItem[] }): CoreStats {
+    const { str, dex, con, int, wis, cha, spd } = character;
+    const { stats } = resolveEquippedEffects({ str, dex, con, int, wis, cha, spd }, character.inventory, this.content);
+    return Object.fromEntries(Object.entries(stats).map(([stat, value]) => [stat, abilityModifier(value)])) as unknown as CoreStats;
   }
 
-  /**
-   * Versión optimizada de getMaxHp para múltiples personajes.
-   * Carga todos los personajes con inventario en una sola query y calcula en memoria.
-   * Evita N+1 queries cuando se necesita maxHp de múltiples personajes.
-   */
-  async getMaxHpBatch(characterIds: string[]): Promise<Map<string, number>> {
-    if (characterIds.length === 0) {
-      return new Map();
-    }
-
-    // Cargar todos los personajes con inventario en una sola query
-    const characters = await this.prisma.character.findMany({
-      where: { id: { in: characterIds } },
-      include: { inventory: true },
-    });
-
-    return new Map(characters.map((character) => [character.id, this.maxVitals(character).hp]));
+  async getMaxHp(characterId: string): Promise<number> {
+    return this.maxVitals(await this.findById(characterId)).hp;
   }
 
   /** Recurso máximo (Maná/Furia/etc.) de un personaje */
@@ -340,6 +360,13 @@ export class CharactersService implements OnApplicationBootstrap {
     const character = await this.findById(characterId);
     const updated = await this.setVitals(characterId, { currentHp: Math.max(0, Math.min(max, character.currentHp + delta)) });
     return { character: updated, applied: updated.currentHp - character.currentHp };
+  }
+
+  /** Descanso del grupo: lo que se recupera está en `rest.rules.ts` */
+  async rest(characterId: string, type: RestType) {
+    const character = await this.findById(characterId);
+    const { hp, mp } = restedVitals(type, { hp: character.currentHp, mp: character.currentMp }, this.maxVitals(character));
+    return this.setVitals(characterId, { currentHp: hp, currentMp: mp });
   }
 
   /** Reservado al DM: devolver o quitar recurso (maná, furia...), ej. tras un descanso */
@@ -399,7 +426,9 @@ export class CharactersService implements OnApplicationBootstrap {
     const stats = this.withoutPoints(before, targets('ATTRIBUTE'));
 
     const max = this.maxVitals({ ...before, ...stats, level: progress.level });
-    const levelUp = progress.levelsGained > 0;
+    // Al subir se gana la vida y el recurso del nivel nuevo, sin curar: una misión no debe valer por un descanso largo
+    const old = this.maxVitals(before);
+    const gained = progress.levelsGained > 0 ? { hp: before.currentHp > 0 ? max.hp - old.hp : 0, mp: max.mp - old.mp } : { hp: 0, mp: 0 };
     const character = await tx.character.update({
       where: { id: characterId },
       data: {
@@ -408,9 +437,8 @@ export class CharactersService implements OnApplicationBootstrap {
         ...stats,
         unspentStatPoints: { increment: progress.statPointsGained + targets('ATTRIBUTE').length },
         skillPoints: { increment: progress.skillPointsGained + targets('SKILL').length },
-        // Subir de nivel restaura vida y recurso, pero no levanta a un caído
-        currentHp: levelUp && before.currentHp > 0 ? max.hp : Math.max(0, Math.min(max.hp, before.currentHp)),
-        currentMp: levelUp ? max.mp : Math.max(0, Math.min(max.mp, before.currentMp)),
+        currentHp: Math.max(0, Math.min(max.hp, before.currentHp + gained.hp)),
+        currentMp: Math.max(0, Math.min(max.mp, before.currentMp + gained.mp)),
       },
     });
     return { character, delta, progress };
@@ -458,6 +486,43 @@ export class CharactersService implements OnApplicationBootstrap {
     ]);
     await this.announceVitals(updated);
     return updated;
+  }
+
+  /**
+   * El jugador recupera todos los puntos gastados para repartirlos de nuevo.
+   * Se pide estar al máximo porque, al volver a subir Constitución, se gana la
+   * vida que da: si no, reiniciar sería curarse sin descansar.
+   */
+  async resetPoints(characterId: string) {
+    await this.access.assertNotInCombat(characterId, 'No puedes reiniciar tus puntos en pleno combate: espera a que acabe.');
+    const character = await this.findById(characterId);
+    const before = this.maxVitals(character);
+    if (character.currentHp < before.hp || character.currentMp < before.mp) {
+      throw new BadRequestException('Para reiniciar los puntos necesitas la vida y el recurso al máximo. Descansad antes.');
+    }
+    const spends = await this.prisma.pointSpend.findMany({ where: { characterId } });
+    if (spends.length === 0) throw new BadRequestException('Todavía no has gastado ningún punto.');
+
+    const targets = (kind: PointKind) => spends.filter((s) => s.kind === kind).map((s) => s.target);
+    const [attributes, skills] = [targets('ATTRIBUTE'), targets('SKILL')];
+    const stats = this.withoutPoints(character, attributes);
+    const max = this.maxVitals({ ...character, ...stats });
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.pointSpend.deleteMany({ where: { characterId } });
+      await this.undoSkillRanks(tx, characterId, skills);
+      return tx.character.update({
+        where: { id: characterId },
+        data: {
+          ...stats,
+          unspentStatPoints: { increment: attributes.length },
+          skillPoints: { increment: skills.length },
+          currentHp: max.hp,
+          currentMp: max.mp,
+        },
+      });
+    });
+    await this.announceVitals(updated);
+    return { message: `Recuperas ${attributes.length} puntos de atributo y ${skills.length} de habilidad.` };
   }
 
   /**
@@ -633,13 +698,8 @@ export class CharactersService implements OnApplicationBootstrap {
   }
 
   /** Bonificadores de defensa/arma actualmente equipados (para el motor de combate) */
-  async getEquippedEffects(characterId: string) {
-    const character = await this.findById(characterId);
-    const base: CoreStats = {
-      str: character.str, dex: character.dex, con: character.con,
-      int: character.int, wis: character.wis, cha: character.cha, spd: character.spd,
-    };
-    return resolveEquippedEffects(base, character.inventory, this.content);
+  equippedEffects({ str, dex, con, int, wis, cha, spd, inventory }: Character & { inventory: InventoryItem[] }) {
+    return resolveEquippedEffects({ str, dex, con, int, wis, cha, spd }, inventory, this.content);
   }
 
   /**
@@ -649,6 +709,17 @@ export class CharactersService implements OnApplicationBootstrap {
    * único que sale de un cofre narrativo y no tiene por qué existir como
    * contenido predefinido.
    */
+  /** Entrega oro y objetos dentro de una transacción ajena. Quien la abre bloquea antes a los personajes y avisa después */
+  async grantSpoils(tx: Prisma.TransactionClient, characterId: string, { gold, items }: Spoils) {
+    if (gold > 0) {
+      const { gold: before } = await tx.character.findUniqueOrThrow({ where: { id: characterId }, select: { gold: true } });
+      await tx.character.update({ where: { id: characterId }, data: { gold: Math.min(MAX_TOTAL, before + gold) } });
+    }
+    for (const { itemId, quantity } of items) {
+      await addItem(tx, characterId, { itemId, definition: null }, quantity, !!this.content.findById('items', itemId).equipable);
+    }
+  }
+
   async grantItem(characterId: string, dto: GrantItemDto) {
     const item = this.content.findById('items', dto.itemId); // valida que exista en el catálogo, lanza 404 si no
     await this.prisma.$transaction(async (tx) => {

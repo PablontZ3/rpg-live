@@ -63,7 +63,7 @@ export function resolveEquippedEffects(
     if (slot === 'mainHand') {
       weaponDamage = definition.equipable?.weaponDamage;
       weaponRange = definition.equipable?.range ?? 1;
-      if (definition.equipable?.onWeaponHit) onWeaponHit.push(definition.equipable.onWeaponHit);
+      onWeaponHit.push(...(definition.equipable?.onWeaponHit ?? []));
     }
   }
 

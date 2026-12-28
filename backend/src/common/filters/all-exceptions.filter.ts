@@ -6,7 +6,7 @@ import * as path from 'path';
 /** Las contraseñas que se escriben mal también son contraseñas: no van al log */
 function withoutSecrets(body: unknown) {
   if (!body || typeof body !== 'object') return body;
-  return Object.fromEntries(Object.entries(body).map(([key, value]) => [key, /password|token/i.test(key) ? '[oculto]' : value]));
+  return Object.fromEntries(Object.entries(body).map(([key, value]) => [key, /password|token|recovery/i.test(key) ? '[oculto]' : value]));
 }
 
 /**

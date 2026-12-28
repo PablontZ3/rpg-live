@@ -1,7 +1,8 @@
-import { ChatMessage, DiceRollResult, NpcInstance, PointHistoryData, Shop, StartingState } from './types';
+import { Account, AdventureProgress, CharacterStyle, AuthPayload, ChatMessage, DiceRollResult, GameEvent, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
+import { startActivity } from './activity';
 import { reportExpiredSession } from './session';
 
 // Helper para retry con backoff exponencial
@@ -117,11 +118,18 @@ function defaultMessage(status: number): string {
 
 async function request<T>(path: string, options: RequestInit = {}, token?: string, useRetry = false): Promise<T> {
   const isGetRequest = !options.method || options.method === 'GET';
-  if (!isGetRequest && token) return sendOnce<T>(path, options, token);
+  if (!isGetRequest) {
+    const finish = startActivity('Un momento…');
+    try {
+      return await (token ? sendOnce<T>(path, options, token) : call<T>(path, options).then((r) => r.body));
+    } finally {
+      finish();
+    }
+  }
   const executeRequest = async () => (await call<T>(path, options, token)).body;
 
   // Solo reintentar operaciones GET y solo en errores 5xx o de red
-  if (useRetry && isGetRequest) {
+  if (useRetry) {
     return retryWithBackoff(executeRequest, 3, 1000, (error: any) => {
       // Reintentar solo en errores de red o 5xx
       return !error.status || error.status >= 500;
@@ -131,13 +139,39 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
   return executeRequest();
 }
 
+/** El código de recuperación solo llega al crear la cuenta o al usar el anterior */
+type AuthResult = AuthPayload & { recoveryCode?: string };
+
+/** Con la cookie que recuerda la entrada con otra plataforma (backend/src/auth/oauth.controller.ts) */
+const oauth = <T>(path: string, data: object = {}, token?: string) =>
+  request<T>(`/auth/oauth/${path}`, { method: 'POST', body: JSON.stringify(data), credentials: 'include' }, token);
+
+/** Lo que devuelven como mucho `getChatHistory` y `getEventHistory`: con menos, no queda nada anterior. Réplica de backend/src/common/history.ts */
+export const HISTORY_PAGE = 100;
+
 export const api = {
   // --- Auth ---------------------------------------------------------------
   register: (data: { email: string; password: string; displayName: string }) =>
-    request('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+    request<AuthResult>('/auth/register', { method: 'POST', body: JSON.stringify(data) }),
 
   login: (data: { email: string; password: string }) =>
-    request('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+    request<AuthResult>('/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+
+  recoverPassword: (data: { email: string; recoveryCode: string; newPassword: string }) =>
+    request<AuthResult>('/auth/recover', { method: 'POST', body: JSON.stringify(data) }),
+
+  getLoginProviders: () => request<LoginProvider[]>('/auth/oauth', {}, undefined, true),
+  startOauth: (provider: string, data: { returnTo: string; link?: boolean }, token?: string) => oauth<{ url: string }>(`${provider}/start`, data, token),
+  finishOauth: () => oauth<OauthResult>('finish'),
+  createOauthAccount: (displayName: string) => oauth<AuthPayload>('create', { displayName }),
+  connectOauthAccount: (data: { email: string; password: string }) => oauth<AuthPayload>('connect', data),
+  unlinkLogin: (provider: string, token: string) => request<{ message: string }>(`/auth/oauth/${provider}`, { method: 'DELETE' }, token),
+
+  getAccount: (token: string) => request<Account>('/auth/account', {}, token),
+  changePassword: (data: { currentPassword?: string; newPassword: string }, token: string) =>
+    request<{ message: string }>('/auth/change-password', { method: 'POST', body: JSON.stringify(data) }, token),
+  createRecoveryCode: (password: string, token: string) =>
+    request<{ recoveryCode: string }>('/auth/recovery-code', { method: 'POST', body: JSON.stringify({ password }) }, token),
 
   // --- Contenido ------------------------------------------------------------
   getContent: (type: string) => request(`/content/${type}`, {}, undefined, true),
@@ -147,9 +181,9 @@ export const api = {
   getGlobalStats: (token: string) => request('/characters/mine/stats', {}, token),
   previewCharacter: (choice: { raceId: string; classId: string; backgroundId: string }, token: string) =>
     request<StartingState>(`/characters/preview?${new URLSearchParams(choice)}`, {}, token),
-  createCharacter: (data: { name: string; raceId: string; classId: string; backgroundId: string; appearance?: string }, token: string) =>
+  createCharacter: (data: { name: string; raceId: string; classId: string; backgroundId: string } & CharacterStyle, token: string) =>
     request('/characters', { method: 'POST', body: JSON.stringify(data) }, token),
-  updateCharacter: (id: string, data: { name?: string; appearance?: string }, token: string) =>
+  updateCharacter: (id: string, data: { name?: string } & Partial<CharacterStyle>, token: string) =>
     request(`/characters/${id}`, { method: 'PATCH', body: JSON.stringify(data) }, token),
   deleteCharacter: (id: string, token: string) =>
     request(`/characters/${id}`, { method: 'DELETE' }, token),
@@ -159,6 +193,8 @@ export const api = {
     request(`/characters/${id}/full-stats`, {}, token),
   allocateStat: (id: string, stat: string, amount: number, token: string) =>
     request(`/characters/${id}/allocate-stat`, { method: 'POST', body: JSON.stringify({ stat, amount }) }, token),
+  resetPoints: (id: string, token: string) =>
+    request<{ message: string }>(`/characters/${id}/reset-points`, { method: 'POST' }, token),
   getPointHistory: (id: string, token: string) =>
     request<PointHistoryData>(`/characters/${id}/points`, {}, token),
   getSkillTree: (id: string, token: string) =>
@@ -171,6 +207,9 @@ export const api = {
     request(`/characters/${characterId}/inventory/${inventoryItemId}/equip`, { method: 'PATCH', body: JSON.stringify({ slot }) }, token),
   useItem: (characterId: string, inventoryItemId: string, token: string, targetId?: string) =>
     request(`/characters/${characterId}/inventory/${inventoryItemId}/use`, { method: 'POST', body: JSON.stringify({ targetId }) }, token),
+  /** Curar o reanimar con una habilidad, fuera de combate */
+  useSkillOutside: (characterId: string, skillId: string, campaignId: string, targetId: string | undefined, token: string) =>
+    request<{ message: string }>(`/characters/${characterId}/skills/${skillId}/use`, { method: 'POST', body: JSON.stringify({ campaignId, targetId }) }, token),
   adjustMp: (characterId: string, delta: number, token: string) =>
     request(`/characters/${characterId}/mp`, { method: 'PATCH', body: JSON.stringify({ delta }) }, token),
   discardItem: (characterId: string, inventoryItemId: string, quantity: number, token: string) =>
@@ -231,8 +270,36 @@ export const api = {
     request(`/campaigns/${campaignId}/readmit/${userId}`, { method: 'POST' }, token),
   setCampaignStatus: (campaignId: string, status: 'EXPLORATION' | 'PAUSED' | 'FINISHED', token: string) =>
     request(`/campaigns/${campaignId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, token),
+  rest: (campaignId: string, type: 'short' | 'long', token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/rest`, { method: 'POST', body: JSON.stringify({ type }) }, token),
+  /** Lo recibe cada jugador conectado */
+  awardParty: (campaignId: string, award: { xp?: number; gold?: number; items?: { itemId: string; quantity: number }[] }, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/award`, { method: 'POST', body: JSON.stringify(award) }, token),
+  /** Por qué escena va el máster en la aventura preparada; `null` si ya no dirige ninguna */
+  saveAdventure: (campaignId: string, progress: AdventureProgress | null, token: string) =>
+    request(`/campaigns/${campaignId}/adventure`, { method: 'PUT', body: JSON.stringify({ progress }) }, token),
+  /** Separa al grupo: esos jugadores van a la otra escena. Sin nadie, vuelven a estar juntos */
+  splitParty: (campaignId: string, userIds: string[], scene: string | undefined, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/scenes`, { method: 'POST', body: JSON.stringify({ userIds, scene }) }, token),
   addEnemy: (campaignId: string, data: { enemyId: string; displayName?: string }, token: string) =>
     request(`/campaigns/${campaignId}/enemies`, { method: 'POST', body: JSON.stringify(data) }, token),
+  getLoot: (campaignId: string, token: string) => request(`/campaigns/${campaignId}/loot`, {}, token),
+  distributeLoot: (campaignId: string, combatId: string, shares: { characterId: string; gold: number; items: { itemId: string; quantity: number }[] }[], token: string) =>
+    request(`/campaigns/${campaignId}/loot/${combatId}`, { method: 'POST', body: JSON.stringify({ shares }) }, token),
+  renameEnemy: (campaignId: string, enemyInstanceId: string, displayName: string, token: string) =>
+    request(`/campaigns/${campaignId}/enemies/${enemyInstanceId}`, { method: 'PATCH', body: JSON.stringify({ displayName }) }, token),
+  removeAllEnemies: (campaignId: string, token: string) =>
+    request(`/campaigns/${campaignId}/enemies`, { method: 'DELETE' }, token),
+  getEncounters: (token: string) => request('/encounters', {}, token),
+  saveEncounter: (data: { name: string; campaignId: string; enemyInstanceIds: string[] }, token: string) =>
+    request('/encounters', { method: 'POST', body: JSON.stringify(data) }, token),
+  deleteEncounter: (id: string, token: string) => request(`/encounters/${id}`, { method: 'DELETE' }, token),
+  proposeEncounter: (data: { campaignId: string; characterIds: string[]; difficulty: string; category?: string; enemyIds?: string[]; leaderId?: string }, token: string) =>
+    request('/encounters/propose', { method: 'POST', body: JSON.stringify(data) }, token),
+  placeEnemies: (campaignId: string, enemyIds: string[], token: string) =>
+    request('/encounters/place', { method: 'POST', body: JSON.stringify({ campaignId, enemyIds }) }, token),
+  loadEncounter: (id: string, campaignId: string, token: string) =>
+    request(`/encounters/${id}/load`, { method: 'POST', body: JSON.stringify({ campaignId }) }, token),
   removeEnemy: (campaignId: string, enemyInstanceId: string, token: string) =>
     request(`/campaigns/${campaignId}/enemies/${enemyInstanceId}`, { method: 'DELETE' }, token),
   createNpc: (campaignId: string, data: Omit<NpcInstance, 'id'>, token: string) =>
@@ -241,12 +308,15 @@ export const api = {
     request(`/campaigns/${campaignId}/npcs/${npcId}`, { method: 'PATCH', body: JSON.stringify(data) }, token),
   removeNpc: (campaignId: string, npcId: string, token: string) =>
     request(`/campaigns/${campaignId}/npcs/${npcId}`, { method: 'DELETE' }, token),
-  getChatHistory: (campaignId: string, token: string) =>
-    request<ChatMessage[]>(`/chat/${campaignId}/messages`, {}, token),
+  /** Lo último hablado o narrado o, con `before`, lo que va justo antes de ese id */
+  getChatHistory: (campaignId: string, token: string, before?: string) =>
+    request<ChatMessage[]>(`/chat/${campaignId}/messages${before ? `?before=${before}` : ''}`, {}, token),
+  getEventHistory: (campaignId: string, token: string, before: string) =>
+    request<GameEvent[]>(`/narrative/${campaignId}/events?before=${before}`, {}, token),
   getDiceHistory: (campaignId: string, token: string) =>
     request<DiceRollResult[]>(`/dice/${campaignId}/rolls`, {}, token),
   createQuest: (campaignId: string, data: { title: string; description: string }, token: string) =>
-    request(`/campaigns/${campaignId}/quests`, { method: 'POST', body: JSON.stringify(data) }, token),
+    request<{ id: string }>(`/campaigns/${campaignId}/quests`, { method: 'POST', body: JSON.stringify(data) }, token),
   setQuestCompleted: (campaignId: string, questId: string, completed: boolean, token: string) =>
     request(`/campaigns/${campaignId}/quests/${questId}`, { method: 'PATCH', body: JSON.stringify({ completed }) }, token),
   removeQuest: (campaignId: string, questId: string, token: string) =>

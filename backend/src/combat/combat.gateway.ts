@@ -12,14 +12,15 @@ import { BadRequestException, HttpException, UseGuards } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { CombatService } from './combat.service';
-import { CombatOutcome } from './combat-lifecycle.service';
+import { CombatOutcome, CombatState, WayOut } from './combat-lifecycle.service';
+import { ObjectiveSetup } from './combat.objectives';
 import { CombatLogEvent, trimAction } from './combat.log';
 import { ABSENT_AFTER_MS, RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { AccessService } from '../access/access.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
-import { StartCombatDto, UseSkillDto, MoveDto, EndTurnDto, BasicAttackDto } from './dto/combat-events.dto';
+import { StartCombatDto, UseSkillDto, MoveDto, EndTurnDto, BasicAttackDto, GuardDto } from './dto/combat-events.dto';
 import { PrismaService } from '../prisma.service';
 import { ItemUsedEvent } from './events/item-used.event';
 import { CharactersService } from '../characters/characters.service';
@@ -92,7 +93,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       client.emit('exception', { message: isExpected ? error.message : 'No se pudo realizar esa acción.' });
       // Un fallo de verdad (la base de datos, por ejemplo) ha podido dejar un turno a medias
       if (!isExpected && client.data.campaignCode) this.retryUnblock(client.data.campaignCode);
-      console.error(`[${event}] Error:`, error?.message, error?.stack);
+      if (!isExpected) console.error(`[${event}] Error:`, error?.message, error?.stack);
       return undefined;
     }
   }
@@ -118,24 +119,25 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   /**
    * Difunde y guarda lo que acaba de pasar, con el estado ya actualizado. Si con
    * ello el turno se queda sin nadie que lo juegue (el atacante cae por unas
-   * espinas, por ejemplo), pasa al siguiente.
+   * espinas, por ejemplo), pasa al siguiente. `latest`: ese estado, si ya se ha leído.
    */
-  private async broadcast(code: string, combatId: string, event: CombatLogEvent, combatEnded: CombatOutcome) {
-    const state = await this.combat.getCombatState(combatId);
+  private async broadcast(code: string, combatId: string, event: CombatLogEvent, combatEnded: CombatOutcome, latest?: CombatState) {
+    const state = latest ?? (await this.combat.getCombatState(combatId));
+    event = { ...event, round: state.round };
     this.server.to(this.rooms.campaignRoom(code)).emit('combat_state_updated', { ...state, ...event, at: new Date() });
     this.emitCharacterHp(code, state);
     await this.combat.recordLog(combatId, event);
     await this.emitIfFinished(code, combatId, combatEnded);
-    if (!combatEnded) await this.passBlockedTurn(code, combatId);
+    if (!combatEnded) await this.passBlockedTurn(code, combatId, state);
   }
 
-  private async passBlockedTurn(code: string, combatId: string) {
-    const passed = await this.combat.passBlockedTurn(combatId);
+  private async passBlockedTurn(code: string, combatId: string, state: CombatState) {
+    const passed = await this.combat.passBlockedTurn(combatId, state);
     if (passed) await this.broadcastTurns(code, combatId, passed);
   }
 
-  private broadcastTurns(code: string, combatId: string, state: { turnLog: unknown[]; statusLog: unknown[]; combatEnded: CombatOutcome }) {
-    return this.broadcast(code, combatId, { lastAction: { type: 'end_turn' }, turnLog: state.turnLog, statusLog: state.statusLog }, state.combatEnded);
+  private broadcastTurns(code: string, combatId: string, state: CombatState & { turnLog: unknown[]; statusLog: unknown[]; combatEnded: CombatOutcome }) {
+    return this.broadcast(code, combatId, { lastAction: { type: 'end_turn' }, turnLog: state.turnLog, statusLog: state.statusLog }, state.combatEnded, state);
   }
 
   /** Difunde el resultado de un ataque, una habilidad, un movimiento o un objeto */
@@ -160,7 +162,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       if (!campaign) return;
       await this.lock.campaign(campaign.id, async () => {
         const combat = await this.combat.findActiveByCampaign(campaign.id);
-        if (combat) await this.passBlockedTurn(code, combat.id);
+        if (combat) await this.passBlockedTurn(code, combat.id, combat);
       });
     } catch (error: any) {
       console.error('[unblock] Error:', error?.message, error?.stack);
@@ -239,6 +241,36 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
   }
 
+  /** Defenderse, o proteger a un aliado si llega `targetParticipantId` */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('guard')
+  async guard(@ConnectedSocket() client: Socket, @MessageBody() dto: GuardDto) {
+    return this.run(client, 'guard', async () => {
+      const { id, code } = await this.access.assertCanAct(dto.combatId, dto.actorParticipantId, client.data.user.sub);
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, dto.combatId, await this.combat.guard(dto)));
+    });
+  }
+
+  /** Intentar un objetivo del combate */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('attempt_objective')
+  async attemptObjective(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; actorParticipantId: string; objectiveId: string }) {
+    return this.run(client, 'attempt_objective', async () => {
+      const { id, code } = await this.access.assertCanAct(body.combatId, body.actorParticipantId, client.data.user.sub);
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, body.combatId, await this.combat.attemptObjective(body.combatId, body.actorParticipantId, body.objectiveId)));
+    });
+  }
+
+  /** Un caído que ya no tira para levantarse anima a un compañero */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('cheer')
+  async cheer(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; actorParticipantId: string; targetParticipantId: string }) {
+    return this.run(client, 'cheer', async () => {
+      const { id, code } = await this.access.assertCanAct(body.combatId, body.actorParticipantId, client.data.user.sub);
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, body.combatId, await this.combat.cheer(body.combatId, body.actorParticipantId, body.targetParticipantId)));
+    });
+  }
+
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('move')
   async move(@ConnectedSocket() client: Socket, @MessageBody() dto: MoveDto) {
@@ -263,15 +295,21 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return this.run(client, 'end_turn', async () => {
       const { id, code } = await this.access.assertCombatMember(dto.combatId, client.data.user.sub);
       return this.lock.campaign(id, async () => {
-        const { status, round, participants, turnIndex } = await this.combat.getCombatState(dto.combatId);
-        const current = participants[turnIndex];
-        if (status !== 'ACTIVE' || isStaleTurn(dto, { participantId: current?.id, round })) return;
+        const turn = await this.combat.currentTurn(dto.combatId);
+        if (turn.status !== 'ACTIVE' || isStaleTurn(dto, turn)) return;
         // Lo termina el máster o quien lleva al personaje que está jugando ahora
-        await this.access.assertCanAct(dto.combatId, current?.id, client.data.user.sub);
+        await this.access.assertCanAct(dto.combatId, turn.participantId, client.data.user.sub);
 
-        const state = await this.combat.endTurn(dto.combatId);
-        await this.broadcastTurns(code, dto.combatId, state);
-        return state;
+        // Los turnos de los enemigos llegan todos juntos al final: mientras, que nadie crea que se ha parado
+        const room = this.server.to(this.rooms.campaignRoom(code));
+        room.emit('turns_resolving', true);
+        try {
+          const state = await this.combat.endTurn(dto.combatId);
+          await this.broadcastTurns(code, dto.combatId, state);
+          return state;
+        } finally {
+          room.emit('turns_resolving', false);
+        }
       });
     });
   }
@@ -292,6 +330,49 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         });
         await this.broadcastNotice(campaign.code, combatId, this.hpNotice(entity, applied), combatEnded);
       });
+    });
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_set_status')
+  async dmSetStatus(@ConnectedSocket() client: Socket, @MessageBody() body: { participantId: string; statusId: string; duration: number }) {
+    return this.run(client, 'dm_set_status', async () => {
+      const { combatId, campaign } = await this.access.assertParticipantMaster(body.participantId, client.data.user.sub);
+      await this.lock.campaign(campaign.id, async () => {
+        const message = await this.combat.dmSetStatus(body.participantId, body.statusId, body.duration);
+        await this.broadcastNotice(campaign.code, combatId, message);
+      });
+    });
+  }
+
+  /** Un enemigo se rinde o huye */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_enemy_leaves')
+  async dmEnemyLeaves(@ConnectedSocket() client: Socket, @MessageBody() body: { participantId: string; how: WayOut }) {
+    return this.run(client, 'dm_enemy_leaves', async () => {
+      const { combatId, campaign } = await this.access.assertParticipantMaster(body.participantId, client.data.user.sub);
+      await this.lock.campaign(campaign.id, async () => {
+        const { message, combatEnded } = await this.combat.enemyLeaves(body.participantId, body.how);
+        await this.broadcastNotice(campaign.code, combatId, message, combatEnded);
+      });
+    });
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_add_objective')
+  async dmAddObjective(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; name: string } & ObjectiveSetup) {
+    return this.run(client, 'dm_add_objective', async () => {
+      const { id, code } = await this.access.assertCombatMaster(body.combatId, client.data.user.sub);
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, body.combatId, await this.combat.addObjective(body.combatId, body)));
+    });
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_remove_objective')
+  async dmRemoveObjective(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; objectiveId: string }) {
+    return this.run(client, 'dm_remove_objective', async () => {
+      const { id, code } = await this.access.assertCombatMaster(body.combatId, client.data.user.sub);
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, body.combatId, await this.combat.removeObjective(body.combatId, body.objectiveId)));
     });
   }
 

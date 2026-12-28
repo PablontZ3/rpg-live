@@ -1,51 +1,76 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { CheckNotice } from './check-notice';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { rankStats, skillAtRank, skillRequiredLevel, skillWarnings } from '@/lib/skills';
 import { PointHistory } from '@/components/shared/PointHistory';
 import { characterSnapshot, describeChanges, forgetPlayed, lastSeen, rememberSeen } from '@/lib/characterChanges';
+import { useCampaignRefresh } from '@/hooks/useCampaignRefresh';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
 import { formatItemStatsMultiline } from '@/lib/itemStats';
-import { describePvp, distanceBetween, isOffline, isStanding, participantEntity, participantName, sameSide } from '@/lib/combat';
+import { alsoStruck, deathSaveText, guardianOf, describePvp, distanceBetween, isFightElsewhere, isOffline, isOut, isStanding, participantEntity, participantName, sameSide, shortList } from '@/lib/combat';
 import { cellKey, reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { AbsentNotice } from '@/components/shared/AbsentNotice';
 import { CharacterSwitchNotice } from '@/components/shared/CharacterSwitchNotice';
 import { ChatPanel } from '@/components/shared/ChatPanel';
+import { MasterTyping } from '@/components/shared/MasterTyping';
+import { HealingPanel } from './healing-panel';
+import { CheerControls } from '@/components/shared/CheerControls';
+import { CombatObjectives } from '@/components/shared/CombatObjectives';
+import { otherScene } from '@/lib/scenes';
 import { StoryPanel } from './story-panel';
+import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
+import { ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
+import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPortrait';
 import { ShopPanel } from './shop-panel';
 import { CraftingPanel } from './crafting-panel';
+import { PartyPanel } from './party-panel';
 import { ItemActions } from './item-actions';
+import { CraftingUse } from '@/components/shared/CraftingUse';
 import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
+import { useTurnAlert } from '@/hooks/useTurnAlert';
+import { UnreadBadge } from '@/components/shared/UnreadBadge';
+import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
+import { useTutorial } from '@/hooks/useHelp';
+import { HelpButtons, TutorialOffer } from '@/components/help/HelpButtons';
 import { itemDefinition } from '@/lib/economy';
 import { StatBar } from '@/components/shared/StatBar';
 import { ActionTracker } from '@/components/shared/ActionTracker';
+import { CombatNow } from '@/components/shared/CombatNow';
 import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { SkillTooltip } from '@/components/shared/SkillTooltip';
+import { AuthGate } from '@/components/shared/AuthGate';
 import { SessionButtons } from '@/components/shared/SessionButtons';
 import { CampaignImage } from '@/components/shared/CampaignImage';
-import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable, SessionExpiredNotice } from '@/components/shared/Notices';
+import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
+import { AreaPreviewDialog } from '@/components/shared/AreaPreviewDialog';
 import { TargetSelect, sortTargets } from '@/components/shared/TargetSelect';
+import { questReward } from '@/lib/quests';
+import { Fold } from '@/components/shared/Fold';
+import { SHORT_LIST, groupItems, itemGroup } from '@/lib/itemGroups';
+import { GuardControls } from '@/components/shared/GuardControls';
 import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFireDialog';
+import { LoadingText } from '@/components/shared/Working';
 import { StatusList } from '@/components/shared/StatusList';
 import { Character, CombatParticipant, CombatState, Shop } from '@/lib/types';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
 
 // Lazy load componentes pesados que solo se usan condicionalmente
 const CombatGrid = dynamic(() => import('@/components/shared/CombatGrid').then(mod => ({ default: mod.CombatGrid })), {
-  loading: () => <div className="text-center text-parchment-500">Cargando mapa...</div>,
+  loading: () => <LoadingText text="Cargando mapa…" />,
   ssr: false,
 });
 
 const SkillTree = dynamic(() => import('@/components/shared/SkillTree').then(mod => ({ default: mod.SkillTree })), {
-  loading: () => <div className="text-center text-parchment-500">Cargando habilidades...</div>,
+  loading: () => <LoadingText text="Cargando habilidades…" />,
   ssr: false,
 });
 
@@ -77,23 +102,16 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   const socket = useCampaignSocket({ token: campaign ? token : null, campaignCode: code });
   const { lobby, gameStarted, campaignChangedAt, resourceUpdate, itemGranted, combatOutcome, syncCharacterHp, hydrateEvents, hydrateChat } = socket;
 
-  // Con varios jugadores se piden muchas veces seguidas: solo vale la última, aunque una anterior tarde más
-  const latestRequest = useRef(0);
-  const refreshCampaign = useCallback((t: string) => {
-    const request = ++latestRequest.current;
-    api.getCampaign(code, t).then((c: any) => {
-      if (request !== latestRequest.current) return;
-      setLoadError(null);
-      setCampaign(c);
-      syncCharacterHp(c.members);
-    }).catch((error: any) => {
-      if (request !== latestRequest.current) return;
-      if (error.status === 401) return; // la sesión ha caducado: useSession vuelve al inicio de sesión
-      // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
-      if (error.status === 404) setCampaign(null);
-      setLoadError(error.message);
-    });
-  }, [code, syncCharacterHp]);
+  const refreshCampaign = useCampaignRefresh(code, (c) => {
+    setLoadError(null);
+    setCampaign(c);
+    syncCharacterHp(c.members);
+  }, (error) => {
+    if (error.status === 401) return; // la sesión ha caducado: useSession vuelve al inicio de sesión
+    // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
+    if (error.status === 404) setCampaign(null);
+    setLoadError(error.message);
+  });
 
   useEffect(() => {
     if (!token) return;
@@ -165,7 +183,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
     if (campaignChangedAt && token) refreshCampaign(token);
   }, [campaignChangedAt, token, refreshCampaign]);
 
-  if (!token) return <AuthGate code={code} expired={expired} onAuth={setToken} />;
+  if (!token) return <AuthGate title={`Sala ${code}`} subtitle="Inicia sesión o crea una cuenta para unirte." expired={expired} onAuth={setToken} />;
   if (!campaign) {
     return loadError
       ? <RoomUnavailable message={loadError} onRetry={() => { setLoadError(null); refreshCampaign(token); }} />
@@ -199,65 +217,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
 function Loading({ text }: { text: string }) {
   return (
     <main className="min-h-screen flex items-center justify-center">
-      <p className="text-parchment-500 font-display">{text}</p>
-    </main>
-  );
-}
-
-function AuthGate({ code, expired, onAuth }: { code: string; expired: boolean; onAuth: (t: string) => void }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    try {
-      const result: any =
-        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName });
-      localStorage.setItem('rpg_token', result.accessToken);
-      onAuth(result.accessToken);
-    } catch (err: any) {
-      setError(err.message);
-    }
-  }
-
-  return (
-    <main className="min-h-screen flex items-center justify-center px-4">
-      <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
-        <h1 className="text-2xl text-gold-500">Sala {code}</h1>
-        <p className="text-sm text-parchment-700">Inicia sesión o crea una cuenta para unirte.</p>
-
-        {expired && <SessionExpiredNotice />}
-
-        {/* Selector de modo más visible */}
-        <div className="flex gap-2 border-b border-stone-700 pb-3">
-          <button
-            type="button"
-            onClick={() => setMode('login')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'login' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('register')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'register' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Crear cuenta
-          </button>
-        </div>
-
-        {mode === 'register' && (
-          <input placeholder="Nombre" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" required />
-        )}
-        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" type="email" required />
-        <input placeholder="Contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" minLength={8} required />
-        {error && <p className="text-ember-400 text-sm">{error}</p>}
-        <button className="btn-primary w-full">{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
-      </form>
+      <LoadingText text={text} className="font-display" />
     </main>
   );
 }
@@ -307,6 +267,7 @@ function JoinPrompt({ code, token, myCharacters, onJoined }: any) {
 }
 
 function WaitingRoom({ campaign, membership, members, socket }: any) {
+  useTutorial('espera');
   const { setReadyLive, actionError, clearActionError, connectionLost, presence, messages, diceRolls, chatError, sendMessage, rollDice } = socket;
 
   return (
@@ -316,15 +277,19 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
           <p className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Esperando a que el Máster inicie la partida…</p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <HelpButtons id="espera" />
           <SessionButtons />
+        </div>
       </header>
 
       <ConnectionNotice lost={connectionLost} />
+      <MasterTyping writing={socket.masterTyping} />
       <CampaignImage url={campaign.imageUrl} className="w-full h-40 mb-4" />
       <div className="mb-4 empty:hidden"><ErrorNotice message={actionError} onClose={clearActionError} /></div>
       <AbsentNotice campaign={campaign} presence={presence} className="mb-4" />
 
-      <div className="panel p-4 mb-4">
+      <div data-tour="ready" className="panel p-4 mb-4">
         <p className="text-sm text-parchment-500 mb-1">Tu personaje en esta partida</p>
         <p className="text-parchment-100 font-display text-lg mb-3">{membership.character?.name ?? 'Sin personaje asignado'}</p>
         <button onClick={() => setReadyLive(campaign.id, !membership.isReady)} className={membership.isReady ? 'btn-secondary' : 'btn-primary'}>
@@ -332,12 +297,12 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
         </button>
       </div>
 
-      <div className="panel p-4">
+      <div data-tour="waiting-players" className="panel p-4">
         <p className="text-sm text-parchment-500 mb-3">Jugadores en la sala</p>
         <ul className="space-y-1 text-sm font-mono">
           {members.map((m: any) => (
             <li key={m.id} className="flex justify-between">
-              <span>{m.user?.displayName ?? 'Jugador'} {m.character ? `— ${m.character.name}` : ''}</span>
+              <span>{m.user?.displayName ?? 'Jugador'} {m.character && <>— <PortraitIcon character={m.character} className="inline w-4 h-4 align-text-bottom" /> {m.character.name}</>}</span>
               <span className={m.isReady ? 'text-arcane-400' : 'text-parchment-700'}>{m.isReady ? 'Preparado' : 'Esperando'}</span>
             </li>
           ))}
@@ -348,9 +313,11 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
         <h2 className="text-sm text-parchment-500 mb-3">Chat</h2>
         <ChatPanel
           messages={messages}
+          userId={membership.userId}
           rolls={diceRolls}
           channels={['GROUP', 'GLOBAL', 'MASTER_PRIVATE']}
           error={chatError}
+          onLoadOlder={socket.hasOlderMessages ? () => socket.loadOlderMessages(campaign.id) : undefined}
           onSend={(channel, text) => sendMessage({ campaignId: campaign.id, channel, text, characterId: membership.character.id })}
           onRoll={(command) => rollDice(command, 'all')}
         />
@@ -363,20 +330,43 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   const [tab, setTab] = useState<Tab>('personaje');
   const [targetId, setTargetId] = useState(''); // aquí, para no perder el objetivo al ir al mapa y volver
   const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number; maxMp: number; critChance: number } | null>(null);
-  const { combatState, events, messages, diceRolls, sendMessage, rollDice, useSkill, basicAttack, endTurn, combatError, clearCombatError, characterHp, combatLog, combatOutcome, combatSummary, clearCombatOutcome, chatError, connectionLost, itemGranted, presence } = socket;
+  const { events, messages, unreadMessages, markMessagesRead, diceRolls, sendMessage, rollDice, useSkill, basicAttack, guard, endTurn, combatError, clearCombatError, acting, characterHp, combatLog, combatSummary, clearCombatOutcome, chatError, connectionLost, itemGranted, presence } = socket;
+  // Con el grupo separado, el combate de la otra escena no le afecta: es como si no lo hubiera
+  const fightElsewhere = !!socket.combatState && isFightElsewhere(socket.combatState.participants, campaign.members, character.id);
+  const combatState: CombatState | null = fightElsewhere ? null : socket.combatState;
+  const tabBar = useRef<HTMLElement>(null);
+  const tabContent = useRef<HTMLDivElement>(null);
+  /** En el móvil las pestañas están abajo y su contenido puede quedar fuera de la vista: hay que llevar hasta él */
+  function openTab(next: Tab) {
+    setTab(next);
+    if (window.matchMedia('(max-width: 639px)').matches) requestAnimationFrame(() => tabContent.current?.scrollIntoView({ behavior: 'smooth' }));
+  }
+  useEffect(() => {
+    const bar = tabBar.current;
+    const current = bar?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (bar && current) bar.scrollTo({ left: current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2, behavior: 'smooth' });
+  }, [tab]);
+  useEffect(() => {
+    if (tab === 'chat') markMessagesRead();
+  }, [tab, unreadMessages]);
+  const wasElsewhere = useRef(false);
+  if (socket.combatState) wasElsewhere.current = fightElsewhere;
+  const combatOutcome = wasElsewhere.current ? null : socket.combatOutcome;
+  const ownScene = campaign.members.find((m: any) => m.character?.id === character.id)?.scene ?? null;
+  const splitScene = otherScene(campaign.members);
   const liveHp = characterHp[character.id]?.currentHp ?? character.currentHp;
 
   const myParticipant = combatState?.participants.find((p: any) => p.character?.id === character.id);
   const klass = classTemplates.find((c) => c.id === character.classId);
   const resourceName = klass?.resourceName ?? 'Recurso';
-  const liveMp = myParticipant?.character.currentMp ?? character.currentMp;
+  const liveMp = myParticipant?.character?.currentMp ?? character.currentMp;
 
   // Lo que el máster tiene abierto ahora; en combate no se comercia ni se fabrica
   const [shops, setShops] = useState<Shop[]>([]);
   useEffect(() => {
     api.getShops().then(setShops).catch((error) => console.error('No se pudieron cargar las tiendas:', error));
   }, []);
-  const canTrade = !combatState && campaign.status === 'EXPLORATION';
+  const canTrade = !combatState && (campaign.status === 'EXPLORATION' || fightElsewhere);
   const shop = canTrade ? shops.find((s) => s.id === campaign.openShopId) : undefined;
   const tabs: Tab[] = [
     // En combate, el mapa va primero: en el móvil la última pestaña queda fuera de la pantalla
@@ -397,9 +387,12 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   useAutoClear(shopNotice, () => setShopNotice(null));
 
   // Al empezar un combate, o al volver en mitad de uno, lo primero es verlo
-  const fightingIn = myParticipant ? combatState.id : null;
+  const fightingIn = combatState && myParticipant ? combatState.id : null;
   useEffect(() => {
-    if (fightingIn) setTab('mapa');
+    if (!fightingIn) return;
+    setTab('mapa');
+    // En el móvil, el turno, la vida y el mapa pasan arriba: quien estuviera a media lista vería cualquier otra cosa
+    if (window.matchMedia('(max-width: 639px)').matches) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   }, [fightingIn]);
 
   const [seenGift, setSeenGift] = useState<any>(null);
@@ -432,17 +425,38 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   }, [character]);
 
   const myTurn = useMemo(() => {
-    if (!combatState) return false;
+    if (!combatState || socket.replay) return false; // lo que se está enseñando ya pasó: una tirada de salvación, un turno perdido
     const current = combatState.participants?.[combatState.turnIndex];
     return current?.character?.id === character.id;
-  }, [combatState, character]);
+  }, [combatState, character, socket.replay]);
+  const { muted, toggleMuted } = useTurnAlert(myTurn);
+
+  // En combate no se abre ninguno solo: taparía el turno
+  const screen = tab === 'mapa' ? 'combate-mapa' : tab === 'habilidades' && myParticipant ? 'combate-acciones' : tab;
+  useTutorial(screen, !!combatState);
+
+  // Luchando con el móvil, lo primero son los avisos, la vida y las pestañas: `UP_FRONT` pasa por delante de lo demás
+  const front = myParticipant ? UP_FRONT : '';
+  const lastEvent = events[0];
 
   return (
-    <main className="min-h-screen flex flex-col">
+    <main className="min-h-screen flex flex-col max-sm:pb-14">
+      {combatState && myParticipant && (
+        <div className={`sm:hidden mx-4 my-3 space-y-2 ${front}`}>
+          <p role="status" className={`px-3 py-2 rounded-sm text-sm font-mono ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
+            {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round} · ${participantName(combatState.participants[combatState.turnIndex])}`}
+          </p>
+          {lastEvent && <a href="#historia" className="block truncate text-xs text-gold-500">📜 {lastEvent.text}</a>}
+        </div>
+      )}
       <header className="panel m-4 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl text-gold-500">{character.name}</h1>
-          <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)}{character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · <span className="text-gold-500">{character.gold} oro</span></p>
+        <div className="flex items-center gap-3 min-w-0">
+          <CharacterPortrait character={character} className="w-14 h-14" />
+          <div className="min-w-0">
+            <h1 className="text-2xl text-gold-500 break-words">{character.name}</h1>
+            <CharacterTitle character={character} />
+            <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)}{character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · <span className="text-gold-500">{character.gold} oro</span></p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {combatState && (
@@ -450,15 +464,20 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round} · ${participantName(combatState.participants[combatState.turnIndex])}${isOffline(combatState.participants[combatState.turnIndex], presence, campaign.masterId) ? ' (sin conexión)' : ''}`}
             </div>
           )}
+          <TurnSoundButton muted={muted} onToggle={toggleMuted} />
+          <HelpButtons id={screen} />
           <SessionButtons />
         </div>
       </header>
 
-      <ConnectionNotice lost={connectionLost} />
+      <div className={front}><ConnectionNotice lost={connectionLost} /></div>
+      <MasterTyping writing={socket.masterTyping} aboveTabs />
       <CampaignStatusNotice status={campaign.status} className="mx-4 mb-4" />
       <AbsentNotice campaign={campaign} presence={presence} className="mx-4 mb-4" />
 
-      <div className="mx-4 mb-4 grid grid-cols-2 gap-3">
+      <div className={front}><CheckNotice checks={socket.checks} characterId={character.id} combatId={myParticipant && combatState?.id} error={socket.checkError} onClearError={socket.clearCheckError} onRoll={(checkId) => socket.sendCheck('roll_check', { checkId })} /></div>
+
+      <div data-tour="vitals" className={`mx-4 mb-4 grid grid-cols-2 gap-3 ${front}`}>
         {/* Al subir de nivel, la vida nueva llega antes que su máximo: nunca se enseña por encima */}
         <StatBar label="Vida" current={liveHp} max={Math.max(fullStats?.maxHp ?? 0, liveHp)} color="ember" />
         <StatBar label={resourceName} current={liveMp} max={Math.max(fullStats?.maxMp ?? 0, liveMp)} color="arcane" />
@@ -475,7 +494,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
       {combatOutcome && !combatState && (
         <div className="mx-4 mb-4">
-          <CombatOutcomeBanner outcome={combatOutcome} summary={combatSummary} entries={combatLog} onClose={clearCombatOutcome} />
+          <CombatOutcomeBanner outcome={combatOutcome} summary={combatSummary} entries={combatLog} participants={socket.lastParticipants} onClose={clearCombatOutcome} />
         </div>
       )}
 
@@ -502,21 +521,30 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       {shop && tab !== 'tienda' && (
         <div role="status" className="mx-4 mb-4 panel border-gold-500 p-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-parchment-300">Habéis llegado a una tienda: <span className="text-gold-500">{shop.name}</span></p>
-          <button onClick={() => setTab('tienda')} className="btn-primary px-3 py-1 text-sm">Entrar</button>
+          <button onClick={() => openTab('tienda')} className="btn-primary px-3 py-1 text-sm">Entrar</button>
         </div>
       )}
 
-      <StoryPanel events={events} />
+      {splitScene && (
+        <p role="status" className="mx-4 mb-4 text-sm text-parchment-300 bg-stone-900 border border-stone-600 rounded-sm px-3 py-2">
+          {ownScene ? `Os habéis separado: estás en «${ownScene}».` : `Os habéis separado: parte del grupo está en «${splitScene}».`} El canal del grupo solo llega a quienes están contigo.
+          {fightElsewhere && ' Los demás están luchando; mientras, puedes seguir con lo tuyo.'}
+        </p>
+      )}
 
-      <nav className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap">
+      <StoryPanel events={events} members={campaign.members} userId={decodeUserId(token)!} onVote={campaign.status === 'FINISHED' ? undefined : socket.voteEvent} onLoadOlder={socket.hasOlderEvents ? () => socket.loadOlderEvents(campaign.id) : undefined} />
+
+      {/* En el móvil, en una fila fija abajo que se desliza: arriba quedaban lejos del pulgar y ocupaban tres */}
+      <nav ref={tabBar} data-tour="player-tabs" aria-label="Secciones" className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap max-sm:fixed max-sm:bottom-0 max-sm:inset-x-0 max-sm:z-30 max-sm:mx-0 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:bg-stone-950 max-sm:border-b-0 max-sm:border-t max-sm:pb-[env(safe-area-inset-bottom)]">
         {tabs.map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={`px-3 sm:px-4 py-2 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}</button>
+          <button key={t} aria-pressed={tab === t} onClick={() => openTab(t)} className={`px-3 sm:px-4 py-2 max-sm:py-3 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}{t === 'chat' && <UnreadBadge count={unreadMessages} />}</button>
         ))}
       </nav>
 
-      <div className="flex-1 m-4 panel p-4 sm:p-6">
+      <div ref={tabContent} className={`flex-1 m-4 scroll-mt-2 panel p-4 sm:p-6 flex flex-col ${combatState && tab === 'mapa' ? 'lg:grid lg:grid-cols-2 lg:gap-x-6 lg:content-start lg:grid-rows-[auto_1fr]' : ''} ${front}`}>
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
-          <div className="space-y-3 mb-4 empty:hidden">
+          <div className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'lg:col-start-2' : ''}`}>
+            {myParticipant && <TutorialOffer id={screen} />}
             {combatError && (
               <button onClick={clearCombatError} className="block w-full text-left text-sm text-ember-400 bg-ember-600/10 border border-ember-600 rounded-sm px-3 py-2">
                 {combatError} (toca para cerrar)
@@ -527,11 +555,23 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
                 Combate entre jugadores{myParticipant?.team && combatState.pvp.mode === 'teams' ? ` · vas en el equipo ${myParticipant.team}` : ''}: {describePvp(combatState.pvp)}.
               </p>
             )}
-            {!myTurn && <OfflineTurnNotice current={combatState.participants[combatState.turnIndex]} presence={presence} masterId={campaign.masterId} />}
-            <CombatFeed entries={combatLog} />
+            <CombatNow entries={combatLog} participants={combatState.participants} current={combatState.participants[combatState.turnIndex]} me={myParticipant} replay={socket.replay} onSkip={socket.skipReplay} />
+            {!myTurn && !socket.replay && <OfflineTurnNotice current={combatState.participants[combatState.turnIndex]} presence={presence} masterId={campaign.masterId} />}
           </div>
         )}
-        {tab === 'personaje' && <StatsTab character={character} fullStats={fullStats} background={backgrounds.find((b) => b.id === character.backgroundId)} />}
+        {/* En el móvil, primero el mapa y luego lo que ha pasado */}
+        {combatState && (tab === 'habilidades' || tab === 'mapa') && (
+          <fieldset disabled={acting} className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'max-sm:order-last max-sm:mt-4 max-sm:mb-0 lg:col-start-2' : ''}`}>
+            <CombatObjectives objectives={combatState.objectives} actor={myTurn ? myParticipant : null} onAttempt={(objectiveId) => socket.attemptObjective({ combatId: combatState.id, actorParticipantId: myParticipant!.id, objectiveId })} />
+            <CombatFeed entries={combatLog} participants={combatState.participants} me={myParticipant} />
+          </fieldset>
+        )}
+        {tab === 'personaje' && (
+          <div className="space-y-6">
+            <StatsTab character={character} fullStats={fullStats} background={backgrounds.find((b) => b.id === character.backgroundId)} />
+            <PartyPanel members={campaign.members} ownCharacterId={character.id} characterHp={characterHp} presence={presence} classTemplates={classTemplates} />
+          </div>
+        )}
         {tab === 'inventario' && <InventoryTab campaignId={campaign.id} canTrade={canTrade} character={character} token={token} itemTemplates={itemTemplates} combatState={combatState} members={campaign.members ?? []} onChanged={onCharacterChanged} />}
         {tab === 'tienda' && shop && <ShopPanel shop={shop} campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
         {tab === 'fabricar' && canTrade && <CraftingPanel campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
@@ -540,6 +580,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             resourceName={resourceName}
             presence={presence}
             myTurn={myTurn}
+            acting={acting}
             combatState={combatState}
             character={character}
             skillTemplates={skillTemplates}
@@ -559,6 +600,15 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               if (!actor) return;
               basicAttack({ combatId: combatState.id, actorParticipantId: actor.id, targetParticipantId: targetId });
             }}
+            onGuard={(targetParticipantId?: string) => {
+              if (combatState && myParticipant) guard({ combatId: combatState.id, actorParticipantId: myParticipant.id, targetParticipantId });
+            }}
+            onCheer={(targetParticipantId: string) => {
+              if (combatState && myParticipant) socket.cheer({ combatId: combatState.id, actorParticipantId: myParticipant.id, targetParticipantId });
+            }}
+            healing={!myParticipant && !['PAUSED', 'FINISHED'].includes(campaign.status) && (
+              <HealingPanel campaignId={campaign.id} character={character} members={campaign.members} characterHp={characterHp} skillTemplates={skillTemplates} klass={klass} token={token} onChanged={onCharacterChanged} />
+            )}
             onEndTurn={() => combatState && endTurn(combatState)}
             token={token}
             onCharacterChanged={onCharacterChanged}
@@ -566,33 +616,31 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         )}
         {tab === 'nivel' && <LevelPanel character={character} inCombat={!!myParticipant} token={token} onChanged={onCharacterChanged} />}
         {tab === 'misiones' && (
-          <ul className="space-y-2 text-sm text-parchment-500">
-            {campaign.quests?.length ? campaign.quests.map((q: any) => (
-              <li key={q.id} className="border border-stone-700 rounded-sm p-3">
-                <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
-                {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
-                {q.xpReward && <p className="text-xs text-arcane-400 mt-1">{q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar, si estás conectado o te has ido hace menos de un minuto'}</p>}
-              </li>
-            )) : <li className="text-parchment-700">Sin misiones activas todavía.</li>}
-          </ul>
+          <QuestsTab quests={campaign.quests ?? []} itemTemplates={itemTemplates} />
         )}
         {tab === 'chat' && (
           <ChatPanel
             messages={messages}
+            userId={decodeUserId(token)}
             rolls={diceRolls}
             channels={['GROUP', 'GLOBAL', 'COMBAT', 'MASTER_PRIVATE']}
             error={chatError}
+            onLoadOlder={socket.hasOlderMessages ? () => socket.loadOlderMessages(campaign.id) : undefined}
             onSend={(channel, text) => sendMessage({ campaignId: campaign.id, channel, text, characterId: character.id })}
             onRoll={(command) => rollDice(command, 'all')}
           />
         )}
+        {/* En pantallas anchas, el mapa a un lado y lo que pasa al otro: así se ven a la vez */}
         {tab === 'mapa' && combatState && (
-          <MapTab combatState={combatState} characterId={character.id} presence={presence} masterId={campaign.masterId} moveParticipant={socket.move} />
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2"><MapTab isMyTurn={myTurn} combatState={combatState} characterId={character.id} presence={presence} masterId={campaign.masterId} acting={acting} changes={socket.lastChanges} moveParticipant={socket.move} /></div>
         )}
       </div>
     </main>
   );
 }
+
+/** En el móvil, por delante de lo que no lo lleve */
+const UP_FRONT = 'max-sm:-order-1';
 
 /** Quita un aviso pasado un rato, por si nadie lo toca */
 function useAutoClear(notice: unknown, clear: () => void) {
@@ -601,6 +649,29 @@ function useAutoClear(notice: unknown, clear: () => void) {
     const timer = setTimeout(clear, 15000);
     return () => clearTimeout(timer);
   }, [notice]);
+}
+
+function QuestsTab({ quests, itemTemplates }: { quests: any[]; itemTemplates: any[] }) {
+  const pending = quests.filter((q) => !q.completed);
+  const done = quests.filter((q) => q.completed);
+  const list = (some: any[]) => (
+    <ul className="space-y-2">
+      {some.map((q) => (
+        <li key={q.id} className="border border-stone-700 rounded-sm p-3">
+          <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
+          {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
+          {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">{questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar'}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+  return (
+    <div data-tour="quests" className="space-y-3 text-sm text-parchment-500">
+      {pending.length > 0 ? list(pending) : <p className="text-parchment-700">No tenéis misiones pendientes.</p>}
+      {pending.some((q) => questReward(q, itemTemplates)) && <p className="text-xs text-parchment-700">La recompensa la recibe quien esté conectado al completarla, o se haya ido hace menos de un minuto.</p>}
+      {done.length > 0 && <Fold title="Completadas" count={done.length}>{list(done)}</Fold>}
+    </div>
+  );
 }
 
 function itemTooltip(def: any, statusTemplates: any[]): string {
@@ -612,8 +683,11 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   const [targets, setTargets] = useState<Record<string, string>>({});
   const [openActions, setOpenActions] = useState<string | null>(null);
+  const [detailed, setDetailed] = useState<string | null>(null);
   const { run, busy, notice } = useAction(onChanged);
-  const companions = members.map((m: any) => m.character).filter((c: any) => c && c.id !== character.id);
+  // Con el grupo separado, solo quien está en la misma escena
+  const scene = members.find((m: any) => m.character?.id === character.id)?.scene ?? null;
+  const companions = members.filter((m: any) => m.character && m.character.id !== character.id && (m.scene ?? null) === scene).map((m: any) => m.character);
   const items = character.inventory ?? [];
 
   // En combate, usar un objeto o cambiar de equipo es la acción secundaria del turno propio
@@ -634,15 +708,23 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
     run(() => api.equipItem(character.id, item.id, item.equippedSlot ? null : slotFor(def.equipable.slot, items), token));
   const use = (item: any, targetId?: string) => run(() => api.useItem(character.id, item.id, token, targetId));
 
-  /** Objetivos posibles de un consumible, o null si no hay que elegir */
-  function targetOptions(def: any): { id: string; name: string }[] | null {
+  /** Objetivos posibles de un consumible, o null si no hay que elegir. Con `far` sale, pero hay que acercarse */
+  function targetOptions(def: any): { id: string; name: string; far?: boolean }[] | null {
     if (def?.usable?.target === 'enemy') {
       return (combatState?.participants ?? [])
         .filter((p: any) => me && !sameSide(me, p) && isStanding(p))
         .map((p: any) => ({ id: participantEntity(p)!.id, name: participantName(p) }));
     }
+    if (def?.usable?.target === 'ally') {
+      const allies = combatState && me
+        ? combatState.participants
+          .filter((p: any) => p.id !== me.id && sameSide(me, p) && isStanding(p) && (p.character || (p.npc && def.usable.effect !== 'restore_mana')))
+          .map((p: any) => ({ id: participantEntity(p)!.id, name: participantName(p), far: distanceBetween(me, p) > 1 }))
+        : companions.filter((c: any) => c.currentHp > 0).map((c: any) => ({ id: c.id, name: c.name }));
+      return allies.length > 0 ? [{ id: character.id, name: 'Para ti' }, ...allies] : null;
+    }
     if (def?.usable?.target === 'fallen_ally') {
-      const allies = combatState ? combatState.participants.filter((p: any) => me && sameSide(me, p)).map((p: any) => p.character) : members.map((m: any) => m.character);
+      const allies = combatState ? combatState.participants.filter((p: any) => me && sameSide(me, p)).map((p: any) => p.character) : companions;
       return allies.filter((c: any) => c && c.id !== character.id && c.currentHp <= 0).map((c: any) => ({ id: c.id, name: c.name }));
     }
     return null;
@@ -654,17 +736,21 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
     const equipable = !!(def?.equipable);
     const usable = !!(def?.usable);
     const isEquipped = item.equippedSlot !== null;
+    const showMore = detailed === item.id;
     const options = usable ? targetOptions(def) : null;
-    const targetId = options?.find((o) => o.id === targets[item.id])?.id ?? options?.[0]?.id;
+    const targetId = options?.find((o) => o.id === targets[item.id] && !o.far)?.id ?? options?.[0]?.id;
 
     return (
       <li key={item.id} className="border border-stone-700 rounded-sm p-3" title={itemTooltip(def, statusTemplates)}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex-1 basis-48">
-            <p className="text-parchment-100">{name} {item.quantity > 1 ? `×${item.quantity}` : ''}</p>
-            {def?.description && <p className="text-xs text-parchment-700 mb-1">{def.description}</p>}
+            {isEquipped && <p className="text-xs text-gold-500">{slotName(item.equippedSlot)}</p>}
+            <button type="button" onClick={() => setDetailed(showMore ? null : item.id)} aria-expanded={showMore} className="text-left text-parchment-100">
+              {name} {item.quantity > 1 ? `×${item.quantity}` : ''} <span aria-hidden className="text-xs text-parchment-700">{showMore ? '▼' : '▶'}</span>
+            </button>
             <ItemStatsLine def={def} statusTemplates={statusTemplates} />
-            {isEquipped && <p className="text-xs text-gold-500 mt-1">Equipado en: {slotName(item.equippedSlot)}</p>}
+            {showMore && def?.description && <p className="text-xs text-parchment-700">{def.description}</p>}
+            {showMore && !isEquipped && <CraftingUse itemId={item.itemId} itemTemplates={itemTemplates} />}
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
             {equipable && (
@@ -681,7 +767,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
                 className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1"
               >
                 {options.length === 0 && <option value="">Sin objetivo</option>}
-                {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                {options.map((o) => <option key={o.id} value={o.id} disabled={o.far}>{o.name}{o.far && ' (acércate)'}</option>)}
               </select>
             )}
             {usable && (
@@ -707,27 +793,34 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
     );
   }
 
-  // Función para renderizar un slot (equipado o vacío)
-  function EquipmentSlot(slot: typeof EQUIPMENT_SLOTS[0]) {
-    const equippedItem = items.find((i: any) => i.equippedSlot === slot.key);
+  const usable = restItems.map((item: any) => itemDefinition(item, itemTemplates)).find((def: any) => def?.usable);
+  const firstUsableGroup = usable && itemGroup(usable);
+  const freeSlots = EQUIPMENT_SLOTS.filter((slot) => !items.some((i: any) => i.equippedSlot === slot.key));
 
-    if (equippedItem) {
-      return Row(equippedItem);
-    }
+  const equipment = (
+    <div key="equipment" data-tour="equipment">
+      <p className="text-sm text-parchment-500 mb-2">Equipamiento ({equippedItems.length}/{EQUIPMENT_SLOTS.length} huecos)</p>
+      <ul className="grid gap-2 lg:grid-cols-2">
+        {EQUIPMENT_SLOTS.map((slot) => equippedItems.find((i: any) => i.equippedSlot === slot.key)).filter(Boolean).map((item) => Row(item))}
+      </ul>
+      {freeSlots.length > 0 && <p className="text-xs text-parchment-700 mt-2">Libres: {freeSlots.map((slot) => slot.name).join(', ')}.</p>}
+    </div>
+  );
 
-    // Slot vacío
-    return (
-      <li key={slot.key} className="border border-stone-600 border-dashed rounded-sm p-3 bg-stone-900/30">
-        <div className="flex items-center gap-3">
-          <span className="text-2xl opacity-60">{slot.icon}</span>
-          <div>
-            <p className="text-xs text-parchment-700 font-mono">{slot.name}</p>
-            <p className="text-xs text-parchment-700">Vacío</p>
-          </div>
-        </div>
-      </li>
-    );
-  }
+  // Con la mochila llena, solo queda abierto lo que se usa: lo demás se busca por su hueco
+  const backpack = (
+    <div key="backpack" data-tour="backpack">
+      <p className="text-sm text-parchment-500 mb-2">Mochila ({restItems.length})</p>
+      {restItems.length === 0 && <p className="text-xs text-parchment-700">Nada más en la mochila.</p>}
+      <div className="space-y-2">
+        {groupItems(restItems, (item: any) => itemDefinition(item, itemTemplates)).map(([group, entries]) => (
+          <Fold key={group} title={group} count={entries.length} open={restItems.length <= SHORT_LIST || group === firstUsableGroup}>
+            <ul className="grid gap-2 lg:grid-cols-2">{entries.map((item: any) => Row(item))}</ul>
+          </Fold>
+        ))}
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -737,20 +830,8 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
           {blocked ?? (itemsBanned ? 'En este combate no se pueden usar objetos. Cambiar de equipo gasta tu acción secundaria de este turno.' : 'Usar un objeto o cambiar de equipo gasta tu acción secundaria de este turno.')}
         </p>
       )}
-      <div>
-        <p className="text-sm text-parchment-500 mb-2">Equipamiento ({equippedItems.length}/9 slots)</p>
-        <ul className="space-y-2">
-          {EQUIPMENT_SLOTS.map(slot => EquipmentSlot(slot))}
-        </ul>
-      </div>
-      <div>
-        <p className="text-sm text-parchment-500 mb-2">Resto del inventario</p>
-        {restItems.length > 0 ? (
-          <ul className="space-y-2">{restItems.map((item: any) => Row(item))}</ul>
-        ) : (
-          <p className="text-xs text-parchment-700">Nada más en la mochila.</p>
-        )}
-      </div>
+      {/* Luchando se viene a por una poción, no a mirar lo puesto */}
+      {me ? [backpack, equipment] : [equipment, backpack]}
     </div>
   );
 }
@@ -761,6 +842,12 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
   ];
 
   const [error, setError] = useState<string | null>(null);
+  const { run, busy, notice } = useAction(onChanged);
+
+  function resetPoints() {
+    if (!confirm('¿Reiniciar tus puntos? Tus atributos y habilidades vuelven a como estaban sin gastar ninguno, y podrás repartirlos otra vez.')) return;
+    run(() => api.resetPoints(character.id, token));
+  }
 
   async function allocate(stat: string) {
     setError(null);
@@ -774,7 +861,7 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
 
   return (
     <div className="space-y-6">
-      <div>
+      <div data-tour="stat-points">
         <p className="text-parchment-300 mb-1">Nivel {character.level} <span className="text-parchment-700 text-sm">(máximo 20)</span></p>
         <p className="text-xs text-parchment-700 mb-3">
           {character.unspentStatPoints > 0
@@ -797,21 +884,17 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
         </div>
       </div>
 
-      <div className="bg-stone-800 border border-stone-700 rounded-sm p-4">
+      <div data-tour="point-history" className="bg-stone-800 border border-stone-700 rounded-sm p-4">
         <p className="text-parchment-300 mb-1">Qué elegiste en cada nivel</p>
         <p className="text-xs text-parchment-700 mb-3">Se gastan primero los puntos del nivel más bajo. Si bajas de nivel, pierdes solo lo de los niveles perdidos.</p>
         <PointHistory characterId={character.id} token={token} version={`${character.level}-${character.unspentStatPoints}-${character.skillPoints}`} />
-      </div>
-
-      <div className="bg-stone-800 border border-stone-700 rounded-sm p-4">
-        <p className="text-parchment-300 mb-2">Árbol de Habilidades</p>
-        <p className="text-xs text-parchment-700 mb-3">
-          Las habilidades se gestionan desde la pestaña <strong className="text-gold-500">"Habilidades"</strong>.
-          Allí encontrarás el árbol completo con todas las opciones disponibles para tu clase.
-        </p>
-        <p className="text-xs text-parchment-700">
-          💡 Ganas 1 punto de habilidad cada 2 niveles. Nivel 20 máximo = 10 puntos totales.
-        </p>
+        {character.level > 1 && (
+          <div className="mt-4 space-y-2">
+            <button onClick={resetPoints} disabled={inCombat || busy} className="btn-secondary text-sm disabled:opacity-40">Reiniciar mis puntos</button>
+            <p className="text-xs text-parchment-700">Recuperas todos los puntos gastados para repartirlos de nuevo. Hace falta tener la vida y el recurso al máximo y estar fuera de combate.</p>
+            {notice}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -825,9 +908,9 @@ function StatsTab({ character, fullStats, background }: { character: Character; 
 
   return (
     <div className="space-y-4">
-      {character.appearance && <p className="text-sm italic text-parchment-500 whitespace-pre-line break-words">{character.appearance}</p>}
+      <CharacterBio character={character} />
       {background && <p className="text-sm text-parchment-500"><span className="text-gold-500">{background.name}.</span> {background.description}</p>}
-      <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 font-mono">
+      <div data-tour="stats" className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 font-mono">
         {rows.map(([label, key]) => {
           const base = fullStats?.base?.[key] ?? (character as any)[key];
           const bonus = fullStats?.bonus?.[key] ?? 0;
@@ -853,16 +936,20 @@ function StatsTab({ character, fullStats, background }: { character: Character; 
   );
 }
 
-function SkillsTab({ resourceName, presence, myTurn, combatState, character, skillTemplates, klass, masterId, targetId, onTargetChange, onUseSkill, onBasicAttack, onEndTurn, token, onCharacterChanged }: any) {
+function SkillsTab({ resourceName, presence, myTurn, acting, combatState, character, skillTemplates, klass, masterId, targetId, onTargetChange, onUseSkill, onBasicAttack, onGuard, onCheer, healing, onEndTurn, token, onCharacterChanged }: any) {
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   useEffect(() => {
     api.getContent('status_effects').then(setStatusTemplates as any).catch(() => {});
   }, []);
 
   const [friendlyFire, setFriendlyFire] = useState<FriendlyFire | null>(null);
+  const [areaPreview, setAreaPreview] = useState<{ skillId: string; targetId: string } | null>(null);
   // Si acaba el turno con la confirmación abierta, ya no hay nada que confirmar
   useEffect(() => {
-    if (!myTurn) setFriendlyFire(null);
+    if (!myTurn) {
+      setFriendlyFire(null);
+      setAreaPreview(null);
+    }
   }, [myTurn]);
 
   const skillTree = <SkillTree characterId={character.id} token={token} version={`${character.level}-${character.skillPoints}`} onSkillChosen={onCharacterChanged} />;
@@ -871,6 +958,7 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
     return (
       <div className="space-y-4">
         <p className="text-parchment-500 text-sm text-center">Fuera de combate. Puedes revisar y mejorar tus habilidades.</p>
+        {healing}
         {skillTree}
       </div>
     );
@@ -881,6 +969,7 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
     return (
       <div className="space-y-4">
         <p className="text-parchment-500 text-sm text-center">No estás en este combate. Mientras tanto, puedes revisar y mejorar tus habilidades.</p>
+        {healing}
         {skillTree}
       </div>
     );
@@ -917,6 +1006,10 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
   // Si el elegido ha caído o aún no hay ninguno, el enemigo más cercano; nunca un aliado sin haberlo elegido
   const target = targets.find((p) => p.id === targetId) ?? targets.find((p) => !sameSide(myParticipant, p));
 
+  const previewSkill = learnedSkills.find((s: any) => s.id === areaPreview?.skillId);
+  const previewTarget = targets.find((p) => p.id === areaPreview?.targetId && isStanding(p)); // si cae mientras lo piensa, se cierra
+
+  const guardian = guardianOf(myParticipant, combatState.participants);
   const isMate = !!target && sameSide(myParticipant, target);
 
   function attack(actionName: string, victim: CombatParticipant, act: () => void) {
@@ -937,19 +1030,24 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
       detailedDesc += `\n[${skill.currentRank}/${skill.maxRank}]`;
     }
 
+    const hasRadius = typeof skill.area === 'number';
+    const others = hasRadius ? alsoStruck(myParticipant, target, skill.area, combatState.participants) : [];
+
     return (
       <SkillTooltip key={skill.id} description={detailedDesc}>
         <button
           disabled={!actionAvailable || !affordable || locked}
           onClick={() => {
             const use = () => onUseSkill(skill.id, target.id);
-            if (targetOf(skill) === 'enemy') attack(skill.name, target, use);
+            if (hasRadius) setAreaPreview({ skillId: skill.id, targetId: target.id });
+            else if (targetOf(skill) === 'enemy') attack(skill.name, target, use);
             else use();
           }}
           className="btn-secondary text-xs disabled:opacity-40"
         >
           {locked && '🔒 '}{skill.name}{rankDisplay} {locked ? `(nivel ${requiredLevel})` : skill.cost !== undefined ? `(${skill.cost === 0 ? 'Gratis' : `${skill.cost} ${resourceName}`})` : ''}
           {skillWarnings(skill).map((w) => <span key={w} className={w.startsWith('−') ? 'text-ember-400' : 'text-arcane-400'}> · {w}</span>)}
+          {hasRadius && <span className="text-arcane-400"> · {others.length > 0 ? `también a ${shortList(others.map(participantName))}` : 'a nadie más'}</span>}
         </button>
       </SkillTooltip>
     );
@@ -967,7 +1065,7 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
 
       <p className="text-sm text-parchment-500">
         {myParticipant?.character.currentHp <= 0
-          ? combatState.pvp?.mode === 'ffa' ? 'Has caído.' : 'Has caído. Un aliado puede reanimarte.'
+          ? combatState.pvp?.mode === 'ffa' ? 'Has caído.' : `Has caído. Un aliado puede reanimarte. ${deathSaveText(myParticipant) ?? ''}`
           : !myTurn
           ? `Turno de ${participantName(combatState.participants[combatState.turnIndex])}${isOffline(combatState.participants[combatState.turnIndex], presence, masterId) ? ' (sin conexión)' : ''}. Espera al tuyo…`
           : attackBlock && myParticipant?.usedMainAction
@@ -976,38 +1074,59 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
           ? 'Ya has actuado este turno — termina el turno cuando quieras.'
           : `Elige un objetivo: ataque básico (gratis) o una habilidad${learnedSkills.some((s: any) => s.cost > 0) ? ` (gasta ${resourceName})` : ''}. Te acercas solo si te llega el movimiento. Un enemigo en diagonal está a 2 casillas.`}
       </p>
-      {myTurn && <button onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
-      {targets.length > 0 && <TargetSelect actor={myParticipant} targets={targets} value={target?.id ?? ''} onChange={onTargetChange} />}
-      {target && (
-        <div className={`border rounded-sm p-3 space-y-3 ${isMate ? 'border-arcane-600' : 'border-stone-700'}`}>
-          <p className="text-sm text-parchment-300">
-            {participantName(target)}{isOffline(target, presence) && ' (sin conexión)'} ({participantEntity(target)?.currentHp} HP)
-            <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}</span>
-            <StatusList statuses={target.statuses} />
-          </p>
-          {isMate && supportSkills(target, allySkills).length > 0 && (
-            <div className="flex flex-wrap gap-2">{supportSkills(target, allySkills).map((skill: any) => renderSkillButton(skill, target))}</div>
-          )}
-          {isStanding(target) && (
-            <>
-              {isMate && <p className="text-xs text-ember-400">Atacarle, aunque es de tu bando (te pedirá confirmación):</p>}
-              <div className="flex flex-wrap gap-2">
-                <button disabled={!actionAvailable} onClick={() => attack('Ataque básico', target, () => onBasicAttack(target.id))} className="btn-secondary text-xs disabled:opacity-40">
-                  Ataque básico
-                </button>
-                {attackSkills.map((skill: any) => renderSkillButton(skill, target))}
-              </div>
-            </>
+      {guardian && <p className="text-sm text-arcane-400">{participantName(guardian)} te protege mientras siga a tu lado.</p>}
+      {/* Mientras el servidor contesta, apagado todo a la vez: lo pulsado ahora no se enviaría */}
+      <fieldset disabled={acting} className="min-w-0 space-y-4">
+        {isOut(myParticipant) && <CheerControls actor={myParticipant} participants={combatState.participants} round={combatState.round} onCheer={onCheer} />}
+        {myTurn && <button data-tour="end-turn" onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
+        {myTurn && isStanding(myParticipant) && <GuardControls actor={myParticipant} participants={combatState.participants} onGuard={onGuard} />}
+        <div data-tour="combat-target" className="space-y-4 empty:hidden">
+          {targets.length > 0 && <TargetSelect actor={myParticipant} targets={targets} value={target?.id ?? ''} onChange={onTargetChange} />}
+          {target && (
+            <div className={`border rounded-sm p-3 space-y-3 ${isMate ? 'border-arcane-600' : 'border-stone-700'}`}>
+              <p className="text-sm text-parchment-300">
+                <ParticipantIcon participant={target} className={`inline w-6 h-6 mr-2 align-text-bottom ${sideColor(target)}`} />
+                {participantName(target)}{isOffline(target, presence) && ' (sin conexión)'} ({participantEntity(target)?.currentHp} HP)
+                <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}</span>
+                <StatusList statuses={target.statuses} />
+              </p>
+              {isMate && supportSkills(target, allySkills).length > 0 && (
+                <div className="flex flex-wrap gap-2">{supportSkills(target, allySkills).map((skill: any) => renderSkillButton(skill, target))}</div>
+              )}
+              {isStanding(target) && (
+                <>
+                  {isMate && <p className="text-xs text-ember-400">Atacarle, aunque es de tu bando (te pedirá confirmación):</p>}
+                  <div className="flex flex-wrap gap-2">
+                    <button disabled={!actionAvailable} onClick={() => attack('Ataque básico', target, () => onBasicAttack(target.id))} className="btn-secondary text-xs disabled:opacity-40">
+                      Ataque básico
+                    </button>
+                    {attackSkills.map((skill: any) => renderSkillButton(skill, target))}
+                  </div>
+                </>
+              )}
+            </div>
           )}
         </div>
-      )}
-      {ownSkills.length > 0 && (
-        <div className="border border-arcane-600 rounded-sm p-3">
-          <p className="text-sm text-parchment-300 mb-2">Sobre ti ({myParticipant.character.currentHp} HP)<StatusList statuses={myParticipant.statuses} /></p>
-          <div className="flex flex-wrap gap-2">{ownSkills.map((skill: any) => renderSkillButton(skill, myParticipant))}</div>
-        </div>
-      )}
+        {ownSkills.length > 0 && (
+          <div className="border border-arcane-600 rounded-sm p-3">
+            <p className="text-sm text-parchment-300 mb-2">Sobre ti ({myParticipant.character.currentHp} HP)<StatusList statuses={myParticipant.statuses} /></p>
+            <div className="flex flex-wrap gap-2">{ownSkills.map((skill: any) => renderSkillButton(skill, myParticipant))}</div>
+          </div>
+        )}
+      </fieldset>
       <FriendlyFireDialog pending={friendlyFire} onClose={() => setFriendlyFire(null)} />
+      {previewSkill && previewTarget && (
+        <AreaPreviewDialog
+          actor={myParticipant}
+          target={previewTarget}
+          participants={combatState.participants}
+          skillName={previewSkill.name}
+          area={previewSkill.area}
+          disabled={acting || !actionAvailable}
+          onConfirm={() => onUseSkill(previewSkill.id, previewTarget.id)}
+          onClose={() => setAreaPreview(null)}
+        />
+      )}
       {character.skillPoints > 0 && (
         <details className="border border-gold-600 rounded-sm p-3">
           <summary className="cursor-pointer text-sm text-gold-500">Tienes {character.skillPoints} {character.skillPoints === 1 ? 'punto' : 'puntos'} de habilidad: abrir el árbol</summary>
@@ -1018,14 +1137,13 @@ function SkillsTab({ resourceName, presence, myTurn, combatState, character, ski
   );
 }
 
-function MapTab({ combatState, characterId, presence, masterId, moveParticipant }: { combatState: CombatState; characterId: string; presence: { id: string }[]; masterId: string; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
+function MapTab({ isMyTurn, combatState, characterId, presence, masterId, acting, changes, moveParticipant }: { isMyTurn: boolean; combatState: CombatState; characterId: string; presence: { id: string }[]; masterId: string; acting: boolean; changes?: { beat: number; hp: Record<string, number> }; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
   const [movingTo, setMovingTo] = useState<{ x: number; y: number } | null>(null);
   const [showOpportunityWarning, setShowOpportunityWarning] = useState(false);
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const myParticipant = combatState.participants.find((p: any) => p.character?.id === characterId);
-  const isMyTurn = currentParticipant?.character?.id === characterId;
 
-  const canMove = isMyTurn && !!myParticipant && myParticipant.movementLeft > 0;
+  const canMove = isMyTurn && !acting && !!myParticipant && myParticipant.movementLeft > 0;
   const reachable = canMove ? reachableCells(combatState.participants, myParticipant) : undefined;
 
   function checkOpportunityAttack(toX: number, toY: number) {
@@ -1091,6 +1209,8 @@ function MapTab({ combatState, characterId, presence, masterId, moveParticipant 
         participants={combatState.participants}
         currentTurnParticipantId={currentParticipant?.id}
         ownParticipantId={myParticipant?.id}
+        objectives={combatState.objectives}
+        changes={changes}
         reachable={reachable}
         onCellClick={canMove ? handleCellClick : undefined}
       />
@@ -1124,7 +1244,7 @@ function MapTab({ combatState, characterId, presence, masterId, moveParticipant 
       )}
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>{combatState.pvp ? '● Personajes · ◆ Invocaciones · ✕ Caídos · En rojo, tus rivales' : '● Personajes · ◆ NPC e invocaciones aliadas · ▲ Enemigos · ✕ Caídos'} · Tu nombre va subrayado</p>
+        <p>{combatState.pvp ? '◆ Invocaciones · Sin símbolo: personajes · ✕ Caídos · En rojo, tus rivales' : '▲ Enemigos · ◆ NPC e invocaciones aliadas · Sin símbolo: personajes · ✕ Caídos'} · Tu nombre va subrayado</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>

@@ -7,9 +7,14 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import { BadRequestException, UseGuards } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { DiceService, DiceVisibility } from './dice.service';
+import type { AbilityCheck } from '@prisma/client';
+import { CheckRequest, CheckService } from './check.service';
+import { publicCheck } from './check.rules';
+import { GameLockService } from '../realtime/game-lock.service';
 import { RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
 import { AccessService } from '../access/access.service';
@@ -39,13 +44,74 @@ export class DiceGateway implements OnGatewayConnection {
 
   constructor(
     private readonly dice: DiceService,
+    private readonly checks: CheckService,
+    private readonly lock: GameLockService,
     private readonly rooms: RoomService,
     private readonly jwt: JwtService,
     private readonly access: AccessService,
   ) {}
 
-  handleConnection(client: Socket) {
-    return authenticateAndJoinRoom(this.jwt, this.access, this.rooms, client, { spectators: false });
+  async handleConnection(client: Socket) {
+    await authenticateAndJoinRoom(this.jwt, this.access, this.rooms, client, { spectators: false });
+    if (!client.data.campaignCode) return;
+    await runForClient(client, async () => {
+      const { id, masterId } = await this.access.findCampaign({ code: client.data.campaignCode });
+      const isMaster = client.data.user.sub === masterId;
+      const checks = await this.checks.recent(id, isMaster);
+      client.emit('checks', isMaster ? checks : checks.map(publicCheck));
+    });
+  }
+
+  // --- Tiradas de atributo contra una dificultad ---------------------------
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('request_check')
+  requestCheck(@ConnectedSocket() client: Socket, @MessageBody() body: { campaignCode: string } & CheckRequest) {
+    return this.asMaster(client, body?.campaignCode, (id) => this.checks.request(id, body));
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('close_check')
+  closeCheck(@ConnectedSocket() client: Socket, @MessageBody() body: { campaignCode: string; checkId: string }) {
+    return this.asMaster(client, body?.campaignCode, (id) => this.checks.close(id, body.checkId));
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('roll_check')
+  rollCheck(@ConnectedSocket() client: Socket, @MessageBody() body: { campaignCode: string; checkId: string }) {
+    return runForClient(client, async () => {
+      const userId = client.data.user.sub;
+      const { id, code } = await this.access.assertMember({ code: body?.campaignCode }, userId);
+      await this.lock.campaign(id, async () => {
+        await this.access.assertNotFinished(id);
+        const { check, diceRoll } = await this.checks.roll(id, userId, body.checkId);
+        this.announceCheck(code, check);
+        this.server.to(this.rooms.campaignRoom(code)).emit('dice_result', diceRoll);
+      });
+    });
+  }
+
+  private asMaster(client: Socket, campaignCode: string, action: (campaignId: string) => Promise<AbilityCheck>) {
+    return runForClient(client, async () => {
+      const { id, code } = await this.access.assertMaster({ code: campaignCode }, client.data.user.sub);
+      await this.lock.campaign(id, async () => {
+        await this.access.assertNotFinished(id);
+        this.announceCheck(code, await action(id));
+      });
+    });
+  }
+
+  /** El máster ha cambiado el personaje de un jugador con tiradas pendientes */
+  @OnEvent('checks.changed')
+  handleChecksChanged(event: { campaignCode: string; checks: AbilityCheck[] }) {
+    for (const check of event.checks) this.announceCheck(event.campaignCode, check);
+  }
+
+  /** Si la dificultad es secreta, solo la recibe el máster */
+  private announceCheck(code: string, check: AbilityCheck) {
+    const master = this.rooms.masterPrivateRoom(code);
+    this.server.to(this.rooms.campaignRoom(code)).except(master).emit('check_updated', publicCheck(check));
+    this.server.to(master).emit('check_updated', check);
   }
 
   @UseGuards(WsJwtGuard)

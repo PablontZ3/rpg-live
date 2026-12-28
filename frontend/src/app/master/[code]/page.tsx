@@ -1,45 +1,91 @@
 'use client';
 
+import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
+import { EnemyIcon, NpcIcon, ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
+import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPortrait';
+import { AuthGate } from '@/components/shared/AuthGate';
 import { SessionButtons } from '@/components/shared/SessionButtons';
 import { CampaignImage } from '@/components/shared/CampaignImage';
-import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable, SessionExpiredNotice } from '@/components/shared/Notices';
+import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
 import { StatusList } from '@/components/shared/StatusList';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { DEFAULT_PVP, PvpChoice, PvpSetup, pvpMissing, teamsFor } from './pvp-setup';
 import { teamStyle } from '@/lib/teams';
+import { useCampaignRefresh } from '@/hooks/useCampaignRefresh';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
+import { useTurnAlert } from '@/hooks/useTurnAlert';
+import { OlderButton } from '@/components/shared/OlderButton';
+import { UnreadBadge } from '@/components/shared/UnreadBadge';
+import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
+import { LoadingText } from '@/components/shared/Working';
+import { useHelp, useTutorial } from '@/hooks/useHelp';
+import { HelpButtons, TutorialButton, TutorialOffer } from '@/components/help/HelpButtons';
 import { useOnce } from '@/hooks/useOnce';
 import { useScrollToLatest } from '@/hooks/useScrollToLatest';
 import { PointHistory } from '@/components/shared/PointHistory';
+import { CombatNow } from '@/components/shared/CombatNow';
 import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
-import { localizeName } from '@/lib/stats';
+import { MAX_XP_AWARD, localizeName } from '@/lib/stats';
 import { slotName } from '@/lib/equipment';
-import { describePvp, isOffline, participantEntity, participantName } from '@/lib/combat';
+import { BEHAVIORS } from '@/lib/behaviors';
+import { deathSaveText, describePvp, guardianOf, isOffline, isPartySide, isStanding, participantEntity, participantName, wayOutText } from '@/lib/combat';
 import { reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
-import { CombatParticipant, CombatState, DiceRollResult } from '@/lib/types';
+import { AdventureScene, CombatObjective, CombatParticipant, CombatState, DiceRollResult, SceneChange } from '@/lib/types';
+import { ObjectiveForm } from './objective-form';
+import { SplitParty } from './split-party';
+import { AudienceSelect } from '@/components/shared/AudienceSelect';
+import { CombatObjectives } from '@/components/shared/CombatObjectives';
+import { Audience, otherScene, recipientNames } from '@/lib/scenes';
+import { optionLabel, votersOf } from '@/lib/votes';
+import { CheckPanel } from './check-panel';
+import { encounterDifficulty } from '@/lib/encounters';
+import { EncounterEnemies } from './encounter-enemies';
+import { EncounterProposal } from './encounter-proposal';
+import { ItemReward, ItemRewards } from './item-rewards';
+import { LootPanel } from './loot-panel';
+import { PartyAward } from './party-award';
+import { AdventurePanel } from './adventure-panel';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
+import { RestControl } from './rest-control';
+import { StatusEditor } from './status-editor';
 import { ShopControl } from './shop-control';
 import { getItemStats } from '@/lib/itemStats';
+import { questReward } from '@/lib/quests';
+import { Fold } from '@/components/shared/Fold';
+import { SearchBox } from '@/components/shared/SearchBox';
+import { matches } from '@/lib/search';
+import { FULL_PARTY } from '@/lib/companions';
+import { canDiscard } from '@/lib/discard';
 
 // Lazy load componentes de combate (solo se usan durante combate)
 const TacticalGrid = dynamic(() => import('./tactical-grid').then(mod => ({ default: mod.TacticalGrid })), {
-  loading: () => <div className="text-center text-parchment-500">Cargando grid táctico...</div>,
+  loading: () => <LoadingText text="Cargando mapa…" />,
   ssr: false,
 });
 
 const CombatGrid = dynamic(() => import('@/components/shared/CombatGrid').then(mod => ({ default: mod.CombatGrid })), {
-  loading: () => <div className="text-center text-parchment-500">Cargando mapa...</div>,
+  loading: () => <LoadingText text="Cargando mapa…" />,
   ssr: false,
 });
+
+/** El panel va por pestañas. En pantallas anchas los jugadores, el chat y los dados están siempre al lado, sin pestaña propia */
+const TABS = { historia: 'Historia', combate: 'Combate', grupo: 'Grupo', chat: 'Chat y dados' } as const;
+type MasterTab = keyof typeof TABS;
+/** En qué pestaña está lo que señala el tutorial, para abrirla */
+const TOUR_TABS: Record<string, MasterTab> = {
+  'm-adventure': 'historia', 'm-narrative': 'historia', 'm-check': 'historia', 'm-quests': 'historia',
+  'm-encounter': 'combate', 'm-combat': 'combate',
+  'm-players': 'grupo', 'm-group': 'grupo', 'm-npc': 'grupo', 'm-shop': 'grupo', chat: 'chat',
+};
 
 /**
  * Interfaz del Máster en directo (/master/[code])
@@ -62,40 +108,41 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [classTemplates, setClassTemplates] = useState<any[]>([]);
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
   const [skillTemplates, setSkillTemplates] = useState<any[]>([]);
+  const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   const [showEncounterModal, setShowEncounterModal] = useState(false);
+  const [placedEnemies, setPlacedEnemies] = useState<string[] | null>(null); // los que acaba de colocar una aventura
+  const [duel, setDuel] = useState<AdventureScene['duel']>(); // las reglas del duelo de una aventura
+  const [advantage, setAdvantage] = useState<SceneChange['initiative']>(); // y quién sale con ventaja
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
+  const [tab, setTab] = useState<MasterTab>('historia');
   const [showNarrativeModal, setShowNarrativeModal] = useState(false);
 
   // Solo se conecta si existe la sala y es suya
   const isMaster = !!token && campaign?.masterId === decodeUserId(token);
   const socket = useCampaignSocket({ token: isMaster ? token : null, campaignCode: code });
   const {
-    combatState, events, presence, diceRolls, lobby, gameStarted, combatOutcome,
-    startCombat, addToCombat, combatSummary, dmAdjustHp, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
+    combatState, events, presence, diceRolls, checks, checkError, clearCheckError, sendCheck, lobby, gameStarted, combatOutcome,
+    startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, dmEnemyLeaves, dmAddObjective, dmRemoveObjective, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
-    combatLog, clearCombatOutcome, combatError, clearCombatError,
-    basicAttack, move, messages, sendMessage, chatError, hydrateEvents, hydrateChat,
+    combatLog, clearCombatOutcome, combatError, clearCombatError, acting,
+    basicAttack, guard, move, messages, unreadMessages, markMessagesRead, sendMessage, chatError, hydrateEvents, hydrateChat,
     actionError, clearActionError, connectionLost,
   } = socket;
 
-  // Con varios jugadores se piden muchas veces seguidas: solo vale la última, aunque una anterior tarde más
-  const latestRequest = useRef(0);
-  const refresh = useCallback((t: string) => {
-    const request = ++latestRequest.current;
-    api.getCampaign(code, t).then((c: any) => {
-      if (request !== latestRequest.current) return;
-      setLoadError(null);
-      setCampaign(c);
-      syncCharacterHp(c.members);
-    }).catch((error: any) => {
-      if (request !== latestRequest.current) return;
-      if (error.status === 401) return; // la sesión ha caducado: useSession vuelve al inicio de sesión
-      // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
-      if (error.status === 404) setCampaign(null);
-      setLoadError(error.message);
-    });
-  }, [code, syncCharacterHp]);
+  // El máster solo juega los turnos de los NPC que lleva él
+  const { muted, toggleMuted } = useTurnAlert(!socket.replay && !!combatState?.participants[combatState.turnIndex]?.npc?.controlledByMaster);
+
+  const refresh = useCampaignRefresh(code, (c) => {
+    setLoadError(null);
+    setCampaign(c);
+    syncCharacterHp(c.members);
+  }, (error) => {
+    if (error.status === 401) return; // la sesión ha caducado: useSession vuelve al inicio de sesión
+    // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
+    if (error.status === 404) setCampaign(null);
+    setLoadError(error.message);
+  });
 
   useEffect(() => {
     if (!token) return;
@@ -106,6 +153,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     api.getContent('classes').then(setClassTemplates as any);
     api.getContent('backgrounds').then(setBackgrounds as any);
     api.getContent('skills').then(setSkillTemplates as any);
+    api.getContent('status_effects').then(setStatusTemplates as any);
   }, [code, token, refresh]);
 
   // Al acabar un combate cambian la experiencia, los niveles y los enemigos en pie
@@ -117,6 +165,24 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   useEffect(() => {
     if (combatState) setShowEncounterModal(false);
   }, [combatState]);
+  const pointed = useHelp((s) => s.pointed);
+  useEffect(() => {
+    if (pointed && TOUR_TABS[pointed]) setTab(TOUR_TABS[pointed]);
+  }, [pointed]);
+  // Al cerrar el tutorial se vuelve a donde se estaba, salvo que haya empezado un combate
+  const touring = useHelp((s) => s.tutorial === 'master');
+  const beforeTour = useRef<MasterTab | null>(null);
+  useEffect(() => {
+    if (touring) beforeTour.current = tab;
+    else if (beforeTour.current && !combatState) setTab(beforeTour.current);
+  }, [touring]);
+  useEffect(() => {
+    if (tab === 'chat') markMessagesRead();
+  }, [tab, unreadMessages]);
+  const combatId = combatState?.id;
+  useEffect(() => {
+    if (combatId) setTab('combate');
+  }, [combatId]);
 
   // `lobby_updated` trae los miembros al día; se vuelca en `campaign` para que
   // los refrescos posteriores (oro, XP, objetos) no queden tapados por él.
@@ -144,10 +210,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     if (campaignChangedAt && token) refresh(token);
   }, [campaignChangedAt, token, refresh]);
 
-  if (!token) return <MasterLogin code={code} expired={expired} onAuth={setToken} />;
+  if (!token) return <AuthGate title={`Panel de Máster · ${code}`} subtitle="Inicia sesión para dirigir esta campaña." expired={expired} onAuth={setToken} />;
   if (!campaign) {
     if (loadError) return <RoomUnavailable message={loadError} onRetry={() => { setLoadError(null); refresh(token); }} />;
-    return <main className="min-h-screen flex items-center justify-center"><p className="text-parchment-500">Cargando…</p></main>;
+    return <main className="min-h-screen flex items-center justify-center"><LoadingText text="Cargando la campaña…" /></main>;
   }
 
   if (!isMaster) {
@@ -191,16 +257,30 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     </>
   );
   const isHere = (userId: string) => presence.length === 0 || presence.some((p) => p.id === userId);
+  const nameOf = (userId: string) => members.find((m: any) => m.userId === userId)?.character?.name;
+  const scene = otherScene(members);
+  const goesOnFighting = (e: any) => e.isAlive !== false && e.currentHp > 0;
+  const speakers: string[] = [...new Set<string>([...(campaign.npcs ?? []).map((n: any) => n.name), ...(campaign.enemies ?? []).filter(goesOnFighting).map((e: any) => e.displayName)].filter(Boolean))];
+  /** Oculta lo que es de otra pestaña. «Chat y dados» solo existe en el móvil: en pantallas anchas equivale a Historia */
+  const inTab = (name: MasterTab) => (tab === name ? '' : name === 'historia' && tab === 'chat' ? 'max-lg:hidden' : 'hidden');
+  /** Los jugadores, el chat y los dados, que en una pantalla ancha están siempre al lado */
+  const beside = (name: MasterTab) => (tab === name ? '' : 'max-lg:hidden');
   const chat = (
     <ChatPanel
       fill={status !== 'LOBBY'}
       messages={messages}
+      userId={decodeUserId(token)}
       rolls={status === 'LOBBY' ? diceRolls : undefined} // en partida ya están en «Dados»
       channels={members.length > 0 ? ['GROUP', 'GLOBAL', 'COMBAT', 'MASTER_PRIVATE'] : ['GROUP', 'GLOBAL', 'COMBAT']}
       privateTo={members.map((m: any) => ({ userId: m.userId, name: m.character?.name ?? m.user?.displayName ?? 'Jugador' }))}
       error={chatError}
-      onSend={(channel, text, recipientId) => sendMessage({ campaignId: campaign.id, channel, text, recipientId })}
+      onLoadOlder={socket.hasOlderMessages ? () => socket.loadOlderMessages(campaign.id) : undefined}
+      speakers={speakers}
+      scene={scene}
+      describeRecipients={(m) => recipientNames(m.recipientIds, members)}
+      onSend={(channel, text, options) => sendMessage({ campaignId: campaign.id, channel, text, ...options })}
       onRoll={(command) => rollDice(command, 'all')}
+      onTyping={socket.setTyping}
     />
   );
   const stopped = status === 'PAUSED' || finished;
@@ -227,7 +307,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
           <p className="font-mono text-xs text-parchment-700">Sala {code}</p>
           {!combatState && (
-            <div className="flex gap-2 mt-2 text-xs">
+            <div data-tour="m-status" className="flex gap-2 mt-2 text-xs">
               {stopped
                 ? <button onClick={() => changeStatus('EXPLORATION')} className="btn-primary px-3 py-1">{status === 'PAUSED' ? 'Reanudar' : 'Reabrir campaña'}</button>
                 : <button onClick={() => changeStatus('PAUSED')} className="btn-secondary px-3 py-1">Pausar</button>}
@@ -239,9 +319,12 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-parchment-500">
             {presence.length > 0 && <span>Conectados:</span>}
             {presence.map((p) => (
-              <span key={p.id} className="px-2 py-1 bg-stone-800 rounded-sm">{p.displayName}</span>
+              <span key={p.id} title={p.displayName} className="px-2 py-1 bg-stone-800 rounded-sm">{p.id === campaign.masterId ? 'Tú' : nameOf(p.id) ?? p.displayName}</span>
             ))}
           </div>
+          <TurnSoundButton muted={muted} onToggle={toggleMuted} />
+          <HelpButtons id="master" />
+          <PanelTutorial quiet={!!combatState} />
           <SessionButtons />
         </div>
       </header>
@@ -249,18 +332,126 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       <div className="lg:col-span-3 space-y-2 empty:hidden">{notices}</div>
       <CampaignStatusNotice status={status} className="lg:col-span-3">Puedes consultarla, hablar por el chat y tirar dados. Para cambiar algo, reábrela.</CampaignStatusNotice>
 
-      <section className="panel p-4">
+      <nav data-tour="m-tabs" aria-label="Secciones del panel" className="lg:col-span-3 max-lg:sticky top-0 z-30 bg-stone-950 flex border-b border-stone-700 text-sm font-mono">
+        {(Object.keys(TABS) as MasterTab[]).map((name) => (
+          <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)} className={`flex-1 lg:flex-none px-1 lg:px-6 py-3 ${name === 'chat' ? 'lg:hidden' : ''} ${tab === name ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>
+            {TABS[name]}{name === 'chat' && <UnreadBadge count={unreadMessages} />}{name === 'combate' && combatState && <span aria-label="en curso" className="text-ember-400"> ●</span>}
+          </button>
+        ))}
+      </nav>
+
+      {!finished && (
+        <LootPanel
+          campaignId={campaign.id}
+          characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name, here: isHere(m.userId) }))}
+          itemTemplates={itemTemplates}
+          token={token}
+          combatId={combatState?.id}
+          onChanged={() => refresh(token)}
+        />
+      )}
+
+      {/* Los dos bloques solo existen en pantallas anchas: en el móvil sus secciones van sueltas, cada una en su pestaña */}
+      <div className="contents lg:flex lg:flex-col lg:gap-4 lg:order-last lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+      <section data-tour="m-players" className={`panel p-4 ${beside('grupo')}`}>
+        <h2 className="text-parchment-300 mb-3">Jugadores</h2>
+        <ul className="space-y-2 text-sm font-mono">
+          {members.filter((m: any) => m.character).map((m: any) => {
+            const { currentHp: hp, maxHp = 0, currentMp: mp, maxMp = 0, isAlive: alive, level, classId } = m.character;
+            const resourceName = classTemplates.find((k) => k.id === classId)?.resourceName ?? 'Recurso';
+            return (
+              <li key={m.id}>
+                <button onClick={() => setSelectedMemberId(m.id)} className="w-full flex flex-wrap justify-between gap-x-3 hover:text-gold-500 text-left">
+                  <span className={alive ? '' : 'text-parchment-700 line-through'}><PortraitIcon character={m.character} className="inline w-5 h-5 mr-2 align-text-bottom" />{m.character.name}{!isHere(m.userId) && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
+                  <span className={hp <= 0 ? 'text-ember-500' : 'text-parchment-500'}>{hp}/{Math.max(maxHp, hp)} HP</span>
+                  <span className="basis-full pl-7 text-xs text-parchment-700">Nv.{level} · {resourceName} {mp}/{Math.max(maxMp, mp)}{m.scene && ` · en «${m.scene}»`}</span>
+                </button>
+              </li>
+            );
+          })}
+          {members.filter((m: any) => m.character).length === 0 && <li className="text-parchment-700">Nadie con personaje asignado todavía.</li>}
+        </ul>
+        <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
+      </section>
+      <section className={`panel p-4 flex flex-col lg:grow lg:min-h-[17rem] ${beside('chat')}`}>
+        <h2 className="text-parchment-300 mb-3">Chat</h2>
+        {chat}
+      </section>
+      <section className={`panel p-4  ${beside('chat')}`}>
+        <h2 className="text-parchment-300 mb-3">Dados</h2>
+        <DicePanel onRoll={rollDice} rolls={diceRolls} players={members.map((m: any) => ({ userId: m.userId, name: m.character?.name ?? m.user?.displayName ?? 'Jugador' }))} />
+      </section>
+      </div>
+      <div className="contents lg:flex lg:flex-col lg:gap-4 lg:col-span-2">
+      <section data-tour="m-adventure" className={`panel p-4 ${inTab('historia')}`}>
+        <h2 className="text-parchment-300 mb-3">Aventura preparada</h2>
+        <fieldset disabled={finished} className="contents">
+          <AdventurePanel
+            campaignId={campaign.id}
+            characters={members.filter((m: any) => m.character).map((m: any) => m.character)}
+            itemTemplates={itemTemplates}
+            enemyTemplates={enemyTemplates}
+            enemies={campaign.enemies ?? []}
+            saved={campaign.adventure}
+            members={members}
+            events={events}
+            quests={campaign.quests ?? []}
+            npcs={campaign.npcs ?? []}
+            combat={combatState}
+            outcome={combatOutcome}
+            onResolve={resolveEventLive}
+            checks={checks}
+            canFight={!combatState && !stopped}
+            token={token}
+            onNarrate={(event) => raiseEvent({ campaignId: campaign.id, ...event })}
+            onRequestCheck={(check) => sendCheck('request_check', check)}
+            onAdjustHp={dmAdjustCharacterHp}
+            onDuel={(rules) => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setDuel(rules); setShowEncounterModal(true); }}
+            onEnemiesPlaced={(ids, initiative) => { clearCombatError(); setDuel(undefined); setPlacedEnemies(ids); setAdvantage(initiative); setShowEncounterModal(true); }}
+            onChanged={() => { refresh(token); notifyCampaignChanged(); }}
+          />
+        </fieldset>
+      </section>
+      <section data-tour="m-narrative" className={`panel p-4 ${inTab('historia')}`}>
+        <h2 className="text-parchment-300 mb-3">Narrativa</h2>
+        <fieldset disabled={finished} className="contents">
+          <button onClick={() => setShowNarrativeModal(true)} className="btn-primary mb-4">Nuevo evento narrativo</button>
+          <EventLog events={events} members={members} itemTemplates={itemTemplates} token={token} onResolve={resolveEventLive} onItemGranted={() => { refresh(token); notifyCampaignChanged(); }} />
+        </fieldset>
+        {/* Fuera del fieldset: una campaña terminada también se puede releer */}
+        {socket.hasOlderEvents && <div className="mt-3"><OlderButton label="Ver lo narrado antes" onLoad={() => socket.loadOlderEvents(campaign.id)} /></div>}
+      </section>
+      <section data-tour="m-check" className={`panel p-4 ${inTab('historia')}`}>
+        <h2 className="text-parchment-300 mb-3">Pedir una tirada</h2>
+        <fieldset disabled={finished} className="contents">
+          <CheckPanel
+            checks={checks}
+            characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name }))}
+            error={checkError}
+            onClearError={clearCheckError}
+            onRequest={(check) => sendCheck('request_check', check)}
+            onClose={(checkId) => sendCheck('close_check', { checkId })}
+          />
+        </fieldset>
+      </section>
+      <section data-tour="m-quests" className={`panel p-4 ${inTab('historia')}`}>
+        <h2 className="text-parchment-300 mb-3">Misiones</h2>
+        <fieldset disabled={finished} className="contents">
+          <QuestsPanel campaign={campaign} itemTemplates={itemTemplates} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
+        </fieldset>
+      </section>
+      <section data-tour="m-encounter" className={`panel p-4 ${combatState ? 'hidden' : inTab('combate')}`}>
         <h2 className="text-parchment-300 mb-3">Encuentro</h2>
-        <p className="text-sm text-parchment-500 mb-3">
-          Una campaña vive muchos combates a lo largo de la historia. Abre el constructor de encuentros para elegir quién participa, añadir enemigos nuevos del catálogo y aplicar modificadores antes de tirar iniciativa.
-        </p>
-        <button onClick={() => { clearCombatError(); refresh(token); setShowEncounterModal(true); }} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
+        <button onClick={() => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setDuel(undefined); setShowEncounterModal(true); }} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
           {combatState ? 'Ya hay un combate en curso' : finished ? 'Reabre la campaña para combatir' : stopped ? 'Reanuda la partida para combatir' : 'Nuevo encuentro'}
         </button>
       </section>
-
-      <section className="panel p-4">
-        <h2 className="text-parchment-300 mb-3">Combate activo</h2>
+      <section data-tour="m-combat" className={`panel p-4 ${inTab('combate')}`}>
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h2 className="text-parchment-300">Combate activo</h2>
+          {combatState && <TutorialButton id="master-combate" />}
+        </div>
+        {combatState && <TutorialOffer id="master-combate" className="mb-3" />}
         {combatError && (
           <button onClick={clearCombatError} className="block w-full text-left text-sm text-ember-400 bg-ember-600/10 border border-ember-600 rounded-sm px-3 py-2 mb-3">
             {combatError} (toca para cerrar)
@@ -268,22 +459,42 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         )}
         {combatOutcome && !combatState && (
           <div className="mb-3">
-            <CombatOutcomeBanner outcome={combatOutcome} summary={combatSummary} entries={combatLog} onClose={clearCombatOutcome} />
+            <CombatOutcomeBanner outcome={combatOutcome} summary={combatSummary} entries={combatLog} participants={socket.lastParticipants} onClose={clearCombatOutcome} />
+            {campaign.adventure && <button onClick={() => setTab('historia')} className="btn-secondary text-sm mt-3">Seguir la aventura</button>}
           </div>
         )}
         {combatState ? (
           <CombatControl
             combatState={combatState}
             combatLog={combatLog}
+            replay={socket.replay}
+            onSkipReplay={socket.skipReplay}
+            changes={socket.lastChanges}
+            acting={acting}
             presence={presence}
             latecomers={combatState.pvp ? [] : members.map((m: any) => m.character).filter((c: any) => c && c.currentHp > 0 && !combatState.participants.some((p) => p.character?.id === c.id))}
             onAddCharacter={(characterId: string) => addToCombat(combatState.id, characterId)}
             onAdjustHp={(participantId: string, delta: number) => dmAdjustHp(participantId, combatState.id, delta)}
+            maxHpOf={(p: CombatParticipant) => p.character
+              ? members.find((m: any) => m.character?.id === p.character!.id)?.character.maxHp
+              : p.enemy ? enemyTemplates.find((t) => t.id === p.enemy!.enemyId)?.hp : p.startHp}
+            onEnemyLeaves={(p: CombatParticipant, how: 'surrendered' | 'fled') => {
+              const what = how === 'surrendered' ? 'se rinde' : 'huye';
+              if (confirm(`¿${participantName(p)} ${what}? Deja el combate y cuenta como vencido${how === 'fled' ? ', pero se lleva su botín' : ''}.`)) dmEnemyLeaves(p.id, how);
+            }}
+            onAddObjective={(objective: Omit<CombatObjective, 'id' | 'done'>) => dmAddObjective(combatState.id, objective)}
+            onRemoveObjective={(objective: CombatObjective) => confirm(`¿Quitar el objetivo «${objective.name}»?`) && dmRemoveObjective(combatState.id, objective.id)}
+            statusTemplates={statusTemplates}
+            onSetStatus={dmSetStatus}
             onEndTurn={() => endTurn(combatState)}
             onFinish={() => confirm('¿Finalizar el combate ahora? Termina sin vencedor y nadie gana experiencia.') && forceEndCombat(combatState.id)}
             onNpcAttack={(actorParticipantId: string, targetParticipantId: string) => {
               clearCombatError();
               basicAttack({ combatId: combatState.id, actorParticipantId, targetParticipantId });
+            }}
+            onNpcGuard={(actorParticipantId: string, targetParticipantId?: string) => {
+              clearCombatError();
+              guard({ combatId: combatState.id, actorParticipantId, targetParticipantId });
             }}
             onNpcMove={(participantId: string, toX: number, toY: number) => {
               clearCombatError();
@@ -294,40 +505,15 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <p className="text-parchment-700 text-sm">Ningún combate en curso.</p>
         )}
       </section>
-
-      <section className="panel p-4 flex flex-col">
-        <h2 className="text-parchment-300 mb-3">Dados</h2>
-        <DicePanel onRoll={rollDice} rolls={diceRolls} players={members.map((m: any) => ({ userId: m.userId, name: m.character?.name ?? m.user?.displayName ?? 'Jugador' }))} />
+      <section data-tour="m-group" className={`panel p-4 ${inTab('grupo')}`}>
+        <h2 className="text-parchment-300">Acciones del grupo</h2>
+        <div className="lg:grid lg:grid-cols-2 lg:gap-x-6">
+          <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
+          <PartyAward campaignId={campaign.id} disabled={finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
+          <SplitParty campaignId={campaign.id} members={members} disabled={finished} token={token} onChanged={() => refresh(token)} />
+        </div>
       </section>
-
-      <section className="lg:col-span-2 panel p-4">
-        <h2 className="text-parchment-300 mb-3">Narrativa</h2>
-        <fieldset disabled={finished} className="contents">
-          <button onClick={() => setShowNarrativeModal(true)} className="btn-primary mb-4">Nuevo evento narrativo</button>
-          <EventLog events={events} members={members} itemTemplates={itemTemplates} token={token} onResolve={resolveEventLive} onItemGranted={() => { refresh(token); notifyCampaignChanged(); }} />
-        </fieldset>
-      </section>
-
-      <section className="panel p-4">
-        <h2 className="text-parchment-300 mb-3">Jugadores</h2>
-        <ul className="space-y-2 text-sm font-mono">
-          {members.filter((m: any) => m.character).map((m: any) => {
-            const { currentHp: hp, isAlive: alive } = m.character;
-            return (
-              <li key={m.id}>
-                <button onClick={() => setSelectedMemberId(m.id)} className="w-full flex justify-between hover:text-gold-500 text-left">
-                  <span className={alive ? '' : 'text-parchment-700 line-through'}>{m.character.name}{!isHere(m.userId) && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
-                  <span className={hp <= 0 ? 'text-ember-500' : 'text-parchment-500'}>{hp} HP</span>
-                </button>
-              </li>
-            );
-          })}
-          {members.filter((m: any) => m.character).length === 0 && <li className="text-parchment-700">Nadie con personaje asignado todavía.</li>}
-        </ul>
-        <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
-      </section>
-
-      <section className="lg:col-span-2 panel p-4">
+      <section data-tour="m-npc" className={`panel p-4 ${inTab('grupo')}`}>
         <h2 className="text-parchment-300 mb-3">NPC</h2>
         <fieldset disabled={finished} className="contents">
           <NpcPanel
@@ -339,25 +525,13 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           />
         </fieldset>
       </section>
-
-      <section className="panel p-4 flex flex-col">
-        <h2 className="text-parchment-300 mb-3">Chat</h2>
-        {chat}
-      </section>
-
-      <section className="panel p-4 lg:col-span-3">
+      <section data-tour="m-shop" className={`panel p-4 ${inTab('grupo')}`}>
         <h2 className="text-parchment-300 mb-3">Tienda</h2>
         <fieldset disabled={finished} className="contents">
           <ShopControl campaignId={campaign.id} openShopId={campaign.openShopId} itemTemplates={itemTemplates} token={token} onChanged={() => refresh(token)} />
         </fieldset>
       </section>
-
-      <section className="panel p-4 lg:col-span-3">
-        <h2 className="text-parchment-300 mb-3">Misiones</h2>
-        <fieldset disabled={finished} className="contents">
-          <QuestsPanel campaign={campaign} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
-        </fieldset>
-      </section>
+      </div>
 
       {showEncounterModal && (
         <EncounterModal
@@ -366,7 +540,11 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           enemyTemplates={enemyTemplates}
           skillTemplates={skillTemplates}
           token={token}
+          placedEnemies={placedEnemies}
+          duel={duel}
+          advantage={advantage}
           startError={combatError}
+          starting={acting}
           onClearStartError={clearCombatError}
           onClose={() => setShowEncounterModal(false)}
           onCampaignChanged={() => { refresh(token); notifyCampaignChanged(); }}
@@ -380,6 +558,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <PlayerDetailModal
           campaignId={campaign.id}
           finished={finished}
+          inCombat={!!combatState}
           member={members.find((m: any) => m.id === selectedMemberId)}
           token={token}
           itemTemplates={itemTemplates}
@@ -400,92 +579,46 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       {showNarrativeModal && (
         <NarrativeModal
           campaignId={campaign.id}
+          scene={scene}
           itemTemplates={itemTemplates}
           onClose={() => setShowNarrativeModal(false)}
           onRaise={(payload: any) => {
             raiseEvent(payload);
             setShowNarrativeModal(false);
           }}
+          onTyping={socket.setTyping}
         />
       )}
     </main>
   );
 }
 
-function MasterLogin({ code, expired, onAuth }: { code: string; expired: boolean; onAuth: (t: string) => void }) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    try {
-      const result: any =
-        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName });
-      localStorage.setItem('rpg_token', result.accessToken);
-      onAuth(result.accessToken);
-    } catch (err: any) {
-      setError(err.message);
-    }
-  }
-
-  return (
-    <main className="min-h-screen flex items-center justify-center px-4">
-      <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
-        <h1 className="text-2xl text-gold-500">Panel de Máster · {code}</h1>
-        <p className="text-sm text-parchment-700">Inicia sesión para dirigir esta campaña.</p>
-
-        {expired && <SessionExpiredNotice />}
-
-        {/* Selector de modo más visible */}
-        <div className="flex gap-2 border-b border-stone-700 pb-3">
-          <button
-            type="button"
-            onClick={() => setMode('login')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'login' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('register')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'register' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Crear cuenta
-          </button>
-        </div>
-
-        {mode === 'register' && (
-          <input placeholder="Nombre" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" required />
-        )}
-        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" type="email" required />
-        <input placeholder="Contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" minLength={8} required />
-        {error && <p className="text-ember-400 text-sm">{error}</p>}
-        <button className="btn-primary w-full">{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
-      </form>
-    </main>
-  );
+/** Aparte, porque el panel no existe hasta que se carga la campaña y empieza la partida */
+function PanelTutorial({ quiet }: { quiet: boolean }) {
+  useTutorial('master', quiet);
+  return null;
 }
 
 function WaitingRoomMaster({ campaign, members, onKick, onStart, onReadmit, notices, chat, isHere }: any) {
+  useTutorial('master-espera');
   const allReady = members.length > 0 && members.every((m: any) => m.isReady && m.character);
   return (
     <main className="min-h-screen p-4 max-w-3xl mx-auto">
       <header className="panel p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
-          <p className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Sala de espera</p>
+          <p data-tour="room-code" className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Sala de espera</p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <HelpButtons id="master-espera" />
           <SessionButtons />
+        </div>
       </header>
 
       <CampaignImage url={campaign.imageUrl} className="w-full h-40 mb-4" />
       <div className="space-y-2 mb-4 empty:hidden">{notices}</div>
 
-      <div className="panel p-4 mb-4">
+      <div data-tour="waiting-players" className="panel p-4 mb-4">
         <p className="text-sm text-parchment-500 mb-3">Jugadores en la sala</p>
         <ul className="space-y-2 text-sm font-mono">
           {members.map((m: any) => (
@@ -502,7 +635,7 @@ function WaitingRoomMaster({ campaign, members, onKick, onStart, onReadmit, noti
         <KickedPlayers players={campaign.kickedMembers} onReadmit={onReadmit} />
       </div>
 
-      <button onClick={onStart} disabled={!allReady} className="btn-primary disabled:opacity-40">
+      <button data-tour="start-game" onClick={onStart} disabled={!allReady} className="btn-primary disabled:opacity-40">
         {allReady ? 'Iniciar partida' : 'Esperando a que todos estén preparados con personaje elegido'}
       </button>
 
@@ -531,29 +664,52 @@ function KickedPlayers({ players = [], onReadmit }: { players?: { userId: string
   );
 }
 
-function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, startError, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
-  const [selectedChars, setSelectedChars] = useState<string[]>([]);
-  const [selectedEnemies, setSelectedEnemies] = useState<string[]>([]);
-  const [isPvp, setIsPvp] = useState(false);
-  const [pvp, setPvp] = useState<PvpChoice>(DEFAULT_PVP);
-  const [selectedNpcs, setSelectedNpcs] = useState<string[]>([]);
-  const [modifiers, setModifiers] = useState<Record<string, number>>({});
+const INITIATIVE_ADVANTAGE = 10;
+
+function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, placedEnemies, duel, advantage, startError, starting, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
+  useTutorial('master-encuentro');
+  const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
+  const standing = playerCharacters.filter((c: any) => c.currentHp > 0).map((c: any) => c.id);
+  // Desde una aventura llega todo marcado, a falta de revisarlo
+  const [selectedChars, setSelectedChars] = useState<string[]>(placedEnemies || duel ? standing : []);
+  const [selectedEnemies, setSelectedEnemies] = useState<string[]>(placedEnemies ?? []);
+  const [isPvp, setIsPvp] = useState(!!duel);
+  const [pvp, setPvp] = useState<PvpChoice>({ ...DEFAULT_PVP, ...duel });
+  const availableNpcs = (campaign.npcs ?? []).filter((n: any) => n.currentHp > 0);
+  // Con uno o dos jugadores, las aventuras cuentan con quien los acompaña
+  const [selectedNpcs, setSelectedNpcs] = useState<string[]>(placedEnemies && playerCharacters.length < FULL_PARTY ? availableNpcs.map((n: any) => n.id) : []);
+  const [npcsOpen] = useState(selectedNpcs.length > 0); // si ya vienen marcados, a la vista
+  const [modifiers, setModifiers] = useState<Record<string, number>>(() => {
+    const favoured: string[] = advantage === 'party' ? standing : advantage === 'enemies' ? placedEnemies ?? [] : [];
+    return Object.fromEntries(favoured.map((id) => [id, INITIATIVE_ADVANTAGE]));
+  });
   const [addingEnemyId, setAddingEnemyId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   const [showPositioning, setShowPositioning] = useState(false);
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
-  const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
+  const allMarked = standing.length > 0 && standing.every((id: string) => selectedChars.includes(id));
 
-  const pvpProblem = isPvp ? pvpMissing(pvp, selectedChars) : null;
+  const fighters = playerCharacters.filter((c: any) => selectedChars.includes(c.id));
+  const foes = (campaign.enemies ?? []).filter((e: any) => selectedEnemies.includes(e.id));
+  const difficulty = !isPvp && fighters.length > 0 && foes.length > 0 && encounterDifficulty(foes.map((e: any) => e.enemyId), fighters.map((c: any) => c.level), enemyTemplates);
+
+  const favoured = [...fighters, ...(isPvp ? [] : foes)].filter((x: any) => modifiers[x.id]);
+  const [advantageOpen] = useState(!!advantage);
+
+  const fighterIds = fighters.map((c: any) => c.id); // en el orden de la lista: de él salen los equipos que se ven
+  const pvpProblem = isPvp ? pvpMissing(pvp, fighterIds) : null;
   const ready = isPvp ? !pvpProblem : selectedChars.length > 0 && selectedEnemies.length > 0;
 
   function start() {
-    if (isPvp) onStart(selectedChars, [], [], modifiers, positions, { ...pvp, teams: teamsFor(pvp, selectedChars) });
+    if (isPvp) onStart(fighterIds, [], [], modifiers, positions, { ...pvp, teams: teamsFor(pvp, fighterIds) });
     else onStart(selectedChars, selectedEnemies, selectedNpcs, modifiers, positions);
   }
 
-  const availableNpcs = (campaign.npcs ?? []).filter((n: any) => n.currentHp > 0);
+  // Lo que ya venía marcado de una aventura no se ha puesto a mano: se vuelve a preparar con un botón
+  const chosen = JSON.stringify([selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, isPvp, pvp]);
+  const [chosenAtFirst] = useState(chosen);
+  const close = () => canDiscard(chosen !== chosenAtFirst) && onClose();
 
   function toggle(list: string[], setList: (v: string[]) => void, id: string) {
     setList(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
@@ -576,40 +732,35 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
     try {
       const enemy: any = await api.addEnemy(campaign.id, { enemyId: addingEnemyId }, token);
       setAdded(enemy.displayName);
-      setAddingEnemyId('');
+      setSelectedEnemies((prev) => [...prev, enemy.id]);
       onCampaignChanged();
     } catch (err: any) {
       setError(err.message);
     }
   });
 
-  async function removeEnemyInstance(enemyInstanceId: string) {
-    setError(null);
-    try {
-      await api.removeEnemy(campaign.id, enemyInstanceId, token);
-      setSelectedEnemies((prev) => prev.filter((id) => id !== enemyInstanceId));
-      onCampaignChanged();
-    } catch (err: any) {
-      setError(err.message);
-    }
-  }
-
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
       <div className="panel w-full max-w-3xl max-h-[90vh] overflow-y-auto p-4 sm:p-8 space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl text-gold-500">Nuevo encuentro</h2>
-          <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl text-gold-500 mr-auto">Nuevo encuentro</h2>
+          <TutorialButton id="master-encuentro" />
+          <button onClick={close} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
         </div>
 
-        <div className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de combate">
+        <div data-tour="e-type" className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de combate">
           {[{ label: 'Contra enemigos', value: false }, { label: 'Entre jugadores', value: true }].map(({ label, value }) => (
             <button key={label} type="button" aria-pressed={isPvp === value} onClick={() => setIsPvp(value)} className={`px-3 py-2 rounded-sm border text-sm ${isPvp === value ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-700 text-parchment-700 hover:text-parchment-500'}`}>{label}</button>
           ))}
         </div>
 
-        <div>
-          <p className="text-parchment-300 mb-2">Jugadores (vida actual)</p>
+        <div data-tour="e-players">
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <p className="text-parchment-300">Jugadores (vida actual)</p>
+            {standing.length > 1 && (
+              <button type="button" onClick={() => setSelectedChars(allMarked ? [] : standing)} className="btn-secondary px-3 py-1 text-xs">{allMarked ? 'Quitar a todos' : 'Marcar a todos'}</button>
+            )}
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {playerCharacters.map((c: any) => (
               <label key={c.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border ${c.currentHp > 0 || selectedChars.includes(c.id) ? 'cursor-pointer' : 'opacity-60'} ${selectedChars.includes(c.id) ? 'border-gold-500 bg-stone-800' : 'border-stone-700'}`}>
@@ -622,74 +773,58 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
             ))}
             {playerCharacters.length === 0 && <p className="text-parchment-700 text-sm col-span-full">Nadie tiene personaje asignado todavía.</p>}
           </div>
-          {selectedChars.length > 0 && (
-            <div className="flex flex-wrap gap-2 mt-2">
-              {selectedChars.map((id) => {
-                const c = playerCharacters.find((x: any) => x.id === id);
-                return (
-                  <button key={id} onClick={() => toggleModifier(id, 10)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === 10 ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-700 text-parchment-700'}`}>
-                    {c?.name}: Ventaja de iniciativa (+10) {modifiers[id] === 10 ? '✓' : ''}
-                  </button>
-                );
-              })}
-            </div>
-          )}
         </div>
 
-        {isPvp && <PvpSetup fighters={playerCharacters.filter((c: any) => selectedChars.includes(c.id))} choice={pvp} onChange={setPvp} />}
+        {isPvp && <PvpSetup fighters={fighters} choice={pvp} onChange={setPvp} />}
 
         {!isPvp && availableNpcs.length > 0 && (
-          <div>
-            <p className="text-parchment-300 mb-2">NPC que luchan junto al grupo (opcional)</p>
-            <div className="grid grid-cols-2 gap-2">
+          <Fold title={`NPC que luchan junto al grupo: ${selectedNpcs.length} de ${availableNpcs.length}`} open={npcsOpen}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {availableNpcs.map((n: any) => (
-                <label key={n.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border cursor-pointer ${selectedNpcs.includes(n.id) ? 'border-parchment-500 bg-stone-800' : 'border-stone-700'}`}>
+                <label key={n.id} className={`flex items-center justify-between gap-3 px-3 py-2 rounded-sm border cursor-pointer ${selectedNpcs.includes(n.id) ? 'border-parchment-500 bg-stone-800' : 'border-stone-700'}`}>
                   <span className="flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={selectedNpcs.includes(n.id)} onChange={() => toggle(selectedNpcs, setSelectedNpcs, n.id)} />
+                    <NpcIcon npc={n} className="w-5 h-5 shrink-0" />
                     {n.name}
                   </span>
-                  <span className="text-xs font-mono text-parchment-500">{n.currentHp} HP</span>
+                  <span className="text-xs font-mono text-parchment-500 shrink-0">{n.currentHp} HP</span>
                 </label>
               ))}
             </div>
-          </div>
+          </Fold>
         )}
 
         {!isPvp && <div>
-          <p className="text-parchment-300 mb-2">Enemigos ya colocados en la campaña</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-            {campaign.enemies?.map((e: any) => (
-              <div key={e.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border ${selectedEnemies.includes(e.id) ? 'border-ember-500 bg-stone-800' : 'border-stone-700'}`}>
-                <label className="flex items-center gap-2 cursor-pointer flex-1">
-                  <input type="checkbox" checked={selectedEnemies.includes(e.id)} onChange={() => toggle(selectedEnemies, setSelectedEnemies, e.id)} />
-                  <span className="text-sm">{e.displayName} <span className="text-parchment-700 text-xs">({e.currentHp} HP)</span></span>
-                </label>
-                <button onClick={() => removeEnemyInstance(e.id)} className="text-ember-400 hover:underline text-xs ml-2">Quitar</button>
-              </div>
-            ))}
-            {(!campaign.enemies || campaign.enemies.length === 0) && <p className="text-parchment-700 text-sm col-span-full">Ningún enemigo colocado todavía — añade uno del catálogo abajo.</p>}
+          <div data-tour="e-enemies" className="mb-3">
+            <EncounterEnemies campaignId={campaign.id} enemies={campaign.enemies ?? []} enemyTemplates={enemyTemplates} selected={selectedEnemies} onSelect={setSelectedEnemies} token={token} onChanged={onCampaignChanged} />
           </div>
-          {selectedEnemies.length > 0 && (
-            <div className="flex flex-wrap gap-2 mb-3">
-              {selectedEnemies.map((id) => {
-                const e = campaign.enemies.find((x: any) => x.id === id);
-                return (
-                  <button key={id} onClick={() => toggleModifier(id, 10)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] === 10 ? 'border-ember-500 bg-stone-800 text-ember-400' : 'border-stone-700 text-parchment-700'}`}>
-                    {e?.displayName}: Ventaja de iniciativa (+10) {modifiers[id] === 10 ? '✓' : ''}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          <p className="text-parchment-300 mb-2 text-sm">Catálogo de enemigos</p>
-          <EnemyCatalog enemyTemplates={enemyTemplates} skillTemplates={skillTemplates} selectedId={addingEnemyId} onSelect={setAddingEnemyId} />
-          <button onClick={addEnemyFromCatalog} disabled={!addingEnemyId} className="btn-secondary text-sm disabled:opacity-40">Añadir a la campaña</button>
-          {added && <p role="status" className="text-sm text-arcane-400 mt-2">Añadido: {added}. Márcalo arriba para que participe.</p>}
+          <div data-tour="e-proposal" className="mb-3">
+            <EncounterProposal campaignId={campaign.id} characters={fighters} enemyTemplates={enemyTemplates} token={token} onPlaced={(ids) => { setSelectedEnemies((prev) => [...prev, ...ids]); onCampaignChanged(); }} />
+          </div>
+          <div data-tour="e-catalog">
+            <Fold title="Catálogo de enemigos" count={enemyTemplates.length}>
+              <EnemyCatalog enemyTemplates={enemyTemplates} skillTemplates={skillTemplates} selectedId={addingEnemyId} onSelect={setAddingEnemyId} />
+              <button onClick={addEnemyFromCatalog} disabled={!addingEnemyId} className="btn-secondary text-sm disabled:opacity-40">Añadir a la campaña</button>
+            </Fold>
+          </div>
+          {added && <p role="status" className="text-sm text-arcane-400 mt-2">Añadido y marcado: {added}.</p>}
           <div className="mt-2 empty:hidden"><ErrorNotice message={error} onClose={() => setError(null)} /></div>
         </div>}
 
-        <div className="border-t border-stone-700 pt-4 mt-4">
+        {(fighters.length > 0 || (!isPvp && foes.length > 0)) && (
+          <Fold title="Ventaja de iniciativa (opcional)" count={favoured.length || undefined} open={advantageOpen}>
+            <p className="text-xs text-parchment-700 mb-2">Marca a quien tenga +{INITIATIVE_ADVANTAGE} para actuar antes: una emboscada, un aviso a tiempo…</p>
+            <div className="flex flex-wrap gap-2">
+              {[...fighters.map((c: any) => ({ id: c.id, name: c.name, on: 'border-gold-500 text-gold-500' })), ...(isPvp ? [] : foes).map((e: any) => ({ id: e.id, name: e.displayName, on: 'border-ember-500 text-ember-400' }))].map(({ id, name, on }) => (
+                <button key={id} type="button" aria-pressed={!!modifiers[id]} onClick={() => toggleModifier(id, INITIATIVE_ADVANTAGE)} className={`text-xs px-2 py-1 rounded-sm border ${modifiers[id] ? `bg-stone-800 ${on}` : 'border-stone-700 text-parchment-700'}`}>
+                  {name}{modifiers[id] ? ' ✓' : ''}
+                </button>
+              ))}
+            </div>
+          </Fold>
+        )}
+
+        <div data-tour="e-positions" className="border-t border-stone-700 pt-4 mt-4">
           <button
             type="button"
             onClick={() => setShowPositioning(!showPositioning)}
@@ -701,26 +836,35 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
 
           {showPositioning && ready && (
             <TacticalGrid
-              characters={playerCharacters.filter((c: any) => selectedChars.includes(c.id))}
+              characters={fighters}
               npcs={isPvp ? [] : availableNpcs.filter((n: any) => selectedNpcs.includes(n.id))}
-              enemies={isPvp ? [] : campaign.enemies.filter((e: any) => selectedEnemies.includes(e.id))}
+              enemies={isPvp ? [] : foes}
               positions={positions}
               onPositionChange={setPositions}
             />
           )}
         </div>
 
-        {pvpProblem && <p className="text-sm text-parchment-500">{pvpProblem}</p>}
-        <ErrorNotice message={startError} onClose={onClearStartError} />
-        <div className="flex gap-2 justify-end pt-2 border-t border-stone-700 mt-4">
-          <button onClick={onClose} className="btn-secondary">Cancelar</button>
-          <button
-            onClick={start}
-            disabled={!ready}
-            className="btn-primary disabled:opacity-40"
-          >
-            Iniciar combate
-          </button>
+        {/* Siempre a la vista: la lista de arriba puede ser muy larga */}
+        <div className="sticky -bottom-4 sm:-bottom-8 -mx-4 sm:-mx-8 -mb-4 sm:-mb-8 px-4 sm:px-8 py-3 bg-stone-900 border-t border-stone-700 space-y-2">
+          {difficulty && (
+            <p className="text-sm text-parchment-500">
+              Dificultad estimada: <span className={difficulty.color}>{difficulty.label}</span>
+              <span className="block text-xs text-parchment-700">Cuenta con el grupo descansado y sin ayuda de NPC.</span>
+            </p>
+          )}
+          {pvpProblem && <p className="text-sm text-parchment-500">{pvpProblem}</p>}
+          <ErrorNotice message={startError} onClose={onClearStartError} />
+          <div data-tour="e-start" className="flex gap-2 justify-end">
+            <button onClick={close} className="btn-secondary">Cancelar</button>
+            <button
+              onClick={start}
+              disabled={!ready || starting}
+              className="btn-primary disabled:opacity-40"
+            >
+              {starting ? 'Preparando…' : 'Iniciar combate'}
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -729,7 +873,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
 
 function GoldXpAdjuster({ characterId, token, onChanged }: any) {
   const gold = useQuantity(1_000_000, 10);
-  const xp = useQuantity(1_000_000, 10);
+  const xp = useQuantity(MAX_XP_AWARD, 10);
   const [error, setError] = useState<string | null>(null);
 
   async function adjustGold(sign: 1 | -1) {
@@ -776,7 +920,8 @@ function GoldXpAdjuster({ characterId, token, onChanged }: any) {
   );
 }
 
-function PlayerDetailModal({ campaignId, finished, member, token, itemTemplates, raceTemplates, classTemplates, backgrounds, onClose, onAdjustHp, onItemGranted, onKick }: any) {
+function PlayerDetailModal({ campaignId, finished, inCombat, member, token, itemTemplates, raceTemplates, classTemplates, backgrounds, onClose, onAdjustHp, onItemGranted, onKick }: any) {
+  useTutorial('master-jugador', inCombat);
   const hpChange = useQuantity(1_000_000, 10);
   const mpChange = useQuantity(1_000_000, 10);
   const [itemId, setItemId] = useState('');
@@ -825,14 +970,21 @@ function PlayerDetailModal({ campaignId, finished, member, token, itemTemplates,
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
       <div className="panel w-full max-w-lg max-h-[90vh] overflow-y-auto p-4 sm:p-8 space-y-5">
         <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl text-gold-500">{c.name}</h2>
-            <p className="text-xs font-mono text-parchment-700">{member.user?.displayName} · {localizeName(raceTemplates, c.raceId)} · {localizeName(classTemplates, c.classId)}{c.backgroundId && ` · ${localizeName(backgrounds, c.backgroundId)}`}</p>
+          <div className="flex items-center gap-3 min-w-0">
+            <CharacterPortrait character={c} className="w-14 h-14" />
+            <div className="min-w-0">
+              <h2 className="text-2xl text-gold-500 break-words">{c.name}</h2>
+              <CharacterTitle character={c} />
+              <p className="text-xs font-mono text-parchment-700">{member.user?.displayName} · {localizeName(raceTemplates, c.raceId)} · {localizeName(classTemplates, c.classId)}{c.backgroundId && ` · ${localizeName(backgrounds, c.backgroundId)}`}</p>
+            </div>
           </div>
-          <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
+          <div className="flex items-center gap-3 shrink-0">
+            <TutorialButton id="master-jugador" />
+            <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
+          </div>
         </div>
 
-        {c.appearance && <p className="text-sm italic text-parchment-500 whitespace-pre-line break-words">{c.appearance}</p>}
+        <CharacterBio character={c} />
 
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 font-mono text-center text-sm">
           <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">Nivel</p><p>{c.level}</p></div>
@@ -851,44 +1003,49 @@ function PlayerDetailModal({ campaignId, finished, member, token, itemTemplates,
 
         {finished && <p className="text-sm text-gold-500">La campaña ha terminado: reábrela para cambiar su ficha.</p>}
         <fieldset disabled={finished} className="space-y-5 min-w-0">
-          <div>
-            <p className="text-sm text-parchment-500 mb-2">Daño / curación narrativa (sin necesidad de combate)</p>
-            <div className="flex items-center gap-2">
-              {hpChange.input('Cantidad de vida', 'w-20')}
-              <button disabled={!!hpChange.error} onClick={() => onAdjustHp(c.id, -hpChange.quantity)} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Dañar</button>
-              <button disabled={!!hpChange.error} onClick={() => onAdjustHp(c.id, hpChange.quantity)} className="px-3 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-sm">Curar</button>
+          <div data-tour="p-vitals" className="space-y-5">
+            <div>
+              <p className="text-sm text-parchment-500 mb-2">Daño / curación narrativa (sin necesidad de combate)</p>
+              <div className="flex items-center gap-2">
+                {hpChange.input('Cantidad de vida', 'w-20')}
+                <button disabled={!!hpChange.error} onClick={() => onAdjustHp(c.id, -hpChange.quantity)} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Dañar</button>
+                <button disabled={!!hpChange.error} onClick={() => onAdjustHp(c.id, hpChange.quantity)} className="px-3 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-sm">Curar</button>
+              </div>
+            </div>
+
+            <div>
+              <p className="text-sm text-parchment-500 mb-2">{resourceName} (por ejemplo, tras un descanso)</p>
+              <div className="flex items-center gap-2">
+                {mpChange.input(`Cantidad de ${resourceName}`, 'w-20')}
+                <button disabled={!!mpChange.error} onClick={() => adjustMp(-1)} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Quitar</button>
+                <button disabled={!!mpChange.error} onClick={() => adjustMp(1)} className="px-3 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-sm">Devolver</button>
+              </div>
             </div>
           </div>
 
-          <div>
-            <p className="text-sm text-parchment-500 mb-2">{resourceName} (por ejemplo, tras un descanso)</p>
-            <div className="flex items-center gap-2">
-              {mpChange.input(`Cantidad de ${resourceName}`, 'w-20')}
-              <button disabled={!!mpChange.error} onClick={() => adjustMp(-1)} className="px-3 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Quitar</button>
-              <button disabled={!!mpChange.error} onClick={() => adjustMp(1)} className="px-3 py-1 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-sm">Devolver</button>
-            </div>
+          <div data-tour="p-rewards">
+            <GoldXpAdjuster characterId={c.id} token={token} onChanged={onItemGranted} />
           </div>
 
-          <GoldXpAdjuster characterId={c.id} token={token} onChanged={onItemGranted} />
-
-          <div>
-            <p className="text-sm text-parchment-500 mb-2">Inventario</p>
-            <ul className="text-sm font-mono space-y-1 mb-3">
-              {c.inventory?.length ? c.inventory.map((it: any) => {
-                const def = it.itemId ? itemTemplates.find((t: any) => t.id === it.itemId) : it.definition;
-                return (
-                  <li key={it.id} className="text-parchment-300 flex items-center gap-1">
-                    <span>{def?.name ?? it.itemId}{it.quantity > 1 ? ` ×${it.quantity}` : ''}</span>
-                    {it.equippedSlot && <span className="text-[10px] text-arcane-400 border border-arcane-500 rounded-sm px-1">{slotName(it.equippedSlot)}</span>}
-                    <button onClick={() => takeAway(it, def?.name ?? it.itemId)} aria-label={`Quitar ${def?.name ?? it.itemId}`} className="ml-auto text-xs text-ember-400 hover:underline">Quitar</button>
-                  </li>
-                );
-              }) : <li className="text-parchment-700">Sin objetos todavía.</li>}
-            </ul>
-
-            <p className="text-xs text-parchment-700 mb-2">Catálogo de objetos:</p>
-            <ItemCatalog itemTemplates={itemTemplates} selectedId={itemId} onSelect={setItemId} />
-            <button onClick={grant} disabled={!itemId} className="btn-secondary text-sm disabled:opacity-40">Dar objeto</button>
+          <div data-tour="p-inventory">
+            <Fold title="Inventario" count={c.inventory?.length ?? 0} className="mb-2">
+              <ul className="text-sm font-mono space-y-1">
+                {c.inventory?.length ? c.inventory.map((it: any) => {
+                  const def = it.itemId ? itemTemplates.find((t: any) => t.id === it.itemId) : it.definition;
+                  return (
+                    <li key={it.id} className="text-parchment-300 flex items-center gap-1">
+                      <span>{def?.name ?? it.itemId}{it.quantity > 1 ? ` ×${it.quantity}` : ''}</span>
+                      {it.equippedSlot && <span className="text-[10px] text-arcane-400 border border-arcane-500 rounded-sm px-1">{slotName(it.equippedSlot)}</span>}
+                      <button onClick={() => takeAway(it, def?.name ?? it.itemId)} aria-label={`Quitar ${def?.name ?? it.itemId}`} className="ml-auto text-xs text-ember-400 hover:underline">Quitar</button>
+                    </li>
+                  );
+                }) : <li className="text-parchment-700">Sin objetos todavía.</li>}
+              </ul>
+            </Fold>
+            <Fold title="Darle un objeto del catálogo">
+              <ItemCatalog itemTemplates={itemTemplates} selectedId={itemId} onSelect={setItemId} />
+              <button onClick={grant} disabled={!itemId} className="btn-secondary text-sm disabled:opacity-40">Dar objeto</button>
+            </Fold>
           </div>
           <CharacterSwitch campaignId={campaignId} member={member} classTemplates={classTemplates} token={token} onChanged={onItemGranted} />
         </fieldset>
@@ -935,10 +1092,13 @@ function CharacterSwitch({ campaignId, member, classTemplates, token, onChanged 
   );
 }
 
-function QuestsPanel({ campaign, token, onChanged }: any) {
+function QuestsPanel({ campaign, itemTemplates, token, onChanged }: any) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [xpReward, setXpReward] = useState('');
+  const [goldReward, setGoldReward] = useState('');
+  const [itemRewards, setItemRewards] = useState<ItemReward[]>([]);
+  const hasReward = parseInt(xpReward, 10) > 0 || parseInt(goldReward, 10) > 0 || itemRewards.length > 0;
   const [selectedPlayers, setSelectedPlayers] = useState<string[]>([]);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -949,8 +1109,10 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
   const create = () => once(async () => {
     if (!title.trim()) return setError('Escribe un título para la misión.');
     const data: any = { title, description };
-    if (xpReward && parseInt(xpReward, 10) > 0) {
-      data.xpReward = parseInt(xpReward, 10);
+    if (hasReward) {
+      data.xpReward = parseInt(xpReward, 10) || 0;
+      data.goldReward = parseInt(goldReward, 10) || 0;
+      data.itemRewards = itemRewards;
       data.selectedPlayers = selectedPlayers;
     }
     await run(async () => {
@@ -958,6 +1120,8 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
       setTitle('');
       setDescription('');
       setXpReward('');
+      setGoldReward('');
+      setItemRewards([]);
       setSelectedPlayers([]);
       setShowAdvanced(false);
     });
@@ -977,7 +1141,7 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
     const { reward }: any = await api.setQuestCompleted(campaign.id, quest.id, !quest.completed, token);
     if (reward) setRewardNotice(describeReward(reward));
   });
-  const remove = (quest: any) => run(() => api.removeQuest(campaign.id, quest.id, token));
+  const remove = (quest: any) => confirm(`¿Eliminar la misión «${quest.title}»? No se puede recuperar.`) && run(() => api.removeQuest(campaign.id, quest.id, token));
 
   function togglePlayer(characterId: string) {
     setSelectedPlayers(prev =>
@@ -985,8 +1149,36 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
     );
   }
 
+  const pending = quests.filter((q: any) => !q.completed);
+  const done = quests.filter((q: any) => q.completed);
+  const list = (some: any[]) => (
+    <ul className="space-y-2 text-sm">
+      {some.map((q: any) => (
+        <li key={q.id} className="flex items-center flex-wrap justify-between gap-2 border border-stone-700 rounded-sm p-2">
+          <div className="flex-1 min-w-[10rem]">
+            <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
+            {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
+            {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">🎯 {questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} ${q.selectedPlayers.length === 1 ? 'jugador' : 'jugadores'})` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
+          </div>
+          <div className="flex gap-2 text-xs shrink-0">
+            <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>
+            <button onClick={() => remove(q)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <div className="space-y-4">
+      {error && <p role="alert" className="text-ember-400 text-sm">{error}</p>}
+      {rewardNotice && <button role="status" onClick={() => setRewardNotice(null)} className="block w-full text-left text-sm text-arcane-400 bg-arcane-500/10 border border-arcane-500 rounded-sm px-3 py-2">{rewardNotice} (toca para cerrar)</button>}
+
+      {quests.length === 0 && <p className="text-sm text-parchment-700">Todavía no hay misiones.</p>}
+      {pending.length > 0 && list(pending)}
+      {done.length > 0 && <Fold title="Completadas" count={done.length}>{list(done)}</Fold>}
+      <details>
+        <summary className="cursor-pointer text-sm text-parchment-300 mb-2">Añadir una misión</summary>
       <div className="space-y-2">
         <div className="flex gap-2 flex-wrap">
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título de la misión" className="flex-1 min-w-[160px] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
@@ -994,17 +1186,22 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
         </div>
 
         <button type="button" onClick={() => setShowAdvanced(!showAdvanced)} className="text-xs text-parchment-700 hover:text-parchment-500">
-          {showAdvanced ? '▼' : '▶'} Recompensa de XP (opcional)
+          {showAdvanced ? '▼' : '▶'} Recompensa (opcional)
         </button>
 
         {showAdvanced && (
           <div className="border border-stone-700 rounded-sm p-3 space-y-2">
             <div className="flex items-center gap-2">
               <label className="text-xs text-parchment-500">Experiencia al completar:</label>
-              <input type="number" min={0} value={xpReward} onChange={(e) => setXpReward(e.target.value)} placeholder="0" className="w-24 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm" />
+              <input type="number" min={0} max={MAX_XP_AWARD} value={xpReward} onChange={(e) => setXpReward(e.target.value)} placeholder="0" className="w-24 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm" />
             </div>
-            <p className="text-xs text-parchment-700">Solo la recibe quien esté conectado al completarla, o se haya ido hace menos de un minuto.</p>
-            {xpReward && parseInt(xpReward, 10) > 0 && (
+            <div className="flex items-center gap-2">
+              <label htmlFor="quest-gold" className="text-xs text-parchment-500">Oro al completar:</label>
+              <input id="quest-gold" type="number" min={0} value={goldReward} onChange={(e) => setGoldReward(e.target.value)} placeholder="0" className="w-24 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm" />
+            </div>
+            <ItemRewards rewards={itemRewards} onChange={setItemRewards} itemTemplates={itemTemplates} />
+            <p className="text-xs text-parchment-700">Cada uno recibe la recompensa entera. Solo la recibe quien esté conectado al completarla, o se haya ido hace menos de un minuto.</p>
+            {hasReward && (
               <div>
                 <p className="text-xs text-parchment-500 mb-1">Jugadores que recibirán la recompensa (vacío = todos):</p>
                 <div className="flex flex-wrap gap-2">
@@ -1020,50 +1217,49 @@ function QuestsPanel({ campaign, token, onChanged }: any) {
           </div>
         )}
 
-        {error && <p className="text-ember-400 text-xs">{error}</p>}
         <button onClick={create} className="btn-primary text-sm block">Añadir misión</button>
       </div>
-
-      {rewardNotice && <button role="status" onClick={() => setRewardNotice(null)} className="block w-full text-left text-sm text-arcane-400 bg-arcane-500/10 border border-arcane-500 rounded-sm px-3 py-2">{rewardNotice} (toca para cerrar)</button>}
-
-      <ul className="space-y-2 text-sm">
-        {quests.map((q: any) => (
-          <li key={q.id} className="flex items-center flex-wrap justify-between gap-2 border border-stone-700 rounded-sm p-2">
-            <div className="flex-1 min-w-[10rem]">
-              <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
-              {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
-              {q.xpReward && <p className="text-xs text-arcane-400 mt-1">🎯 {q.xpReward} XP {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} jugadores)` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
-            </div>
-            <div className="flex gap-2 text-xs shrink-0">
-              <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>
-              <button onClick={() => remove(q)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
-            </div>
-          </li>
-        ))}
-        {quests.length === 0 && <li className="text-parchment-700">Todavía no hay misiones.</li>}
-      </ul>
+      </details>
     </div>
   );
 }
 
 /** Quién se ha llevado la experiencia de una misión y quién no, por no estar */
-function describeReward({ xp, rewarded, absent }: { xp: number; rewarded: string[]; absent: string[] }): string {
+function describeReward({ text, rewarded, absent }: { text: string; rewarded: string[]; absent: string[] }): string {
   const names = new Intl.ListFormat('es', { type: 'conjunction' });
-  if (rewarded.length === 0) return `Nadie ha recibido los ${xp} de experiencia: ninguno está conectado. Reabre la misión y complétala cuando vuelvan.`;
+  if (rewarded.length === 0) return `Nadie ha recibido la recompensa (${text}): ninguno está conectado. Reabre la misión y complétala cuando vuelvan.`;
   const missed = absent.length > 0 ? ` ${names.format(absent)} no ${absent.length > 1 ? 'la reciben' : 'la recibe'} por estar sin conexión.` : '';
-  return `${xp} de experiencia para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
+  return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
-function CombatControl({ combatState, combatLog, presence, latecomers, onAddCharacter, onAdjustHp, onEndTurn, onFinish, onNpcAttack, onNpcMove }: any) {
-  const [showMap, setShowMap] = useState(false);
+function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, acting, presence, latecomers, statusTemplates, maxHpOf, onEnemyLeaves, onAddObjective, onRemoveObjective, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
+  const [showMap, setShowMap] = useState(() => window.matchMedia('(min-width: 1024px)').matches); // en el móvil taparía a los participantes
   const currentParticipant = combatState.participants[combatState.turnIndex];
-  const npcTurn = currentParticipant?.npc?.controlledByMaster && currentParticipant.npc.currentHp > 0 ? currentParticipant : null;
+  const standing = combatState.participants.filter(isStanding);
+  const fallen = combatState.participants.filter((p: CombatParticipant) => !isStanding(p));
+  const row = (p: CombatParticipant) => (
+    <ParticipantHpRow
+      key={p.id}
+      participant={p}
+      maxHp={maxHpOf(p)}
+      isCurrent={p.id === currentParticipant?.id}
+      guardian={guardianOf(p, combatState.participants)}
+      showTeam={combatState.pvp?.mode === 'teams'}
+      offline={isOffline(p, presence)}
+      statusTemplates={statusTemplates}
+      onAdjustHp={onAdjustHp}
+      onSetStatus={onSetStatus}
+      onLeave={onEnemyLeaves}
+    />
+  );
+  const npcTurn = !replay && currentParticipant?.npc?.controlledByMaster && currentParticipant.npc.currentHp > 0 ? currentParticipant : null;
 
   return (
     <div className="space-y-3 text-sm">
       <div className="flex items-center justify-between">
         <p className="text-parchment-500">Ronda {combatState.round} · Turno de {participantName(currentParticipant)}</p>
         <button
+          data-tour="c-map"
           onClick={() => setShowMap(!showMap)}
           className="text-xs px-2 py-1 rounded-sm border border-stone-600 hover:border-gold-500 text-parchment-500 hover:text-gold-500"
         >
@@ -1072,58 +1268,80 @@ function CombatControl({ combatState, combatLog, presence, latecomers, onAddChar
       </div>
 
       {combatState.pvp && <p className="text-gold-500">Entre jugadores: {describePvp(combatState.pvp)}.</p>}
-      <OfflineTurnNotice current={currentParticipant} presence={presence} />
+      <CombatNow entries={combatLog} participants={combatState.participants} current={currentParticipant} replay={replay} onSkip={onSkipReplay} />
+      {!replay && <OfflineTurnNotice current={currentParticipant} presence={presence} />}
 
       {npcTurn && (
-        <NpcTurnControls
-          combatState={combatState}
-          participant={npcTurn}
-          onAttack={(targetId) => onNpcAttack(npcTurn.id, targetId)}
-          onEndTurn={onEndTurn}
-        />
+        <fieldset disabled={acting} className="min-w-0">
+          <NpcTurnControls
+            combatState={combatState}
+            participant={npcTurn}
+            onAttack={(targetId) => onNpcAttack(npcTurn.id, targetId)}
+            onGuard={(allyId) => onNpcGuard(npcTurn.id, allyId)}
+            onEndTurn={onEndTurn}
+          />
+        </fieldset>
       )}
 
-      {showMap && (
-        <div className="border border-stone-700 rounded-sm p-3 bg-stone-900">
-          <MapTab combatState={combatState} mover={npcTurn} onCellClick={npcTurn?.movementLeft > 0 ? (x, y) => onNpcMove(npcTurn.id, x, y) : undefined} />
-        </div>
-      )}
-
-      <CombatFeed entries={combatLog} />
-
-      <ul className="space-y-2 max-h-64 overflow-y-auto">
-        {combatState.participants.map((p: any) => (
-          <ParticipantHpRow key={p.id} participant={p} showTeam={combatState.pvp?.mode === 'teams'} offline={isOffline(p, presence)} onAdjustHp={onAdjustHp} />
-        ))}
-      </ul>
+      <div className={showMap ? 'space-y-3 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-4 [&>*]:min-w-0' : ''}>
+        {showMap && (
+          <div className="border border-stone-700 rounded-sm p-3 bg-stone-900">
+            <MapTab combatState={combatState} changes={changes} mover={npcTurn} onCellClick={npcTurn?.movementLeft > 0 && !acting ? (x, y) => onNpcMove(npcTurn.id, x, y) : undefined} />
+          </div>
+        )}
+  
+        <ul data-tour="c-participants" className="space-y-3 max-h-96 xl:max-h-[34rem] overflow-y-auto">
+          {standing.map(row)}
+          {fallen.length > 0 && <li className="pt-2 border-t border-stone-700 text-xs text-parchment-500">Fuera de combate ({fallen.length})</li>}
+          {fallen.map(row)}
+        </ul>
+      </div>
+      <CombatObjectives objectives={combatState.objectives} onRemove={onRemoveObjective} />
+      <CombatFeed entries={combatLog} participants={combatState.participants} />
+      <ObjectiveForm onAdd={onAddObjective} />
       {latecomers.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="text-parchment-500">Meter en este combate a:</span>
           {latecomers.map((c: any) => <button key={c.id} onClick={() => onAddCharacter(c.id)} className="btn-secondary px-2 py-1">{c.name}</button>)}
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        <button onClick={onEndTurn} className="btn-secondary text-sm">Forzar avance de turno</button>
+      <div data-tour="c-controls" className="flex flex-wrap gap-2">
+        <button onClick={onEndTurn} disabled={acting} className="btn-secondary text-sm disabled:opacity-40">Forzar avance de turno</button>
         <button onClick={onFinish} className="px-3 py-2 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Finalizar combate</button>
       </div>
     </div>
   );
 }
 
-function ParticipantHpRow({ participant: p, showTeam, offline, onAdjustHp }: any) {
+const LEAVE = 'px-2 py-0.5 rounded-sm border border-stone-600 text-parchment-500 hover:border-gold-500 hover:text-gold-500 text-xs';
+
+function ParticipantHpRow({ participant: p, maxHp = 0, isCurrent, onLeave, guardian, showTeam, offline, statusTemplates, onAdjustHp, onSetStatus }: any) {
+  const [editing, setEditing] = useState(false);
   const { quantity: n, error, input } = useQuantity(1_000_000, 10);
   const hp = participantEntity(p)?.currentHp ?? 0;
 
   return (
-    <li className="flex flex-wrap items-center justify-between font-mono gap-2">
-      <span className="flex-1 min-w-0 truncate">{participantName(p)}{showTeam && p.team && <span className={`text-xs ${teamStyle(p.team).text}`}> · equipo {p.team}</span>}{offline && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
-      <span className="flex items-center gap-1 shrink-0">
-        <span className="text-parchment-300">{hp} HP</span>
+    <li className="flex flex-wrap items-center justify-between font-mono gap-x-2 gap-y-1">
+      {/* El nombre, en su propia línea: junto a los botones no cabe ni en el ordenador */}
+      <span className="flex-1 min-w-0 break-words"><ParticipantIcon participant={p} className={`inline w-5 h-5 mr-2 align-text-bottom ${hp > 0 ? sideColor(p) : 'text-parchment-700 grayscale opacity-50'}`} /><span className={isCurrent ? 'text-gold-500' : hp > 0 ? '' : 'text-parchment-700'}>{participantName(p)}</span>{showTeam && p.team && <span className={`text-xs ${teamStyle(p.team).text}`}> · equipo {p.team}</span>}{offline && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
+      <span className={`shrink-0 ${hp > 0 ? 'text-parchment-300' : 'text-parchment-700'}`}>{wayOutText(p) ?? `${hp}/${Math.max(maxHp, hp)} HP`}</span>
+      {!p.leftAs && <span className="basis-full flex flex-wrap items-center justify-end gap-1">
         {input(`Vida para ${participantName(p)}`)}
         <button disabled={!!error} onClick={() => onAdjustHp(p.id, -n)} className="px-2 py-0.5 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-xs">Dañar</button>
         <button disabled={!!error} onClick={() => onAdjustHp(p.id, n)} className="px-2 py-0.5 rounded-sm border border-arcane-500 text-arcane-400 hover:bg-arcane-600/20 text-xs">Curar</button>
-      </span>
-      {p.statuses?.length > 0 && <div className="basis-full -mt-1"><StatusList statuses={p.statuses} /></div>}
+        {hp > 0 && <button onClick={() => setEditing(!editing)} aria-expanded={editing} aria-label={`Estados de ${participantName(p)}`} className="px-2 py-0.5 rounded-sm border border-stone-600 text-parchment-500 hover:border-gold-500 hover:text-gold-500 text-xs">Estados</button>}
+        {hp > 0 && !isPartySide(p) && (
+          <>
+            <button onClick={() => onLeave(p, 'surrendered')} className={LEAVE}>Se rinde</button>
+            <button onClick={() => onLeave(p, 'fled')} className={LEAVE}>Huye</button>
+          </>
+        )}
+      </span>}
+      {editing && hp > 0
+        ? <StatusEditor participant={p} name={participantName(p)} statusTemplates={statusTemplates} onSetStatus={onSetStatus} />
+        : p.statuses?.length > 0 && <div className="basis-full -mt-1"><StatusList statuses={p.statuses} /></div>}
+      {guardian && <span className="basis-full -mt-1 text-xs text-arcane-400">Lo protege {participantName(guardian)}</span>}
+      {deathSaveText(p) && <span className="basis-full -mt-1 text-xs text-ember-400">{deathSaveText(p)}</span>}
     </li>
   );
 }
@@ -1139,14 +1357,23 @@ function DicePanel({ onRoll, rolls, players }: DicePanelProps) {
   const [targetUserId, setTargetUserId] = useState('');
   const target = visibility === 'player_only' ? players.find((p) => p.userId === targetUserId) : undefined;
   const needsTarget = visibility === 'player_only' && !target;
-  const scroll = useScrollToLatest<HTMLDivElement>(`${rolls.length} ${rolls[rolls.length - 1]?.createdAt}`);
+  const { scroll } = useScrollToLatest<HTMLDivElement>(`${rolls.length} ${rolls[rolls.length - 1]?.createdAt}`);
   const dice = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100'];
+  const [count, setCount] = useState('1');
+  const [modifier, setModifier] = useState('0');
+  const amount = Math.min(20, Math.max(1, parseInt(count, 10) || 1));
+  const extra = Math.min(999, Math.max(-999, parseInt(modifier, 10) || 0));
+  const roll = (die: string) => onRoll(`/${amount}${die}${extra > 0 ? `+${extra}` : extra || ''}`, visibility, target?.userId);
   return (
     <div className="flex flex-col grow min-h-0 gap-3 text-sm">
       <div className="flex gap-2 flex-wrap">
         {dice.map((cmd) => (
-          <button key={cmd} disabled={needsTarget} onClick={() => onRoll(`/${cmd}`, visibility, target?.userId)} className="btn-secondary font-mono text-xs disabled:opacity-40">{cmd}</button>
+          <button key={cmd} disabled={needsTarget} onClick={() => roll(cmd)} className="btn-secondary font-mono text-xs disabled:opacity-40">{cmd}</button>
         ))}
+      </div>
+      <div className="flex gap-3 flex-wrap text-xs text-parchment-500">
+        <label className="flex items-center gap-2">Dados <input type="number" min={1} max={20} value={count} onChange={(e) => setCount(e.target.value)} className="w-14 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-center" /></label>
+        <label className="flex items-center gap-2">Suma <input type="number" min={-999} max={999} value={modifier} onChange={(e) => setModifier(e.target.value)} className="w-16 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-center" /></label>
       </div>
       <div className="flex gap-2 flex-wrap">
         <select aria-label="Quién ve la tirada" value={visibility} onChange={(e) => setVisibility(e.target.value as any)} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs">
@@ -1162,7 +1389,7 @@ function DicePanel({ onRoll, rolls, players }: DicePanelProps) {
         )}
       </div>
       {/* Junto a un combate la fila crece: la lista ocupa todo ese alto, sin estirarla ella */}
-      <div {...scroll} className="max-h-40 lg:max-h-none lg:basis-40 lg:grow lg:min-h-0 overflow-y-auto">
+      <div {...scroll} className="max-h-40 lg:max-h-24 overflow-y-auto">
         <ul aria-label="Tiradas" className="space-y-1 font-mono text-xs text-parchment-500">
           {rolls.map((r, i) => <li key={r.id ?? `${r.createdAt}-${i}`} className="break-words">{r.expression} → {r.result} <span className="text-parchment-700">{rollAuthor(r)}</span></li>)}
         </ul>
@@ -1171,14 +1398,22 @@ function DicePanel({ onRoll, rolls, players }: DicePanelProps) {
   );
 }
 
-function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
+function NarrativeModal({ campaignId, scene, itemTemplates, onClose, onRaise, onTyping }: any) {
+  useTutorial('master-narrativa');
   const [text, setText] = useState('');
+  const [audience, setAudience] = useState<Audience>('all');
   const [isDecision, setIsDecision] = useState(false);
   const [optionLabels, setOptionLabels] = useState<string[]>(['', '']);
   const [error, setError] = useState<string | null>(null);
   const [optionItems, setOptionItems] = useState<Record<number, { mode: 'none' | 'catalog' | 'custom'; itemId?: string; definition?: any }>>({});
 
+  useEffect(() => () => onTyping(false), [onTyping]); // lanzado o descartado
+  const typing = (written: string) => onTyping(!!written.trim(), scene ? { audience } : undefined);
+
+  const close = () => canDiscard(!!text.trim() || optionLabels.some((label) => label.trim())) && onClose();
+
   function updateOptionLabel(i: number, value: string) {
+    typing(value || text);
     setOptionLabels((prev) => prev.map((o, idx) => (idx === i ? value : o)));
   }
 
@@ -1205,20 +1440,23 @@ function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
       if (new Set(labels).size !== labels.length) return setError('Hay dos opciones iguales: cámbiale el texto a una.');
       if (labels.length < 2) return setError('Una decisión necesita al menos dos opciones.');
     }
-    onRaise({ campaignId, type: isDecision ? 'DECISION' : 'NARRATION', text, options });
+    onRaise({ campaignId, type: isDecision ? 'DECISION' : 'NARRATION', text, options, audience: scene ? audience : undefined });
   }
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
       <div className="panel w-full max-w-2xl max-h-[90vh] overflow-y-auto p-4 sm:p-8 space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl text-gold-500">Nuevo evento narrativo</h2>
-          <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl text-gold-500 mr-auto">Nuevo evento narrativo</h2>
+          <TutorialButton id="master-narrativa" />
+          <button onClick={close} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
         </div>
 
-        <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Oís un ruido detrás de la puerta…" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-24 text-sm" />
+        <textarea data-tour="n-text" value={text} onChange={(e) => { setText(e.target.value); typing(e.target.value); }} placeholder="Oís un ruido detrás de la puerta…" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-24 text-sm" />
 
-        <label className="flex items-center gap-2 text-sm text-parchment-500">
+        {scene && <AudienceSelect scene={scene} value={audience} onChange={setAudience} className="block" />}
+
+        <label data-tour="n-decision" className="flex items-center gap-2 text-sm text-parchment-500">
           <input type="checkbox" checked={isDecision} onChange={(e) => setIsDecision(e.target.checked)} />
           Es una decisión con opciones
         </label>
@@ -1259,7 +1497,7 @@ function NarrativeModal({ campaignId, itemTemplates, onClose, onRaise }: any) {
 
         <ErrorNotice message={error} onClose={() => setError(null)} />
         <div className="flex gap-2 justify-end pt-2 border-t border-stone-700">
-          <button onClick={onClose} className="btn-secondary">Cancelar</button>
+          <button onClick={close} className="btn-secondary">Cancelar</button>
           <button onClick={submit} className="btn-primary">Lanzar evento</button>
         </div>
       </div>
@@ -1282,6 +1520,7 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
   const [targetUserId, setTargetUserId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const resolving = useRef(false); // un doble toque no debe dar dos veces la recompensa
+  const recipients = recipientNames(event.recipientIds, members);
   const isPendingDecision = event.type === 'DECISION' && !event.resolution;
   const options: any[] = Array.isArray(event.options) ? event.options : [];
   const players = members.filter((m: any) => m.character);
@@ -1323,23 +1562,28 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
   return (
     <li className="border-l-2 border-stone-700 pl-3">
       <p className="text-parchment-300 text-sm">{event.text}</p>
+      {recipients && <p className="text-xs text-parchment-700">Solo para {recipients}</p>}
       {event.resolution && <p className="text-xs text-arcane-400 mt-1">Resuelto: {event.resolution}</p>}
       {isPendingDecision && (
         <div className="mt-2 space-y-2">
-          {players.length > 0 && (
+          {players.length > 0 && options.some((o) => o.itemId || o.goldReward || o.xpReward) && (
             <select value={targetUserId} onChange={(e) => { setTargetUserId(e.target.value); setError(null); }} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs">
-              <option value="">¿A quién se lo das si hay recompensa?</option>
+              <option value="">¿Quién recibe la recompensa?</option>
               {players.map((m: any) => <option key={m.userId} value={m.userId}>{m.character.name}</option>)}
             </select>
           )}
           {error && <p role="alert" className="text-ember-400 text-xs">{error}</p>}
           <div className="flex flex-wrap gap-2">
             {options.length === 0 && <button onClick={() => onResolve(event.id, 'Cerrada sin elegir')} className="btn-secondary px-3 py-1 text-xs">Cerrar sin elegir (no tiene opciones)</button>}
-            {options.map((opt: any, i: number) => (
-              <button key={i} onClick={() => resolveWith(opt)} className="px-3 py-1 rounded-sm border border-stone-600 text-xs text-parchment-300 hover:border-gold-500 hover:text-gold-500">
-                {opt.label}{itemLabel(opt) ? ` (${itemLabel(opt)})` : ''}
-              </button>
-            ))}
+            {options.map((opt: any, i: number) => {
+              const voters = votersOf(event, optionLabel(opt), members);
+              return (
+                <button key={i} onClick={() => resolveWith(opt)} className="px-3 py-1 rounded-sm border border-stone-600 text-xs text-parchment-300 hover:border-gold-500 hover:text-gold-500">
+                  {opt.label}{itemLabel(opt) ? ` (${itemLabel(opt)})` : ''}
+                  {voters.length > 0 && <span className="block text-left text-gold-500">{voters.length} {voters.length === 1 ? 'voto' : 'votos'}: {voters.join(', ')}</span>}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -1347,7 +1591,7 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
   );
 }
 
-function MapTab({ combatState, mover, onCellClick }: { combatState: CombatState; mover: CombatParticipant | null; onCellClick?: (x: number, y: number) => void }) {
+function MapTab({ combatState, changes, mover, onCellClick }: { combatState: CombatState; changes?: { beat: number; hp: Record<string, number> }; mover: CombatParticipant | null; onCellClick?: (x: number, y: number) => void }) {
   const currentParticipant = combatState.participants[combatState.turnIndex];
 
   return (
@@ -1363,34 +1607,30 @@ function MapTab({ combatState, mover, onCellClick }: { combatState: CombatState;
       <CombatGrid
         participants={combatState.participants}
         currentTurnParticipantId={currentParticipant?.id}
+        objectives={combatState.objectives}
+        changes={changes}
         reachable={mover ? reachableCells(combatState.participants, mover) : undefined}
         onCellClick={onCellClick}
       />
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>{combatState.pvp ? '● Personajes · ◆ Invocaciones · ✕ Caídos · Un color por equipo' : '● Personajes · ◆ NPC e invocaciones aliadas · ▲ Enemigos · ✕ Caídos'}</p>
+        <p>{combatState.pvp ? '◆ Invocaciones · Sin símbolo: personajes · ✕ Caídos · Un color por equipo' : '▲ Enemigos · ◆ NPC e invocaciones aliadas · Sin símbolo: personajes · ✕ Caídos'}</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>
   );
 }
 
-// Los arquetipos de backend/src/combat/enemy-ai.ts, en cristiano
-const BEHAVIOR_NAMES: Record<string, string> = {
-  aggressive_weakest: 'Agresivo',
-  tank: 'Tanque',
-  coward: 'Cobarde',
-  boss: 'Jefe',
-  spellcaster: 'Lanzador de hechizos',
-  support: 'Apoyo',
-};
-
 function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: { enemyTemplates: any[]; skillTemplates: any[]; selectedId: string; onSelect: (id: string) => void }) {
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [showDetailModal, setShowDetailModal] = useState<any>(null);
 
-  // Agrupar enemigos por categoría
-  const categorizedEnemies = enemyTemplates.reduce((acc, enemy) => {
+  const [query, setQuery] = useState('');
+  const searching = !!query.trim();
+
+  // Agrupar enemigos por categoría, y dentro por nivel
+  const found = enemyTemplates.filter((e) => matches(query, e.name)).sort((a, b) => a.level - b.level);
+  const categorizedEnemies = found.reduce((acc, enemy) => {
     const category = enemy.category || 'Sin Categoría';
     if (!acc[category]) acc[category] = [];
     acc[category].push(enemy);
@@ -1401,6 +1641,8 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
 
   return (
     <div className="space-y-2 max-h-96 overflow-y-auto mb-2">
+      <SearchBox label="Buscar un enemigo" value={query} onChange={setQuery} />
+      {found.length === 0 && <p className="text-sm text-parchment-700">No hay ningún enemigo con ese nombre.</p>}
       {categories.map((category) => (
         <div key={category} className="border border-stone-700 rounded-sm">
           <button
@@ -1408,9 +1650,9 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
             className="w-full flex items-center justify-between p-2 hover:bg-stone-800 transition-colors"
           >
             <span className="text-sm text-parchment-300">{category} ({categorizedEnemies[category].length})</span>
-            <span className="text-parchment-700">{expandedCategory === category ? '▼' : '▶'}</span>
+            <span className="text-parchment-700">{searching || expandedCategory === category ? '▼' : '▶'}</span>
           </button>
-          {expandedCategory === category && (
+          {(searching || expandedCategory === category) && (
             <div className="grid grid-cols-2 gap-2 p-2 border-t border-stone-700">
               {categorizedEnemies[category].map((enemy: any) => (
                 <div key={enemy.id} className="relative">
@@ -1419,10 +1661,10 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
                     aria-pressed={selectedId === enemy.id}
                     className={`w-full h-full text-left p-2 pr-8 rounded-sm border text-xs transition-all ${selectedId === enemy.id ? 'border-gold-500 bg-stone-800' : 'border-stone-700 hover:border-gold-600'}`}
                   >
-                    <p className="text-parchment-100 mb-1">{enemy.name}</p>
+                    <p className="text-parchment-100 mb-1"><EnemyIcon enemyId={enemy.id} className="inline w-6 h-6 mr-2 align-middle text-ember-400" />{enemy.name}</p>
                     {enemy.description && <p className="text-parchment-700 text-xs mb-1 line-clamp-1">{enemy.description}</p>}
                     <p className="text-parchment-700 font-mono text-xs">HP {enemy.hp} · Atk {enemy.damage} · Def {enemy.defense} · Vel {enemy.speed}</p>
-                    <p className="text-arcane-400 font-mono text-xs">XP: {enemy.xpReward}</p>
+                    <p className="text-arcane-400 font-mono text-xs">Nivel {enemy.level} · XP {enemy.xpReward}</p>
                   </button>
                   <button onClick={() => setShowDetailModal(enemy)} aria-label={`Ver detalles de ${enemy.name}`} title="Ver detalles" className="absolute top-0 right-0 p-2 text-gold-600 hover:text-gold-400 text-xs">ℹ</button>
                 </div>
@@ -1435,29 +1677,33 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
       {/* Detail Modal */}
       {showDetailModal && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setShowDetailModal(null)}>
-          <div className="panel w-full max-w-lg p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+          <div className="panel w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start">
-              <h3 className="text-xl text-gold-500 font-bold">{showDetailModal.name}</h3>
+              <h3 className="text-xl text-gold-500 font-bold flex items-center gap-3"><EnemyIcon enemyId={showDetailModal.id} className="w-14 h-14 shrink-0 text-ember-400" />{showDetailModal.name}</h3>
               <button onClick={() => setShowDetailModal(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">×</button>
             </div>
             <p className="text-sm text-parchment-500 font-mono">{showDetailModal.category}</p>
             <p className="text-sm text-parchment-300">{showDetailModal.description}</p>
             <div className="border-t border-stone-700 pt-3 space-y-2">
               <div className="grid grid-cols-2 gap-2 text-xs">
+                <span className="text-parchment-500">Pensado para el nivel:</span>
+                <span className="text-gold-400 font-mono">{showDetailModal.level}</span>
                 <span className="text-parchment-500">Puntos de vida:</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.hp}</span>
-                <span className="text-parchment-500">Ataque:</span>
+                <span className="text-parchment-500">Golpe máximo:</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.damage}</span>
                 <span className="text-parchment-500">Defensa (Armadura):</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.defense}</span>
                 <span className="text-parchment-500">Puntería:</span>
                 <span className="text-gold-400 font-mono">+{showDetailModal.accuracy ?? 0}</span>
+                <span className="text-parchment-500">Alcance:</span>
+                <span className="text-gold-400 font-mono">{showDetailModal.range ?? 1}</span>
                 <span className="text-parchment-500">Velocidad:</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.speed}</span>
                 <span className="text-parchment-500">Recompensa XP:</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.xpReward}</span>
                 <span className="text-parchment-500">Comportamiento:</span>
-                <span className="text-gold-400 font-mono">{BEHAVIOR_NAMES[showDetailModal.behavior] ?? showDetailModal.behavior}</span>
+                <span className="text-gold-400 font-mono">{BEHAVIORS[showDetailModal.behavior]?.name ?? showDetailModal.behavior}</span>
               </div>
               {showDetailModal.skills && showDetailModal.skills.length > 0 && (
                 <>
@@ -1489,7 +1735,10 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
   const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [showDetailModal, setShowDetailModal] = useState<any>(null);
 
-  const categorizedItems = itemTemplates.reduce((acc, item) => {
+  const [query, setQuery] = useState('');
+  const searching = !!query.trim();
+  const found = itemTemplates.filter((i) => matches(query, i.name));
+  const categorizedItems = found.reduce((acc, item) => {
     const category = item.category || "Sin Categoría";
     if (!acc[category]) acc[category] = [];
     acc[category].push(item);
@@ -1500,6 +1749,8 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
 
   return (
     <div className="space-y-2 max-h-80 overflow-y-auto mb-2">
+      <SearchBox label="Buscar un objeto" value={query} onChange={setQuery} />
+      {found.length === 0 && <p className="text-sm text-parchment-700">No hay ningún objeto con ese nombre.</p>}
       {categories.map((category) => (
         <div key={category} className="border border-stone-700 rounded-sm">
           <button
@@ -1507,9 +1758,9 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
             className="w-full flex items-center justify-between p-2 hover:bg-stone-800 transition-colors"
           >
             <span className="text-sm text-parchment-300">{category} ({categorizedItems[category].length})</span>
-            <span className="text-parchment-700">{expandedCategory === category ? "▼" : "▶"}</span>
+            <span className="text-parchment-700">{searching || expandedCategory === category ? '▼' : '▶'}</span>
           </button>
-          {expandedCategory === category && (
+          {(searching || expandedCategory === category) && (
             <div className="grid grid-cols-1 gap-2 p-2 border-t border-stone-700 max-h-64 overflow-y-auto">
               {categorizedItems[category].map((item: any) => (
                 <div key={item.id} className="relative">
@@ -1545,7 +1796,7 @@ function ItemCatalog({ itemTemplates, selectedId, onSelect }: { itemTemplates: a
 
       {showDetailModal && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setShowDetailModal(null)}>
-          <div className="panel w-full max-w-lg p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+          <div className="panel w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start">
               <h3 className="text-xl text-gold-500 font-bold">{showDetailModal.name}</h3>
               <button onClick={() => setShowDetailModal(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">×</button>

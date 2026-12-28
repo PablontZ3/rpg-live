@@ -83,6 +83,7 @@ export class EconomyService {
       select: { character: { select: { name: true } } },
     });
     if (!recipient?.character) throw new NotFoundException('Ese personaje no está en la partida.');
+    if (!(await this.access.isTogether(campaignId, characterId, toCharacterId))) throw new BadRequestException('Ese compañero no está contigo.');
     await this.access.assertNotInCombat(toCharacterId, 'Está en combate: espera a que acabe.');
 
     const { item, definition, owner } = await this.unequippedItem(characterId, inventoryItemId, 'dar');
@@ -145,8 +146,9 @@ export class EconomyService {
     if (!member || member.kicked || !member.characterId) throw new ForbiddenException('No juegas con ningún personaje en esta campaña.');
 
     const { status, openShopId } = member.campaign;
-    if (status === 'COMBAT') throw new BadRequestException('Espera a que acabe el combate.');
-    if (status !== 'EXPLORATION') throw new BadRequestException('La partida no está en marcha.');
+    const elsewhere = status === 'COMBAT' && (await this.access.isFightElsewhere(campaignId, member.characterId));
+    if (status === 'COMBAT' && !elsewhere) throw new BadRequestException('Espera a que acabe el combate.');
+    if (status !== 'EXPLORATION' && !elsewhere) throw new BadRequestException('La partida no está en marcha.');
     await this.access.assertNotInCombat(member.characterId, 'Tu personaje está en combate en otra partida.');
     return { characterId: member.characterId, openShopId };
   }

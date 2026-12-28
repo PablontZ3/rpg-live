@@ -3,6 +3,8 @@ import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { OauthController } from './oauth.controller';
+import { OauthService } from './oauth.service';
 import { JwtStrategy } from './jwt.strategy';
 
 @Module({
@@ -13,8 +15,8 @@ import { JwtStrategy } from './jwt.strategy';
       useFactory: () => ({ secret: process.env.JWT_SECRET, signOptions: { expiresIn: '7d' } }),
     }),
   ],
-  providers: [AuthService, JwtStrategy],
-  controllers: [AuthController],
+  providers: [AuthService, OauthService, JwtStrategy],
+  controllers: [AuthController, OauthController],
   exports: [JwtModule, AuthService],
 })
 export class AuthModule {}

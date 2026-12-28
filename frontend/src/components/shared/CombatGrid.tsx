@@ -3,9 +3,11 @@
 /**
  * Grid de combate compartido para visualizar posiciones de participantes
  */
-import { participantEntity, participantName, sameSide } from '@/lib/combat';
+import { mapNames, participantEntity, participantName, sameSide } from '@/lib/combat';
+import { ParticipantIcon } from './ParticipantIcon';
 import { teamStyle } from '@/lib/teams';
 import { cellKey } from '@/lib/grid';
+import { CombatObjective } from '@/lib/types';
 
 interface CombatGridProps {
   participants: any[];
@@ -14,21 +16,29 @@ interface CombatGridProps {
   /** Hasta dónde se llega: solo esas casillas se iluminan y se pueden tocar */
   reachable?: Set<string>;
   onCellClick?: (x: number, y: number) => void;
+  objectives?: CombatObjective[] | null;
+  /** Lo que acaba de cambiar la vida de cada uno: sale un momento sobre su casilla */
+  changes?: { beat: number; hp: Record<string, number> };
+  /** Casillas que alcanza un área y quién recibe el golpe dentro de ella */
+  area?: { cells: Set<string>; struck: Set<string> };
   width?: number;
   height?: number;
 }
 
-export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, width = 10, height = 10 }: CombatGridProps) {
+export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, objectives, changes, area, width = 10, height = 10 }: CombatGridProps) {
   const own = participants.find((p) => p.id === ownParticipantId);
+  const shortNames = mapNames(participants.map(participantName));
   const cells = Array.from({ length: width * height });
 
   function getParticipantAt(x: number, y: number) {
-    return participants.find(p => p.posX === x && p.posY === y);
+    const here = participants.filter((p) => p.posX === x && p.posY === y);
+    return here.find((p) => (participantEntity(p)?.currentHp ?? 0) > 0) ?? here[0]; // quien está en pie tapa al enemigo caído
   }
 
   return (
     <div>
       <div
+        data-tour="combat-grid"
         className="grid gap-0.5 sm:gap-1 bg-stone-950 p-1 sm:p-2 rounded-sm border border-stone-700 mx-auto"
         style={{
           gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))`,
@@ -40,7 +50,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
           const x = idx % width;
           const y = Math.floor(idx / width);
           const participant = getParticipantAt(x, y);
-          const isCurrentTurn = participant?.id === currentTurnParticipantId;
+          const isCurrentTurn = !!participant && participant.id === currentTurnParticipantId;
           const isCharacter = !!participant?.character;
           // Entre jugadores, el color dice quién va contigo; a quien solo mira, de qué equipo es cada uno
           const isRival = !!participant?.team && !!own && !sameSide(own, participant);
@@ -51,7 +61,12 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
           const name = participantName(participant);
           const number = name?.match(/ (\d+)$/)?.[1]; // en el móvil el nombre no cabe: el número distingue a "Goblin 2"
           const isDead = entity && (entity.currentHp ?? 0) <= 0;
+          const change = participant && changes?.hp[participant.id];
+          const objective = objectives?.find((o) => o.posX === x && o.posY === y && o.done < o.needed);
           const isClickable = !!onCellClick && !participant && !!reachable?.has(cellKey(x, y));
+
+          const inArea = !!area?.cells.has(cellKey(x, y));
+          const isStruck = !!participant && !!area?.struck.has(participant.id);
 
           return (
             <div
@@ -72,23 +87,30 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                     : 'border-ember-500 bg-ember-900/20'
                   : isClickable
                   ? 'border-arcane-600 bg-arcane-600/20 hover:bg-arcane-600/40 cursor-pointer hover:border-arcane-400'
+                  : inArea
+                  ? 'border-ember-600 bg-ember-600/30'
                   : 'border-stone-800 bg-stone-900'
-              }`}
+              } ${isStruck ? 'ring-2 ring-gold-500 !bg-ember-600/50' : ''}`}
               title={
                 participant
                   ? `${name} (${entity?.currentHp} HP) en (${x}, ${y})`
-                  : `(${x}, ${y})`
+                  : `${objective ? `${objective.name} · ` : ''}(${x}, ${y})`
               }
             >
+              {!!change && <span key={changes!.beat} aria-hidden className={`absolute inset-0 z-20 flex items-center justify-center font-bold text-sm sm:text-lg text-parchment-100 pointer-events-none opacity-0 animate-hit ${change < 0 ? 'bg-ember-500/80' : 'bg-arcane-500/80'}`}>{change < 0 ? `−${-change}` : `+${change}`}</span>}
+              {objective && <span aria-label={`Objetivo: ${objective.name}`} className={`text-gold-500 leading-none ${participant ? 'absolute top-0 left-0 z-10 p-px text-[10px] bg-stone-950/80' : 'text-lg sm:text-2xl'}`}>⚑</span>}
               {participant && (
                 <div
                   className={`w-full text-center leading-tight font-bold ${
                     isDead ? 'text-parchment-700' : team ? team.text : isFriendly ? 'text-arcane-400' : isNpc ? 'text-parchment-300' : 'text-ember-400'
                   }`}
                 >
-                  <span className="block">{isDead ? '✕' : isCharacter ? '●' : participant.isAlly || isNpc ? '◆' : '▲'}{number}</span>
+                  <ParticipantIcon participant={participant} className={`block mx-auto w-[62%] aspect-square ${isDead ? 'grayscale opacity-30' : ''}`} />
+                  {isDead && <span className="absolute inset-0 flex items-center justify-center pb-2 text-lg sm:text-2xl text-parchment-500">✕</span>}
+                  {/* El símbolo del bando, para no depender solo del color */}
+                  {!isCharacter && !isDead && <span className="absolute top-0 right-0 text-[8px] sm:text-[10px] leading-none p-px bg-stone-950/80 rounded-bl-sm">{participant.isAlly || isNpc ? '◆' : '▲'}{number}</span>}
                   <span className={`block truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
-                    {name}
+                    {shortNames[participants.indexOf(participant)]}
                   </span>
                 </div>
               )}

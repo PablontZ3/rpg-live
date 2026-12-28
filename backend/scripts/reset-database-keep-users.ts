@@ -60,6 +60,7 @@ async function resetGameData() {
     console.log(`   ✅ ${characters.count} personajes eliminados`);
 
     console.log('1️⃣3️⃣ Eliminando campañas...');
+    await prisma.savedEncounter.deleteMany({});
     const campaigns = await prisma.campaign.deleteMany({});
     console.log(`   ✅ ${campaigns.count} campañas eliminadas`);
 
@@ -90,14 +91,14 @@ async function resetGameData() {
 }
 
 const args = process.argv.slice(2);
-// `npm run <script> --confirm` no pasa la opción al script: npm se la queda y la deja en el entorno
+// Sin los dos guiones sueltos, npm 10 se queda la opción y la deja en el entorno; npm 12 da error
 if (args.includes('--confirm') || process.env.npm_config_confirm === 'true') {
   resetGameData();
 } else {
   console.log('⚠️  ADVERTENCIA: Este script eliminará todos los personajes, campañas y combates.\n');
   console.log('✅ Las cuentas de usuario se MANTENDRÁN.\n');
   console.log('Para confirmar, ejecuta:');
-  console.log('   npm run reset-game --confirm\n');
+  console.log('   npm run reset-game -- --confirm\n');
   console.log('O directamente:');
   console.log('   npx ts-node scripts/reset-database-keep-users.ts --confirm\n');
   process.exit(0);

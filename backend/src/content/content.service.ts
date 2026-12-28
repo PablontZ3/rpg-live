@@ -3,7 +3,11 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { skillProblems } from '../combat/combat.skills';
 import { backgroundProblems } from '../characters/background.rules';
+import { iconProblems } from './icons.rules';
+import { NPC_PORTRAIT, customizationProblems } from '../characters/customization.rules';
 import { economyProblems } from '../economy/economy.rules';
+import { lootProblems } from '../economy/loot.rules';
+import { adventureProblems, companionProblems } from './adventures.rules';
 
 /**
  * ContentService
@@ -18,7 +22,7 @@ import { economyProblems } from '../economy/economy.rules';
  * clase/raza esparcidos), añadir contenido nuevo es solo editar el JSON.
  */
 
-export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes';
+export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons' | 'adventures' | 'companions';
 
 const FILES: Record<ContentType, string> = {
   races: 'races.json',
@@ -30,6 +34,11 @@ const FILES: Record<ContentType, string> = {
   status_effects: 'status_effects.json',
   shops: 'shops.json',
   recipes: 'recipes.json',
+  loot: 'loot.json',
+  customization: 'customization.json',
+  icons: 'icons.json',
+  adventures: 'adventures.json',
+  companions: 'companions.json',
 };
 
 @Injectable()
@@ -45,6 +54,11 @@ export class ContentService implements OnModuleInit {
     status_effects: new Map(),
     shops: new Map(),
     recipes: new Map(),
+    loot: new Map(),
+    customization: new Map(),
+    icons: new Map(),
+    adventures: new Map(),
+    companions: new Map(),
   };
 
   onModuleInit() {
@@ -76,8 +90,18 @@ export class ContentService implements OnModuleInit {
         this.logger.warn(`backgrounds.json, "${background.id}": ${problem}`);
       }
     }
+    const owners = new Set([NPC_PORTRAIT, ...this.indexes.classes.keys(), ...this.indexes.races.keys()]);
+    for (const option of this.findAll('customization')) {
+      for (const problem of customizationProblems(option, (id) => owners.has(id))) {
+        this.logger.warn(`customization.json, "${option.id}": ${problem}`);
+      }
+    }
+    for (const problem of iconProblems(this.findAll('icons'), this.findAll('enemies'))) this.logger.warn(problem);
     const economy = { items: this.findAll('items'), shops: this.findAll('shops'), recipes: this.findAll('recipes'), classes: this.findAll('classes') };
     for (const problem of economyProblems(economy)) this.logger.warn(problem);
+    for (const problem of lootProblems(this.findAll('loot'), this.findAll('enemies'), this.findAll('items'))) this.logger.warn(problem);
+    for (const problem of adventureProblems(this.findAll('adventures'), { enemies: this.findAll('enemies'), customization: this.findAll('customization'), ...economy })) this.logger.warn(problem);
+    for (const problem of companionProblems(this.findAll('companions'), this.findAll('customization'))) this.logger.warn(problem);
   }
 
   private load(type: ContentType) {
@@ -85,7 +109,10 @@ export class ContentService implements OnModuleInit {
     const raw = readFileSync(path, 'utf-8');
     const items: any[] = JSON.parse(raw);
     const map = new Map<string, any>();
-    for (const item of items) map.set(item.id, item);
+    for (const item of items) {
+      if (map.has(item.id)) this.logger.warn(`${FILES[type]}: el id "${item.id}" está repetido y solo vale el último`);
+      map.set(item.id, item);
+    }
     this.indexes[type] = map;
   }
 

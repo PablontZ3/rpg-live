@@ -1,21 +1,39 @@
 'use client';
 
-import { Suspense, useEffect, useRef, useState, useCallback } from 'react';
+import { ReactNode, Suspense, useEffect, useRef, useState, useCallback } from 'react';
+import { Fold } from '@/components/shared/Fold';
+import { Logo } from '@/components/shared/Logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { forgetPlayed } from '@/lib/characterChanges';
+import { campaignCode } from '@/lib/campaignCode';
+import { canDiscard } from '@/lib/discard';
 import { api } from '@/lib/api';
 import { Character, StartingState } from '@/lib/types';
+import { EMPTY_STYLE } from '@/lib/customization';
 import { localizeName } from '@/lib/stats';
 import { STAT_LABELS } from '@/lib/itemStats';
 import { CampaignImage } from '@/components/shared/CampaignImage';
 import { StartingSummary } from '@/components/shared/StartingSummary';
-import { ErrorNotice, SessionExpiredNotice } from '@/components/shared/Notices';
+import { CharacterEditModal } from '@/components/shared/CharacterEditModal';
+import { CharacterPortrait } from '@/components/shared/CharacterPortrait';
+import { CharacterTitle } from '@/components/shared/CharacterBio';
+import { LookFields, PersonalityFields } from '@/components/shared/StyleFields';
+import { AuthGate } from '@/components/shared/AuthGate';
+import { ErrorNotice } from '@/components/shared/Notices';
+import { HelpButtons, TutorialButton } from '@/components/help/HelpButtons';
+import { AccountModal } from './account-modal';
+import { Account } from '@/lib/types';
 import { useSession } from '@/hooks/useSession';
 import { createNamespaceSocket } from '@/lib/socket';
+import { LoadingText } from '@/components/shared/Working';
 import { useOnce } from '@/hooks/useOnce';
+import { useTutorial } from '@/hooks/useHelp';
+import { TutorialId } from '@/lib/tutorials';
 import { useUnsavedWarning } from '@/hooks/useUnsavedWarning';
 
 type Tab = 'personajes' | 'mis-campañas' | 'unirse';
+
+const TAB_TUTORIALS: Record<Tab, TutorialId> = { personajes: 'lobby-personajes', 'mis-campañas': 'lobby-campanas', unirse: 'lobby-unirse' };
 
 // useSearchParams necesita un límite de Suspense para que `next build` pueda prerenderizar la página.
 export default function LobbyPage() {
@@ -39,6 +57,8 @@ function UnifiedHub() {
   const { token, setToken, expired } = useSession();
   const [tab, setTab] = useState<Tab>(searchParams.get('tab') === 'mis-campañas' ? 'mis-campañas' : 'personajes');
   const [characters, setCharacters] = useState<Character[]>([]);
+  // Qué listas han llegado ya: hasta entonces no se puede decir que estén vacías
+  const [loaded, setLoaded] = useState({ characters: false, mastered: false, open: false });
   const [stats, setStats] = useState<any>(null);
   const [masteredCampaigns, setMasteredCampaigns] = useState<any[]>([]);
   const [playedCampaigns, setPlayedCampaigns] = useState<any[]>([]);
@@ -50,18 +70,23 @@ function UnifiedHub() {
   const [showCreateCharacter, setShowCreateCharacter] = useState(false);
   const [showCreateCampaign, setShowCreateCampaign] = useState(false);
   const [editingCampaign, setEditingCampaign] = useState<any | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [showAccount, setShowAccount] = useState(false);
   const [joinCode, setJoinCode] = useState('');
   const [joinPassword, setJoinPassword] = useState('');
   const [joinCharacterId, setJoinCharacterId] = useState('');
   const [joinError, setJoinError] = useState<string | null>(null);
 
   const refresh = useCallback(async (t: string) => {
+    const arrived = (list: Partial<typeof loaded>) => setLoaded((prev) => ({ ...prev, ...list }));
     try {
       await api.getMyCharacters(t).then(setCharacters as any);
+      arrived({ characters: true });
       api.getGlobalStats(t).then(setStats);
-      api.getMasteredCampaigns(t).then(setMasteredCampaigns as any).catch(() => setMasteredCampaigns([]));
+      api.getAccount(t).then(setAccount);
+      api.getMasteredCampaigns(t).then(setMasteredCampaigns as any).catch(() => setMasteredCampaigns([])).finally(() => arrived({ mastered: true }));
       api.getPlayedCampaigns(t).then(setPlayedCampaigns as any).catch((err) => setError(err.message));
-      api.getPublicCampaigns().then(setPublicCampaigns as any);
+      api.getPublicCampaigns().then(setPublicCampaigns as any).finally(() => arrived({ open: true }));
       api.getContent('races').then(setRaces as any);
       api.getContent('classes').then(setClasses as any);
       api.getContent('backgrounds').then(setBackgrounds as any);
@@ -92,19 +117,27 @@ function UnifiedHub() {
     };
   }, [token]);
 
-  if (!token) return <AuthGate expired={expired} onAuth={setToken} router={router} searchParams={searchParams} />;
+  if (!token) {
+    const enter = (newToken: string) => {
+      setToken(newToken);
+      const redirectUrl = searchParams.get('redirect');
+      if (redirectUrl && redirectUrl !== '/lobby') router.push(redirectUrl);
+    };
+    return <AuthGate title="RPG Live" subtitle="Crea personajes, juega aventuras, o dirige campañas." expired={expired} onAuth={enter} />;
+  }
 
-  async function handleJoin(code: string) {
+  async function handleJoin(typed: string) {
     if (!token) return;
+    const code = campaignCode(typed);
     if (!joinCharacterId) {
       setJoinError('Elige primero con qué personaje entrarás — no podrás cambiarlo después de unirte.');
       return;
     }
     setJoinError(null);
     try {
-      await api.joinCampaign(code.toUpperCase(), { password: joinPassword || undefined, characterId: joinCharacterId }, token);
-      forgetPlayed(code.toUpperCase());
-      router.push(`/player/${code.toUpperCase()}`);
+      await api.joinCampaign(code, { password: joinPassword || undefined, characterId: joinCharacterId }, token);
+      forgetPlayed(code);
+      router.push(`/player/${code}`);
     } catch (err: any) {
       setJoinError(err.message);
     }
@@ -120,8 +153,11 @@ function UnifiedHub() {
   return (
     <main className="min-h-screen p-4 max-w-5xl mx-auto">
       <header className="panel p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl text-gold-500">RPG Live</h1>
-        <div className="flex flex-1 items-center justify-between sm:justify-end gap-4">
+        <div className="flex items-center gap-3">
+          <Logo />
+          <h1 className="text-2xl text-gold-500 whitespace-nowrap">RPG Live</h1>
+        </div>
+        <div className="flex flex-1 basis-full sm:basis-0 flex-wrap items-center sm:justify-end gap-x-3 gap-y-2">
           {stats && (
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-mono text-parchment-500">
               <span>{stats.totalCharacters} {stats.totalCharacters === 1 ? 'personaje' : 'personajes'}</span>
@@ -130,6 +166,15 @@ function UnifiedHub() {
               <span>{stats.campaignsPlayed} {stats.campaignsPlayed === 1 ? 'campaña jugada' : 'campañas jugadas'}</span>
             </div>
           )}
+          <HelpButtons id={TAB_TUTORIALS[tab]} />
+          <button
+            data-tour="account"
+            onClick={() => setShowAccount(true)}
+            disabled={!account}
+            className="text-xs text-parchment-700 hover:text-gold-500 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-gold-500 whitespace-nowrap"
+          >
+            Mi cuenta
+          </button>
           <button
             onClick={handleLogout}
             className="text-xs text-parchment-700 hover:text-ember-400 transition-colors px-3 py-1 border border-stone-700 rounded-sm hover:border-ember-600"
@@ -140,7 +185,8 @@ function UnifiedHub() {
         </div>
       </header>
 
-      <nav className="flex gap-1 border-b border-stone-700 text-sm font-mono mb-4">
+      <TabTutorial key={tab} id={TAB_TUTORIALS[tab]} />
+      <nav data-tour="lobby-tabs" className="flex gap-1 border-b border-stone-700 text-sm font-mono mb-4">
         {(['personajes', 'mis-campañas', 'unirse'] as Tab[]).map((t) => (
           <button
             key={t}
@@ -152,27 +198,34 @@ function UnifiedHub() {
         ))}
       </nav>
 
+      {account?.hasPassword && !account.hasRecoveryCode && (
+        <div role="status" className="mb-4 panel border-gold-500 p-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-parchment-300">Si olvidas tu contraseña, ahora mismo no podrías recuperar la cuenta. Crea tu código de recuperación.</p>
+          <button onClick={() => setShowAccount(true)} className="btn-primary px-3 py-1 text-sm">Crear código</button>
+        </div>
+      )}
+      {account && showAccount && <AccountModal account={account} token={token} onClose={() => { setShowAccount(false); refresh(token); }} />}
+
       <div className="mb-4 empty:hidden"><ErrorNotice message={error} onClose={() => setError(null)} /></div>
 
       {tab !== 'mis-campañas' && playedCampaigns.length > 0 && (
         <section aria-label="Tus partidas" className="mb-6">
           <h2 className="text-parchment-300 mb-3">Tus partidas</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {playedCampaigns.map((c) => (
-              <PlayedCampaignCard key={c.id} campaign={c} token={token} onEnter={() => router.push(`/player/${c.code}`)} onLeft={() => refresh(token)} />
-            ))}
-          </div>
+          <CampaignList campaigns={playedCampaigns} card={(c) => (
+            <PlayedCampaignCard key={c.id} campaign={c} token={token} onEnter={() => router.push(`/player/${c.code}`)} onLeft={() => refresh(token)} />
+          )} />
         </section>
       )}
 
       {tab === 'personajes' && (
         <section className="space-y-4">
-          <button onClick={() => setShowCreateCharacter(true)} className="btn-primary text-sm">+ Crear personaje</button>
+          <button data-tour="create-character" onClick={() => setShowCreateCharacter(true)} className="btn-primary text-sm">+ Crear personaje</button>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
             {characters.map((c) => (
               <CharacterCard key={c.id} character={c} token={token} races={races} classes={classes} backgrounds={backgrounds} onChanged={() => refresh(token)} />
             ))}
-            {characters.length === 0 && <p className="col-span-full text-parchment-700 text-sm">Todavía no tienes personajes. Crea el primero.</p>}
+            {!loaded.characters && !error && <LoadingText text="Cargando tus personajes…" className="col-span-full" />}
+            {loaded.characters && characters.length === 0 && <p className="col-span-full text-parchment-700 text-sm">Todavía no tienes personajes. Crea el primero.</p>}
           </div>
           {showCreateCharacter && (
             <CreateCharacterModal token={token} onClose={() => setShowCreateCharacter(false)} onCreated={() => { setShowCreateCharacter(false); refresh(token); }} />
@@ -182,24 +235,23 @@ function UnifiedHub() {
 
       {tab === 'mis-campañas' && (
         <section className="space-y-4">
-          <button onClick={() => setShowCreateCampaign(true)} className="btn-primary text-sm">+ Crear campaña</button>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {masteredCampaigns.map((c) => (
-              <CampaignCard
-                key={c.id}
-                campaign={c}
-                token={token}
-                onChanged={() => refresh(token)}
-                onEdit={() => setEditingCampaign(c)}
-                onEnter={() => router.push(`/master/${c.code}`)}
-              />
-            ))}
-            {masteredCampaigns.length === 0 && (
-              <p className="col-span-full text-parchment-700 text-sm">
-                Todavía no has creado ninguna campaña. Crea una para convertirte en Máster.
-              </p>
-            )}
-          </div>
+          <button data-tour="create-campaign" onClick={() => setShowCreateCampaign(true)} className="btn-primary text-sm">+ Crear campaña</button>
+          <CampaignList campaigns={masteredCampaigns} card={(c) => (
+            <CampaignCard
+              key={c.id}
+              campaign={c}
+              token={token}
+              onChanged={() => refresh(token)}
+              onEdit={() => setEditingCampaign(c)}
+              onEnter={() => router.push(`/master/${c.code}`)}
+            />
+          )} />
+          {!loaded.mastered && !error && <LoadingText text="Cargando tus campañas…" />}
+          {loaded.mastered && masteredCampaigns.length === 0 && (
+            <p className="text-parchment-700 text-sm">
+              Todavía no has creado ninguna campaña. Crea una para convertirte en Máster.
+            </p>
+          )}
           {showCreateCampaign && (
             <CampaignFormModal
               token={token}
@@ -220,16 +272,16 @@ function UnifiedHub() {
 
       {tab === 'unirse' && (
         <section className="space-y-6">
-          <div className="panel p-4">
+          <div data-tour="join-character" className="panel p-4">
             <p className="text-sm text-parchment-500 mb-2">Personaje con el que jugarás (no podrás cambiarlo después de unirte a una campaña)</p>
             <select value={joinCharacterId} onChange={(e) => setJoinCharacterId(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
               <option value="">Elige un personaje…</option>
               {characters.map((c) => <option key={c.id} value={c.id}>{c.name} (Nv.{c.level})</option>)}
             </select>
-            {characters.length === 0 && <p className="text-xs text-ember-400 mt-2">No tienes personajes todavía. Crea uno en la pestaña "Personajes" primero.</p>}
+            {loaded.characters && characters.length === 0 && <p className="text-xs text-ember-400 mt-2">No tienes personajes todavía. Crea uno en la pestaña "Personajes" primero.</p>}
           </div>
 
-          <div className="panel p-4">
+          <div data-tour="join-code" className="panel p-4">
             <h2 className="text-parchment-300 mb-3">Unirse con código</h2>
             <div className="flex gap-2 flex-wrap">
               <input value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder="Ej. DRAGON-7248" className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 font-mono uppercase" />
@@ -239,7 +291,7 @@ function UnifiedHub() {
             {joinError && <p className="text-ember-400 text-sm mt-2">{joinError}</p>}
           </div>
 
-          <div>
+          <div data-tour="join-public">
             <h2 className="text-parchment-300 mb-3">Campañas disponibles</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {publicCampaigns.map((c) => (
@@ -253,7 +305,8 @@ function UnifiedHub() {
                   <button onClick={() => handleJoin(c.code)} disabled={!joinCharacterId} className="btn-secondary text-sm disabled:opacity-40">Unirse ({c.code})</button>
                 </div>
               ))}
-              {publicCampaigns.length === 0 && <p className="col-span-full text-parchment-700 text-sm">No hay campañas públicas abiertas ahora mismo.</p>}
+              {!loaded.open && !error && <LoadingText text="Buscando campañas…" className="col-span-full" />}
+              {loaded.open && publicCampaigns.length === 0 && <p className="col-span-full text-parchment-700 text-sm">No hay campañas públicas abiertas ahora mismo.</p>}
             </div>
           </div>
         </section>
@@ -262,111 +315,15 @@ function UnifiedHub() {
   );
 }
 
-function AuthGate({
-  expired,
-  onAuth,
-  router,
-  searchParams
-}: {
-  expired: boolean;
-  onAuth: (t: string) => void;
-  router: any;
-  searchParams: any;
-}) {
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    try {
-      const result: any =
-        mode === 'login' ? await api.login({ email, password }) : await api.register({ email, password, displayName });
-      localStorage.setItem('rpg_token', result.accessToken);
-      onAuth(result.accessToken);
-
-      // Si hay una URL de redirección guardada, redirigir a ella
-      const redirectUrl = searchParams?.get('redirect');
-      if (redirectUrl && redirectUrl !== '/lobby') {
-        setTimeout(() => {
-          router.push(redirectUrl);
-        }, 100); // Pequeño delay para que se setee el token
-      }
-    } catch (err: any) {
-      setError(err.message);
-    }
-  }
-
-  return (
-    <main className="min-h-screen flex items-center justify-center px-4">
-      <form onSubmit={submit} className="panel w-full max-w-sm p-8 space-y-4">
-        <h1 className="text-2xl text-gold-500">RPG Live</h1>
-        <p className="text-sm text-parchment-700">Crea personajes, juega aventuras, o dirige campañas.</p>
-
-        {expired && <SessionExpiredNotice />}
-
-        {/* Selector de modo más visible */}
-        <div className="flex gap-2 border-b border-stone-700 pb-3">
-          <button
-            type="button"
-            onClick={() => setMode('login')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'login' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('register')}
-            className={`flex-1 py-2 text-sm font-medium transition-colors ${mode === 'register' ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700 hover:text-parchment-500'}`}
-          >
-            Crear cuenta
-          </button>
-        </div>
-
-        {mode === 'register' && (
-          <input placeholder="Nombre" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" required />
-        )}
-        <input placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" type="email" required />
-        <input placeholder="Contraseña" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" minLength={8} required />
-        {error && <p className="text-ember-400 text-sm">{error}</p>}
-        <button className="btn-primary w-full">{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
-      </form>
-    </main>
-  );
+/** Solo con la sesión iniciada: en la pantalla de entrada no hay nada que explicar */
+function TabTutorial({ id }: { id: TutorialId }) {
+  useTutorial(id);
+  return null;
 }
 
 function CharacterCard({ character, token, races, classes, backgrounds, onChanged }: { character: Character; token: string; races: any[]; classes: any[]; backgrounds: any[]; onChanged: () => void }) {
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState(character.name);
-  const [appearance, setAppearance] = useState(character.appearance ?? '');
   const [error, setError] = useState<string | null>(null);
-
-  useUnsavedWarning(editing && (name.trim() !== character.name || appearance !== (character.appearance ?? '')));
-
-  function startEditing() {
-    setName(character.name);
-    setAppearance(character.appearance ?? '');
-    setError(null);
-    setEditing(true);
-  }
-
-  async function save() {
-    const changes: { name?: string; appearance?: string } = {};
-    if (name.trim() && name.trim() !== character.name) changes.name = name.trim();
-    if (appearance !== (character.appearance ?? '')) changes.appearance = appearance;
-    try {
-      if (Object.keys(changes).length > 0) {
-        await api.updateCharacter(character.id, changes, token);
-        onChanged();
-      }
-      setEditing(false);
-    } catch (err: any) {
-      setError(err.message);
-    }
-  }
 
   async function remove() {
     if (!confirm(`¿Eliminar a ${character.name}? También saldrá de las campañas en las que juega. Esta acción no se puede deshacer.`)) return;
@@ -379,63 +336,29 @@ function CharacterCard({ character, token, races, classes, backgrounds, onChange
     }
   }
 
-  // Enter guarda (en la apariencia, Mayús+Enter salta de línea) y Escape descarta
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === 'Enter' && !e.shiftKey && !(e.target instanceof HTMLButtonElement)) {
-      e.preventDefault();
-      save();
-    } else if (e.key === 'Escape') {
-      setEditing(false);
-    }
-  }
-
-  // Autoguardado al salir de la tarjeta; pasar de un campo a otro o pulsar "Cancelar" no cuenta como salir
-  function handleBlur(e: React.FocusEvent<HTMLDivElement>) {
-    if (!e.currentTarget.contains(e.relatedTarget)) save();
-  }
-
   const race = races.find((r: any) => r.id === character.raceId);
   const klass = classes.find((c: any) => c.id === character.classId);
 
   return (
     <div className="panel p-3">
-      {editing ? (
-        <div className="space-y-2" tabIndex={-1} onBlur={handleBlur} onKeyDown={handleKeyDown}>
-          <input
-            aria-label="Nombre"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            autoFocus
-            className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm"
-          />
-          <textarea
-            aria-label="Apariencia"
-            placeholder="Apariencia"
-            value={appearance}
-            onChange={(e) => setAppearance(e.target.value)}
-            className="w-full h-16 bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs"
-          />
-          {error && <p className="text-ember-400 text-xs">{error}</p>}
-          <div className="flex gap-2">
-            <button onClick={save} className="btn-primary text-xs px-2 py-1">Guardar</button>
-            <button onClick={() => setEditing(false)} className="btn-secondary text-xs px-2 py-1">Cancelar</button>
-          </div>
-        </div>
-      ) : (
-        <>
-          <p className="text-parchment-100 font-display">{character.name}</p>
+      <div className="flex gap-3">
+        <CharacterPortrait character={character} />
+        <div className="min-w-0">
+          <p className="text-parchment-100 font-display break-words">{character.name}</p>
+          <CharacterTitle character={character} className="text-xs" />
           <p className="text-xs text-parchment-700">
             {race?.name ?? character.raceId} {klass?.name ?? character.classId}
             {character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · Nv.{character.level}
           </p>
-          {character.appearance && <p className="text-xs italic text-parchment-500 mt-1 line-clamp-2" title={character.appearance}>{character.appearance}</p>}
-          <div className="flex gap-1 mt-2 text-xs">
-            <button onClick={startEditing} className="btn-secondary px-2 py-1">Editar</button>
-            <button onClick={remove} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
-          </div>
-          {error && <p role="alert" className="text-ember-400 text-xs mt-2">{error}</p>}
-        </>
-      )}
+        </div>
+      </div>
+      {character.appearance && <p className="text-xs italic text-parchment-500 mt-1 line-clamp-2" title={character.appearance}>{character.appearance}</p>}
+      <div className="flex gap-1 mt-2 text-xs">
+        <button onClick={() => setEditing(true)} className="btn-secondary px-2 py-1">Personalizar</button>
+        <button onClick={remove} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
+      </div>
+      {error && <p role="alert" className="text-ember-400 text-xs mt-2">{error}</p>}
+      {editing && <CharacterEditModal character={character} token={token} onClose={() => setEditing(false)} onSaved={onChanged} />}
     </div>
   );
 }
@@ -447,6 +370,18 @@ const STATUS_NAMES: Record<string, string> = {
   PAUSED: 'En pausa',
   FINISHED: 'Terminada',
 };
+
+/** Las que siguen en marcha, a la vista; las terminadas, plegadas debajo */
+function CampaignList({ campaigns, card }: { campaigns: any[]; card: (campaign: any) => ReactNode }) {
+  const current = campaigns.filter((c) => c.status !== 'FINISHED');
+  const finished = campaigns.filter((c) => c.status === 'FINISHED');
+  return (
+    <div className="space-y-3">
+      {current.length > 0 && <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{current.map(card)}</div>}
+      {finished.length > 0 && <Fold title="Terminadas" count={finished.length}><div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{finished.map(card)}</div></Fold>}
+    </div>
+  );
+}
 
 /** Una campaña en la que se juega: volver a entrar sin tener que recordar el código */
 function PlayedCampaignCard({ campaign, token, onEnter, onLeft }: any) {
@@ -662,13 +597,14 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
 }
 
 function CreateCharacterModal({ token, onClose, onCreated }: any) {
-  const [step, setStep] = useState<'name' | 'race' | 'class' | 'background' | 'appearance'>('name');
+  useTutorial('crear-personaje');
+  const [step, setStep] = useState<'name' | 'race' | 'class' | 'background' | 'look' | 'personality'>('name');
   const [name, setName] = useState('');
   const [raceId, setRaceId] = useState('');
   const [classId, setClassId] = useState('');
   const [backgroundId, setBackgroundId] = useState('');
   const [start, setStart] = useState<StartingState | null>(null);
-  const [appearance, setAppearance] = useState('');
+  const [style, setStyle] = useState(EMPTY_STYLE);
   const [races, setRaces] = useState<any[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
@@ -687,7 +623,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
 
   // El último paso enseña con qué empezará el personaje, antes de confirmar
   useEffect(() => {
-    if (step !== 'appearance') return;
+    if (step !== 'personality') return;
     let current = true;
     setStart(null);
     setError(null);
@@ -697,6 +633,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
     return () => { current = false; };
   }, [step, raceId, classId, backgroundId, token]);
 
+  const close = () => canDiscard(!!name.trim() || !!raceId) && onClose();
   const once = useOnce();
   const create = () => once(async () => {
     setError(null);
@@ -705,7 +642,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
       return;
     }
     try {
-      await api.createCharacter({ name, raceId, classId, backgroundId, appearance }, token);
+      await api.createCharacter({ name, raceId, classId, backgroundId, ...style }, token);
       onCreated();
     } catch (err: any) {
       setError(err.message);
@@ -739,9 +676,10 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
     // `my-auto` centra sin dejar el principio fuera de alcance cuando no cabe en la pantalla
     <div className="fixed inset-0 !mt-0 bg-black/70 flex items-start justify-center p-4 z-50 overflow-y-auto">
       <div className="panel w-full max-w-4xl p-6 my-auto space-y-4">
-        <div className="flex justify-between items-center">
-          <h2 className="text-2xl text-gold-500">Crear Personaje</h2>
-          <button onClick={onClose} className="text-parchment-500 hover:text-parchment-300 text-3xl leading-none">×</button>
+        <div className="flex items-center gap-3">
+          <h2 className="text-2xl text-gold-500 mr-auto">Crear Personaje</h2>
+          <TutorialButton id="crear-personaje" />
+          <button onClick={close} className="text-parchment-500 hover:text-parchment-300 text-3xl leading-none">×</button>
         </div>
 
         {/* Progress indicator */}
@@ -754,7 +692,9 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
           <span>→</span>
           <span className={step === 'background' ? 'text-gold-500' : backgroundId ? 'text-arcane-500' : ''}>4. Trasfondo</span>
           <span>→</span>
-          <span className={step === 'appearance' ? 'text-gold-500' : ''}>5. Apariencia</span>
+          <span className={step === 'look' ? 'text-gold-500' : step === 'personality' ? 'text-arcane-500' : ''}>5. Aspecto</span>
+          <span>→</span>
+          <span className={step === 'personality' ? 'text-gold-500' : ''}>6. Personalidad</span>
         </div>
 
         {step === 'name' && (
@@ -866,15 +806,28 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
             </div>
             <div className="flex gap-2">
               <button onClick={() => setStep('class')} className="btn-secondary flex-1">← Volver</button>
-              <button onClick={() => backgroundId && setStep('appearance')} disabled={!backgroundId} className="btn-primary flex-1 disabled:opacity-40">
-                Siguiente: Apariencia
+              <button onClick={() => backgroundId && setStep('look')} disabled={!backgroundId} className="btn-primary flex-1 disabled:opacity-40">
+                Siguiente: Aspecto
               </button>
             </div>
           </div>
         )}
 
-        {step === 'appearance' && (
+        {step === 'look' && (
           <div className="space-y-4">
+            <p className="text-sm text-parchment-500">¿Qué aspecto tiene {name}? Todo es opcional y podrás cambiarlo cuando quieras.</p>
+            <LookFields character={{ name, classId, raceId, level: 1 }} style={style} onChange={setStyle} />
+            <div className="flex gap-2">
+              <button onClick={() => setStep('background')} className="btn-secondary flex-1">← Volver</button>
+              <button onClick={() => setStep('personality')} className="btn-primary flex-1">Siguiente: Personalidad</button>
+            </div>
+          </div>
+        )}
+
+        {step === 'personality' && (
+          <div className="space-y-4">
+            <p className="text-sm text-parchment-500">¿Cómo es {name}? También es opcional.</p>
+            <PersonalityFields style={style} onChange={setStyle} />
             <div className="panel p-4 bg-stone-900 border-gold-600">
               <h3 className="text-lg text-gold-500 mb-2">Resumen</h3>
               <div className="grid grid-cols-2 gap-2 text-sm">
@@ -893,16 +846,9 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
                 </div>
               )}
             </div>
-            <p className="text-sm text-parchment-500">Describe la apariencia de tu personaje (opcional):</p>
-            <textarea
-              placeholder="Ej: Elfo alto de pelo plateado, con una cicatriz sobre el ojo izquierdo..."
-              value={appearance}
-              onChange={(e) => setAppearance(e.target.value)}
-              className="w-full bg-stone-800 border border-stone-600 rounded-sm px-4 py-3 h-24"
-            />
             {error && <p className="text-ember-400 text-sm">{error}</p>}
             <div className="flex gap-2">
-              <button onClick={() => setStep('background')} className="btn-secondary flex-1">← Volver</button>
+              <button onClick={() => setStep('look')} className="btn-secondary flex-1">← Volver</button>
               <button onClick={create} className="btn-primary flex-1">✓ Crear Personaje</button>
             </div>
           </div>
@@ -911,7 +857,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
         {/* Detail Modal */}
         {showDetailModal && (
           <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" onClick={() => setShowDetailModal(null)}>
-            <div className="panel w-full max-w-lg p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="panel w-full max-w-lg max-h-[90vh] overflow-y-auto p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
               <div className="flex justify-between items-start">
                 <h3 className="text-xl text-gold-500 font-bold">{showDetailModal.data.name}</h3>
                 <button onClick={() => setShowDetailModal(null)} className="text-parchment-500 hover:text-parchment-300 text-2xl leading-none">×</button>

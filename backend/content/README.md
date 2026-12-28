@@ -2,6 +2,46 @@
 
 Todo se amplía editando estos JSON y reiniciando el backend; no hace falta tocar código. Al arrancar, el backend avisa en el log de las habilidades mal escritas y de los ids que no existen.
 
+Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, casi siempre, una `description`. **No cambies ni borres un `id` que ya se haya usado**: los personajes y partidas guardados lo buscan por él.
+
+| Archivo | Contenido |
+| --- | --- |
+| `classes.json` | [Clases](#clases-classesjson) |
+| `races.json` | [Razas](#razas-racesjson) |
+| `backgrounds.json` | [Trasfondos](#trasfondos-backgroundsjson) |
+| `customization.json` | [Personalización](#personalización-customizationjson) |
+| `skills.json` | [Habilidades](#habilidades-skillsjson) |
+| `status_effects.json` | [Estados](#estados-status_effectsjson) |
+| `enemies.json` | [Enemigos](#enemigos-enemiesjson) |
+| `icons.json` | [Iconos](#iconos-iconsjson) |
+| `items.json` | [Objetos](#objetos-itemsjson) |
+| `shops.json` | [Tiendas](#tiendas-shopsjson) |
+| `recipes.json` | [Recetas](#recetas-recipesjson) |
+| `loot.json` | [Botín](#botín-lootjson) |
+| `adventures.json` | [Aventuras](#aventuras-adventuresjson) |
+| `companions.json` | [Compañeros](#compañeros-companionsjson) |
+
+Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría, Carisma y Velocidad). Todo personaje parte de 10 en cada uno.
+
+## Clases (`classes.json`)
+
+| Campo | Qué hace |
+| --- | --- |
+| `flavor` | Frase de ambientación |
+| `mainStat` | Atributo principal: el que se enseña al elegirla y el que usan sus habilidades `"stat"` |
+| `statModifiers` | Se suman a los 10 de partida |
+| `accuracyBonus` | Se suma a todas sus tiradas para acertar |
+| `baseHp`, `hpPerLevel` | Vida a nivel 1 y la que gana en cada nivel. A las dos se les suma el modificador de Constitución |
+| `resourceName` | Cómo se llama su recurso: Maná, Furia... |
+| `resourceStat`, `resourceBaseAtLevel1`, `resourcePerLevel` | Recurso a nivel 1 y el que gana en cada nivel. El modificador del atributo indicado se suma una sola vez |
+| `startingSkills` | Habilidades con las que empieza |
+| `startingItems`, `startingGold` | [Equipo inicial](#equipo-inicial-classesjson) |
+| `skillTiers` | Habilidades que puede aprender en los niveles `"5"`, `"10"`, `"15"` y `"20"` |
+
+## Razas (`races.json`)
+
+`description`, `flavor` y `statModifiers`, que se suman a los de la clase y el trasfondo.
+
 ## Habilidades (`skills.json`)
 
 Una habilidad hace daño (`damageSource`), tiene `effects`, o las dos cosas.
@@ -13,9 +53,13 @@ Una habilidad hace daño (`damageSource`), tiene `effects`, o las dos cosas.
 | `target` | `"enemy"` (se puede apuntar también a un aliado, con confirmación), `"ally"` o `"self"`. Si falta: enemigo si hace daño, uno mismo si no |
 | `range` | Alcance en casillas. Si falta: con arma, hasta donde llegue el arma equipada; en el resto, 3 |
 | `area` | Casillas alrededor del objetivo que también reciben el golpe, o `"all"` para todos los enemigos |
-| `school` | `"magic"` se compara con la Armadura Mágica. Un silencio impide todas menos las `"physical"` y las que no tienen `school` |
+| `school` | `"magic"` se compara con la defensa mágica; las demás, con la Armadura. Un silencio impide todas menos las `"physical"` y las que no tienen `school` |
 | `cost` | Recurso que gasta un personaje. Los enemigos no pagan |
-| `rankBonuses` | Valores que sustituyen a los anteriores según el rango aprendido, incluido `effects` |
+| `mainStat` | Atributo con el que acierta y suma daño una habilidad `"stat"`. Si falta, el principal de la clase |
+| `type` | `"main"` o `"secondary"`. Solo informa: toda habilidad gasta la acción principal |
+| `owner` | De quién es (`"class:warrior"`). Solo informa: la reparten `classes.json` y `enemies.json` |
+| `upgradeable`, `maxRank` | Si se puede mejorar y hasta qué rango |
+| `rankBonuses` | Valores que sustituyen a los anteriores según el rango aprendido, incluido `effects`. Si falta un rango, vale el mayor definido por debajo |
 
 ### Efectos
 
@@ -34,7 +78,7 @@ Una habilidad hace daño (`damageSource`), tiene `effects`, o las dos cosas.
 | `movement` | `amount` | Movimiento extra este turno |
 | `summon` | `enemyId`, `count`, `duration` | Invoca criaturas de `enemies.json` en su bando. Sin `duration`, hasta que caigan |
 
-En una habilidad de daño, los efectos sobre el objetivo se aplican solo si impacta. En las demás, un enemigo puede resistirse: se usa `chance` si está definida y, si no, una tirada contra su Armadura Mágica.
+En una habilidad de daño, los efectos sobre el objetivo se aplican solo si impacta. En las demás, un enemigo puede resistirse: se usa `chance` si está definida y, si no, una tirada contra su defensa mágica.
 
 ```json
 {
@@ -52,13 +96,16 @@ En una habilidad de daño, los efectos sobre el objetivo se aplican solo si impa
 
 ## Estados (`status_effects.json`)
 
-Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su duración, no lo acumula. Todos se van al acabar el combate.
+Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su duración, no lo acumula. Todos se van al acabar el combate. `defaultDuration` es la que se usa cuando un objeto no indica la suya.
 
 | Campo | Qué hace |
 | --- | --- |
-| `numericEffect` | `damage_per_turn`, `heal_per_turn`, `skip_turn` (pierde el turno entero) o `cannot_use_main_action` (no puede atacar, pero sí moverse y usar un objeto), con su `value` |
+| `numericEffect` | `damage_per_turn`, `heal_per_turn`, `skip_turn` (pierde el turno entero) o `cannot_use_main_action` (no puede atacar, pero sí moverse y usar un objeto), con su `value`. En los dos primeros, `maxHpRatio` lo hace crecer con la vida máxima y `maxValue` le pone tope |
+| `thenImmune` | `{ "statusId", "turns" }`: al aplicarlo pone también ese otro estado, que dura `turns` turnos más. Mientras lo lleve, no se le puede repetir. Lo usan los que quitan el turno |
 | `modifiers` | `stats` (`{"str": 4}`), `armor`, `magicArmor`, `accuracy` (puntos de d20), `crit` (puntos de %), `movement`, `damageMultiplier`, `damageTakenMultiplier` y `weaponDamage` (sustituye al arma, para transformaciones). CON no cambia la vida máxima |
 | `absorb` | Daño que absorbe antes de perder vida |
+| `defendAction` | Es el estado que pone la acción «Defenderse». Solo uno lo lleva |
+| `cheerAction` | Es el estado que da a un compañero quien ha caído y ya no tira para levantarse. Solo uno lo lleva |
 | `reflectDamage` | Fracción del daño recibido que vuelve al atacante |
 | `onWeaponHit` | `{ "statusId", "duration" }` que aplica al golpear con el arma |
 | `evadeNextAttack` | Esquiva el próximo ataque y se gasta |
@@ -68,11 +115,59 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 
 ## Enemigos (`enemies.json`)
 
-`defense` es su protección y `accuracy`, los puntos que suma a cada tirada para acertar (0 si falta). `skills` son ids de `skills.json`. `skillChance` (opcional, 0.35 por defecto) es la probabilidad de usar una en vez del ataque básico. La IA no repite mejoras activas, se cura solo si está herida e invoca solo si no le quedan invocados.
+| Campo | Qué hace |
+| --- | --- |
+| `icon` | Su dibujo en el mapa y en las listas: un id de [`icons.json`](#iconos-iconsjson). Si falta, sale una calavera |
+| `category` | Sección del catálogo del máster. Una nueva aparece sola |
+| `level` | Nivel del grupo para el que está pensado. Lo ve el máster |
+| `hp` | Vida |
+| `damage` | Su golpe máximo: con 12 tira 2d6, también en sus hechizos y sus curas. Mejor par: con 13 también tira 2d6 |
+| `defense` | Su protección. Los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4 |
+| `accuracy` | Lo que suma a cada tirada para acertar (0 si falta) |
+| `speed` | Iniciativa y casillas que se mueve por turno |
+| `range` | Casillas a las que llega su ataque básico y sus habilidades de arma (1 si falta) |
+| `skills` | Ids de `skills.json` |
+| `skillChance` | Probabilidad de usar una habilidad en vez del ataque básico (0.35 si falta) |
+| `xpReward` | Experiencia que da, a repartir entre los jugadores presentes |
+| `behavior` | A quién ataca (tabla siguiente) |
+
+| `behavior` | A quién ataca de los que tiene a su alcance |
+| --- | --- |
+| `aggressive_weakest` | Al que menos vida tiene |
+| `spellcaster` | Al que menos vida tiene, desde lo más lejos que le deje su alcance. Con un enemigo pegado no se aparta. También sirve para arqueros |
+| `support` | Cura al aliado más malherido, luego refuerza a los suyos, y ataca si nadie lo necesita. Guarda la distancia como `spellcaster`. Si se queda solo, lucha como los demás |
+| `tank` | Al más cercano |
+| `berserker` | Al más cercano. Cuanta menos vida le queda, más habilidades usa |
+| `pack` | Al que ya tiene pegado a otro de los suyos |
+| `assassin` | Al que menos Armadura tiene |
+| `guardian` | Al que está más cerca de su aliado más malherido |
+| `erratic` | A cualquiera, al azar |
+| `boss` | Al que más vida tiene |
+| `coward` | Al que menos vida tiene; con menos del 30 % de la suya, huye |
+
+### Cuántos poner en un combate
+
+Un combate equilibrado suma, entre todos los enemigos, unos `jugadores × 100 × (2 × nivel − 1) ÷ 6` de `xpReward`, y con unos seis así se sube de nivel. Por ejemplo, para 5 jugadores: 750 a nivel 5, 1.580 a nivel 10 y 3.250 a nivel 20. A nivel 1 el grupo aguanta el doble de esa cuenta: unos 170 para 5. Con la mitad más, un grupo con poco equipo suele perder. Un jefe da la experiencia de varios enemigos de su nivel y vale por ellos.
+
+El constructor de encuentros hace esta cuenta y la enseña como dificultad: fácil, equilibrado, difícil (desde 1,15 veces) o muy peligroso (desde 1,4). También propone enemigos, de una sola categoría y hasta dos niveles por encima del grupo, así que basta con poner bien `level`, `category` y `xpReward`.
+
+La IA no repite mejoras activas, se cura solo si está herida e invoca solo si no le quedan invocados.
+
+## Iconos (`icons.json`)
+
+Los dibujos de enemigos e invocaciones. Cada uno lleva `id` y `path`, el atributo `d` de un SVG de 512×512 de un solo trazado. El color lo pone la pantalla según el bando. `default` es el de quien no tiene `icon`: no lo borres.
+
+Para un enemigo nuevo, reutiliza un id o copia otro dibujo de [game-icons.net](https://game-icons.net), de donde salen todos (licencia CC BY 3.0, como los [retratos](#personalización-customizationjson)). `npm test` comprueba que cada enemigo tenga el suyo, sin repetir.
+
+```json
+{ "id": "wolf_head", "path": "M..." }
+```
 
 ## Objetos (`items.json`)
 
-`equipable.slot` es la única ranura en la que cabe; los anillos y accesorios valen para sus dos ranuras. `armorBonus` y `equipmentBonus` (defensa mágica) suman en cualquiera (los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4); `weaponDamage`, solo en `mainHand`.
+`equipable.slot` es la única ranura en la que cabe; los anillos y accesorios valen para sus dos ranuras. `armorBonus` y `equipmentBonus` (defensa mágica) suman en cualquiera (los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4); `weaponDamage`, solo en `mainHand`. `statModifiers`, fuera de `equipable`, cambia los atributos de quien lo lleva puesto.
+
+El daño de un arma se escribe `"2d6+FUE"`: los dados y el atributo que usa para acertar y para el daño (`FUE`, `DES`, `CON`, `INT`, `SAB`, `CAR` o `VEL`), o un número fijo. `handedness` es `"one"` o `"two"`; a dos manos no deja llevar nada en la otra.
 
 Además, `equipable` admite estos efectos, que solo funcionan con el objeto puesto:
 
@@ -89,8 +184,8 @@ Un consumible lleva `usable`, con uno de estos efectos:
 
 | `effect` | Campos | Qué hace |
 |---|---|---|
-| `heal`, `restore_mana` | `value` | Cura vida o recurso |
-| `cure_status` | `statusId` | Quita un estado |
+| `heal`, `restore_mana` | `value`, `target` | Cura vida o recurso. Con `target: "ally"` se puede dar también a un compañero en pie; en combate, si está al lado |
+| `cure_status` | `statusId`, `target` | Quita un estado, también a un compañero con `target: "ally"` |
 | `apply_status` | `statusId`, `duration`, `target` | Aplica un estado de `status_effects.json` a uno mismo (sin `target`), a un `enemy` o a los `enemies_in_range` |
 | `revive` | `target: "fallen_ally"`, `hpPercent` | Levanta a un compañero caído |
 | `teleport` | — | Lleva a la casilla libre más lejana de los enemigos |
@@ -126,6 +221,68 @@ El máster abre una de estas cuando el grupo llega a un sitio con tienda. El sur
 
 `itemId` es lo que se fabrica; `quantity` es 1 si falta, y `gold` es opcional. Cualquier objeto sirve de ingrediente. El backend avisa al arrancar si lo fabricado se vende por más de lo que cuesta hacerlo.
 
+## Botín (`loot.json`)
+
+Lo que sueltan los enemigos al ganar. El máster lo reparte después. Un enemigo nuevo no necesita ficha: usa la de su categoría.
+
+| Campo | Qué hace |
+| --- | --- |
+| `enemyId` o `category` | De quién es: un enemigo concreto o todos los de una categoría. La del enemigo gana, campo a campo |
+| `gold` | Oro medio |
+| `goldPerXp` | Si no hay `gold`, oro medio por cada punto de `xpReward`. En los dos casos varía un 25 % arriba o abajo |
+| `items` | Lista de `{ itemId, chance, quantity }`: `chance` va de 0 a 1 y `quantity` es 1 si falta |
+
+```json
+{ "id": "lich", "enemyId": "lich", "items": [{ "itemId": "necromancer_staff", "chance": 0.35 }] }
+```
+
+## Aventuras (`adventures.json`)
+
+Historias ya escritas que el máster dirige desde su panel. `levels` son el nivel mínimo y el máximo del grupo (`[4, 6]`), `cast`, los personajes de la historia, y `scenes`, las escenas en orden. Con `players` (`[1, 2]`: mínimo y máximo de jugadores) la aventura va suelta, fuera de las que se juegan seguidas. En cada una solo `title` y `text` son obligatorios.
+
+| Campo de la escena | Qué hace |
+| --- | --- |
+| `text` | Lo que se cuenta a los jugadores |
+| `hint` | Nota que solo ve el máster |
+| `cast` | Quién aparece, por su `id` en el `cast` de la aventura: el máster lo crea como NPC con un botón |
+| `options` | Decisión: dos opciones o más, con `label`, `text` (qué ocurre, para contarlo) y `changes` |
+| `check` | Tirada: `label`, `stat`, `difficulty` (de 1 a 40) y qué pasa en `success` y `failure`. `onSuccess` y `onFailure` son listas de cambios. La hace quien mejor tiene ese atributo, salvo con `everyone: true`. `lifeLost` es la parte de la vida máxima que pierde quien falla (`0.25`), con un botón del máster |
+| `quest` | Misión: `title`, `description` y, si se quiere, `xpReward`, `goldReward` e `itemRewards` |
+| `reward` | Lo que se da a cada uno: `text` (de dónde sale) y `xpReward`, `goldReward` o `itemRewards` |
+| `shopId` | Tienda de `shops.json` que se abre |
+| `encounter` | Combate: `difficulty` (`easy`, `balanced` o `hard`), `enemies` (los que pueden salir) y `leader` (sale siempre, una vez) y `leaderName` (cómo se llama en esta historia) |
+| `duel` | Combate entre jugadores, nunca a muerte: `mode` (`ffa`, todos contra todos, o `teams`), `allowItems` y `xpPrize` (experiencia para cada ganador). Solo si `players` empieza en 2 o más |
+
+```json
+{ "difficulty": "balanced", "enemies": ["goblin", "goblin_archer"], "leader": "goblin_shaman" }
+```
+
+Cada personaje del `cast` lleva `id`, `name`, `description` (notas del máster), `portraitId` y, si puede luchar junto al grupo, `hp`, `weaponDamage` y `accuracy`.
+
+Un cambio dice qué pasa en esa escena o en una posterior por lo que decidieron o consiguieron. Lleva `scene` (contando desde 1) y `note` (para el máster) y, si se quiere:
+
+| Campo del cambio | Qué hace |
+| --- | --- |
+| `text` | Se añade a lo que se cuenta en esa escena |
+| `difficulty` | Dificultad con la que se prepara el combate |
+| `initiative` | `"party"` o `"enemies"`: quién sale con ventaja |
+| `skipEncounter` | El combate se puede saltar |
+| `withoutLeader` | Quien manda no pelea |
+
+```json
+{ "scene": 4, "note": "Llegan sin que los vean: el grupo sale con ventaja de iniciativa.", "initiative": "party" }
+```
+
+La experiencia de la misión y las recompensas debe dejar a un grupo del nivel mínimo con nivel para la aventura siguiente, aunque se salte los combates. `npm test` lo comprueba jugándolas seguidas.
+
+## Compañeros (`companions.json`)
+
+Quienes acompañan en las aventuras a los grupos de uno o dos jugadores, hasta ser tres. Cada uno lleva `id`, `name`, `description` (notas del máster) y `portraitId`. El máster los crea como NPC con un botón, en el orden de la lista. Su vida, su daño y su puntería salen del nivel del grupo (`frontend/src/lib/companions.ts`).
+
+Cuántos enemigos salen depende del tamaño y del nivel del grupo. Pon en `enemies` algunos cercanos al nivel mínimo y otros al máximo; si no, a un grupo grande le sabrá a poco. `npm test` lo comprueba.
+
+Un combate `balanced` ya cuesta, y uno `hard` contra enemigos de más nivel que el grupo se pierde casi siempre: con el nivel mínimo, mídelo con `npm run balance` en modo `novatos`. En `hint`, nombra los botones como salen en pantalla y no pidas nada que no se pueda hacer desde ella.
+
 ## Equipo inicial (`classes.json`)
 
 `startingItems` (`[{ "itemId", "quantity" }]`) y `startingGold`. Lo equipable va puesto en su ranura si está libre; el resto, a la mochila. Solo afecta a los personajes nuevos.
@@ -155,3 +312,20 @@ El jugador elige uno al crear el personaje, y antes de confirmar ve con qué emp
 ```
 
 Para cambiar un arma usa `replaceItems`, no `items`, y elige otra que use el mismo atributo: un mago con un arma de Fuerza apenas haría daño. Los que vienen con el juego suman 2 puntos de atributo y entre 50 y 75 de oro en objetos y monedas; `npm test` lo comprueba.
+
+## Personalización (`customization.json`)
+
+Lo que el jugador elige para dar carácter a su personaje, al crearlo o después. **Nada de esto cambia las reglas**: si algo debe dar ventaja, va en los trasfondos. Cada opción lleva un `type`:
+
+| `type` | Campos propios |
+| --- | --- |
+| `portrait` | `category` agrupa en pantalla. `path` es el atributo `d` de un SVG de 512×512 de un solo trazado, que se pinta con el color del personaje. `suggestedFor` (opcional) son ids de clase o de raza: salen los primeros, y el primero que tenga la clase es el retrato de quien no ha elegido ninguno. `"npc"` marca el de los NPC a los que el máster no les ha puesto otro |
+| `color` | `hex`, claro para que se lea sobre fondo oscuro |
+| `title` | `minLevel` (opcional): desde qué nivel se puede elegir. Quien ya lo lleva no lo pierde si baja de nivel. Mejor sin género: "Voluntad de Hierro" |
+| `trait` | `category` y `description`. Cada personaje elige hasta 3 |
+
+```json
+{ "id": "title_dragons", "type": "title", "name": "Matadragones", "minLevel": 15 }
+```
+
+Los retratos son de [game-icons.net](https://game-icons.net) (Lorc, Delapouite y otros autores), con licencia [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Al usar cualquiera de sus más de 4000 iconos hay que mantener ese crédito, que también sale bajo la lista de retratos.

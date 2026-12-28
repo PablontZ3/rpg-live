@@ -33,9 +33,10 @@ enum UserRole {
 
 model User {
   id           String   @id @default(uuid())
-  email        String   @unique
-  passwordHash String
+  email        String?  @unique // null = entra con otra plataforma y su correo ya lo usa otra cuenta, o no está verificado
+  passwordHash String? // null = solo entra con otra plataforma
   displayName  String
+  recoveryCodeHash String? // para recuperar la contraseña sin correo; null = todavía no lo ha creado
   role         UserRole @default(PLAYER)
   createdAt    DateTime @default(now())
 
@@ -44,8 +45,24 @@ model User {
   campaignMembers   CampaignMember[]
   chatMessages      ChatMessage[]    @relation("ChatAuthor")
   receivedMessages  ChatMessage[]    @relation("ChatRecipient")
+  savedEncounters   SavedEncounter[]
+  logins            ExternalLogin[]
 
   @@map("users")
+}
+
+// Cuenta de otra plataforma (Google, Discord...) con la que entra un usuario
+model ExternalLogin {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider   String // id de auth/oauth.providers.ts
+  providerId String // quién es allí: no cambia aunque cambie de correo o de nombre
+  createdAt  DateTime @default(now())
+
+  @@unique([provider, providerId])
+  @@unique([userId, provider])
+  @@map("external_logins")
 }
 
 // ---------------------------------------------------------------------------
@@ -81,6 +98,7 @@ model Campaign {
   currentTurn Int            @default(0)
   location    String? // "ubicación actual" que muestra la Pantalla General
   openShopId  String? // tienda abierta ahora, id de content/shops.json; null = ninguna
+  adventure   Json? // aventura preparada en marcha (campaigns/adventure.rules.ts); solo la ve el máster
 
   masterId String
   master   User   @relation("CampaignMaster", fields: [masterId], references: [id])
@@ -101,6 +119,7 @@ model Campaign {
   chatMessages ChatMessage[]
   quests       Quest[]
   diceRolls    DiceRoll[]
+  checks       AbilityCheck[]
 
   @@index([masterId])
   @@index([status])
@@ -123,6 +142,7 @@ model CampaignMember {
 
   isReady  Boolean @default(false)
   kicked   Boolean @default(false)
+  scene    String? // el grupo está separado y juega en esa otra escena; null = en la principal (campaigns/scenes.ts)
   joinedAt DateTime @default(now())
   leftAt   DateTime? @default(now()) // cuándo cerró su última pantalla; null = la tiene abierta (ver RoomService)
 
@@ -140,7 +160,13 @@ model Character {
   raceId     String // referencia a content/races.json
   classId    String // referencia a content/classes.json
   backgroundId String? // referencia a content/backgrounds.json (null = creado antes de que existieran)
-  appearance String? // descripción libre / seed de avatar
+  appearance String? // descripción libre
+  // Aspecto y personalidad: solo narrativos. Los ids son de content/customization.json
+  portraitId String?
+  colorId    String?
+  titleId    String?
+  traitIds   String[] @default([])
+  backstory  String?
 
   level      Int @default(1)
   experience Int @default(0)
@@ -238,6 +264,19 @@ model PointSpend {
 // Enemigos y NPCs (instancias en una campaña concreta)
 // ---------------------------------------------------------------------------
 
+/// Grupo de enemigos que un máster guarda para usarlo en cualquiera de sus campañas
+model SavedEncounter {
+  id        String   @id @default(uuid())
+  masterId  String
+  master    User     @relation(fields: [masterId], references: [id], onDelete: Cascade)
+  name      String
+  enemies   Json // [{ enemyId, displayName? }]; el nombre, solo si el máster le puso uno
+  createdAt DateTime @default(now())
+
+  @@unique([masterId, name])
+  @@map("saved_encounters")
+}
+
 model EnemyInstance {
   id          String  @id @default(uuid())
   enemyId     String // referencia a content/enemies.json (plantilla base)
@@ -266,8 +305,10 @@ model NpcInstance {
   controlledByMaster Boolean @default(true)
   weaponDamage       String? // dados de su ataque, ej. "1d8+2"; null = desarmado (1d4)
   accuracy           Int     @default(0) // se suma a sus tiradas de ataque
+  portraitId         String? // retrato de content/customization.json; null = la silueta
 
   currentHp Int?
+  maxHp     Int? // a lo que vuelve con un descanso largo; null = no combate
   posX      Int?
   posY      Int?
 
@@ -299,6 +340,7 @@ model Combat {
   turnIndex  Int          @default(0) // índice dentro de `participants` ordenados por iniciativa
   turnStarted Boolean     @default(false) // ya se han repuesto sus acciones y aplicado sus estados: si el servidor se para, no se repiten
 
+  objectives Json? // lo que hay que conseguir en mitad del combate (combat.objectives.ts:Objective[])
   pvp        Json? // reglas de un combate entre jugadores (combat.pvp.ts:PvpRules); null = contra enemigos
 
   participants CombatParticipant[]
@@ -306,6 +348,7 @@ model Combat {
 
   outcome    String? // "victory" | "defeat" | "pvp"; null mientras dura o si lo cierra el máster
   summary    String? // reparto de la experiencia, ya redactado
+  loot       Json? // botín que el máster aún no ha repartido (economy/loot.rules.ts:Spoils); null = nada pendiente
   createdAt  DateTime  @default(now())
   finishedAt DateTime?
 
@@ -355,6 +398,19 @@ model CombatParticipant {
   isSummon        Boolean @default(false) // no da XP y desaparece al acabar el combate
   summonTurnsLeft Int? // turnos propios que le quedan; null = hasta que caiga
 
+  // Un enemigo que se ha rendido o ha huido ("surrendered" | "fled"): cuenta como vencido, con la vida guardada en `startHp`
+  leftAs String?
+
+  damageSinceTurn Int  @default(0) // lo que le han quitado desde su último turno (combat.formulas.ts:endure)
+  cheeredRound    Int? // última ronda en que animó desde el suelo
+
+  // Quién lo protege: se lleva los golpes dirigidos a él hasta su próximo turno
+  guardedById String?
+
+  // Tiradas de salvación mientras está a 0 de vida (combat.death.ts)
+  deathSuccesses Int @default(0)
+  deathFailures  Int @default(0)
+
   // Posición en el mapa de combate
   posX Int?
   posY Int?
@@ -402,6 +458,8 @@ model GameEvent {
   text       String
   options    Json? // ["Abrir", "Escuchar", "Forzar", "Ignorar"]
   resolution String? // decidido por el máster
+  votes      Json? // qué opción prefiere cada jugador: { userId: opción }. Solo orienta al máster
+  recipientIds String[] @default([]) // a qué jugadores va, con el grupo separado; vacío = a todos
   createdAt  DateTime      @default(now())
 
   @@map("game_events")
@@ -415,7 +473,9 @@ model Quest {
   description     String
   completed       Boolean  @default(false)
   xpReward        Int?     // Experiencia que se otorga al completar (opcional)
-  rewardGranted   Boolean  @default(false) // la XP ya se entregó: no se repite al reabrir y volver a completar
+  goldReward      Int?     // Oro para cada uno
+  itemRewards     Json?    // Objetos para cada uno: [{ itemId, quantity }]
+  rewardGranted   Boolean  @default(false) // la recompensa ya se entregó: no se repite al reabrir y volver a completar
   selectedPlayers String[] // IDs de personajes que recibirán la recompensa (vacío = todos)
   createdAt       DateTime @default(now())
 
@@ -444,6 +504,8 @@ model ChatMessage {
   recipient   User?       @relation("ChatRecipient", fields: [recipientId], references: [id])
   characterId String?
   character   Character?  @relation(fields: [characterId], references: [id])
+  speaker     String? // el máster habla como ese personaje
+  recipientIds String[]   @default([]) // quién estaba en la misma escena, con el grupo separado; vacío = todos
   text        String
   createdAt   DateTime    @default(now())
 
@@ -451,6 +513,40 @@ model ChatMessage {
 }
 
 // Tiradas de dados hechas a mano (las de combate están en CombatLogEntry)
+/// El máster pide una tirada de atributo contra una dificultad
+model AbilityCheck {
+  id           String   @id @default(uuid())
+  campaignId   String
+  campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  label        String // para qué es: "Saltar el foso"
+  stat         String // "str" | "dex" | "con" | "int" | "wis" | "cha" | "spd"
+  difficulty   Int
+  hidden       Boolean  @default(false) // los jugadores no ven la dificultad
+  characterIds String[] // a quién se le pide
+  isOpen       Boolean  @default(true) // se cierra cuando han tirado todos, o el máster
+  createdAt    DateTime @default(now())
+
+  rolls CheckRoll[]
+
+  @@index([campaignId, createdAt])
+  @@map("ability_checks")
+}
+
+model CheckRoll {
+  id            String       @id @default(uuid())
+  checkId       String
+  check         AbilityCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+  characterId   String
+  characterName String // su nombre en ese momento
+  die           Int
+  modifier      Int
+  success       Boolean
+  createdAt     DateTime     @default(now())
+
+  @@unique([checkId, characterId]) // una sola tirada cada uno
+  @@map("check_rolls")
+}
+
 model DiceRoll {
   id           String   @id @default(uuid())
   campaignId   String

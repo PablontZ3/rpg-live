@@ -37,26 +37,32 @@ export function maxHp(baseHp: number, hpPerLevel: number, level: number, conModi
   return baseHp + conModifier + extraLevels * (hpPerLevel + conModifier);
 }
 
+/** Hasta esta puntuación, cada 2 puntos de atributo suman +1; por encima, cada 4 */
+const FULL_ABILITY = 20;
+
 /**
  * Modificador de atributo, estilo D&D: una puntuación de 10-11 es neutra
- * (+0); cada 2 puntos por encima suman +1, cada 2 por debajo restan -1.
+ * (+0); cada 2 puntos por encima suman +1, cada 2 por debajo restan -1. Por
+ * encima de 20 hacen falta 4 para cada +1: los atributos no tienen tope y, si
+ * no, a nivel 20 el principal acertaría siempre contra cualquier Armadura.
  * Esto es lo que de verdad se suma en combate (a un ataque, a un daño de
  * arma) — no la puntuación en bruto.
  */
 export function abilityModifier(score: number): number {
-  return Math.floor((score - 10) / 2);
+  if (score <= FULL_ABILITY) return Math.floor((score - 10) / 2);
+  return (FULL_ABILITY - 10) / 2 + Math.floor((score - FULL_ABILITY) / 4);
 }
 
 /**
- * Recurso de clase (Maná/Furia/etc.) — por clase, análogo a maxHp:
- * cada clase define su recurso inicial (baseAtLevel1) y su crecimiento
- * por nivel (perLevel). El modificador de la característica asociada
- * (INT para magos, STR para guerreros, etc.) se suma una vez al empezar
- * y de nuevo en cada nivel adicional.
+ * Recurso de clase (Maná/Furia/etc.) — por clase: cada una define su recurso
+ * inicial (baseAtLevel1) y su crecimiento por nivel (perLevel). El modificador
+ * de la característica asociada (INT para magos, STR para guerreros, etc.) se
+ * suma una sola vez, no en cada nivel como en la vida: si no, a nivel alto
+ * sobraría recurso para gastar siempre lo más caro.
  */
 export function maxResource(base: number, perLevel: number, level: number, statModifier: number): number {
   const extraLevels = Math.max(0, level - 1);
-  return base + statModifier + extraLevels * (perLevel + statModifier);
+  return base + statModifier + extraLevels * perLevel;
 }
 
 /** @deprecated Use maxResource con los valores de la clase */
@@ -114,6 +120,20 @@ export function critChance(stats: CoreStats): number {
  */
 export const CRIT_DAMAGE_MULTIPLIER = 1.5;
 
+/** Parte de la vida máxima que se pierde entera entre un turno y el siguiente; de ahí en adelante, se aguanta */
+const ENDURE_AFTER = 0.5;
+const ENDURED_DAMAGE = 0.5;
+
+/**
+ * Aguante de un personaje: si desde su último turno ya ha perdido media vida,
+ * lo que le quiten de más cuenta la mitad. Así un grupo de enemigos no lo tumba
+ * sin que llegue a actuar. `lost` es lo perdido antes de este golpe.
+ */
+export function endure(damage: number, lost: number, maxHp: number): number {
+  const full = Math.max(0, Math.ceil(maxHp * ENDURE_AFTER) - lost);
+  return damage <= full ? damage : Math.max(1, full + Math.round((damage - full) * ENDURED_DAMAGE));
+}
+
 /**
  * Calcula la probabilidad de esquiva del personaje.
  * Fórmula: DEX × 0.3%
@@ -169,10 +189,12 @@ export function rollDice(dice: number | string, rng: Rng = Math.random): number 
 
 /**
  * Notación de daño de un enemigo a partir de su `damage` del catálogo, que es
- * su golpe máximo: un enemigo con 12 tira 1d12.
+ * su golpe máximo: un enemigo con 12 tira 2d6. Con dos dados los golpes se
+ * parecen más entre sí que con uno, y es raro que el primero derribe a alguien.
+ * Si es impar, el golpe máximo se queda un punto por debajo.
  */
 export function enemyWeaponDamage(damage: number): string {
-  return `1d${Math.max(1, damage)}`;
+  return damage < 4 ? `1d${Math.max(1, damage)}` : `2d${Math.floor(damage / 2)}`;
 }
 
 /** Iniciativa = Velocidad + d20 */
@@ -303,16 +325,12 @@ export function rollWeaponDamage(notation: string | undefined, stats: CoreStats,
 // ---------------------------------------------------------------------------
 
 export const MAX_LEVEL = 20;
+/** Lo más que se da o se quita de una vez, venga de la ficha, de una misión o de un combate entre jugadores: basta para ir del 1 al 20 */
+export const MAX_XP_AWARD = 50_000;
 export const ATTRIBUTE_POINTS_PER_LEVEL = 2;
-/** Cada 5 niveles se elige una habilidad nueva de entre 2 opciones, hasta el máximo */
+/** Niveles que abren un tramo del árbol de habilidades (`skillTiers` en classes.json) */
 export const SKILL_CHOICE_TIERS = [5, 10, 15, 20] as const;
 
-/**
- * XP acumulada necesaria para ALCANZAR un nivel dado (no para el siguiente).
- * Curva triangular simple: subir del nivel N al N+1 exige N×100 de XP más
- * que el nivel anterior — cada nivel es un poco más largo que el anterior.
- * Nivel 2 → 100 acumulado; nivel 3 → 300; nivel 4 → 600; nivel 5 → 1000...
- */
 /**
  * XP acumulada necesaria para ALCANZAR un nivel dado (no para el siguiente).
  * Nivel 2 → 100 acumulado. Nivel 3 → 400 acumulado (300 más que el nivel 2).

@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import type { StatusEffectInstance } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { StatusOwner, absorbWithShields, clearStatusEffects } from './status-effects.util';
-import { combineStatuses, damageTaken } from './combat.status';
+import { combineStatuses, damageTaken, perTurnAmount } from './combat.status';
 
 export interface StatusEffectTick {
   targetName?: string; // lo rellena CombatTurnService, que conoce al combatiente
@@ -15,6 +16,7 @@ export interface StatusEffectTick {
   text?: string;
   /** Posición entre los turnos y estados resueltos a la vez, para contarlos en su orden */
   order?: number;
+  round?: number;
 }
 
 export interface ProcessTurnStartResult {
@@ -42,8 +44,8 @@ export class StatusEffectsService {
    *
    * `playedByAi`: un encantado que juega la IA no pierde el turno, ataca a los suyos.
    */
-  async processTurnStart(owner: StatusOwner, vitals: { hp: number; maxHp: number; regeneration?: number }, playedByAi: boolean): Promise<ProcessTurnStartResult> {
-    const activeEffects = await this.prisma.statusEffectInstance.findMany({ where: { ...owner, remainingTurns: { gt: 0 } } });
+  async processTurnStart(owner: StatusOwner, vitals: { hp: number; maxHp: number; regeneration?: number }, playedByAi: boolean, statuses: StatusEffectInstance[]): Promise<ProcessTurnStartResult> {
+    const activeEffects = statuses.filter((s) => s.remainingTurns > 0);
 
     const ticks: StatusEffectTick[] = [];
     const definitions = activeEffects.map((e) => this.content.findById('status_effects', e.statusId));
@@ -58,7 +60,8 @@ export class StatusEffectsService {
       const hpBefore = currentHp;
 
       if (effectDef.numericEffect) {
-        const { type, value } = effectDef.numericEffect;
+        const { type } = effectDef.numericEffect;
+        const value = perTurnAmount(effectDef.numericEffect, vitals.maxHp);
 
         if (type === 'damage_per_turn' && value) {
           currentHp = Math.max(0, currentHp - (await absorbWithShields(this.prisma, owner, damageTaken(value, traits))));

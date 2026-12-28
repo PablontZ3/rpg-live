@@ -11,15 +11,27 @@ export interface CombatLogEntry {
   text: string;
   /** Desglose de dados */
   detail?: string;
+  /** Lo que importa de un vistazo: «−6», «+8», «Falla» */
+  badge?: string;
+  /** Participantes, para saber a quién le ha pasado */
+  actorId?: string;
+  targetId?: string;
+  /** Quién ha caído con esto */
+  down?: string;
+  round?: number;
+  /** Lo que se ha enseñado a la vez en directo; 0 en lo recuperado al entrar */
+  beat: number;
 }
 
-type NewEntry = Omit<CombatLogEntry, 'id'>;
+type NewEntry = Omit<CombatLogEntry, 'id' | 'beat'>;
 
 /** Lo que ha pasado de una vez, tal como llega en directo o en el registro guardado */
 export interface CombatEvent {
   lastAction?: any;
   turnLog?: any[];
   statusLog?: any[];
+  /** Ronda de `lastAction`. No la llevan los combates guardados antes de apuntarla */
+  round?: number;
   /** Hora del servidor */
   at?: string;
 }
@@ -32,7 +44,30 @@ export function flattenAction(action: any) {
 }
 
 /** Lo que ha provocado además del golpe (estados, curas, daño en área), ya redactado por el servidor */
-const effectsText = (a: any) => (a.effects?.length > 0 ? ` ${a.effects.join('. ')}.` : '');
+function effectsText(a: any): string {
+  // «Orco: Inspirado (2 turnos)» para siete a la vez se lee mejor como «Inspirado (2 turnos): Orco, Goblin…»
+  const sentences = new Map<string, string[]>();
+  for (const effect of addUpHealing(a.effects ?? [])) {
+    const [, who, what] = effect.match(/^([^:]+): (.+)$/) ?? [];
+    if (what) sentences.set(what, [...(sentences.get(what) ?? []), who]);
+    else sentences.set(effect, []);
+  }
+  return [...sentences].map(([what, who]) => ` ${who.length > 1 ? `${what}: ${NAMES.format(who)}` : who.length === 1 ? `${who[0]}: ${what}` : what}.`).join('');
+}
+
+/** Un área que roba vida cura una vez por golpe: «recupera 5 de vida» y «recupera 7 de vida» se cuentan juntas, donde salió la primera */
+function addUpHealing(effects: string[]): string[] {
+  const healed = new Map<string, number>();
+  const told = effects.map((effect) => {
+    const [, who, amount] = effect.match(/^(.+) recupera (\d+) de vida$/) ?? [];
+    if (!who) return effect;
+    const first = !healed.has(who);
+    healed.set(who, (healed.get(who) ?? 0) + Number(amount));
+    return first ? { who } : null;
+  });
+  return told.flatMap((t) => (t === null ? [] : typeof t === 'string' ? [t] : [`${t.who} recupera ${healed.get(t.who)} de vida`]));
+}
+const NAMES = new Intl.ListFormat('es', { type: 'conjunction' });
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const decimal = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
@@ -63,9 +98,10 @@ function damageBreakdown(a: any): { label: string; formula: string } {
     if (a.mainStatValue) parts.push(`${signed(a.mainStatValue)} (${a.mainStatAbbr})`);
   }
   const multipliers: { label: string; value: number }[] = a.multipliers ?? [];
-  if (multipliers.length === 0) return { label, formula: parts.join(' ') };
-  const base = parts.length > 1 || a.weaponRolls?.length > 1 ? `(${parts.join(' ')})` : parts[0];
-  return { label, formula: `${base}${multipliers.map((m) => ` × ${decimal(m.value)} (${m.label})`).join('')} = ${a.damage}` };
+  if (multipliers.length === 0 && !a.endured) return { label, formula: parts.join(' ') };
+  const base = multipliers.length > 0 && (parts.length > 1 || a.weaponRolls?.length > 1) ? `(${parts.join(' ')})` : parts.join(' ');
+  const endured = a.endured ? ` − ${a.endured} (aguante)` : '';
+  return { label, formula: `${base}${multipliers.map((m) => ` × ${decimal(m.value)} (${m.label})`).join('')}${endured} = ${a.damage}` };
 }
 
 function critText(a: any): string {
@@ -75,7 +111,11 @@ function critText(a: any): string {
 
 /** Frase de una acción ya resuelta; null si no hay nada que contar (pasar turno...) */
 export function describeAction(action: any): NewEntry | null {
-  if (!action) return null;
+  const entry = action && writeAction(action);
+  return entry && { ...entry, round: action.round, actorId: action.actor?.participantId, targetId: action.target?.participantId };
+}
+
+function writeAction(action: any): NewEntry | null {
   // Objetos, avisos y turnos sin ataque: el servidor manda la frase ya hecha
   const written = action.message ?? action.text;
   if (written) return { tone: 'info', text: written };
@@ -86,52 +126,76 @@ export function describeAction(action: any): NewEntry | null {
   const actor = action.actor.name ?? 'Alguien';
   const target = action.target.name ?? 'su objetivo';
   const withSkill = action.skill ? ` con ${action.skill.name}` : '';
-  const step = action.moved ? ` Se mueve ${plural(action.moved, 'casilla', 'casillas')}.` : '';
+  const walked = action.moved ? `se mueve ${plural(action.moved, 'casilla', 'casillas')}` : '';
+  const first = walked && `${walked} y `;
 
   if (action.outOfRange) {
     const missing = action.distanceRemaining > 0 ? `: le ${action.distanceRemaining === 1 ? 'falta' : 'faltan'} ${plural(action.distanceRemaining, 'casilla', 'casillas')}` : '';
-    return { tone: 'info', text: `${actor} no llega hasta ${target}${missing}.${step} Conserva su acción.` };
+    return { tone: 'info', text: `${actor} no llega hasta ${target}${missing}.${walked && ` Se mueve${walked.slice(8)}.`} Conserva su acción.` };
   }
   if (action.isSupport) {
     const self = action.actor.participantId === action.target.participantId;
-    const effect = action.healing > 0 && !action.effects?.length ? `: recupera ${action.healing} de vida` : '';
-    return { tone: 'heal', text: `${actor} usa ${action.skill?.name ?? 'una habilidad'}${self ? '' : ` sobre ${target}`}${effect}.${effectsText(action)}${step}` };
+    // Una maldición también llega por aquí: solo es una cura si alguien recupera vida
+    return { tone: action.healing > 0 ? 'heal' : 'info', badge: action.healing > 0 ? `+${action.healing}` : undefined, text: `${actor} ${first}usa ${action.skill?.name ?? 'una habilidad'}${self ? '' : ` sobre ${target}`}.${effectsText(action)}` };
   }
   if (action.attackRoll === undefined) return null;
 
   const verb = action.isOpportunityAttack ? 'aprovecha y ataca a' : 'ataca a';
   const detail = `d20: ${attackBreakdown(action)}`;
-  if (!action.hit) return { tone: 'miss', text: `${actor} ${verb} ${target}${withSkill}${action.evaded ? '.' : ' y falla.'}${effectsText(action)}${step}`, detail };
+  if (!action.hit) return { tone: 'miss', badge: action.evaded ? 'Evitado' : 'Falla', text: `${actor} ${first}${verb} ${target}${withSkill}.${effectsText(action)}`, detail };
 
   const damage = damageBreakdown(action);
   const down = action.targetHpAfter <= 0 ? ` ${target} cae.` : '';
   return {
     tone: action.isCritical ? 'crit' : 'hit',
-    text: `${actor} ${verb} ${target}${withSkill}: ${critText(action)}${action.damage} de daño.${effectsText(action)}${down}${step}`,
-    detail: `${detail} · ${damage.label}: ${damage.formula}`,
+    badge: `−${action.damage}`,
+    down: down ? target : undefined,
+    text: `${actor} ${first}${verb} ${target}${withSkill}.${action.isCritical ? ' ¡Crítico!' : ''}${effectsText(action)}${down}`,
+    detail: `${critText(action)}${detail} · ${damage.label}: ${damage.formula}`,
   };
 }
 
 function describeTick(t: any): NewEntry {
+  return { ...writeTick(t), round: t.round };
+}
+
+function writeTick(t: any): NewEntry {
   if (t.text) return { tone: 'info', text: t.text };
   const who = t.targetName ?? 'Alguien';
   if (t.type === 'damage_per_turn') {
     if (t.hpAfter === t.hpBefore) return { tone: 'info', text: `${who} no pierde vida por ${t.effectName}: está protegido.` };
-    return { tone: 'hit', text: `${who} sufre ${t.hpBefore - t.hpAfter} de daño (${t.effectName}).${t.hpAfter <= 0 ? ` ${who} cae.` : ''}` };
+    return { tone: 'hit', badge: `−${t.hpBefore - t.hpAfter}`, down: t.hpAfter <= 0 ? who : undefined, text: `${who} pierde vida por ${t.effectName}.${t.hpAfter <= 0 ? ` ${who} cae.` : ''}` };
   }
-  if (t.type === 'heal_per_turn') return { tone: 'heal', text: `${who} recupera ${t.hpAfter - t.hpBefore} de vida (${t.effectName}).` };
+  if (t.type === 'heal_per_turn') return { tone: 'heal', badge: `+${t.hpAfter - t.hpBefore}`, text: `${who} recupera vida por ${t.effectName}.` };
   if (t.type === 'cannot_use_main_action') return { tone: 'info', text: `${who} no puede atacar este turno (${t.effectName}).` };
   return { tone: 'info', text: `${who} pierde el turno (${t.effectName}).` };
 }
 
 /** Todo lo de un evento, en el orden en que pasó */
 export function describeEvent(event: CombatEvent): NewEntry[] {
-  const action = describeAction(flattenAction(event.lastAction));
+  const action = describeAction(event.lastAction && { ...flattenAction(event.lastAction), round: event.round });
   const following = [
     ...(event.statusLog ?? []).map((t) => ({ order: t.order ?? 0, entry: describeTick(t) as NewEntry | null })),
     ...(event.turnLog ?? []).map((t) => ({ order: t.order ?? 0, entry: describeAction(t) })),
   ].sort((a, b) => a.order - b.order);
   return [action, ...following.map((f) => f.entry)].filter((e): e is NewEntry => !!e);
+}
+
+/** Lo de cada turno por separado, y lo que queda después del último */
+export function splitTurns(event: CombatEvent, steps: { upTo: number }[]): CombatEvent[] {
+  let from = -Infinity;
+  return [...steps.map((s) => s.upTo), Infinity].map((to) => {
+    const during = (t: any) => (t.order ?? 0) >= from && (t.order ?? 0) < to;
+    const part = { turnLog: event.turnLog?.filter(during), statusLog: event.statusLog?.filter(during) };
+    from = to;
+    return part;
+  });
+}
+
+/** Lo que hay que dejar a la vista un turno para que dé tiempo a leerlo; acercarse sin más se lee antes */
+export function readingTime(entries: Pick<CombatLogEntry, 'text' | 'badge'>[]): number {
+  const letters = entries.reduce((sum, e) => sum + e.text.length, 0);
+  return Math.min(4000, (entries.some((e) => e.badge) ? 1000 : 400) + letters * 16);
 }
 
 /** Las tiradas de una acción, en el formato del panel de dados */

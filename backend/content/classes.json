@@ -5,14 +5,9 @@
     "description": "Maestro del combate cuerpo a cuerpo. Resiste en primera línea absorbiendo golpes mientras desgarra a sus enemigos con ataques devastadores.",
     "flavor": "La guerra es tu hogar. El sonido del metal chocando, tu himno.",
     "mainStat": "str",
-    "statModifiers": {
-      "str": 3,
-      "con": 2
-    },
-    "accuracyBonus": 5,
-    "startingSkills": [
-      "power_strike"
-    ],
+    "statModifiers": { "str": 3, "con": 2 },
+    "accuracyBonus": 3,
+    "startingSkills": ["power_strike"],
     "startingItems": [
       { "itemId": "steel_sword" },
       { "itemId": "wooden_shield" },
@@ -20,33 +15,17 @@
       { "itemId": "health_potion" }
     ],
     "startingGold": 50,
-    "baseHp": 14,
-    "hpPerLevel": 7,
+    "baseHp": 24,
+    "hpPerLevel": 8,
     "resourceName": "Furia",
     "resourceStat": "str",
     "resourceBaseAtLevel1": 20,
-    "resourcePerLevel": 3,
+    "resourcePerLevel": 4,
     "skillTiers": {
-      "5": [
-        "cleave",
-        "heavy_blow",
-        "shield_bash"
-      ],
-      "10": [
-        "whirlwind",
-        "precise_strike",
-        "battle_cry"
-      ],
-      "15": [
-        "berserk",
-        "execute",
-        "shield_wall"
-      ],
-      "20": [
-        "rampage",
-        "final_stand",
-        "titans_grip"
-      ]
+      "5": ["cleave", "heavy_blow", "shield_bash"],
+      "10": ["whirlwind", "precise_strike", "battle_cry"],
+      "15": ["berserk", "execute", "shield_wall"],
+      "20": ["rampage", "final_stand", "titans_grip"]
     }
   },
   {
@@ -55,49 +34,22 @@
     "description": "Santo guerrero que combina fe y acero. Protege a sus aliados mientras castiga a los impíos con justicia divina.",
     "flavor": "Tu armadura brilla con la luz de tu convicción.",
     "mainStat": "str",
-    "statModifiers": {
-      "str": 2,
-      "con": 2,
-      "wis": 1
-    },
-    "accuracyBonus": 5,
-    "startingSkills": [
-      "holy_strike"
-    ],
-    "startingItems": [
-      { "itemId": "mace" },
-      { "itemId": "wooden_shield" },
-      { "itemId": "leather_armor" },
-      { "itemId": "health_potion" }
-    ],
+    "statModifiers": { "str": 2, "con": 2, "wis": 1 },
+    "accuracyBonus": 3,
+    "startingSkills": ["holy_strike"],
+    "startingItems": [{"itemId": "mace"}, {"itemId": "wooden_shield"}, {"itemId": "leather_armor"}, {"itemId": "health_potion"}],
     "startingGold": 50,
-    "baseHp": 13,
+    "baseHp": 23,
     "hpPerLevel": 7,
     "resourceName": "Poder Sagrado",
     "resourceStat": "wis",
-    "resourceBaseAtLevel1": 30,
-    "resourcePerLevel": 5,
+    "resourceBaseAtLevel1": 20,
+    "resourcePerLevel": 4,
     "skillTiers": {
-      "5": [
-        "blessing_of_protection",
-        "divine_shield",
-        "holy_strike"
-      ],
-      "10": [
-        "consecration",
-        "hammer_of_justice",
-        "holy_strike"
-      ],
-      "15": [
-        "avenging_wrath",
-        "lay_on_hands",
-        "blessing_of_protection"
-      ],
-      "20": [
-        "divine_intervention",
-        "judgment_day",
-        "divine_shield"
-      ]
+      "5": ["blessing_of_protection", "divine_shield", "holy_strike"],
+      "10": ["consecration", "hammer_of_justice", "aura_of_courage"],
+      "15": ["avenging_wrath", "lay_on_hands", "radiant_blade"],
+      "20": ["divine_intervention", "judgment_day", "holy_bastion"]
     }
   },
   {
@@ -106,48 +58,22 @@
     "description": "Guerrero salvaje que canaliza rabia primordial. Cuando entra en frenesí, nada puede detenerlo.",
     "flavor": "La civilización es una jaula. Tú eres la tormenta.",
     "mainStat": "str",
-    "statModifiers": {
-      "str": 4,
-      "con": 3,
-      "int": -2
-    },
-    "accuracyBonus": 3,
-    "startingSkills": [
-      "savage_blow"
-    ],
-    "startingItems": [
-      { "itemId": "battle_axe" },
-      { "itemId": "leather_cap" },
-      { "itemId": "health_potion" }
-    ],
+    "statModifiers": { "str": 4, "con": 3, "int": -2 },
+    "accuracyBonus": 2,
+    "startingSkills": ["savage_blow"],
+    "startingItems": [{"itemId": "battle_axe"}, {"itemId": "leather_cap"}, {"itemId": "health_potion"}],
     "startingGold": 50,
-    "baseHp": 16,
-    "hpPerLevel": 8,
+    "baseHp": 26,
+    "hpPerLevel": 9,
     "resourceName": "Ira",
     "resourceStat": "str",
-    "resourceBaseAtLevel1": 25,
+    "resourceBaseAtLevel1": 20,
     "resourcePerLevel": 4,
     "skillTiers": {
-      "5": [
-        "reckless_assault",
-        "intimidating_roar",
-        "savage_blow"
-      ],
-      "10": [
-        "frenzy",
-        "ground_slam",
-        "reckless_assault"
-      ],
-      "15": [
-        "bloodlust",
-        "unstoppable_force",
-        "intimidating_roar"
-      ],
-      "20": [
-        "apocalypse",
-        "primal_fury",
-        "savage_blow"
-      ]
+      "5": ["reckless_assault", "intimidating_roar", "savage_blow"],
+      "10": ["frenzy", "ground_slam", "bone_breaker"],
+      "15": ["bloodlust", "unstoppable_force", "path_of_war"],
+      "20": ["apocalypse", "primal_fury", "titanic_leap"]
     }
   },
   {
@@ -156,47 +82,22 @@
     "description": "Maestro de las artes arcanas. Manipula las fuerzas fundamentales del universo para devastar a sus enemigos.",
     "flavor": "La realidad es maleable para quien conoce las palabras correctas.",
     "mainStat": "int",
-    "statModifiers": {
-      "int": 4,
-      "wis": 1
-    },
-    "accuracyBonus": 0,
-    "startingSkills": [
-      "fireball"
-    ],
-    "startingItems": [
-      { "itemId": "staff" },
-      { "itemId": "cloth_robe" },
-      { "itemId": "mana_potion" }
-    ],
+    "statModifiers": { "int": 4, "wis": 1 },
+    "accuracyBonus": 2,
+    "startingSkills": ["fireball"],
+    "startingItems": [{"itemId": "staff"}, {"itemId": "cloth_robe"}, {"itemId": "mana_potion"}],
     "startingGold": 50,
-    "baseHp": 7,
-    "hpPerLevel": 4,
+    "baseHp": 18,
+    "hpPerLevel": 6,
     "resourceName": "Maná",
     "resourceStat": "int",
-    "resourceBaseAtLevel1": 50,
-    "resourcePerLevel": 8,
+    "resourceBaseAtLevel1": 40,
+    "resourcePerLevel": 7,
     "skillTiers": {
-      "5": [
-        "frost_bolt",
-        "arcane_missile",
-        "fireball"
-      ],
-      "10": [
-        "lightning_bolt",
-        "chain_spark",
-        "ice_shard"
-      ],
-      "15": [
-        "meteor",
-        "mind_spike",
-        "flame_burst"
-      ],
-      "20": [
-        "arcane_devastation",
-        "singularity",
-        "arcane_barrage"
-      ]
+      "5": ["frost_bolt", "arcane_missile", "fireball"],
+      "10": ["lightning_bolt", "chain_spark", "ice_shard"],
+      "15": ["meteor", "mind_spike", "flame_burst"],
+      "20": ["arcane_devastation", "singularity", "arcane_barrage"]
     }
   },
   {
@@ -205,47 +106,22 @@
     "description": "Pactante con entidades oscuras. Sacrifica fragmentos de su alma a cambio de poder prohibido.",
     "flavor": "El precio siempre se paga. La pregunta es cuándo.",
     "mainStat": "int",
-    "statModifiers": {
-      "int": 3,
-      "cha": 2
-    },
-    "accuracyBonus": 0,
-    "startingSkills": [
-      "shadow_bolt"
-    ],
-    "startingItems": [
-      { "itemId": "ritual_dagger" },
-      { "itemId": "cloth_robe" },
-      { "itemId": "mana_potion" }
-    ],
+    "statModifiers": { "int": 3, "cha": 2 },
+    "accuracyBonus": 2,
+    "startingSkills": ["shadow_bolt"],
+    "startingItems": [{"itemId": "ritual_dagger"}, {"itemId": "cloth_robe"}, {"itemId": "mana_potion"}],
     "startingGold": 50,
-    "baseHp": 8,
-    "hpPerLevel": 4,
+    "baseHp": 18,
+    "hpPerLevel": 6,
     "resourceName": "Esencia Oscura",
     "resourceStat": "cha",
     "resourceBaseAtLevel1": 40,
-    "resourcePerLevel": 6,
+    "resourcePerLevel": 7,
     "skillTiers": {
-      "5": [
-        "curse_of_agony",
-        "life_drain",
-        "shadow_bolt"
-      ],
-      "10": [
-        "fel_flame",
-        "soul_siphon",
-        "curse_of_agony"
-      ],
-      "15": [
-        "corruption_burst",
-        "dark_pact",
-        "life_drain"
-      ],
-      "20": [
-        "chaos_bolt",
-        "soul_harvest",
-        "shadow_bolt"
-      ]
+      "5": ["curse_of_agony", "life_drain", "shadow_bolt"],
+      "10": ["fel_flame", "soul_siphon", "hex_of_weakness"],
+      "15": ["corruption_burst", "dark_pact", "void_hunger"],
+      "20": ["chaos_bolt", "soul_harvest", "abyssal_gate"]
     }
   },
   {
@@ -254,47 +130,22 @@
     "description": "La magia corre por sus venas, innata y descontrolada. Moldea hechizos con instinto puro.",
     "flavor": "No aprendiste la magia. Naciste con ella.",
     "mainStat": "cha",
-    "statModifiers": {
-      "cha": 4,
-      "con": 1
-    },
-    "accuracyBonus": 0,
-    "startingSkills": [
-      "wild_magic_surge"
-    ],
-    "startingItems": [
-      { "itemId": "arcane_wand" },
-      { "itemId": "cloth_robe" },
-      { "itemId": "mana_potion" }
-    ],
+    "statModifiers": { "cha": 4, "con": 1 },
+    "accuracyBonus": 2,
+    "startingSkills": ["wild_magic_surge"],
+    "startingItems": [{"itemId": "wild_wand"}, {"itemId": "cloth_robe"}, {"itemId": "mana_potion"}],
     "startingGold": 50,
-    "baseHp": 7,
-    "hpPerLevel": 4,
+    "baseHp": 18,
+    "hpPerLevel": 5,
     "resourceName": "Maná Salvaje",
     "resourceStat": "cha",
-    "resourceBaseAtLevel1": 45,
+    "resourceBaseAtLevel1": 40,
     "resourcePerLevel": 7,
     "skillTiers": {
-      "5": [
-        "empowered_spell",
-        "quickened_bolt",
-        "wild_magic_surge"
-      ],
-      "10": [
-        "twinned_strike",
-        "chaos_wave",
-        "empowered_spell"
-      ],
-      "15": [
-        "metamagic_surge",
-        "storm_caller",
-        "quickened_bolt"
-      ],
-      "20": [
-        "reality_break",
-        "omega_spell",
-        "wild_magic_surge"
-      ]
+      "5": ["empowered_spell", "quickened_bolt", "wild_magic_surge"],
+      "10": ["twinned_strike", "chaos_wave", "mirror_images"],
+      "15": ["metamagic_surge", "storm_caller", "prismatic_ray"],
+      "20": ["reality_break", "omega_spell", "unstable_storm"]
     }
   },
   {
@@ -303,14 +154,9 @@
     "description": "Enviado de los dioses. Canaliza poder divino para sanar aliados y quemar a los corruptos.",
     "flavor": "Tu fe es tu escudo. Tu oración, tu espada.",
     "mainStat": "wis",
-    "statModifiers": {
-      "wis": 4,
-      "con": 1
-    },
-    "accuracyBonus": 0,
-    "startingSkills": [
-      "heal"
-    ],
+    "statModifiers": { "wis": 4, "con": 1 },
+    "accuracyBonus": 2,
+    "startingSkills": ["heal"],
     "startingItems": [
       { "itemId": "wand_of_healing" },
       { "itemId": "wooden_shield" },
@@ -318,33 +164,17 @@
       { "itemId": "health_potion" }
     ],
     "startingGold": 50,
-    "baseHp": 10,
-    "hpPerLevel": 5,
+    "baseHp": 19,
+    "hpPerLevel": 6,
     "resourceName": "Maná Divino",
     "resourceStat": "wis",
     "resourceBaseAtLevel1": 40,
-    "resourcePerLevel": 6,
+    "resourcePerLevel": 7,
     "skillTiers": {
-      "5": [
-        "smite",
-        "radiant_spark",
-        "heal"
-      ],
-      "10": [
-        "holy_fire",
-        "judgment",
-        "hammer_of_justice"
-      ],
-      "15": [
-        "wrath",
-        "divine_spear",
-        "consecration"
-      ],
-      "20": [
-        "holy_nova",
-        "ascension",
-        "avenging_wrath"
-      ]
+      "5": ["smite", "radiant_spark", "heal"],
+      "10": ["holy_fire", "judgment", "hammer_of_justice"],
+      "15": ["wrath", "divine_spear", "consecration"],
+      "20": ["holy_nova", "ascension", "avenging_wrath"]
     }
   },
   {
@@ -353,47 +183,22 @@
     "description": "Guardián del equilibrio natural. Adopta formas bestiales y comanda las fuerzas de la naturaleza.",
     "flavor": "El bosque habla. Tú escuchas.",
     "mainStat": "wis",
-    "statModifiers": {
-      "wis": 3,
-      "con": 2
-    },
-    "accuracyBonus": 0,
-    "startingSkills": [
-      "natures_wrath"
-    ],
-    "startingItems": [
-      { "itemId": "wand_of_healing" },
-      { "itemId": "leather_armor" },
-      { "itemId": "mana_potion" }
-    ],
+    "statModifiers": { "wis": 3, "con": 2 },
+    "accuracyBonus": 2,
+    "startingSkills": ["natures_wrath"],
+    "startingItems": [{"itemId": "wand_of_healing"}, {"itemId": "leather_armor"}, {"itemId": "mana_potion"}],
     "startingGold": 50,
-    "baseHp": 11,
+    "baseHp": 20,
     "hpPerLevel": 6,
     "resourceName": "Esencia Natural",
     "resourceStat": "wis",
-    "resourceBaseAtLevel1": 35,
-    "resourcePerLevel": 5,
+    "resourceBaseAtLevel1": 40,
+    "resourcePerLevel": 7,
     "skillTiers": {
-      "5": [
-        "entangling_roots",
-        "moonfire",
-        "natures_wrath"
-      ],
-      "10": [
-        "wild_shape_bear",
-        "starfall",
-        "entangling_roots"
-      ],
-      "15": [
-        "regrowth",
-        "thorns",
-        "moonfire"
-      ],
-      "20": [
-        "force_of_nature",
-        "eclipse",
-        "natures_wrath"
-      ]
+      "5": ["entangling_roots", "moonfire", "natures_wrath"],
+      "10": ["wild_shape_bear", "starfall", "barkskin"],
+      "15": ["regrowth", "thorns", "insect_swarm"],
+      "20": ["force_of_nature", "eclipse", "awaken_grove"]
     }
   },
   {
@@ -402,47 +207,22 @@
     "description": "Maestro de las sombras y los golpes mortales. Ataca rápido, ataca mortal, desaparece antes de la represalia.",
     "flavor": "Nunca te verán venir. Nunca sabrán por qué cayeron.",
     "mainStat": "dex",
-    "statModifiers": {
-      "dex": 4,
-      "spd": 1
-    },
-    "accuracyBonus": 5,
-    "startingSkills": [
-      "backstab"
-    ],
-    "startingItems": [
-      { "itemId": "dagger" },
-      { "itemId": "leather_armor" },
-      { "itemId": "smoke_bomb" }
-    ],
+    "statModifiers": { "dex": 4, "spd": 1 },
+    "accuracyBonus": 4,
+    "startingSkills": ["backstab"],
+    "startingItems": [{"itemId": "dagger"}, {"itemId": "leather_armor"}, {"itemId": "smoke_bomb"}],
     "startingGold": 50,
-    "baseHp": 9,
-    "hpPerLevel": 5,
+    "baseHp": 18,
+    "hpPerLevel": 6,
     "resourceName": "Energía",
     "resourceStat": "dex",
-    "resourceBaseAtLevel1": 30,
-    "resourcePerLevel": 5,
+    "resourceBaseAtLevel1": 20,
+    "resourcePerLevel": 4,
     "skillTiers": {
-      "5": [
-        "poison_strike",
-        "quick_slash",
-        "backstab"
-      ],
-      "10": [
-        "flurry",
-        "venomous_edge",
-        "cheap_shot"
-      ],
-      "15": [
-        "assassinate",
-        "shadow_strike",
-        "kidney_shot"
-      ],
-      "20": [
-        "death_mark",
-        "thousand_cuts",
-        "eviscerate"
-      ]
+      "5": ["poison_strike", "quick_slash", "backstab"],
+      "10": ["flurry", "venomous_edge", "cheap_shot"],
+      "15": ["assassinate", "shadow_strike", "kidney_shot"],
+      "20": ["death_mark", "thousand_cuts", "eviscerate"]
     }
   },
   {
@@ -451,47 +231,22 @@
     "description": "Artista marcial que combina disciplina y velocidad. Sus puños son tan letales como cualquier arma.",
     "flavor": "El cuerpo es el arma. La mente, el filo.",
     "mainStat": "dex",
-    "statModifiers": {
-      "dex": 3,
-      "wis": 2
-    },
-    "accuracyBonus": 7,
-    "startingSkills": [
-      "palm_strike"
-    ],
-    "startingItems": [
-      { "itemId": "sai" },
-      { "itemId": "cloth_robe" },
-      { "itemId": "health_potion" }
-    ],
+    "statModifiers": { "dex": 3, "wis": 2 },
+    "accuracyBonus": 3,
+    "startingSkills": ["palm_strike"],
+    "startingItems": [{"itemId": "sai"}, {"itemId": "cloth_robe"}, {"itemId": "health_potion"}],
     "startingGold": 50,
-    "baseHp": 10,
+    "baseHp": 19,
     "hpPerLevel": 6,
     "resourceName": "Chi",
     "resourceStat": "wis",
-    "resourceBaseAtLevel1": 30,
+    "resourceBaseAtLevel1": 20,
     "resourcePerLevel": 4,
     "skillTiers": {
-      "5": [
-        "spinning_crane_kick",
-        "touch_of_death",
-        "palm_strike"
-      ],
-      "10": [
-        "fists_of_fury",
-        "tiger_palm",
-        "roundhouse_kick"
-      ],
-      "15": [
-        "storm_earth_fire",
-        "zen_meditation",
-        "pressure_point"
-      ],
-      "20": [
-        "invoke_xuen",
-        "transcendence",
-        "chi_burst"
-      ]
+      "5": ["spinning_crane_kick", "chi_burst", "palm_strike"],
+      "10": ["fists_of_fury", "tiger_palm", "roundhouse_kick"],
+      "15": ["storm_earth_fire", "zen_meditation", "pressure_point"],
+      "20": ["invoke_xuen", "transcendence", "touch_of_death"]
     }
   },
   {
@@ -500,48 +255,22 @@
     "description": "Cazador experto que domina arco y naturaleza. Acecha a sus presas con paciencia mortal.",
     "flavor": "La distancia no te protege. Solo prolonga tu agonía.",
     "mainStat": "dex",
-    "statModifiers": {
-      "dex": 3,
-      "wis": 1,
-      "spd": 1
-    },
-    "accuracyBonus": 10,
-    "startingSkills": [
-      "aimed_shot"
-    ],
-    "startingItems": [
-      { "itemId": "shortbow" },
-      { "itemId": "leather_armor" },
-      { "itemId": "health_potion" }
-    ],
+    "statModifiers": { "dex": 3, "wis": 1, "spd": 1 },
+    "accuracyBonus": 4,
+    "startingSkills": ["aimed_shot"],
+    "startingItems": [{"itemId": "shortbow"}, {"itemId": "leather_armor"}, {"itemId": "health_potion"}],
     "startingGold": 50,
-    "baseHp": 11,
-    "hpPerLevel": 6,
+    "baseHp": 19,
+    "hpPerLevel": 7,
     "resourceName": "Concentración",
     "resourceStat": "wis",
-    "resourceBaseAtLevel1": 35,
-    "resourcePerLevel": 5,
+    "resourceBaseAtLevel1": 20,
+    "resourcePerLevel": 4,
     "skillTiers": {
-      "5": [
-        "multi_shot",
-        "piercing_arrow",
-        "aimed_shot"
-      ],
-      "10": [
-        "explosive_arrow",
-        "hunters_mark_shot",
-        "serpent_sting"
-      ],
-      "15": [
-        "rain_of_arrows",
-        "deadeye",
-        "volley"
-      ],
-      "20": [
-        "storm_of_arrows",
-        "final_shot",
-        "kill_shot"
-      ]
+      "5": ["multi_shot", "piercing_arrow", "aimed_shot"],
+      "10": ["explosive_arrow", "hunters_mark_shot", "serpent_sting"],
+      "15": ["rain_of_arrows", "deadeye", "volley"],
+      "20": ["storm_of_arrows", "final_shot", "kill_shot"]
     }
   },
   {
@@ -550,47 +279,22 @@
     "description": "Artista y encantador que hechiza con música. Inspira aliados y confunde enemigos con igual maestría.",
     "flavor": "Cada canción cuenta una historia. Esta terminará con tu victoria.",
     "mainStat": "cha",
-    "statModifiers": {
-      "cha": 4,
-      "dex": 1
-    },
-    "accuracyBonus": 0,
-    "startingSkills": [
-      "vicious_mockery"
-    ],
-    "startingItems": [
-      { "itemId": "rapier" },
-      { "itemId": "cloth_robe" },
-      { "itemId": "health_potion" }
-    ],
+    "statModifiers": { "cha": 4, "dex": 1 },
+    "accuracyBonus": 2,
+    "startingSkills": ["vicious_mockery"],
+    "startingItems": [{"itemId": "lute"}, {"itemId": "cloth_robe"}, {"itemId": "health_potion"}],
     "startingGold": 50,
-    "baseHp": 9,
-    "hpPerLevel": 5,
+    "baseHp": 18,
+    "hpPerLevel": 6,
     "resourceName": "Inspiración",
     "resourceStat": "cha",
-    "resourceBaseAtLevel1": 30,
-    "resourcePerLevel": 5,
+    "resourceBaseAtLevel1": 40,
+    "resourcePerLevel": 7,
     "skillTiers": {
-      "5": [
-        "song_of_valor",
-        "cutting_words",
-        "vicious_mockery"
-      ],
-      "10": [
-        "thunderous_chord",
-        "charm_person",
-        "song_of_valor"
-      ],
-      "15": [
-        "hypnotic_pattern",
-        "counter_spell_song",
-        "cutting_words"
-      ],
-      "20": [
-        "symphony_of_destruction",
-        "maestros_finale",
-        "vicious_mockery"
-      ]
+      "5": ["song_of_valor", "cutting_words", "vicious_mockery"],
+      "10": ["thunderous_chord", "charm_person", "healing_melody"],
+      "15": ["hypnotic_pattern", "counter_spell_song", "dissonant_chord"],
+      "20": ["symphony_of_destruction", "maestros_finale", "epic_ballad"]
     }
   },
   {
@@ -599,48 +303,118 @@
     "description": "Maestro de la muerte y la no-vida. Alza ejércitos de cadáveres y drena la esencia vital de sus enemigos.",
     "flavor": "La muerte no es el final. Es solo el principio de tu servicio.",
     "mainStat": "int",
-    "statModifiers": {
-      "int": 3,
-      "wis": 1,
-      "con": 1
-    },
-    "accuracyBonus": 0,
-    "startingSkills": [
-      "death_coil"
-    ],
-    "startingItems": [
-      { "itemId": "staff" },
-      { "itemId": "cloth_robe" },
-      { "itemId": "mana_potion" }
-    ],
+    "statModifiers": { "int": 3, "wis": 1, "con": 1 },
+    "accuracyBonus": 2,
+    "startingSkills": ["death_coil"],
+    "startingItems": [{"itemId": "staff"}, {"itemId": "cloth_robe"}, {"itemId": "mana_potion"}],
     "startingGold": 50,
-    "baseHp": 8,
-    "hpPerLevel": 4,
+    "baseHp": 18,
+    "hpPerLevel": 6,
     "resourceName": "Esencia Vital",
     "resourceStat": "int",
     "resourceBaseAtLevel1": 40,
-    "resourcePerLevel": 6,
+    "resourcePerLevel": 7,
     "skillTiers": {
-      "5": [
-        "drain_life",
-        "bone_spear",
-        "death_coil"
-      ],
-      "10": [
-        "corpse_explosion",
-        "spectral_bolt",
-        "drain_life"
-      ],
-      "15": [
-        "plague_cloud",
-        "soul_harvest",
-        "bone_spear"
-      ],
-      "20": [
-        "army_of_the_dead",
-        "death_and_decay",
-        "death_coil"
-      ]
+      "5": ["drain_life", "bone_spear", "death_coil"],
+      "10": ["corpse_explosion", "spectral_bolt", "bone_armor"],
+      "15": ["plague_cloud", "soul_harvest", "withering_touch"],
+      "20": ["army_of_the_dead", "death_and_decay", "lichdom"]
+    }
+  },
+  {
+    "id": "dark_knight",
+    "name": "Caballero Oscuro",
+    "description": "Guerrero que paga con sangre y cobra con vida. Aguanta en primera línea porque cada golpe que da lo mantiene en pie.",
+    "flavor": "Todos tienen miedo a morir. Tú ya lo hiciste una vez.",
+    "mainStat": "str",
+    "statModifiers": { "str": 3, "con": 1, "cha": 1 },
+    "accuracyBonus": 3,
+    "startingSkills": ["blood_strike"],
+    "startingItems": [{"itemId": "battle_axe"}, {"itemId": "leather_armor"}, {"itemId": "health_potion"}],
+    "startingGold": 50,
+    "baseHp": 22,
+    "hpPerLevel": 7,
+    "resourceName": "Sangre",
+    "resourceStat": "str",
+    "resourceBaseAtLevel1": 20,
+    "resourcePerLevel": 4,
+    "skillTiers": {
+      "5": ["dread_cleave", "chilling_blade", "blood_price"],
+      "10": ["crimson_whirl", "dread_grip", "iron_will"],
+      "15": ["soul_reaver", "plague_blade", "executioners_oath"],
+      "20": ["blood_moon", "undying_oath", "last_harvest"]
+    }
+  },
+  {
+    "id": "artificer",
+    "name": "Artífice",
+    "description": "Inventor que lleva el campo de batalla en la mochila. Torretas, bombas y blindajes: si no tiene la solución, la construye.",
+    "flavor": "Funciona. No preguntes cómo, y no te pongas detrás.",
+    "mainStat": "int",
+    "statModifiers": { "int": 3, "dex": 1, "con": 1 },
+    "accuracyBonus": 2,
+    "startingSkills": ["spark_shot"],
+    "startingItems": [{"itemId": "arcane_wand"}, {"itemId": "leather_armor"}, {"itemId": "fire_flask"}],
+    "startingGold": 50,
+    "baseHp": 19,
+    "hpPerLevel": 6,
+    "resourceName": "Ingenio",
+    "resourceStat": "int",
+    "resourceBaseAtLevel1": 40,
+    "resourcePerLevel": 7,
+    "skillTiers": {
+      "5": ["flame_canister", "shock_trap", "improvised_plating"],
+      "10": ["deploy_turret", "acid_spray", "overclock"],
+      "15": ["cluster_bomb", "plasma_torch", "force_field"],
+      "20": ["siege_cannon", "iron_colossus", "chain_reaction"]
+    }
+  },
+  {
+    "id": "shaman",
+    "name": "Chamán",
+    "description": "Puente entre los vivos y sus antepasados. Llama al rayo, planta tótems y cura a los suyos con la lluvia.",
+    "flavor": "Hablas con los que ya no están. A veces contestan con truenos.",
+    "mainStat": "wis",
+    "statModifiers": { "wis": 3, "con": 1, "spd": 1 },
+    "accuracyBonus": 2,
+    "startingSkills": ["lightning_lash"],
+    "startingItems": [{"itemId": "oak_crook"}, {"itemId": "leather_armor"}, {"itemId": "mana_potion"}],
+    "startingGold": 50,
+    "baseHp": 19,
+    "hpPerLevel": 6,
+    "resourceName": "Espíritu",
+    "resourceStat": "wis",
+    "resourceBaseAtLevel1": 40,
+    "resourcePerLevel": 7,
+    "skillTiers": {
+      "5": ["healing_rain", "fire_tongue", "hail"],
+      "10": ["storm_totem", "ancestral_ward", "thunder_crack"],
+      "15": ["lava_burst", "spirit_wolves", "ancestral_mending"],
+      "20": ["earthquake", "ancestors_return", "sky_fury"]
+    }
+  },
+  {
+    "id": "illusionist",
+    "name": "Ilusionista",
+    "description": "Maestro del engaño. Ciega, confunde y se multiplica: el enemigo nunca sabe cuál de vosotros es el de verdad.",
+    "flavor": "Nada de esto está pasando. O quizá sí.",
+    "mainStat": "cha",
+    "statModifiers": { "cha": 4, "int": 1 },
+    "accuracyBonus": 2,
+    "startingSkills": ["mind_sting"],
+    "startingItems": [{"itemId": "wild_wand"}, {"itemId": "cloth_robe"}, {"itemId": "smoke_bomb"}],
+    "startingGold": 50,
+    "baseHp": 18,
+    "hpPerLevel": 6,
+    "resourceName": "Ilusión",
+    "resourceStat": "cha",
+    "resourceBaseAtLevel1": 40,
+    "resourcePerLevel": 7,
+    "skillTiers": {
+      "5": ["dazzling_lights", "mirror_double", "phantom_blades"],
+      "10": ["mass_confusion", "vanish", "waking_nightmare"],
+      "15": ["phantasmal_dragon", "dream_prison", "shifting_haze"],
+      "20": ["hall_of_mirrors", "mind_shatter", "collective_delirium"]
     }
   }
 ]

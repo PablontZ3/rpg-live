@@ -1,10 +1,15 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Put, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { CampaignsService } from './campaigns.service';
 import { CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto, AddEnemyDto } from './dto/create-campaign.dto';
 import { CreateQuestDto, CompleteQuestDto } from './dto/quest.dto';
 import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
 import { UpdateCampaignStatusDto } from './dto/campaign-status.dto';
+import { RenameEnemyDto } from './dto/encounter.dto';
+import { SplitPartyDto } from './dto/split-party.dto';
+import { SaveAdventureDto } from './dto/adventure.dto';
+import { AwardDto } from './dto/award.dto';
+import { RestDto } from './dto/rest.dto';
 import { DmGuard } from '../auth/dm.guard';
 import { OptionalJwtGuard } from '../auth/optional-jwt.guard';
 import { AuthService } from '../auth/auth.service';
@@ -90,6 +95,34 @@ export class CampaignsController {
     return this.campaigns.setStatus(id, req.user.sub, dto);
   }
 
+  // Todo el grupo recupera vida y recurso
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/rest')
+  rest(@Req() req, @Param('id') id: string, @Body() dto: RestDto) {
+    return this.campaigns.rest(id, req.user.sub, dto.type);
+  }
+
+  // Experiencia y oro para cada jugador conectado
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/award')
+  award(@Req() req, @Param('id') id: string, @Body() dto: AwardDto) {
+    return this.campaigns.award(id, req.user.sub, dto);
+  }
+
+  // Por qué escena va el máster en la aventura preparada, y qué ha pasado en cada una
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Put(':id/adventure')
+  saveAdventure(@Req() req, @Param('id') id: string, @Body() dto: SaveAdventureDto) {
+    return this.campaigns.saveAdventure(id, req.user.sub, dto.progress ?? null);
+  }
+
+  // Separar al grupo en dos escenas, o volver a reunirlo
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Post(':id/scenes')
+  splitParty(@Req() req, @Param('id') id: string, @Body() dto: SplitPartyDto) {
+    return this.campaigns.splitParty(id, req.user.sub, dto);
+  }
+
   @UseGuards(AuthGuard('jwt'), DmGuard)
   @Post(':id/readmit/:userId')
   readmit(@Req() req, @Param('id') id: string, @Param('userId') userId: string) {
@@ -110,6 +143,19 @@ export class CampaignsController {
   @Post(':id/enemies')
   addEnemy(@Req() req, @Param('id') id: string, @Body() dto: AddEnemyDto) {
     return this.campaigns.addEnemy(id, req.user.sub, dto);
+  }
+
+  /** Quita todos los que no estén luchando */
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Delete(':id/enemies')
+  removeAllEnemies(@Req() req, @Param('id') id: string) {
+    return this.campaigns.removeAllEnemies(id, req.user.sub);
+  }
+
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Patch(':id/enemies/:enemyInstanceId')
+  renameEnemy(@Req() req, @Param('id') id: string, @Param('enemyInstanceId') enemyInstanceId: string, @Body() dto: RenameEnemyDto) {
+    return this.campaigns.renameEnemy(id, req.user.sub, enemyInstanceId, dto.displayName);
   }
 
   @UseGuards(AuthGuard('jwt'), DmGuard)

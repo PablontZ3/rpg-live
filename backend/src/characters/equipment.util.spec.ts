@@ -20,6 +20,15 @@ describe('resolveEquippedEffects', () => {
   });
 });
 
+describe('lo que deja el arma al golpear', () => {
+  const poison = { statusId: 'poisoned', duration: 2 };
+  const dagger: any = { name: 'Daga', equipable: { slot: 'mainHand', weaponDamage: '1d6+DES', onWeaponHit: [poison] } };
+  it('cuenta en la mano principal, y no en la otra', () => {
+    expect(resolveEquippedEffects(base, [item('mainHand', dagger)], {} as any).onWeaponHit).toEqual([poison]);
+    expect(resolveEquippedEffects(base, [item('offHand', dagger)], {} as any).onWeaponHit).toEqual([]);
+  });
+});
+
 describe('fitsSlot', () => {
   const ring: any = { name: 'Anillo', equipable: { slot: 'ring1' } };
   it('un escudo no es un casco', () => {

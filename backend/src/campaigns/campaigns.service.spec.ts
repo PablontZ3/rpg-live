@@ -113,3 +113,36 @@ describe('máximo de jugadores', () => {
     await expect(service.update('c', 'master', { maxPlayers: 5 })).resolves.toMatchObject({ id: 'c' });
   });
 });
+
+describe('cambiar el personaje de un jugador', () => {
+  function reassign(before: string | null) {
+    const { service, prisma } = build({});
+    const access = (service as any).access;
+    access.assertNotFinished = jest.fn();
+    access.assertCharacterOwner = jest.fn();
+    const db = prisma as any;
+    db.campaignMember.findUnique.mockResolvedValue({ characterId: before });
+    db.quest = { findMany: jest.fn().mockResolvedValue([{ id: 'q', selectedPlayers: ['viejo', 'otro'] }]), update: jest.fn() };
+    db.abilityCheck = { findMany: jest.fn().mockResolvedValue([{ id: 't', characterIds: ['otro', 'viejo'] }]), update: jest.fn(async ({ data }: any) => ({ id: 't', ...data })) };
+    db.$transaction = jest.fn((action: any) => action(db));
+    const emit = (service as any).eventEmitter.emit as jest.Mock;
+    return { db, emit, run: () => service.masterReassignCharacter('c', 'master', 'ana', 'nuevo') };
+  }
+
+  it('el nuevo hereda las misiones sin pagar y las tiradas pendientes del anterior', async () => {
+    const { db, emit, run } = reassign('viejo');
+    await run();
+    expect(db.quest.update).toHaveBeenCalledWith({ where: { id: 'q' }, data: { selectedPlayers: ['nuevo', 'otro'] } });
+    expect(db.quest.findMany.mock.calls[0][0].where).toMatchObject({ rewardGranted: false });
+    expect(emit).toHaveBeenCalledWith('checks.changed', { campaignCode: 'X-1', checks: [{ id: 't', characterIds: ['otro', 'nuevo'] }] });
+  });
+
+  it('elegir el mismo o no tener ninguno antes no toca nada', async () => {
+    for (const before of ['nuevo', null]) {
+      const { db, emit, run } = reassign(before);
+      await run();
+      expect(db.quest.update).not.toHaveBeenCalled();
+      expect(emit).not.toHaveBeenCalledWith('checks.changed', expect.anything());
+    }
+  });
+});

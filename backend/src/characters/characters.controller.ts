@@ -4,7 +4,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CharactersService } from './characters.service';
 import { CharacterPreviewDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
-import { GrantItemDto, AdjustHpDto, EquipItemDto, AdjustResourceDto } from './dto/grant-item.dto';
+import { GrantItemDto, AdjustHpDto, EquipItemDto, AdjustResourceDto, AdjustXpDto } from './dto/grant-item.dto';
 import { AllocateStatDto } from './dto/allocate-stat.dto';
 import { ChooseSkillDto } from './dto/choose-skill.dto';
 import { DmGuard } from '../auth/dm.guard';
@@ -26,6 +26,15 @@ export class CharactersController {
     return this.lock.characters([id], async () => {
       await this.access.assertCharacterMaster(id, req.user.sub);
       return action();
+    });
+  }
+
+  /** Lo que el jugador cambia en su ficha y ven los demás, como su aspecto o su vida máxima: se les avisa */
+  private changingSheet<T>(id: string, action: () => Promise<T>): Promise<T> {
+    return this.lock.characters([id], async () => {
+      const result = await action();
+      for (const { code } of await this.access.campaignsOfCharacter(id)) this.events.emit('lobby.campaignChanged', { campaignCode: code });
+      return result;
     });
   }
 
@@ -74,7 +83,7 @@ export class CharactersController {
   // "Editar personaje" (solo el dueño)
   @Patch(':id')
   update(@Req() req, @Param('id') id: string, @Body() dto: UpdateCharacterDto) {
-    return this.characters.update(id, req.user.sub, dto);
+    return this.changingSheet(id, () => this.characters.update(id, req.user.sub, dto));
   }
 
   // "Eliminar personaje" (solo el dueño)
@@ -126,7 +135,7 @@ export class CharactersController {
   // Solo el Máster: dar/quitar experiencia (recompensa narrativa o de combate)
   @UseGuards(DmGuard)
   @Patch(':id/xp')
-  async adjustXp(@Req() req, @Param('id') id: string, @Body() dto: AdjustResourceDto) {
+  async adjustXp(@Req() req, @Param('id') id: string, @Body() dto: AdjustXpDto) {
     return this.asMaster(req, id, () => this.characters.dmAdjustXp(id, dto.delta));
   }
 
@@ -134,14 +143,21 @@ export class CharactersController {
   @Patch(':id/inventory/:inventoryItemId/equip')
   async equipItem(@Req() req, @Param('id') id: string, @Param('inventoryItemId') inventoryItemId: string, @Body() dto: EquipItemDto) {
     await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
-    return this.lock.characters([id], () => this.characters.equipItem(id, inventoryItemId, dto.slot ?? null));
+    return this.changingSheet(id, () => this.characters.equipItem(id, inventoryItemId, dto.slot ?? null));
   }
 
   // El propio jugador reparte un punto de atributo pendiente de subir de nivel
   @Post(':id/allocate-stat')
   async allocateStat(@Req() req, @Param('id') id: string, @Body() dto: AllocateStatDto) {
     await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
-    return this.lock.characters([id], () => this.characters.allocateStatPoint(id, dto.stat, dto.amount));
+    return this.changingSheet(id, () => this.characters.allocateStatPoint(id, dto.stat, dto.amount));
+  }
+
+  // El propio jugador recupera todos sus puntos para repartirlos otra vez
+  @Post(':id/reset-points')
+  async resetPoints(@Req() req, @Param('id') id: string) {
+    await this.access.assertCharacterOwner(id, req.user.sub);
+    return this.changingSheet(id, () => this.characters.resetPoints(id));
   }
 
   // Tramos del árbol de habilidades disponibles según el nivel actual

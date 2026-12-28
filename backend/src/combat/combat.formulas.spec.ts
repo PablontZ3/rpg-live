@@ -1,5 +1,7 @@
 import {
   abilityModifier,
+  endure,
+  enemyWeaponDamage,
   maxHp,
   maxResource,
   physicalDefense,
@@ -33,11 +35,19 @@ describe('Combat Formulas', () => {
       expect(abilityModifier(20)).toBe(5);
     });
 
+    it('por encima de 20, hacen falta 4 puntos para cada +1', () => {
+      expect([22, 23, 24, 28, 40].map(abilityModifier)).toEqual([5, 5, 6, 7, 10]);
+    });
+
     it('should return negative modifiers for low scores', () => {
       expect(abilityModifier(8)).toBe(-1);
       expect(abilityModifier(6)).toBe(-2);
       expect(abilityModifier(3)).toBe(-4); // floor((3-10)/2) = floor(-3.5) = -4
     });
+  });
+
+  it('un enemigo reparte su golpe máximo en dos dados', () => {
+    expect([1, 3, 4, 14].map(enemyWeaponDamage)).toEqual(['1d1', '1d3', '2d2', '2d7']);
   });
 
   describe('maxHp', () => {
@@ -61,7 +71,7 @@ describe('Combat Formulas', () => {
   describe('maxResource', () => {
     it('should calculate resource correctly', () => {
       expect(maxResource(50, 8, 1, 4)).toBe(54); // Mago nivel 1: 50 + 4 (INT)
-      expect(maxResource(50, 8, 5, 4)).toBe(102); // Nivel 5: 50 + 4 + 4*(8+4) = 54 + 48
+      expect(maxResource(50, 8, 5, 4)).toBe(86); // Nivel 5: 50 + 4 + 4*8, con el modificador una sola vez
     });
   });
 
@@ -272,5 +282,18 @@ describe('isStaleTurn', () => {
   it('descarta un turno que ya pasó, aunque vuelva a tocarle al mismo', () => {
     expect(isStaleTurn({ participantId: 'beto', round: 2 }, current)).toBe(true);
     expect(isStaleTurn({ participantId: 'ana', round: 1 }, current)).toBe(true);
+  });
+});
+
+describe('endure', () => {
+  it('la primera media vida se pierde entera; lo demás cuenta la mitad', () => {
+    expect(endure(10, 0, 40)).toBe(10);
+    expect(endure(30, 0, 40)).toBe(25);
+    expect(endure(10, 20, 40)).toBe(5);
+    expect(endure(10, 35, 40)).toBe(5);
+  });
+  it('un golpe que llega nunca se queda en nada', () => {
+    expect(endure(1, 40, 40)).toBe(1);
+    expect(endure(0, 40, 40)).toBe(0);
   });
 });
