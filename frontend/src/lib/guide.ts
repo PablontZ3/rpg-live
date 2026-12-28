@@ -321,7 +321,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Si el grupo se separa',
-        text: ['El máster puede llevar dos escenas a la vez. Mientras dura, el canal del grupo y parte de la narración llegan solo a quienes están contigo. Si los otros luchan, tú puedes comprar, fabricar o curarte. Al reuniros, cada uno conserva lo que vivió.'],
+        text: ['El máster puede llevar dos escenas a la vez. Mientras dura, el canal del grupo y parte de la narración llegan solo a quienes están contigo. Si los otros luchan, tú puedes comprar, fabricar o curarte, pero solo puedes dar objetos o curar a quien esté contigo. Al reuniros, cada uno conserva lo que vivió.'],
       },
       {
         title: 'Chat y dados',
@@ -388,7 +388,7 @@ export const GUIDE: GuideChapter[] = [
         title: 'Problemas con un jugador',
         text: [
           'Desde su ficha puedes expulsarlo; no podrá volver hasta que lo readmitas. En combate no se puede expulsar a quien está luchando.',
-          'También puedes cambiarle el personaje por otro de los suyos.',
+          'También puedes cambiarle el personaje por otro de los suyos. El nuevo se queda con sus misiones y tiradas pendientes.',
         ],
       },
     ],

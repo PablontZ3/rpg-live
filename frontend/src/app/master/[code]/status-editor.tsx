@@ -23,7 +23,7 @@ export function StatusEditor({ participant, name, statusTemplates, onSetStatus }
         <div className="flex flex-wrap gap-1">
           {participant.statuses!.map((s) => (
             <button key={s.id} onClick={() => onSetStatus(participant.id, s.id, 0)} aria-label={`Quitar ${s.name} a ${name}`} className="text-xs px-2 py-0.5 rounded-sm border border-arcane-500 text-arcane-400 hover:border-ember-600 hover:text-ember-400">
-              {s.name} ({s.remainingTurns}) ×
+              {s.name} ({s.remainingTurns > 0 ? s.remainingTurns : 'último turno'}) ×
             </button>
           ))}
         </div>

@@ -97,8 +97,9 @@ export class CombatMovementService {
 
     const goal = cellInRange(from, to, range, obstacles);
     if (goal && goal.steps <= actor.movementLeft) {
-      const names = guards.filter((g) => manhattan(this.cellOf(g)!, goal.cell) > 1).map((g) => this.nameOf(g)).join(' y ');
-      throw new BadRequestException(`Para llegar tendrías que alejarte de ${names}, que te golpearía al irte. Si quieres arriesgarte, muévete antes en el mapa.`);
+      const left = guards.filter((g) => manhattan(this.cellOf(g)!, goal.cell) > 1).map((g) => this.nameOf(g));
+      const names = [left.slice(0, -1).join(', '), left[left.length - 1]].filter(Boolean).join(' y ');
+      throw new BadRequestException(`Para llegar tendrías que alejarte de ${names}, que te ${left.length > 1 ? 'golpearían' : 'golpearía'} al irte. Si quieres arriesgarte, muévete antes en el mapa.`);
     }
 
     if (approach) {

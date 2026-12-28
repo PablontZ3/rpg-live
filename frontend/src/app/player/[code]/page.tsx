@@ -644,7 +644,9 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
   const [targets, setTargets] = useState<Record<string, string>>({});
   const [openActions, setOpenActions] = useState<string | null>(null);
   const { run, busy, notice } = useAction(onChanged);
-  const companions = members.map((m: any) => m.character).filter((c: any) => c && c.id !== character.id);
+  // Con el grupo separado, solo quien está en la misma escena
+  const scene = members.find((m: any) => m.character?.id === character.id)?.scene ?? null;
+  const companions = members.filter((m: any) => m.character && m.character.id !== character.id && (m.scene ?? null) === scene).map((m: any) => m.character);
   const items = character.inventory ?? [];
 
   // En combate, usar un objeto o cambiar de equipo es la acción secundaria del turno propio
@@ -673,7 +675,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
         .map((p: any) => ({ id: participantEntity(p)!.id, name: participantName(p) }));
     }
     if (def?.usable?.target === 'fallen_ally') {
-      const allies = combatState ? combatState.participants.filter((p: any) => me && sameSide(me, p)).map((p: any) => p.character) : members.map((m: any) => m.character);
+      const allies = combatState ? combatState.participants.filter((p: any) => me && sameSide(me, p)).map((p: any) => p.character) : companions;
       return allies.filter((c: any) => c && c.id !== character.id && c.currentHp <= 0).map((c: any) => ({ id: c.id, name: c.name }));
     }
     return null;

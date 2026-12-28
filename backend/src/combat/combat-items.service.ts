@@ -68,7 +68,7 @@ export class CombatItemsService {
     await this.spendItem(inventoryItemId);
     const notes = await plan.apply();
 
-    const message = [`${character.name} usa ${itemName}: ${plan.message}`, ...(Array.isArray(notes) ? notes.map((n) => `${n}.`) : [])].join(' ').trim();
+    const message = [`${character.name} usa ${itemName}:`, plan.message, ...(Array.isArray(notes) ? notes.map((n) => `${n}.`) : [])].filter(Boolean).join(' ');
     if (combat) {
       const combatEnded: CombatOutcome = await this.lifecycle.checkAndFinishCombat(combat.id);
       await this.eventEmitter.emitAsync('combat.itemUsed', new ItemUsedEvent(combat.id, combat.campaignId, message, combatEnded));
@@ -134,7 +134,7 @@ export class CombatItemsService {
           : [{ characterId }];
         const who = enemies.length > 0 ? ` a ${this.names(enemies)}` : '';
         return {
-          message: `${definition.name}${who} (${status.duration} turnos).`,
+          message: `${definition.name}${who} (${status.duration} ${status.duration === 1 ? 'turno' : 'turnos'}).`,
           apply: async () => {
             const affected: boolean[] = [];
             for (const bearer of bearers) affected.push(await applyStatusEffect(this.prisma, bearer, status, definition));
@@ -210,18 +210,24 @@ export class CombatItemsService {
     return [target];
   }
 
-  /** Un compañero caído: del mismo combate o, fuera de él, de la misma campaña */
+  /** Un compañero caído: del mismo combate o, fuera de él, de la misma campaña y escena */
   private async fallenAlly({ characterId, targetId, combat, self }: UseContext) {
     const ally = targetId ? await this.prisma.character.findUnique({ where: { id: targetId } }) : null;
     const together = combat
       ? combat.participants.some((p) => p.characterId === targetId && !this.isRival(self!, p))
-      : (await this.prisma.campaign.count({
-          where: {
-            AND: [characterId, targetId ?? ''].map((id) => ({ members: { some: { characterId: id, kicked: false } } })),
-          },
-        })) > 0;
+      : await this.meet(characterId, targetId ?? '');
     if (!ally || !together || ally.currentHp > 0) throw new BadRequestException('Elige un compañero caído.');
     return ally;
+  }
+
+  /** ¿Juegan juntos en alguna campaña y, si el grupo está separado, en la misma escena? */
+  private async meet(characterId: string, otherId: string): Promise<boolean> {
+    const members = await this.prisma.campaignMember.findMany({
+      where: { characterId: { in: [characterId, otherId] }, kicked: false },
+      select: { characterId: true, campaignId: true, scene: true },
+    });
+    const others = members.filter((m) => m.characterId === otherId);
+    return members.some((m) => m.characterId === characterId && others.some((o) => o.campaignId === m.campaignId && o.scene === m.scene));
   }
 
   private async spendSecondaryAction(participantId: string) {
