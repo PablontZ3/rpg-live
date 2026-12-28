@@ -1768,7 +1768,7 @@
     "accuracy": 9,
     "speed": 12,
     "skills": ["claw_swipe", "stone_skin"],
-    "xpReward": 270,
+    "xpReward": 310,
     "behavior": "guardian",
     "skillChance": 0.4
   },
