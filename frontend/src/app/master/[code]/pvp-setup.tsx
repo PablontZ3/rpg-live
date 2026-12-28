@@ -11,7 +11,7 @@ export interface PvpChoice extends PvpRules {
   teams: Record<string, number>;
 }
 
-export const DEFAULT_PVP: PvpChoice = { mode: 'ffa', lethal: false, xpPrize: 0, allowItems: true, teams: {} };
+export const DEFAULT_PVP: PvpChoice = { mode: 'ffa', lethal: false, firstBlood: false, xpPrize: 0, allowItems: true, teams: {} };
 
 /** Quien no tiene equipo elegido entra, por turnos, en el 1 o en el 2 */
 export function teamsFor(choice: PvpChoice, characterIds: string[]): Record<string, number> {
@@ -62,12 +62,19 @@ export function PvpSetup({ fighters, choice, onChange }: PvpSetupProps) {
       <fieldset className="space-y-2 text-sm">
         <legend className="text-parchment-300 mb-2 text-base">Reglas</legend>
         <label className="flex items-start gap-2">
-          <input type="checkbox" className="mt-1" checked={choice.lethal} onChange={(e) => set({ lethal: e.target.checked })} />
+          <input type="checkbox" className="mt-1" checked={choice.lethal} onChange={(e) => set({ lethal: e.target.checked, firstBlood: false })} />
           <span>
             A muerte
             <span className="block text-xs text-parchment-700">
               {choice.lethal ? 'Al acabar nadie recupera nada: los caídos se quedan a 0 hasta que los cures. Sus personajes no se borran.' : 'Al acabar, todos recuperan la vida y el recurso que tenían al empezar.'}
             </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" className="mt-1" checked={!!choice.firstBlood} onChange={(e) => set({ firstBlood: e.target.checked, lethal: false })} />
+          <span>
+            A primera sangre
+            <span className="block text-xs text-parchment-700">Acaba en cuanto alguien pierde vida: pierde quien la recibe, o su equipo, aunque se hiera él mismo con una habilidad.</span>
           </span>
         </label>
         <label className="flex items-start gap-2">

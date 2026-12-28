@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma.service';
 import { CombatLifecycleService, CombatOutcome, CombatState } from './combat-lifecycle.service';
 import { StatusEffectsService, StatusEffectTick } from './status-effects.service';
 import { EnemyAiService, EnemyTurnSummary } from './enemy-ai.service';
+import { endsAtFirstBlood } from './combat.pvp';
 import { NPC_STATS, combatOutcome, participantHp } from './combat.sides';
 import { Combatant, Field, loadField } from './combat.field';
 import { sortByInitiative } from './combat.formulas';
@@ -75,7 +76,7 @@ export class CombatTurnService {
     let safety = combat.participants.length * 20;
     while (combat.status === 'ACTIVE' && safety-- > 0) {
       // Al acabar un turno se puede haber ido la última criatura invocada por los enemigos
-      if (combatOutcome(combat.participants)) {
+      if (combatOutcome(combat.participants, endsAtFirstBlood(combat.pvp))) {
         combatEnded = await this.lifecycle.checkAndFinishCombat(combatId);
         break;
       }
@@ -179,7 +180,7 @@ export class CombatTurnService {
     const combat = state ?? (await this.lifecycle.getCombatState(combatId));
     const current = combat.participants[combat.turnIndex];
     if (combat.status !== 'ACTIVE' || !current) return null;
-    if (combatOutcome(combat.participants)) {
+    if (combatOutcome(combat.participants, endsAtFirstBlood(combat.pvp))) {
       // El último cayó, pero no se llegó a cerrar ni a repartir la experiencia
       const combatEnded = await this.lifecycle.checkAndFinishCombat(combatId);
       return { ...(await this.lifecycle.getCombatState(combatId)), turnLog: [], statusLog: [], steps: [], combatEnded };

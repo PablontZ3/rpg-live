@@ -350,9 +350,9 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     narrativeSocket.current.on('narrative_voted', ({ id, votes }: Pick<GameEvent, 'id' | 'votes'>) =>
       setEvents((prev) => prev.map((e) => (e.id === id ? { ...e, votes } : e))),
     );
-    narrativeSocket.current.on('narrative_resolved', (event: GameEvent) =>
-      setEvents((prev) => prev.map((e) => (e.id === event.id ? event : e))),
-    );
+    const replaceEvent = (event: GameEvent) => setEvents((prev) => prev.map((e) => (e.id === event.id ? event : e)));
+    narrativeSocket.current.on('narrative_resolved', replaceEvent);
+    narrativeSocket.current.on('narrative_updated', replaceEvent); // cancelada, o con una opción más
 
     const onActionError = (err: any) => setActionError(err?.message ?? 'No se pudo realizar esa acción.');
     narrativeSocket.current.on('exception', onActionError);
@@ -426,6 +426,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       narrativeSocket.current?.off('narrative_event');
       narrativeSocket.current?.off('narrative_voted');
       narrativeSocket.current?.off('narrative_resolved');
+      narrativeSocket.current?.off('narrative_updated');
       narrativeSocket.current?.off('exception');
       lobbySocket.current?.off('exception');
       lobbySocket.current?.off('player_kicked');
@@ -576,6 +577,9 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     adjust('dm_set_status', { participantId, statusId, duration });
   }, [adjust]);
 
+  /** El máster coloca a cualquiera en otra casilla, sea de quien sea el turno */
+  const dmMove = useCallback((participantId: string, toX: number, toY: number) => adjust('dm_move', { participantId, toX, toY }), [adjust]);
+
   /** Un enemigo se rinde o huye */
   const dmEnemyLeaves = useCallback((participantId: string, how: 'surrendered' | 'fled') => adjust('dm_enemy_leaves', { participantId, how }), [adjust]);
 
@@ -666,6 +670,17 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     [campaignCode],
   );
 
+  /** Retira una decisión sin elegir nada */
+  const cancelEvent = useCallback((eventId: string) => {
+    setActionError(null);
+    send(narrativeSocket.current, 'cancel_event', { eventId }, setActionError);
+  }, []);
+
+  const addEventOption = useCallback((eventId: string, option: string) => {
+    setActionError(null);
+    return send(narrativeSocket.current, 'add_event_option', { eventId, option }, setActionError);
+  }, []);
+
   const setReadyLive = useCallback(
     (campaignId: string, isReady: boolean) => {
       setActionError(null);
@@ -732,6 +747,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     dmAdjustHp,
     dmSetStatus,
     dmEnemyLeaves,
+    dmMove,
     dmAddObjective,
     dmRemoveObjective,
     forceEndCombat,
@@ -758,6 +774,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     campaignChangedAt,
     notifyCampaignChanged,
     raiseEvent,
+    cancelEvent,
+    addEventOption,
     voteEvent,
     resolveEventLive,
     setReadyLive,

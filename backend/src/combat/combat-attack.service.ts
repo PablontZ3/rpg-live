@@ -26,6 +26,7 @@ import {
 } from './combat.formulas';
 import { SkillEffect, applySkillRank, dealsDamage, isSpell, skillEffects, skillRange, skillRequiredLevel, skillTarget } from './combat.skills';
 import { StatusApplication, StatusTraits, addStats, combineStatuses, damageTaken } from './combat.status';
+import { endsAtFirstBlood } from './combat.pvp';
 import { NPC_STATS, canStrike, combatOutcome, isFoe, isPartySide, sameSide } from './combat.sides';
 import { COMBATANT, Combatant, Field, findCombatant, inReadingOrder, loadField } from './combat.field';
 import { nextEnemyName } from '../campaigns/enemy-names';
@@ -263,6 +264,7 @@ export class CombatAttackService {
     const onSelf = skillTarget(skill) === 'self' || dto.targetParticipantId === dto.actorParticipantId;
     const aimed = onSelf ? actor : find(dto.targetParticipantId);
     this.assertValidTarget(actor, aimed, skill);
+    this.assertHealsSomeone(actor, aimed, skill, others);
 
     const movement = onSelf
       ? { inRange: true, moved: 0, distanceRemaining: 0 }
@@ -306,12 +308,13 @@ export class CombatAttackService {
       hit: base.isSupport ? landed : outcome.hit,
       ...(base.isSupport ? { healing: Math.max(0, target.hp - hpBefore) } : {}),
       targetHpAfter: target.hp,
-      combatEnded: await this.finishIfDecided(dto.combatId, others),
+      combatEnded: await this.finishIfDecided(field, others),
     };
   }
 
   /** Se mira con la vida que ha dejado el golpe, sin volver a leer: la base solo se consulta si de verdad acaba */
-  private async finishIfDecided(combatId: string, all: ParticipantSnapshot[]): Promise<CombatOutcome> {
+  private async finishIfDecided({ id: combatId, pvp }: Field, all: ParticipantSnapshot[]): Promise<CombatOutcome> {
+    if (endsAtFirstBlood(pvp)) return this.lifecycle.checkAndFinishCombat(combatId); // cualquier herida lo acaba
     const standing = all.map((s) => ({ [s.kind]: { currentHp: s.hp }, isAlly: s.isParty, team: s.team }));
     return combatOutcome(standing) ? this.lifecycle.checkAndFinishCombat(combatId) : null;
   }
@@ -328,6 +331,16 @@ export class CombatAttackService {
     const revives = skillEffects(skill).some((e) => e.type === 'revive');
     if (revives && target.hp > 0) throw new BadRequestException(`"${skill.name}" solo sirve con un aliado caído.`);
     if (!revives && target.hp <= 0) throw new BadRequestException('Ese aliado ha caído: hay que reanimarlo.');
+  }
+
+  /** Una habilidad que solo cura no gasta el turno ni el recurso de un jugador si no hay a quien curar */
+  private assertHealsSomeone(actor: ParticipantSnapshot, target: ParticipantSnapshot, skill: any, others: ParticipantSnapshot[]) {
+    const effects = skillEffects(skill);
+    if (actor.kind !== 'character' || dealsDamage(skill) || effects.length === 0 || effects.some((e) => e.type !== 'heal')) return;
+    const reached = effects.flatMap((e) => ('on' in e && e.on === 'allies' ? others.filter((o) => o.hp > 0 && sameSide(o, actor)) : 'on' in e && e.on === 'self' ? [actor] : [target]));
+    if (reached.some((r) => r.hp < r.maxHp)) return;
+    const [only, another] = new Set(reached);
+    throw new BadRequestException(`${another ? 'Todos tienen ya' : only === actor ? 'Ya tienes' : `${only.name} ya tiene`} toda la vida: "${skill.name}" no serviría de nada. No has gastado el turno.`);
   }
 
   /** Golpea al objetivo y a los enemigos que pille el área (los aliados solo reciben si son el objetivo); con un hechizo repetido, dos veces */
@@ -685,7 +698,7 @@ export class CombatAttackService {
       actor,
       target,
       effects,
-      combatEnded: await this.finishIfDecided(dto.combatId, all),
+      combatEnded: await this.finishIfDecided(field, all),
     };
   }
 
@@ -736,7 +749,7 @@ export class CombatAttackService {
       actor,
       target: struck,
       effects,
-      combatEnded: await this.finishIfDecided(dto.combatId, all),
+      combatEnded: await this.finishIfDecided(field, all),
     };
   }
 

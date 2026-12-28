@@ -201,7 +201,8 @@ export const api = {
     request(`/characters/${id}/skill-choices`, {}, token),
   chooseSkill: (id: string, data: { tier: number; skillId: string; fromRank: number }, token: string) =>
     request(`/characters/${id}/choose-skill`, { method: 'POST', body: JSON.stringify(data) }, token),
-  grantItem: (characterId: string, data: { itemId: string; quantity?: number }, token: string) =>
+  /** Uno del catálogo o, con `name`, uno inventado que puede funcionar como otro (`itemId`) */
+  grantItem: (characterId: string, data: { itemId?: string; quantity?: number; name?: string; description?: string; sellPrice?: number }, token: string) =>
     request(`/characters/${characterId}/inventory`, { method: 'POST', body: JSON.stringify(data) }, token),
   equipItem: (characterId: string, inventoryItemId: string, slot: string | null, token: string) =>
     request(`/characters/${characterId}/inventory/${inventoryItemId}/equip`, { method: 'PATCH', body: JSON.stringify({ slot }) }, token),
@@ -225,6 +226,8 @@ export const api = {
     request(`/campaigns/${campaignId}/shop/sell`, { method: 'POST', body: JSON.stringify(data) }, token),
   giveItem: (campaignId: string, data: { inventoryItemId: string; toCharacterId: string; quantity: number }, token: string) =>
     request(`/campaigns/${campaignId}/give`, { method: 'POST', body: JSON.stringify(data) }, token),
+  giveGold: (campaignId: string, data: { toCharacterId: string; amount: number }, token: string) =>
+    request(`/campaigns/${campaignId}/give-gold`, { method: 'POST', body: JSON.stringify(data) }, token),
   craft: (campaignId: string, recipeId: string, token: string) =>
     request(`/campaigns/${campaignId}/craft`, { method: 'POST', body: JSON.stringify({ recipeId }) }, token),
 

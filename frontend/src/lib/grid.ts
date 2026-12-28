@@ -16,6 +16,13 @@ export function cellsAround(x: number, y: number, radius: number): Set<string> {
   return cells;
 }
 
+/** Casillas libres, para que el máster coloque a alguien en cualquiera. Un enemigo caído no estorba */
+export function freeCells(participants: CombatParticipant[]): Set<string> {
+  const taken = participants.filter((p) => p.posX !== null && (!p.enemy || (participantEntity(p)?.currentHp ?? 0) > 0)).map((p) => cellKey(p.posX!, p.posY!));
+  const cells = Array.from({ length: MAP_SIZE ** 2 }, (_, i) => cellKey(i % MAP_SIZE, Math.floor(i / MAP_SIZE)));
+  return new Set(cells.filter((cell) => !taken.includes(cell)));
+}
+
 /**
  * Casillas a las que puede ir un combatiente con el movimiento que le queda.
  * Réplica deliberada de backend/src/combat/combat.grid.ts: se anda casilla a

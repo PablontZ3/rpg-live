@@ -83,17 +83,30 @@ export class NarrativeGateway implements OnGatewayConnection {
 
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('resolve_event')
-  async resolveEvent(
-    @ConnectedSocket() client: Socket,
-    @MessageBody() body: { eventId: string; resolution: string },
-  ) {
+  resolveEvent(@ConnectedSocket() client: Socket, @MessageBody() body: { eventId: string; resolution: string }) {
+    return this.asMaster(client, body.eventId, 'narrative_resolved', () => this.narrative.resolveEvent(body.eventId, body.resolution));
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('cancel_event')
+  cancelEvent(@ConnectedSocket() client: Socket, @MessageBody() body: { eventId: string }) {
+    return this.asMaster(client, body.eventId, 'narrative_updated', () => this.narrative.cancel(body.eventId));
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('add_event_option')
+  addOption(@ConnectedSocket() client: Socket, @MessageBody() body: { eventId: string; option: string | DecisionOption }) {
+    return this.asMaster(client, body.eventId, 'narrative_updated', () => this.narrative.addOption(body.eventId, body.option));
+  }
+
+  /** El máster cambia una decisión, y la reciben los mismos a los que les llegó */
+  private asMaster(client: Socket, eventId: string, announce: string, action: () => Promise<GameEvent>) {
     return runForClient(client, async () => {
-      const campaignId = await this.narrative.campaignIdOf(body.eventId);
-      const campaign = await this.access.assertMaster({ id: campaignId }, client.data.user.sub);
+      const campaign = await this.access.assertMaster({ id: await this.narrative.campaignIdOf(eventId) }, client.data.user.sub);
       return this.lock.campaign(campaign.id, async () => {
         await this.access.assertNotFinished(campaign.id);
-        const event = await this.narrative.resolveEvent(body.eventId, body.resolution);
-        this.rooms.emitToAudience(campaign, event.recipientIds, '/narrative', 'narrative_resolved', event);
+        const event = await action();
+        this.rooms.emitToAudience(campaign, event.recipientIds, '/narrative', announce, event);
         return event;
       });
     });

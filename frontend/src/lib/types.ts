@@ -160,6 +160,7 @@ export interface GameEvent {
   text: string;
   options?: string[] | null;
   resolution?: string | null;
+  cancelled?: boolean; // una decisión que el máster ha retirado
   votes?: Record<string, string> | null; // userId → opción que prefiere
   recipientIds?: string[]; // a quién llegó, con el grupo separado; vacío = a todos
   createdAt: string;
@@ -184,6 +185,7 @@ export interface AbilityCheck {
   difficulty: number | null; // null = el máster no la enseña
   hidden: boolean;
   characterIds: string[];
+  recipientIds?: string[]; // qué jugadores la ven; vacío = todos
   isOpen: boolean;
   rolls: { id: string; characterId: string; characterName: string; die: number; modifier: number; success: boolean }[];
   createdAt: string;
@@ -194,6 +196,7 @@ export interface CheckRequest {
   stat: string;
   difficulty: number;
   hidden: boolean;
+  secret?: boolean; // solo la ven quienes tiran y el máster
   characterIds: string[];
 }
 
@@ -263,6 +266,7 @@ export interface TurnStep {
 export interface PvpRules {
   mode: 'ffa' | 'teams';
   lethal: boolean;
+  firstBlood?: boolean; // acaba con la primera herida
   xpPrize: number;
   allowItems: boolean;
 }

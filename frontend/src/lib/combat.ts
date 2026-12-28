@@ -68,6 +68,7 @@ export const sameSide = (a: CombatParticipant, b: CombatParticipant) => isPartyS
 export function describePvp(rules: PvpRules): string {
   return [
     rules.mode === 'teams' ? 'por equipos' : 'todos contra todos',
+    rules.firstBlood ? 'a primera sangre: pierde quien reciba la primera herida' : null,
     rules.lethal ? 'a muerte: al acabar nadie recupera la vida' : 'al acabar todos recuperan la vida y el recurso que tenían',
     rules.allowItems ? null : 'sin objetos',
     rules.xpPrize > 0 ? `${rules.xpPrize} de experiencia para quien gane` : null,

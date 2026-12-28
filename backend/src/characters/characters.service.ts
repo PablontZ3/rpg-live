@@ -17,11 +17,13 @@ import { RestType, restedVitals } from './rest.rules';
 import { PointKind, guessStatOrder, levelsOfNextPoints, missingSkillPoints } from './points.rules';
 import { clearStatusEffects } from '../combat/status-effects.util';
 import { addItem, lockCharacters, startingInventory } from './inventory.util';
+import { inventItem } from './invented-item.rules';
+import { requireText } from '../common/validators/text';
 import { fitsSlot, resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
 
 const BASE_STAT = 10;
 /** Tope de oro y experiencia: holgado para jugar y dentro de lo que cabe en la base de datos */
-const MAX_TOTAL = 999_999_999;
+export const MAX_TOTAL = 999_999_999;
 /** "Tramo" de las habilidades con las que se empieza, que se pueden mejorar desde el primer punto */
 const STARTING_TIER = 1;
 
@@ -702,13 +704,6 @@ export class CharactersService implements OnApplicationBootstrap {
     return resolveEquippedEffects({ str, dex, con, int, wis, cha, spd }, inventory, this.content);
   }
 
-  /**
-   * Reservado al DM: dar un objeto a un personaje, ya sea del catálogo
-   * (content/items.json, vía itemId) o uno improvisado sobre la marcha
-   * (dto.definition, con la misma forma que el catálogo) — por ejemplo algo
-   * único que sale de un cofre narrativo y no tiene por qué existir como
-   * contenido predefinido.
-   */
   /** Entrega oro y objetos dentro de una transacción ajena. Quien la abre bloquea antes a los personajes y avisa después */
   async grantSpoils(tx: Prisma.TransactionClient, characterId: string, { gold, items }: Spoils) {
     if (gold > 0) {
@@ -720,17 +715,22 @@ export class CharactersService implements OnApplicationBootstrap {
     }
   }
 
+  /** El máster da un objeto: uno del catálogo o, si lleva `name`, uno que se inventa (`inventItem`) */
   async grantItem(characterId: string, dto: GrantItemDto) {
-    const item = this.content.findById('items', dto.itemId); // valida que exista en el catálogo, lanza 404 si no
+    const base = dto.itemId ? this.content.findById('items', dto.itemId) : null;
+    const invented = dto.name === undefined ? null : inventItem({ ...dto, name: requireText(dto.name, 'El nombre', 60), description: dto.description?.trim() }, base);
+    const item = invented ?? base;
+    if (!item) throw new BadRequestException('Elige un objeto del catálogo o ponle nombre a uno nuevo.');
+    const stored = invented ? { itemId: null, definition: invented as unknown as Prisma.JsonObject } : { itemId: dto.itemId!, definition: null };
     await this.prisma.$transaction(async (tx) => {
       await lockCharacters(tx, characterId);
-      await addItem(tx, characterId, { itemId: dto.itemId, definition: null }, dto.quantity ?? 1, !!item.equipable);
+      await addItem(tx, characterId, stored, dto.quantity ?? 1, !!item.equipable);
     });
 
     // Emitir evento para sincronizar con el jugador
     this.eventEmitter.emit('character.itemGranted', {
       characterId,
-      itemId: dto.itemId,
+      itemId: stored.itemId,
       itemName: item.name,
       quantity: dto.quantity ?? 1,
     });

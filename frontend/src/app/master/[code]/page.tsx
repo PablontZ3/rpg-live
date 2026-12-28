@@ -34,7 +34,7 @@ import { MAX_XP_AWARD, localizeName } from '@/lib/stats';
 import { slotName } from '@/lib/equipment';
 import { BEHAVIORS } from '@/lib/behaviors';
 import { deathSaveText, describePvp, guardianOf, isOffline, isPartySide, isStanding, participantEntity, participantName, wayOutText } from '@/lib/combat';
-import { reachableCells } from '@/lib/grid';
+import { freeCells, reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { useQuantity } from '@/components/shared/QuantityInput';
@@ -45,7 +45,7 @@ import { SplitParty } from './split-party';
 import { AudienceSelect } from '@/components/shared/AudienceSelect';
 import { CombatObjectives } from '@/components/shared/CombatObjectives';
 import { Audience, otherScene, recipientNames } from '@/lib/scenes';
-import { optionLabel, votersOf } from '@/lib/votes';
+import { isPendingDecision, optionLabel, votersOf } from '@/lib/votes';
 import { CheckPanel } from './check-panel';
 import { encounterDifficulty } from '@/lib/encounters';
 import { EncounterEnemies } from './encounter-enemies';
@@ -54,6 +54,7 @@ import { ItemReward, ItemRewards } from './item-rewards';
 import { LootPanel } from './loot-panel';
 import { PartyAward } from './party-award';
 import { AdventurePanel } from './adventure-panel';
+import { InventedItem } from './invented-item';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
 import { RestControl } from './rest-control';
 import { StatusEditor } from './status-editor';
@@ -122,7 +123,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const socket = useCampaignSocket({ token: isMaster ? token : null, campaignCode: code });
   const {
     combatState, events, presence, diceRolls, checks, checkError, clearCheckError, sendCheck, lobby, gameStarted, combatOutcome,
-    startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, dmEnemyLeaves, dmAddObjective, dmRemoveObjective, forceEndCombat, endTurn, raiseEvent, resolveEventLive, rollDice,
+    startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, dmEnemyLeaves, dmMove, dmAddObjective, dmRemoveObjective, forceEndCombat, endTurn, raiseEvent, resolveEventLive, cancelEvent, addEventOption, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
     combatLog, clearCombatOutcome, combatError, clearCombatError, acting,
@@ -421,7 +422,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <h2 className="text-parchment-300 mb-3">Narrativa</h2>
         <fieldset disabled={finished} className="contents">
           <button onClick={() => setShowNarrativeModal(true)} className="btn-primary mb-4">Nuevo evento narrativo</button>
-          <EventLog events={events} members={members} itemTemplates={itemTemplates} token={token} onResolve={resolveEventLive} onItemGranted={() => { refresh(token); notifyCampaignChanged(); }} />
+          <EventLog events={events} members={members} itemTemplates={itemTemplates} token={token} onResolve={resolveEventLive} onCancel={cancelEvent} onAddOption={addEventOption} onItemGranted={() => { refresh(token); notifyCampaignChanged(); }} />
         </fieldset>
         {/* Fuera del fieldset: una campaña terminada también se puede releer */}
         {socket.hasOlderEvents && <div className="mt-3"><OlderButton label="Ver lo narrado antes" onLoad={() => socket.loadOlderEvents(campaign.id)} /></div>}
@@ -432,6 +433,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <CheckPanel
             checks={checks}
             characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name }))}
+            members={members}
             error={checkError}
             onClearError={clearCheckError}
             onRequest={(check) => sendCheck('request_check', check)}
@@ -491,6 +493,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             onRemoveObjective={(objective: CombatObjective) => confirm(`¿Quitar el objetivo «${objective.name}»?`) && dmRemoveObjective(combatState.id, objective.id)}
             statusTemplates={statusTemplates}
             onSetStatus={dmSetStatus}
+            onRelocate={dmMove}
             onEndTurn={() => endTurn(combatState)}
             onFinish={() => confirm('¿Finalizar el combate ahora? Termina sin vencedor y nadie gana experiencia.') && forceEndCombat(combatState.id)}
             onNpcAttack={(actorParticipantId: string, targetParticipantId: string) => {
@@ -1051,6 +1054,9 @@ function PlayerDetailModal({ campaignId, finished, inCombat, member, token, item
               <ItemCatalog itemTemplates={itemTemplates} selectedId={itemId} onSelect={setItemId} />
               <button onClick={grant} disabled={!itemId} className="btn-secondary text-sm disabled:opacity-40">Dar objeto</button>
             </Fold>
+            <Fold title="Darle un objeto inventado">
+              <InventedItem character={c} itemTemplates={itemTemplates} token={token} onChanged={onItemGranted} />
+            </Fold>
           </div>
           <CharacterSwitch campaignId={campaignId} member={member} classTemplates={classTemplates} token={token} onChanged={onItemGranted} />
         </fieldset>
@@ -1237,7 +1243,7 @@ function describeReward({ text, rewarded, absent }: { text: string; rewarded: st
   return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
-function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, acting, presence, latecomers, statusTemplates, maxHpOf, onEnemyLeaves, onAddObjective, onRemoveObjective, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
+function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, acting, presence, latecomers, statusTemplates, maxHpOf, onEnemyLeaves, onRelocate, onAddObjective, onRemoveObjective, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
   const [showMap, setShowMap] = useState(() => window.matchMedia('(min-width: 1024px)').matches); // en el móvil taparía a los participantes
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const standing = combatState.participants.filter(isStanding);
@@ -1291,7 +1297,7 @@ function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, 
       <div className={showMap ? 'space-y-3 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-4 [&>*]:min-w-0' : ''}>
         {showMap && (
           <div className="border border-stone-700 rounded-sm p-3 bg-stone-900">
-            <MapTab combatState={combatState} changes={changes} mover={npcTurn} onCellClick={npcTurn?.movementLeft > 0 && !acting ? (x, y) => onNpcMove(npcTurn.id, x, y) : undefined} />
+            <MapTab combatState={combatState} changes={changes} onRelocate={onRelocate} mover={npcTurn} onCellClick={npcTurn?.movementLeft > 0 && !acting ? (x, y) => onNpcMove(npcTurn.id, x, y) : undefined} />
           </div>
         )}
   
@@ -1510,23 +1516,24 @@ function NarrativeModal({ campaignId, scene, itemTemplates, onClose, onRaise, on
   );
 }
 
-function EventLog({ events, members, itemTemplates, token, onResolve, onItemGranted }: any) {
+function EventLog({ events, ...rest }: any) {
   return (
     <ul className="space-y-3 max-h-96 overflow-y-auto">
       {events.map((ev: any) => (
-        <EventLogItem key={ev.id} event={ev} members={members} itemTemplates={itemTemplates} token={token} onResolve={onResolve} onItemGranted={onItemGranted} />
+        <EventLogItem key={ev.id} event={ev} {...rest} />
       ))}
       {events.length === 0 && <li className="text-parchment-700 text-sm">Todavía no se ha lanzado ningún evento.</li>}
     </ul>
   );
 }
 
-function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemGranted }: any) {
+function EventLogItem({ event, members, itemTemplates, token, onResolve, onCancel, onAddOption, onItemGranted }: any) {
+  const [newOption, setNewOption] = useState('');
   const [targetUserId, setTargetUserId] = useState('');
   const [error, setError] = useState<string | null>(null);
   const resolving = useRef(false); // un doble toque no debe dar dos veces la recompensa
   const recipients = recipientNames(event.recipientIds, members);
-  const isPendingDecision = event.type === 'DECISION' && !event.resolution;
+  const isPending = isPendingDecision(event);
   const options: any[] = Array.isArray(event.options) ? event.options : [];
   const players = members.filter((m: any) => m.character);
 
@@ -1569,7 +1576,8 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
       <p className="text-parchment-300 text-sm">{event.text}</p>
       {recipients && <p className="text-xs text-parchment-700">Solo para {recipients}</p>}
       {event.resolution && <p className="text-xs text-arcane-400 mt-1">Resuelto: {event.resolution}</p>}
-      {isPendingDecision && (
+      {event.cancelled && <p className="text-xs text-parchment-700 mt-1">Cancelada</p>}
+      {isPending && (
         <div className="mt-2 space-y-2">
           {players.length > 0 && options.some((o) => o.itemId || o.goldReward || o.xpReward) && (
             <select value={targetUserId} onChange={(e) => { setTargetUserId(e.target.value); setError(null); }} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs">
@@ -1590,14 +1598,22 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onItemG
               );
             })}
           </div>
+          <form onSubmit={(e) => { e.preventDefault(); if (newOption.trim() && onAddOption(event.id, newOption)) setNewOption(''); }} className="flex flex-wrap items-center gap-2">
+            <input aria-label="Otra opción" placeholder="Se les ha ocurrido otra cosa…" maxLength={200} value={newOption} onChange={(e) => setNewOption(e.target.value)} className="flex-1 min-w-[10rem] bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-xs" />
+            <button type="submit" disabled={!newOption.trim()} className="btn-secondary px-2 py-1 text-xs disabled:opacity-40">Añadir opción</button>
+            <button type="button" onClick={() => confirm('¿Cancelar esta decisión? Se queda en la historia como retirada, sin resultado.') && onCancel(event.id)} className="text-xs text-ember-400 hover:underline">Cancelar decisión</button>
+          </form>
         </div>
       )}
     </li>
   );
 }
 
-function MapTab({ combatState, changes, mover, onCellClick }: { combatState: CombatState; changes?: { beat: number; hp: Record<string, number> }; mover: CombatParticipant | null; onCellClick?: (x: number, y: number) => void }) {
+function MapTab({ combatState, changes, mover, onCellClick, onRelocate }: { onRelocate: (participantId: string, x: number, y: number) => void; combatState: CombatState; changes?: { beat: number; hp: Record<string, number> }; mover: CombatParticipant | null; onCellClick?: (x: number, y: number) => void }) {
   const currentParticipant = combatState.participants[combatState.turnIndex];
+  const [relocating, setRelocating] = useState(''); // a quién va a colocar el máster en otra casilla
+  const onMap = combatState.participants.filter((p) => p.posX !== null);
+  const moved = onMap.find((p) => p.id === relocating);
 
   return (
     <div className="space-y-4">
@@ -1606,7 +1622,9 @@ function MapTab({ combatState, changes, mover, onCellClick }: { combatState: Com
           Ronda {combatState.round} · Turno de{' '}
           <span className="text-gold-500">{participantName(currentParticipant)}</span>
         </p>
-        {onCellClick && <p className="text-xs text-arcane-400">Toca una casilla iluminada para mover a {participantName(mover)}</p>}
+        {moved
+          ? <p className="text-xs text-arcane-400">Toca la casilla donde quieres poner a {participantName(moved)}</p>
+          : onCellClick && <p className="text-xs text-arcane-400">Toca una casilla iluminada para mover a {participantName(mover)}</p>}
       </div>
 
       <CombatGrid
@@ -1614,9 +1632,17 @@ function MapTab({ combatState, changes, mover, onCellClick }: { combatState: Com
         currentTurnParticipantId={currentParticipant?.id}
         objectives={combatState.objectives}
         changes={changes}
-        reachable={mover ? reachableCells(combatState.participants, mover) : undefined}
-        onCellClick={onCellClick}
+        reachable={moved ? freeCells(combatState.participants) : mover ? reachableCells(combatState.participants, mover) : undefined}
+        onCellClick={moved ? (x, y) => { onRelocate(moved.id, x, y); setRelocating(''); } : onCellClick}
       />
+
+      <label data-tour="c-relocate" className="flex flex-wrap items-center justify-center gap-2 text-xs text-parchment-500">
+        Cambiar de sitio a
+        <select value={moved?.id ?? ''} onChange={(e) => setRelocating(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 max-w-[12rem]">
+          <option value="">Nadie</option>
+          {onMap.map((p) => <option key={p.id} value={p.id}>{participantName(p)}</option>)}
+        </select>
+      </label>
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
         <p>{combatState.pvp ? '◆ Invocaciones · Sin símbolo: personajes · ✕ Caídos · Un color por equipo' : '▲ Enemigos · ◆ NPC e invocaciones aliadas · Sin símbolo: personajes · ✕ Caídos'}</p>

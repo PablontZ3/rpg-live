@@ -148,11 +148,11 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Todas las pantallas se sincronizan en tiempo real (`combat_state_updated`)
    - El máster puede meter a quien llega tarde, salvo en un combate entre jugadores
 6. El máster puede:
-   - Narrar eventos y decisiones, que los jugadores votan (se conservan al recargar)
+   - Narrar eventos y decisiones, que los jugadores votan (se conservan al recargar). Una decisión abierta admite más opciones y se puede cancelar
    - Separar al grupo en dos escenas y narrar a cada una
    - Hablar por el chat de la campaña, también como un NPC o un enemigo; los jugadores también pueden escribirle en privado
    - Dar recompensas (oro, XP, objetos) con catálogos por categoría
-   - Pedir una tirada de atributo contra una dificultad, a la vista o secreta
+   - Pedir una tirada de atributo contra una dificultad, a la vista o secreta, y si hace falta solo para quienes tiran
    - Dar experiencia y oro a todos los jugadores conectados a la vez
    - Repartir el botín de cada victoria (oro y objetos, según `backend/content/loot.json`)
    - Crear misiones con XP, oro y objetos, y abrir tiendas
@@ -171,6 +171,7 @@ En "Nuevo encuentro", el máster elige "Entre jugadores", marca a dos o más y d
 
 - **Quién contra quién**: todos contra todos o por equipos, hasta cuatro
 - **A muerte o no**: si no lo es, al acabar todos recuperan la vida y el recurso con que entraron. Si lo es, los caídos se quedan a 0 hasta que el máster los cure. El personaje nunca se borra
+- **A primera sangre**: acaba en cuanto alguien pierde vida; pierde quien la recibe, o su equipo
 - **Objetos**: permitidos o prohibidos. Los que se gasten no se devuelven
 - **Experiencia para cada ganador**: 0 si no se cambia
 

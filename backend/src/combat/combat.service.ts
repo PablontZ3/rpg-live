@@ -74,6 +74,10 @@ export class CombatService {
     return this.lifecycle.addCharacter(combatId, characterId);
   }
 
+  relocate(combatId: string, participantId: string, toX: number, toY: number) {
+    return this.movement.relocate(combatId, participantId, toX, toY);
+  }
+
   enemyLeaves(participantId: string, how: WayOut) {
     return this.lifecycle.enemyLeaves(participantId, how);
   }

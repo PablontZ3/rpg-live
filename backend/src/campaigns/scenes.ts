@@ -31,6 +31,13 @@ export function companionIds(members: SceneMember[], userId: string): string[] {
   return me && isSplit(members) ? members.filter((m) => m.scene === me.scene).map((m) => m.userId) : [];
 }
 
+/** Con el grupo separado, los de las escenas en las que está alguno de esos jugadores. Vacío = todos */
+export function sceneIdsOf(members: SceneMember[], userIds: string[]): string[] {
+  const scenes = new Set(members.filter((m) => userIds.includes(m.userId)).map((m) => m.scene));
+  const ids = members.filter((m) => scenes.has(m.scene)).map((m) => m.userId);
+  return ids.length === members.length ? [] : ids;
+}
+
 /** Filtro de Prisma: lo que le llegó a un jugador. El máster lo ve todo */
 export const receivedBy = (userId: string | null) => ({
   OR: [{ recipientIds: { isEmpty: true } }, ...(userId ? [{ recipientIds: { has: userId } }] : [])],

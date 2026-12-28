@@ -1,4 +1,4 @@
-import { audienceIds, companionIds, isSplit } from './scenes';
+import { audienceIds, companionIds, isSplit, sceneIdsOf } from './scenes';
 
 const member = (userId: string, scene: string | null = null) => ({ userId, scene });
 
@@ -24,5 +24,11 @@ describe('grupo separado', () => {
   it('un jugador habla con quienes están con él', () => {
     expect(companionIds(split, 'leo')).toEqual(['bea', 'leo']);
     expect(companionIds([member('ana'), member('bea')], 'ana')).toEqual([]);
+  });
+
+  it('lo que se pide a unos lo ven los de su escena, o todos si hay de las dos', () => {
+    expect(sceneIdsOf(split, ['leo'])).toEqual(['bea', 'leo']);
+    expect(sceneIdsOf(split, ['ana', 'leo'])).toEqual([]);
+    expect(sceneIdsOf([member('ana'), member('bea')], ['ana'])).toEqual([]);
   });
 });
