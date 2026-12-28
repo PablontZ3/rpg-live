@@ -436,7 +436,7 @@ export const GUIDE: GuideChapter[] = [
         list: [
           'Pulsa «Nuevo encuentro» y marca qué jugadores luchan, o «Marcar a todos». Quien esté a 0 de vida no puede entrar.',
           'Pon enemigos: del catálogo, de un encuentro guardado o de una propuesta a la medida del grupo.',
-          'Márcalos. Añadirlos a la campaña no los mete en el combate: solo entran los marcados.',
+          'Solo entran los marcados. Los que añades desde esa ventana quedan ya marcados; desmarca a los que guardes para luego.',
           'Si quieres, colócalos a todos en el mapa. Si no, se reparten solos.',
           'Pulsa «Iniciar combate».',
         ],

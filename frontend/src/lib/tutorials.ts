@@ -200,7 +200,7 @@ const TUTORIALS = {
       { target: 'e-players', title: 'Marca quién lucha', text: 'Uno a uno, o con «Marcar a todos». Quien esté a 0 de vida no puede entrar: cúralo antes. Más abajo puedes dar ventaja de iniciativa a quien deba actuar antes.' },
       { target: 'e-enemies', title: 'Enemigos', text: 'Marca los que ya has colocado. Puedes ponerles nombre y guardar el grupo para usarlo en cualquiera de tus campañas.' },
       { target: 'e-proposal', title: '¿No sabes qué poner?', text: 'Con los jugadores marcados, pide una propuesta a su medida. No se coloca nada hasta que la aceptas.' },
-      { target: 'e-catalog', title: 'O elígelos tú', text: 'Abre el catálogo, añádelos a la campaña y márcalos arriba para que participen.' },
+      { target: 'e-catalog', title: 'O elígelos tú', text: 'Abre el catálogo, busca por nombre o por categoría y añádelos: quedan ya marcados arriba para luchar.' },
       { target: 'e-positions', title: 'Colócalos en el mapa', text: 'Es opcional: si no lo haces, se reparten solos, cada bando en un lado.' },
       { target: 'e-start', title: 'Mira la dificultad y empieza', text: 'La estimación sale encima de estos botones cuando hay jugadores y enemigos marcados.' },
     ],

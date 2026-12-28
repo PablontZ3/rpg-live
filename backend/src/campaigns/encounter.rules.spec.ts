@@ -41,6 +41,15 @@ describe('dificultad de un encuentro', () => {
     }
   });
 
+  it('a un grupo de nivel alto no le propone enemigos de relleno', () => {
+    for (const category of new Set<string>(enemies.filter((e: any) => e.xpReward > 0).map((e: any) => e.category))) {
+      for (const level of [14, 17, 20]) {
+        const ids = proposeEnemies(enemies.filter((e: any) => e.category === category), Array(4).fill(level), 'balanced');
+        expect(Math.min(...ids.map((id) => enemies.find((e: any) => e.id === id).level))).toBeGreaterThanOrEqual(level / 2);
+      }
+    }
+  });
+
   it('mezcla tipos en vez de repetir el mismo muchas veces', () => {
     const pool = ['a', 'b', 'c', 'd'].map((id, i) => ({ id, category: 'x', level: 1, xpReward: 18 + i }));
     for (let i = 0; i < 30; i++) {
