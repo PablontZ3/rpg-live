@@ -21,7 +21,7 @@ interface CombatNowProps {
 /** Lo que acaba de pasar, en grande. Los turnos de los enemigos pasan por aquí de uno en uno */
 export function CombatNow({ entries, participants, current, me, replay, onSkip }: CombatNowProps) {
   const [pace, setPace] = useState<Pace>(savedPace);
-  const myTurn = !!me && current?.id === me.id;
+  const myTurn = !!me && !replay && current?.id === me.id;
   const beat = entries[entries.length - 1]?.beat;
   const latest = beat ? entries.filter((e) => e.beat === beat) : [];
   const main = [...latest].reverse().find((e) => e.badge) ?? latest[latest.length - 1];

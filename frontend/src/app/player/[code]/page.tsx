@@ -426,10 +426,10 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   }, [character]);
 
   const myTurn = useMemo(() => {
-    if (!combatState) return false;
+    if (!combatState || socket.replay) return false; // lo que se está enseñando ya pasó: una tirada de salvación, un turno perdido
     const current = combatState.participants?.[combatState.turnIndex];
     return current?.character?.id === character.id;
-  }, [combatState, character]);
+  }, [combatState, character, socket.replay]);
   const { muted, toggleMuted } = useTurnAlert(myTurn);
 
   // En combate no se abre ninguno solo: taparía el turno
@@ -632,7 +632,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         )}
         {/* En pantallas anchas, el mapa a un lado y lo que pasa al otro: así se ven a la vez */}
         {tab === 'mapa' && combatState && (
-          <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2"><MapTab combatState={combatState} characterId={character.id} presence={presence} masterId={campaign.masterId} acting={acting} changes={socket.lastChanges} moveParticipant={socket.move} /></div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2"><MapTab isMyTurn={myTurn} combatState={combatState} characterId={character.id} presence={presence} masterId={campaign.masterId} acting={acting} changes={socket.lastChanges} moveParticipant={socket.move} /></div>
         )}
       </div>
     </main>
@@ -1137,12 +1137,11 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
   );
 }
 
-function MapTab({ combatState, characterId, presence, masterId, acting, changes, moveParticipant }: { combatState: CombatState; characterId: string; presence: { id: string }[]; masterId: string; acting: boolean; changes?: { beat: number; hp: Record<string, number> }; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
+function MapTab({ isMyTurn, combatState, characterId, presence, masterId, acting, changes, moveParticipant }: { isMyTurn: boolean; combatState: CombatState; characterId: string; presence: { id: string }[]; masterId: string; acting: boolean; changes?: { beat: number; hp: Record<string, number> }; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
   const [movingTo, setMovingTo] = useState<{ x: number; y: number } | null>(null);
   const [showOpportunityWarning, setShowOpportunityWarning] = useState(false);
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const myParticipant = combatState.participants.find((p: any) => p.character?.id === characterId);
-  const isMyTurn = currentParticipant?.character?.id === characterId;
 
   const canMove = isMyTurn && !acting && !!myParticipant && myParticipant.movementLeft > 0;
   const reachable = canMove ? reachableCells(combatState.participants, myParticipant) : undefined;
