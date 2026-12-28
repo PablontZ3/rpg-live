@@ -65,7 +65,7 @@ export function NpcPanel({ campaignId, npcs, combatState, token, onChanged }: Np
                 <p className="text-parchment-100 break-words">
                   {npc.name}{' '}
                   <span className={`text-xs font-mono ${hp === 0 ? 'text-ember-400' : 'text-parchment-500'}`}>
-                    {hp === null ? 'no combate' : hp === 0 ? 'caído' : `${hp} HP`}
+                    {hp === null ? 'no combate' : hp === 0 ? 'caído' : `${hp}/${Math.max(npc.maxHp ?? 0, hp)} HP`}
                     {hp !== null && (npc.controlledByMaster ? ' · lo llevas tú' : ' · automático')}
                     {hp !== null && ` · daño ${npc.weaponDamage ?? '1d4'}${npc.accuracy ? ` · puntería +${npc.accuracy}` : ''}`}
                     {fighting && ' · en combate'}
@@ -93,11 +93,13 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
   const [portraitId, setPortraitId] = useState(npc?.portraitId ?? null);
   const [fights, setFights] = useState(npc ? npc.currentHp !== null : false);
   const [hp, setHp] = useState(String(npc?.currentHp ?? 20));
+  const [maxHp, setMaxHp] = useState(String(npc?.maxHp ?? npc?.currentHp ?? 20));
   const [controlledByMaster, setControlledByMaster] = useState(npc?.controlledByMaster ?? true);
   const [weaponDamage, setWeaponDamage] = useState(npc?.weaponDamage ?? '');
   const [accuracy, setAccuracy] = useState(String(npc?.accuracy ?? 0));
   const [error, setError] = useState<string | null>(null);
 
+  const alreadyFights = !!npc && npc.currentHp !== null;
   const once = useOnce();
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -111,7 +113,9 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
       description: description.trim(),
       portraitId,
       controlledByMaster,
-      currentHp: fights ? parseInt(hp, 10) || 0 : null,
+      // Al crearlo empieza con toda la vida
+      currentHp: fights ? parseInt(alreadyFights ? hp : maxHp, 10) || 0 : null,
+      maxHp: fights ? parseInt(maxHp, 10) || 0 : null,
       // "d8" y "1D8 + 2" también valen: el servidor guarda "1d8+2"
       weaponDamage: weaponDamage.toLowerCase().replace(/\s+/g, '').replace(/^d/, '1d') || null,
       accuracy: parseInt(accuracy, 10) || 0,
@@ -136,9 +140,15 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
       </label>
       {fights && (
         <div className="flex gap-3 flex-wrap items-center text-sm text-parchment-500">
+          {alreadyFights && (
+            <label className="flex items-center gap-2">
+              Vida
+              <input type="number" min={0} max={9999} value={hp} onChange={(e) => setHp(e.target.value)} className={`w-24 ${INPUT}`} />
+            </label>
+          )}
           <label className="flex items-center gap-2">
-            Vida
-            <input type="number" min={0} max={9999} value={hp} onChange={(e) => setHp(e.target.value)} className={`w-24 ${INPUT}`} />
+            {alreadyFights ? 'Vida máxima' : 'Vida'}
+            <input type="number" min={1} max={9999} value={maxHp} onChange={(e) => setMaxHp(e.target.value)} className={`w-24 ${INPUT}`} />
           </label>
           <label className="flex items-center gap-2">
             Sus turnos

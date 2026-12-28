@@ -19,13 +19,14 @@ export interface ItemStat {
 function describeUsable(usable: any, statusTemplates: any[]): { label: string; value: string } | null {
   const status = statusTemplates.find((s) => s.id === usable.statusId);
   const range = usable.range ? ` a ${usable.range} casillas` : '';
+  const orAlly = usable.target === 'ally' ? ' (a ti o a un compañero)' : '';
   switch (usable.effect) {
     case 'heal':
-      return { label: 'Cura', value: `${usable.value} HP` };
+      return { label: 'Cura', value: `${usable.value} HP${orAlly}` };
     case 'restore_mana':
-      return { label: 'Restaura', value: `${usable.value} de maná o del recurso de tu clase` };
+      return { label: 'Restaura', value: `${usable.value} de maná o del recurso de tu clase${orAlly}` };
     case 'cure_status':
-      return { label: 'Quita', value: status?.name ?? 'un estado' };
+      return { label: 'Quita', value: `${status?.name ?? 'un estado'}${orAlly}` };
     case 'apply_status': {
       const turns = usable.duration ?? status?.defaultDuration;
       const who = usable.target === 'enemies_in_range' ? ` a los enemigos${range}` : usable.target === 'enemy' ? ` a un enemigo${range}` : '';

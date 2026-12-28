@@ -84,7 +84,7 @@ const TUTORIALS = {
     chapter: 'objetos',
     steps: [
       { target: 'equipment', title: 'Lo que llevas puesto', text: 'Hay nueve huecos. Un arma a dos manos ocupa también la mano secundaria.' },
-      { target: 'backpack', title: 'Tu mochila', text: '«Equipar» te lo pone y «Usar» gasta una poción o parecido. «Dar / tirar» sirve para pasárselo a un compañero.' },
+      { target: 'backpack', title: 'Tu mochila', text: '«Equipar» te lo pone y «Usar» gasta una poción o parecido, para ti o para un compañero. «Dar / tirar» sirve para pasárselo a un compañero.' },
       { title: 'En combate', text: 'Usar un objeto o cambiar de equipo gasta tu acción secundaria, y solo puedes en tu turno.' },
     ],
   },
@@ -120,7 +120,7 @@ const TUTORIALS = {
     chapter: 'historia',
     steps: [
       { target: 'chat', title: 'Habla con el grupo', text: 'Elige el canal antes de escribir. «Privado al máster» solo lo leéis tú y el máster.' },
-      { title: 'Tira dados', text: 'Escribe /d20 para tirar uno. Valen d4, d6, d8, d10, d12, d20 y d100, de uno en uno.' },
+      { title: 'Tira dados', text: 'Escribe /d20 para tirar uno, o /3d8+2 para tirar tres y sumar 2. Valen d4, d6, d8, d10, d12, d20 y d100.' },
       { title: 'Demasiadas tiradas', text: 'Cuando haya tiradas, arriba podrás elegir si las ves todas, solo las hechas a mano o ninguna.' },
     ],
   },
@@ -128,7 +128,7 @@ const TUTORIALS = {
     name: 'Tienda',
     chapter: 'objetos',
     steps: [
-      { target: 'shop', title: 'Compra y vende', text: 'Cambia entre «Comprar» y «Vender». Cada objeto dice lo que hace y lo que cuesta.' },
+      { target: 'shop', title: 'Compra y vende', text: 'Cambia entre «Comprar» y «Vender». Cada objeto dice lo que hace, lo que cuesta y qué cambia frente a lo que llevas puesto.' },
       { title: 'Para vender algo que llevas puesto', text: 'Quítatelo antes en el inventario.' },
       { title: 'No está siempre', text: 'La tienda la abre el máster cuando llegáis a un sitio que la tiene, y se cierra al iros o al empezar un combate.' },
     ],

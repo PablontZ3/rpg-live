@@ -22,7 +22,7 @@ import { authenticateAndJoinRoom, runForClient } from '../realtime/socket-auth.u
 
 interface RollCommandDto {
   campaignCode: string;
-  command: string; // "/d20", "/d6"... (un solo dado)
+  command: string; // "/d20", "/3d8+2"...
   visibility?: DiceVisibility;
   targetUserId?: string; // con "player_only", a qué jugador se la enseña el máster
 }

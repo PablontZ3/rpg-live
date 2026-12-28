@@ -23,6 +23,13 @@ export class CreateNpcDto {
   @Max(9999, { message: 'La vida no puede pasar de 9999.' })
   currentHp?: number | null;
 
+  // Sin él, la mayor vida que haya tenido
+  @IsOptional()
+  @IsInt({ message: 'La vida máxima debe ser un número entero.' })
+  @Min(1, { message: 'La vida máxima debe ser al menos 1.' })
+  @Max(9999, { message: 'La vida máxima no puede pasar de 9999.' })
+  maxHp?: number | null;
+
   // Retrato de content/customization.json, que comprueba CampaignsService; null = la silueta
   @IsOptional() @IsString()
   portraitId?: string | null;

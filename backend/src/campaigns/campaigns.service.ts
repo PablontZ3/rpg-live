@@ -22,7 +22,8 @@ import { SplitPartyDto } from './dto/split-party.dto';
 import { isSplit, receivedBy } from './scenes';
 import { GameLockService } from '../realtime/game-lock.service';
 import { RoomService } from '../realtime/room.service';
-import { RestType } from '../characters/rest.rules';
+import { RestType, restedVitals } from '../characters/rest.rules';
+import { npcVitals } from './npc.rules';
 import { nextEnemyName } from './enemy-names';
 import { CreateQuestDto } from './dto/quest.dto';
 import { Spoils, describeSpoils, isEmpty } from '../economy/loot.rules';
@@ -289,6 +290,8 @@ export class CampaignsService {
       const resting = members.filter((m) => !busy.includes(m));
       for (const { characterId } of resting) await this.characters.rest(characterId!, type);
 
+      if (resting.length > 0) await this.restNpcs(campaignId, type);
+
       const skipped = busy.length > 0 ? ` ${busy.map((m) => m.character!.name).join(', ')}: en un combate de otra campaña, no descansa.` : '';
       if (resting.length === 0) throw new BadRequestException(`Nadie puede descansar ahora.${skipped}`);
       const text = type === 'long'
@@ -328,6 +331,14 @@ export class CampaignsService {
     });
   }
 
+  private async restNpcs(campaignId: string, type: RestType) {
+    const npcs = await this.prisma.npcInstance.findMany({ where: { campaignId, currentHp: { not: null }, maxHp: { not: null } } });
+    for (const { id, currentHp, maxHp } of npcs) {
+      const { hp } = restedVitals(type, { hp: currentHp!, mp: 0 }, { hp: maxHp!, mp: 0 });
+      if (hp !== currentHp) await this.prisma.npcInstance.update({ where: { id }, data: { currentHp: hp } });
+    }
+  }
+
   // ---------------------------------------------------------------------
   // NPC: personajes del máster. Con vida pueden entrar en combate del lado
   // del grupo; sin ella (null) solo existen en la historia.
@@ -335,17 +346,18 @@ export class CampaignsService {
 
   async createNpc(campaignId: string, masterId: string, dto: CreateNpcDto) {
     this.assertPortrait(dto.portraitId);
-    return this.change(campaignId, masterId, () => this.prisma.npcInstance.create({ data: { ...dto, campaignId } }));
+    return this.change(campaignId, masterId, () => this.prisma.npcInstance.create({ data: { ...dto, ...npcVitals(dto), campaignId } }));
   }
 
   async updateNpc(campaignId: string, masterId: string, npcId: string, dto: UpdateNpcDto) {
     this.assertPortrait(dto.portraitId);
     return this.change(campaignId, masterId, async () => {
       const npc = await this.findNpc(campaignId, npcId);
-      if (dto.currentHp !== undefined && dto.currentHp !== npc.currentHp && (await this.isNpcInCombat(npcId))) {
+      const vitals = npcVitals(dto, npc);
+      if ((vitals.currentHp !== npc.currentHp || vitals.maxHp !== npc.maxHp) && (await this.isNpcInCombat(npcId))) {
         throw new BadRequestException('Está en combate: cambia su vida desde el panel de combate.');
       }
-      return this.prisma.npcInstance.update({ where: { id: npcId }, data: dto });
+      return this.prisma.npcInstance.update({ where: { id: npcId }, data: { ...dto, ...vitals } });
     });
   }
 

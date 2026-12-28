@@ -102,7 +102,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que al subir de nivel da los puntos y suma la vida y el recurso que gana el máximo, sin curar lo demás: una misión no debe valer por un descanso largo. No levanta a un caído. La recompensa de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
 - **Cada punto gastado se anota con el nivel que lo dio** (`PointSpend`, reglas en `characters/points.rules.ts`), empezando por el nivel más bajo con puntos sin gastar. Bajar de nivel deshace justo lo de los niveles perdidos, atributos y rangos de habilidad, y al volver a subir se reparten de nuevo. Todo lo que gaste o devuelva puntos debe escribir ahí. Los personajes anteriores (`pointsTracked: false`) reciben un historial aproximado al arrancar (`guessed`). Se ve en `PointHistory`, en la ficha del jugador y en la del máster
 - **Reiniciar puntos** (`resetPoints`): el jugador recupera todos los gastados. Solo fuera de combate y con vida y recurso al máximo; si no, serviría para curarse
-- **Descanso del grupo** (`POST /campaigns/:id/rest`, reglas en `characters/rest.rules.ts`): el corto devuelve la mitad y no levanta a los caídos; el largo lo devuelve todo y los levanta. No se puede en combate
+- **Descanso del grupo** (`POST /campaigns/:id/rest`, reglas en `characters/rest.rules.ts`): el corto devuelve la mitad y no levanta a los caídos; el largo lo devuelve todo y los levanta. También a los NPC. No se puede en combate
 - **Los atributos no se reparten en pleno combate** (`allocateStatPoint`): subir Constitución curaría
 - **El modificador de atributo se frena por encima de 20** (+1 cada 4 puntos): los atributos no tienen tope y sin eso, a nivel 20, el principal acertaría siempre
 - **Los estados que quitan el turno no se encadenan** (`thenImmune` en `status_effects.json`), y el veneno y similares crecen con la vida máxima, con tope
@@ -161,6 +161,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `NpcInstance.currentHp` `null` = no combate; con vida, puede entrar en un encuentro (`npcIds` en `start_combat`)
 - Son siempre aliados: `combat.sides.ts` decide los bandos y el final del combate. No hay NPC hostiles; para eso están los enemigos
 - `controlledByMaster`: `true` = el máster juega su turno con los mismos eventos que un jugador (`basic_attack`, `move`, `end_turn`); `false` = `enemy-ai.service.ts:resolveNpcTurn`
+- `maxHp` es a lo que vuelven con los descansos del grupo (`campaigns/npc.rules.ts:npcVitals`)
 - `weaponDamage` (`NPC_DAMAGE_PATTERN`; `null` = desarmado, 1d4) y `accuracy` son su ataque. No guardan atributos: usan `NPC_STATS` (todo a 10)
 - Los estados les afectan igual que a personajes y enemigos (`StatusEffectInstance.npcInstanceId`)
 - Frontend: `frontend/src/app/master/[code]/npc-panel.tsx`. Para nombrar a un participante, usa `participantName()` de `lib/combat.ts`
@@ -178,6 +179,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 ## Chat y narración
 
 - Las tiradas a mano (`DiceRoll`) y lo que pasa en cada combate (`CombatLogEntry`) se guardan: al entrar o recargar llegan por `GET /dice/:campaignId/rolls` y por el evento `combat_log`
+- Las tiradas a mano admiten varios dados y suma, `/3d8+2` (`dice/dice.rules.ts`)
 - El máster contesta en privado con `recipientId` y enseña una tirada a un solo jugador con `player_only` y `targetUserId`
 - **Tirada contra una dificultad** (`AbilityCheck`): el máster la pide a uno o a varios (`request_check`, en `/dice`), cada jugador tira una vez con su atributo ya con el equipo (`roll_check`, reglas en `dice/check.rules.ts`) y se cierra sola cuando han tirado todos. Con `hidden`, los jugadores no reciben la dificultad (`publicCheck`). En pantalla, `check-panel.tsx` y `check-notice.tsx`
 - El chat mezcla mensajes y tiradas; cada uno elige en su navegador si ve todas, solo las hechas a mano o ninguna (`ChatPanel`)
@@ -280,10 +282,11 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `ParticipantIcon`, `EnemyIcon` y `NpcIcon` — Dibujo de cualquiera que participe en un combate, de un enemigo o de un NPC (`NpcInstance.portraitId`)
   - `PortraitPicker` — Elegir un retrato, para personajes y NPC
   - `CharacterBio` y `CharacterTitle` — Rasgos, apariencia, historia y título
-  - `CharacterEditModal` — Cambiar nombre, aspecto y personalidad, desde el lobby o la ficha
+  - `CharacterEditModal` — Cambiar nombre, aspecto y personalidad, solo desde el lobby: dentro de la partida no hay botón
   - `StartingSummary` — Con qué empieza un personaje
   - `PointHistory` — En qué se gastaron los puntos de cada nivel
   - `ItemStatsLine` — Efectos reales de un objeto (`lib/itemStats.ts`)
+  - `ItemComparisonLine` — Qué cambia frente a lo que se lleva puesto (`lib/itemComparison.ts`)
   - `Notices`, `AbsentNotice`, `OfflineTurnNotice`, `CharacterSwitchNotice` — Avisos
   - `Working` — La rueda de carga: `WorkingNotice` (abajo, en `layout.tsx`) y `LoadingText` (dentro de una sección)
   - `EquipmentSlots`, `DetailTooltip` y `DetailModal` existen pero **no se usan**: los huecos del equipo y las ventanas de detalle están escritos dentro de cada página
@@ -378,7 +381,7 @@ Hay **9 slots**:
 
 **Curar fuera de combate**: `POST /characters/:id/skills/:skillId/use` gasta el recurso y aplica solo las curas de la habilidad, a quien esté en la misma escena. En pantalla, `healing-panel.tsx`
 
-**Consumibles**: su efecto es el campo `usable` de `content/items.json`; el formato está en `backend/content/README.md`. Reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`.
+**Consumibles**: su efecto es el campo `usable` de `content/items.json`; el formato está en `backend/content/README.md`. Con `target: "ally"` valen para uno mismo o para un compañero en pie; en combate, al lado. Reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`.
 
 ## Creación de personaje
 

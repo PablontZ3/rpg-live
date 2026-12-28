@@ -25,7 +25,6 @@ import { otherScene } from '@/lib/scenes';
 import { StoryPanel } from './story-panel';
 import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
 import { ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
-import { CharacterEditModal } from '@/components/shared/CharacterEditModal';
 import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPortrait';
 import { ShopPanel } from './shop-panel';
 import { CraftingPanel } from './crafting-panel';
@@ -545,7 +544,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         )}
         {tab === 'personaje' && (
           <div className="space-y-6">
-            <StatsTab character={character} token={token} onChanged={onCharacterChanged} fullStats={fullStats} background={backgrounds.find((b) => b.id === character.backgroundId)} />
+            <StatsTab character={character} fullStats={fullStats} background={backgrounds.find((b) => b.id === character.backgroundId)} />
             <PartyPanel members={campaign.members} ownCharacterId={character.id} characterHp={characterHp} presence={presence} classTemplates={classTemplates} />
           </div>
         )}
@@ -667,12 +666,20 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
     run(() => api.equipItem(character.id, item.id, item.equippedSlot ? null : slotFor(def.equipable.slot, items), token));
   const use = (item: any, targetId?: string) => run(() => api.useItem(character.id, item.id, token, targetId));
 
-  /** Objetivos posibles de un consumible, o null si no hay que elegir */
-  function targetOptions(def: any): { id: string; name: string }[] | null {
+  /** Objetivos posibles de un consumible, o null si no hay que elegir. Con `far` sale, pero hay que acercarse */
+  function targetOptions(def: any): { id: string; name: string; far?: boolean }[] | null {
     if (def?.usable?.target === 'enemy') {
       return (combatState?.participants ?? [])
         .filter((p: any) => me && !sameSide(me, p) && isStanding(p))
         .map((p: any) => ({ id: participantEntity(p)!.id, name: participantName(p) }));
+    }
+    if (def?.usable?.target === 'ally') {
+      const allies = combatState && me
+        ? combatState.participants
+          .filter((p: any) => p.id !== me.id && sameSide(me, p) && isStanding(p) && (p.character || (p.npc && def.usable.effect !== 'restore_mana')))
+          .map((p: any) => ({ id: participantEntity(p)!.id, name: participantName(p), far: distanceBetween(me, p) > 1 }))
+        : companions.filter((c: any) => c.currentHp > 0).map((c: any) => ({ id: c.id, name: c.name }));
+      return allies.length > 0 ? [{ id: character.id, name: 'Para ti' }, ...allies] : null;
     }
     if (def?.usable?.target === 'fallen_ally') {
       const allies = combatState ? combatState.participants.filter((p: any) => me && sameSide(me, p)).map((p: any) => p.character) : companions;
@@ -688,7 +695,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
     const usable = !!(def?.usable);
     const isEquipped = item.equippedSlot !== null;
     const options = usable ? targetOptions(def) : null;
-    const targetId = options?.find((o) => o.id === targets[item.id])?.id ?? options?.[0]?.id;
+    const targetId = options?.find((o) => o.id === targets[item.id] && !o.far)?.id ?? options?.[0]?.id;
 
     return (
       <li key={item.id} className="border border-stone-700 rounded-sm p-3" title={itemTooltip(def, statusTemplates)}>
@@ -714,7 +721,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
                 className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1"
               >
                 {options.length === 0 && <option value="">Sin objetivo</option>}
-                {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                {options.map((o) => <option key={o.id} value={o.id} disabled={o.far}>{o.name}{o.far && ' (acércate)'}</option>)}
               </select>
             )}
             {usable && (
@@ -863,8 +870,7 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
   );
 }
 
-function StatsTab({ character, token, onChanged, fullStats, background }: { character: Character; token: string; onChanged: () => void; background?: { name: string; description?: string }; fullStats: { base: any; bonus: any; effective: any; critChance?: number } | null }) {
-  const [editing, setEditing] = useState(false);
+function StatsTab({ character, fullStats, background }: { character: Character; background?: { name: string; description?: string }; fullStats: { base: any; bonus: any; effective: any; critChance?: number } | null }) {
   const rows: [string, keyof typeof character][] = [
     ['FUE', 'str'], ['DES', 'dex'], ['CON', 'con'],
     ['INT', 'int'], ['SAB', 'wis'], ['CAR', 'cha'], ['VEL', 'spd'],
@@ -874,8 +880,6 @@ function StatsTab({ character, token, onChanged, fullStats, background }: { char
     <div className="space-y-4">
       <CharacterBio character={character} />
       {background && <p className="text-sm text-parchment-500"><span className="text-gold-500">{background.name}.</span> {background.description}</p>}
-      <button onClick={() => setEditing(true)} className="btn-secondary text-sm">Personalizar</button>
-      {editing && <CharacterEditModal character={character} token={token} onClose={() => setEditing(false)} onSaved={onChanged} />}
       <div data-tour="stats" className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 font-mono">
         {rows.map(([label, key]) => {
           const base = fullStats?.base?.[key] ?? (character as any)[key];

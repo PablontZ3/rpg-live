@@ -26,6 +26,14 @@ interface UseContext {
   self: Participant | null;
 }
 
+/** Quien recibe una poción. `other` es su nombre, o null si es quien la usa */
+interface Patient {
+  owner: { characterId: string } | { npcInstanceId: string };
+  other: string | null;
+  hp: number;
+  maxHp: number;
+}
+
 /** Lo que hará el objeto, ya validado: `apply` no debería fallar */
 interface ItemPlan {
   message: string;
@@ -97,31 +105,36 @@ export class CombatItemsService {
 
     switch (usable.effect) {
       case 'heal': {
-        const { currentHp } = await this.characters.findById(characterId);
-        const after = Math.min(await this.characters.getMaxHp(characterId), currentHp + usable.value);
-        if (after <= currentHp) throw new BadRequestException('Ya tienes la vida al máximo.');
+        const patient = await this.patient(ctx);
+        const after = Math.min(patient.maxHp, patient.hp + usable.value);
+        if (after <= patient.hp) throw new BadRequestException(patient.other ? `${patient.other} ya tiene la vida al máximo.` : 'Ya tienes la vida al máximo.');
         return {
-          message: `recupera ${after - currentHp} de vida.`,
-          apply: () => this.characters.setVitals(characterId, { currentHp: after }),
+          message: `${patient.other ? `${patient.other} ` : ''}recupera ${after - patient.hp} de vida.`,
+          apply: () => ('characterId' in patient.owner
+            ? this.characters.setVitals(patient.owner.characterId, { currentHp: after })
+            : this.prisma.npcInstance.update({ where: { id: patient.owner.npcInstanceId }, data: { currentHp: after } })),
         };
       }
       case 'restore_mana': {
-        const { currentMp } = await this.characters.findById(characterId);
-        const after = Math.min(await this.characters.getMaxResource(characterId), currentMp + usable.value);
-        if (after <= currentMp) throw new BadRequestException('Ya tienes el recurso al máximo.');
+        const { owner, other } = await this.patient(ctx);
+        if (!('characterId' in owner)) throw new BadRequestException(`${other} no usa ningún recurso.`);
+        const { currentMp } = await this.characters.findById(owner.characterId);
+        const after = Math.min(await this.characters.getMaxResource(owner.characterId), currentMp + usable.value);
+        if (after <= currentMp) throw new BadRequestException(other ? `${other} ya tiene el recurso al máximo.` : 'Ya tienes el recurso al máximo.');
         return {
-          message: `recupera ${after - currentMp} de recurso.`,
-          apply: () => this.characters.setVitals(characterId, { currentMp: after }),
+          message: `${other ? `${other} ` : ''}recupera ${after - currentMp} de recurso.`,
+          apply: () => this.characters.setVitals(owner.characterId, { currentMp: after }),
         };
       }
       case 'cure_status': {
         const status = this.content.findById('status_effects', usable.statusId);
-        const where = { characterId, statusId: usable.statusId };
+        const { owner, other } = await this.patient(ctx);
+        const where = { ...owner, statusId: usable.statusId };
         if ((await this.prisma.statusEffectInstance.count({ where })) === 0) {
-          throw new BadRequestException(`No tienes el estado "${status.name}".`);
+          throw new BadRequestException(`${other ? `${other} no tiene` : 'No tienes'} el estado "${status.name}".`);
         }
         return {
-          message: `se libra del estado ${status.name}.`,
+          message: `${other ? `${other} ` : ''}se libra del estado ${status.name}.`,
           apply: () => this.prisma.statusEffectInstance.deleteMany({ where }),
         };
       }
@@ -208,6 +221,45 @@ export class CombatItemsService {
     if (!affected(target)) throw new BadRequestException(`"${itemName}" solo afecta a: ${targetCategories!.join(', ')}.`);
     if (!inRange(target)) throw new BadRequestException(`Ese enemigo está demasiado lejos (alcance ${range}).`);
     return [target];
+  }
+
+  /**
+   * Quien recibe un objeto que también vale para un compañero; sin elegir a nadie, uno mismo.
+   * En combate hay que estar a su lado. A un caído no le sirve: para eso está reanimar.
+   */
+  private async patient({ characterId, usable, targetId, combat, self }: UseContext): Promise<Patient> {
+    if (!targetId || targetId === characterId || itemTarget(usable) !== 'ally') {
+      return { owner: { characterId }, other: null, ...(await this.vitalsOf(characterId)) };
+    }
+    if (!combat) {
+      const ally = await this.prisma.character.findUnique({ where: { id: targetId }, select: { name: true } });
+      if (!ally || !(await this.meet(characterId, targetId))) throw new BadRequestException('Ese compañero no está contigo.');
+      if ((await this.prisma.combatParticipant.count({ where: { characterId: targetId, combat: { status: 'ACTIVE' } } })) > 0) {
+        throw new BadRequestException(`${ally.name} está en combate.`);
+      }
+      return this.standing({ owner: { characterId: targetId }, other: ally.name, ...(await this.vitalsOf(targetId)) });
+    }
+
+    const ally = combat.participants.find((p) => (p.characterId === targetId || p.npcId === targetId) && !this.isRival(self!, p));
+    if (!ally) throw new BadRequestException('Elige a un compañero de este combate.');
+    const other = (ally.character ?? ally.npc)!.name;
+    const placed = ![ally.posX, ally.posY, self!.posX, self!.posY].includes(null);
+    if (placed && manhattan({ x: ally.posX!, y: ally.posY! }, { x: self!.posX!, y: self!.posY! }) > 1) {
+      throw new BadRequestException(`Ponte al lado de ${other} para dárselo.`);
+    }
+    if (ally.characterId) return this.standing({ owner: { characterId: targetId }, other, ...(await this.vitalsOf(targetId)) });
+    const hp = participantHp(ally);
+    return this.standing({ owner: { npcInstanceId: targetId }, other, hp, maxHp: ally.maxHp ?? hp });
+  }
+
+  private async vitalsOf(characterId: string) {
+    const { currentHp } = await this.characters.findById(characterId);
+    return { hp: currentHp, maxHp: await this.characters.getMaxHp(characterId) };
+  }
+
+  private standing(patient: Patient): Patient {
+    if (patient.hp <= 0) throw new BadRequestException(`${patient.other} ha caído: hay que reanimarle.`);
+    return patient;
   }
 
   /** Un compañero caído: del mismo combate o, fuera de él, de la misma campaña y escena */

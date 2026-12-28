@@ -53,7 +53,7 @@ interface ChatPanelProps {
   onRoll: (command: string) => boolean;
 }
 
-/** Chat de la campaña, compartido por jugador y máster. "/d20" tira un dado en vez de enviar texto. */
+/** Chat de la campaña, compartido por jugador y máster. "/d20" o "/3d8+2" tiran dados en vez de enviar texto. */
 export function ChatPanel({ messages, rolls = [], channels, privateTo, speakers, scene, describeRecipients, fill = false, error, onLoadOlder, onSend, onRoll }: ChatPanelProps) {
   const [draft, setDraft] = useState('');
   const [channel, setChannel] = useState<Channel>('GROUP');

@@ -307,6 +307,7 @@ model NpcInstance {
   portraitId         String? // retrato de content/customization.json; null = la silueta
 
   currentHp Int?
+  maxHp     Int? // a lo que vuelve con un descanso largo; null = no combate
   posX      Int?
   posY      Int?
 
