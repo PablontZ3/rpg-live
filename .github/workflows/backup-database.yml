@@ -1,0 +1,57 @@
+name: Copia diaria de la base
+
+# Guarda en Neon una copia de la base de la web y la borra sola a los 7 días.
+# Los datos no salen de Neon. Cómo se configura y se recupera: PUBLICAR.md
+on:
+  schedule:
+    - cron: '17 4 * * *' # hora UTC
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: backup-database
+
+jobs:
+  backup:
+    name: Copia en Neon
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Crear la copia
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+          BRANCHES_URL: https://console.neon.tech/api/v2/projects/nameless-base-53773880/branches
+          # Neon admite 10 ramas en el plan gratuito, contando la de la web
+          KEEP_DAYS: 7
+        run: |
+          if [ -z "$NEON_API_KEY" ]; then
+            echo "::error::Falta el secreto NEON_API_KEY. Los pasos están en PUBLICAR.md"
+            exit 1
+          fi
+
+          name="copia-$(date -u +%Y-%m-%d-%H%M)"
+          expires=$(date -u -d "+$KEEP_DAYS days" +%Y-%m-%dT%H:%M:%SZ)
+          # Sin parent_id copia la rama principal, y sin endpoints no gasta horas de cómputo.
+          # No se reintenta solo: si se cortara la respuesta, podría crear dos copias
+          status=$(curl --silent --show-error --max-time 60 --output answer.json --write-out '%{http_code}' \
+            --request POST "$BRANCHES_URL" \
+            --header "Authorization: Bearer $NEON_API_KEY" \
+            --header 'Content-Type: application/json' \
+            --data "{\"branch\":{\"name\":\"$name\",\"expires_at\":\"$expires\"}}")
+          if [ "$status" != 201 ]; then
+            echo "::error::Neon no ha creado la copia ($status): $(jq -r '.message // "sin motivo"' answer.json)"
+            exit 1
+          fi
+
+          id=$(jq -r .branch.id answer.json)
+          for _ in $(seq 20); do
+            state=$(curl --silent --show-error --max-time 30 --header "Authorization: Bearer $NEON_API_KEY" \
+              "$BRANCHES_URL/$id" | jq -r .branch.current_state) || state=unknown
+            [ "$state" = ready ] && break
+            sleep "${POLL_SECONDS:-5}"
+          done
+          if [ "$state" != ready ]; then
+            echo "::error::La copia $name no ha terminado de crearse ($state)"
+            exit 1
+          fi
+          echo "Copia $name lista. Se borra sola el $expires" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -505,6 +505,7 @@ Ver `CONEXION_EXTERNA.md` para detalles completos.
 - `npm run deploy-db` aplica las migraciones al publicar. `common/database-url.ts` quita el `-pooler` de Neon
 - Está configurado para publicar cada cambio de `main` cuando pasan las comprobaciones de GitHub. No des por hecho que ha ocurrido: míralo en Render, y si no, **Manual Deploy**
 - El disco es temporal: no guardes nada en archivos
+- **Copias de la base**: Neon deja volver 6 horas atrás, y `.github/workflows/backup-database.yml` guarda una copia diaria durante 7 días. Cómo recuperar, en `PUBLICAR.md`
 - `PrismaService` sale solo de `PrismaModule` (global). No lo pongas en los `providers` de otro módulo: abriría otro cliente
 
 ## Troubleshooting
