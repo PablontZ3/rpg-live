@@ -13,6 +13,7 @@ import dynamic from 'next/dynamic';
 import { api } from '@/lib/api';
 import { DEFAULT_PVP, PvpChoice, PvpSetup, pvpMissing, teamsFor } from './pvp-setup';
 import { teamStyle } from '@/lib/teams';
+import { useCampaignRefresh } from '@/hooks/useCampaignRefresh';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
@@ -130,23 +131,16 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   // El máster solo juega los turnos de los NPC que lleva él
   const { muted, toggleMuted } = useTurnAlert(!socket.replay && !!combatState?.participants[combatState.turnIndex]?.npc?.controlledByMaster);
 
-  // Con varios jugadores se piden muchas veces seguidas: solo vale la última, aunque una anterior tarde más
-  const latestRequest = useRef(0);
-  const refresh = useCallback((t: string) => {
-    const request = ++latestRequest.current;
-    api.getCampaign(code, t).then((c: any) => {
-      if (request !== latestRequest.current) return;
-      setLoadError(null);
-      setCampaign(c);
-      syncCharacterHp(c.members);
-    }).catch((error: any) => {
-      if (request !== latestRequest.current) return;
-      if (error.status === 401) return; // la sesión ha caducado: useSession vuelve al inicio de sesión
-      // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
-      if (error.status === 404) setCampaign(null);
-      setLoadError(error.message);
-    });
-  }, [code, syncCharacterHp]);
+  const refresh = useCampaignRefresh(code, (c) => {
+    setLoadError(null);
+    setCampaign(c);
+    syncCharacterHp(c.members);
+  }, (error) => {
+    if (error.status === 401) return; // la sesión ha caducado: useSession vuelve al inicio de sesión
+    // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
+    if (error.status === 404) setCampaign(null);
+    setLoadError(error.message);
+  });
 
   useEffect(() => {
     if (!token) return;
@@ -1143,7 +1137,7 @@ function QuestsPanel({ campaign, itemTemplates, token, onChanged }: any) {
     const { reward }: any = await api.setQuestCompleted(campaign.id, quest.id, !quest.completed, token);
     if (reward) setRewardNotice(describeReward(reward));
   });
-  const remove = (quest: any) => run(() => api.removeQuest(campaign.id, quest.id, token));
+  const remove = (quest: any) => confirm(`¿Eliminar la misión «${quest.title}»? No se puede recuperar.`) && run(() => api.removeQuest(campaign.id, quest.id, token));
 
   function togglePlayer(characterId: string) {
     setSelectedPlayers(prev =>

@@ -7,6 +7,7 @@ import { api } from '@/lib/api';
 import { rankStats, skillAtRank, skillRequiredLevel, skillWarnings } from '@/lib/skills';
 import { PointHistory } from '@/components/shared/PointHistory';
 import { characterSnapshot, describeChanges, forgetPlayed, lastSeen, rememberSeen } from '@/lib/characterChanges';
+import { useCampaignRefresh } from '@/hooks/useCampaignRefresh';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
@@ -100,23 +101,16 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   const socket = useCampaignSocket({ token: campaign ? token : null, campaignCode: code });
   const { lobby, gameStarted, campaignChangedAt, resourceUpdate, itemGranted, combatOutcome, syncCharacterHp, hydrateEvents, hydrateChat } = socket;
 
-  // Con varios jugadores se piden muchas veces seguidas: solo vale la última, aunque una anterior tarde más
-  const latestRequest = useRef(0);
-  const refreshCampaign = useCallback((t: string) => {
-    const request = ++latestRequest.current;
-    api.getCampaign(code, t).then((c: any) => {
-      if (request !== latestRequest.current) return;
-      setLoadError(null);
-      setCampaign(c);
-      syncCharacterHp(c.members);
-    }).catch((error: any) => {
-      if (request !== latestRequest.current) return;
-      if (error.status === 401) return; // la sesión ha caducado: useSession vuelve al inicio de sesión
-      // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
-      if (error.status === 404) setCampaign(null);
-      setLoadError(error.message);
-    });
-  }, [code, syncCharacterHp]);
+  const refreshCampaign = useCampaignRefresh(code, (c) => {
+    setLoadError(null);
+    setCampaign(c);
+    syncCharacterHp(c.members);
+  }, (error) => {
+    if (error.status === 401) return; // la sesión ha caducado: useSession vuelve al inicio de sesión
+    // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
+    if (error.status === 404) setCampaign(null);
+    setLoadError(error.message);
+  });
 
   useEffect(() => {
     if (!token) return;
@@ -393,7 +387,10 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   // Al empezar un combate, o al volver en mitad de uno, lo primero es verlo
   const fightingIn = combatState && myParticipant ? combatState.id : null;
   useEffect(() => {
-    if (fightingIn) setTab('mapa');
+    if (!fightingIn) return;
+    setTab('mapa');
+    // En el móvil, el turno, la vida y el mapa pasan arriba: quien estuviera a media lista vería cualquier otra cosa
+    if (window.matchMedia('(max-width: 639px)').matches) requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
   }, [fightingIn]);
 
   const [seenGift, setSeenGift] = useState<any>(null);

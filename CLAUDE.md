@@ -287,6 +287,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 
 - Cada página de interfaz (`player`, `master`) usa el hook compartido `useCampaignSocket` (`frontend/src/hooks/useCampaignSocket.ts`) para todos los namespaces de Socket.IO (`/`, `/combat`, `/chat`, `/dice`, `/narrative`, `/lobby`). No crear sockets sueltos fuera de ese hook.
 - `useCatalog(tipo)` descarga un catálogo una sola vez para todos los componentes que lo pidan; lo usan los iconos y la personalización.
+- **La campaña se vuelve a pedir con `useCampaignRefresh`**, en las pantallas del jugador y del máster: los avisos de un mismo cambio comparten petición. No llames a `api.getCampaign` suelto
 - Los catálogos (razas, clases, objetos, habilidades) se cargan vía `api.getContent(tipo)` y se resuelven por id→nombre en el cliente con `localizeName()` de `frontend/src/lib/stats.ts` — nunca mostrar el id interno (`"warrior"`) al usuario, siempre el nombre localizado (`"Guerrero"`).
 - **Componentes compartidos reutilizables** en `frontend/src/components/shared/`:
   - `StatBar` — Barras de vida/maná con colores
