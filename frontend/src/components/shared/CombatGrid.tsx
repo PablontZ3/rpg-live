@@ -19,11 +19,13 @@ interface CombatGridProps {
   objectives?: CombatObjective[] | null;
   /** Lo que acaba de cambiar la vida de cada uno: sale un momento sobre su casilla */
   changes?: { beat: number; hp: Record<string, number> };
+  /** Casillas que alcanza un área y quién recibe el golpe dentro de ella */
+  area?: { cells: Set<string>; struck: Set<string> };
   width?: number;
   height?: number;
 }
 
-export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, objectives, changes, width = 10, height = 10 }: CombatGridProps) {
+export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, objectives, changes, area, width = 10, height = 10 }: CombatGridProps) {
   const own = participants.find((p) => p.id === ownParticipantId);
   const shortNames = mapNames(participants.map(participantName));
   const cells = Array.from({ length: width * height });
@@ -48,7 +50,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
           const x = idx % width;
           const y = Math.floor(idx / width);
           const participant = getParticipantAt(x, y);
-          const isCurrentTurn = participant?.id === currentTurnParticipantId;
+          const isCurrentTurn = !!participant && participant.id === currentTurnParticipantId;
           const isCharacter = !!participant?.character;
           // Entre jugadores, el color dice quién va contigo; a quien solo mira, de qué equipo es cada uno
           const isRival = !!participant?.team && !!own && !sameSide(own, participant);
@@ -62,6 +64,9 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
           const change = participant && changes?.hp[participant.id];
           const objective = objectives?.find((o) => o.posX === x && o.posY === y && o.done < o.needed);
           const isClickable = !!onCellClick && !participant && !!reachable?.has(cellKey(x, y));
+
+          const inArea = !!area?.cells.has(cellKey(x, y));
+          const isStruck = !!participant && !!area?.struck.has(participant.id);
 
           return (
             <div
@@ -82,8 +87,10 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                     : 'border-ember-500 bg-ember-900/20'
                   : isClickable
                   ? 'border-arcane-600 bg-arcane-600/20 hover:bg-arcane-600/40 cursor-pointer hover:border-arcane-400'
+                  : inArea
+                  ? 'border-ember-600 bg-ember-600/30'
                   : 'border-stone-800 bg-stone-900'
-              }`}
+              } ${isStruck ? 'ring-2 ring-gold-500 !bg-ember-600/50' : ''}`}
               title={
                 participant
                   ? `${name} (${entity?.currentHp} HP) en (${x}, ${y})`

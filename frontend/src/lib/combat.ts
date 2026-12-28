@@ -76,6 +76,25 @@ export function distanceBetween(a: CombatParticipant, b: CombatParticipant): num
   return Math.abs(a.posX - b.posX) + Math.abs(a.posY - b.posY);
 }
 
+/**
+ * A quién más golpea un área centrada en `target`. Réplica de resolveDamageSkill en
+ * backend/src/combat/combat-attack.service.ts: solo enemigos en pie. Un
+ * encantado golpearía a los suyos, pero un jugador encantado no puede atacar.
+ */
+export function alsoStruck(actor: CombatParticipant, target: CombatParticipant, area: number | 'all', participants: CombatParticipant[]): CombatParticipant[] {
+  return participants.filter((p) =>
+    p.id !== actor.id && p.id !== target.id && isStanding(p) && !sameSide(actor, p) &&
+    (area === 'all' || distanceBetween(target, p) <= area));
+}
+
+const LISTED_NAMES = 3;
+
+/** «Goblin, Orco y 2 más» */
+export function shortList(names: string[]): string {
+  const shown = names.length > LISTED_NAMES ? [...names.slice(0, LISTED_NAMES - 1), `${names.length - LISTED_NAMES + 1} más`] : names;
+  return shown.length < 2 ? shown.join('') : `${shown.slice(0, -1).join(', ')} y ${shown[shown.length - 1]}`;
+}
+
 /** El combate es de la otra escena: a este personaje no le afecta. Réplica de backend/src/access/access.service.ts:isFightElsewhere */
 export function isFightElsewhere(participants: CombatParticipant[], members: CampaignMember[], characterId: string): boolean {
   const me = members.find((m) => m.character?.id === characterId);

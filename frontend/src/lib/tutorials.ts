@@ -158,7 +158,7 @@ const TUTORIALS = {
     chapter: 'combate',
     steps: [
       { target: 'action-tracker', title: 'Lo que puedes hacer en un turno', text: 'Una acción principal (atacar, usar una habilidad o defenderte), una secundaria (un objeto o cambiar de equipo) y moverte. En el orden que quieras.' },
-      { target: 'combat-target', title: 'Elige objetivo y ataca', text: 'Sale marcado el enemigo más cercano. El ataque básico es gratis; casi todas las habilidades gastan tu recurso. Si pasas el ratón por una, ves qué hace.' },
+      { target: 'combat-target', title: 'Elige objetivo y ataca', text: 'Sale marcado el enemigo más cercano. El ataque básico es gratis; casi todas las habilidades gastan tu recurso. Si pasas el ratón por una, ves qué hace. Las de área te enseñan en el mapa a quién alcanzan antes de usarlas.' },
       { target: 'guard', title: 'O aguanta', text: 'Defenderte reduce el daño a la mitad. Proteger a un aliado hace que te lleves tú sus golpes. Los dos duran hasta tu próximo turno.' },
       { target: 'end-turn', title: 'Termina tu turno', text: 'No acaba solo: pulsa «Terminar turno» cuando ya no quieras hacer nada más. Sale aquí cuando te toca.' },
       { title: 'Si caes', text: 'Cada turno se tira un dado por ti. Con tres éxitos te levantas; con tres fallos tendrá que reanimarte un compañero, y mientras tanto podrás animar a los demás. En los combates entre jugadores no hay estas tiradas.' },

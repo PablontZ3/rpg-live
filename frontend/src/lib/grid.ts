@@ -5,6 +5,17 @@ const MAP_SIZE = 10;
 
 export const cellKey = (x: number, y: number) => `${x},${y}`;
 
+/** Casillas a `radius` o menos de otra, sin salirse del mapa. En diagonal son 2 */
+export function cellsAround(x: number, y: number, radius: number): Set<string> {
+  const cells = new Set<string>();
+  for (let cy = Math.max(0, y - radius); cy <= Math.min(MAP_SIZE - 1, y + radius); cy++) {
+    for (let cx = Math.max(0, x - radius); cx <= Math.min(MAP_SIZE - 1, x + radius); cx++) {
+      if (Math.abs(cx - x) + Math.abs(cy - y) <= radius) cells.add(cellKey(cx, cy));
+    }
+  }
+  return cells;
+}
+
 /**
  * Casillas a las que puede ir un combatiente con el movimiento que le queda.
  * Réplica deliberada de backend/src/combat/combat.grid.ts: se anda casilla a
