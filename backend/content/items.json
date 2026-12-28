@@ -2494,5 +2494,21 @@
       "con": 4,
       "str": 2
     }
+  },
+  {
+    "id": "return_ticket",
+    "name": "Billete de Vuelta",
+    "category": "Accesorios",
+    "sellPrice": 220,
+    "description": "Amarillo, con vuestro nombre y sin fecha. Tranquiliza llevarlo en el bolsillo.",
+    "equipable": {
+      "slot": "accessory2",
+      "equipmentBonus": 2
+    },
+    "statModifiers": {
+      "cha": 3,
+      "con": 2,
+      "spd": 2
+    }
   }
 ]
