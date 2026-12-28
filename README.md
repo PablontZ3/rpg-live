@@ -29,7 +29,7 @@ de combate.
 - **14 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat, Aasimar, Firbolg, Tabaxi
 - **20 trasfondos**, que suman atributos y cambian el equipo inicial
 - **Personalización**: 77 retratos, 13 colores, 22 títulos (algunos se consiguen al subir de nivel) y 24 rasgos, sin efecto en las reglas
-- **99 enemigos**, cada uno con su nivel y su icono, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
+- **107 enemigos**, cada uno con su nivel y su icono, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
 - **282 objetos** en 7 categorías: 99 armas, 47 armaduras, 61 accesorios, 34 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros
 - **301 habilidades**: 205 de las clases y 96 solo de enemigos
 - **43 estados alterados**, **8 tiendas** y **61 recetas**
