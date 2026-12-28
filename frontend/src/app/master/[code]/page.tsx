@@ -20,7 +20,7 @@ import { OlderButton } from '@/components/shared/OlderButton';
 import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
 import { LoadingText } from '@/components/shared/Working';
-import { useTutorial } from '@/hooks/useHelp';
+import { useHelp, useTutorial } from '@/hooks/useHelp';
 import { HelpButtons, TutorialButton, TutorialOffer } from '@/components/help/HelpButtons';
 import { useOnce } from '@/hooks/useOnce';
 import { useScrollToLatest } from '@/hooks/useScrollToLatest';
@@ -68,9 +68,15 @@ const CombatGrid = dynamic(() => import('@/components/shared/CombatGrid').then(m
   ssr: false,
 });
 
-/** En el móvil el panel va por pestañas; en pantallas anchas se ve todo a la vez */
+/** El panel va por pestañas. En pantallas anchas los jugadores, el chat y los dados están siempre al lado, sin pestaña propia */
 const TABS = { historia: 'Historia', combate: 'Combate', grupo: 'Grupo', chat: 'Chat y dados' } as const;
 type MasterTab = keyof typeof TABS;
+/** En qué pestaña está lo que señala el tutorial, para abrirla */
+const TOUR_TABS: Record<string, MasterTab> = {
+  'm-adventure': 'historia', 'm-narrative': 'historia', 'm-check': 'historia', 'm-quests': 'historia',
+  'm-encounter': 'combate', 'm-combat': 'combate',
+  'm-players': 'grupo', 'm-group': 'grupo', 'm-npc': 'grupo', 'm-shop': 'grupo', chat: 'chat',
+};
 
 /**
  * Interfaz del Máster en directo (/master/[code])
@@ -156,6 +162,17 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   useEffect(() => {
     if (combatState) setShowEncounterModal(false);
   }, [combatState]);
+  const pointed = useHelp((s) => s.pointed);
+  useEffect(() => {
+    if (pointed && TOUR_TABS[pointed]) setTab(TOUR_TABS[pointed]);
+  }, [pointed]);
+  // Al cerrar el tutorial se vuelve a donde se estaba, salvo que haya empezado un combate
+  const touring = useHelp((s) => s.tutorial === 'master');
+  const beforeTour = useRef<MasterTab | null>(null);
+  useEffect(() => {
+    if (touring) beforeTour.current = tab;
+    else if (beforeTour.current && !combatState) setTab(beforeTour.current);
+  }, [touring]);
   const combatId = combatState?.id;
   useEffect(() => {
     if (combatId) setTab('combate');
@@ -238,8 +255,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const scene = otherScene(members);
   const goesOnFighting = (e: any) => e.isAlive !== false && e.currentHp > 0;
   const speakers: string[] = [...new Set<string>([...(campaign.npcs ?? []).map((n: any) => n.name), ...(campaign.enemies ?? []).filter(goesOnFighting).map((e: any) => e.displayName)].filter(Boolean))];
-  /** Oculta en el móvil lo que es de otra pestaña */
-  const inTab = (name: MasterTab) => (tab === name ? '' : 'max-lg:hidden');
+  /** Oculta lo que es de otra pestaña. «Chat y dados» solo existe en el móvil: en pantallas anchas equivale a Historia */
+  const inTab = (name: MasterTab) => (tab === name ? '' : name === 'historia' && tab === 'chat' ? 'max-lg:hidden' : 'hidden');
+  /** Los jugadores, el chat y los dados, que en una pantalla ancha están siempre al lado */
+  const beside = (name: MasterTab) => (tab === name ? '' : 'max-lg:hidden');
   const chat = (
     <ChatPanel
       fill={status !== 'LOBBY'}
@@ -305,9 +324,9 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       <div className="lg:col-span-3 space-y-2 empty:hidden">{notices}</div>
       <CampaignStatusNotice status={status} className="lg:col-span-3">Puedes consultarla, hablar por el chat y tirar dados. Para cambiar algo, reábrela.</CampaignStatusNotice>
 
-      <nav data-tour="m-tabs" aria-label="Secciones del panel" className="lg:hidden sticky top-0 z-30 bg-stone-950 flex border-b border-stone-700 text-sm font-mono">
+      <nav data-tour="m-tabs" aria-label="Secciones del panel" className="lg:col-span-3 max-lg:sticky top-0 z-30 bg-stone-950 flex border-b border-stone-700 text-sm font-mono">
         {(Object.keys(TABS) as MasterTab[]).map((name) => (
-          <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)} className={`flex-1 px-1 py-3 ${tab === name ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>
+          <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)} className={`flex-1 lg:flex-none px-1 lg:px-6 py-3 ${name === 'chat' ? 'lg:hidden' : ''} ${tab === name ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>
             {TABS[name]}{name === 'combate' && combatState && <span aria-label="en curso" className="text-ember-400"> ●</span>}
           </button>
         ))}
@@ -324,16 +343,99 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         />
       )}
 
-      <section data-tour="m-encounter" className={`panel p-4 ${combatState ? 'max-lg:order-1' : ''} ${inTab('combate')}`}>
+      {/* Los dos bloques solo existen en pantallas anchas: en el móvil sus secciones van sueltas, cada una en su pestaña */}
+      <div className="contents lg:flex lg:flex-col lg:gap-4 lg:order-last lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+      <section data-tour="m-players" className={`panel p-4 ${beside('grupo')}`}>
+        <h2 className="text-parchment-300 mb-3">Jugadores</h2>
+        <ul className="space-y-2 text-sm font-mono">
+          {members.filter((m: any) => m.character).map((m: any) => {
+            const { currentHp: hp, maxHp = 0, currentMp: mp, maxMp = 0, isAlive: alive, level, classId } = m.character;
+            const resourceName = classTemplates.find((k) => k.id === classId)?.resourceName ?? 'Recurso';
+            return (
+              <li key={m.id}>
+                <button onClick={() => setSelectedMemberId(m.id)} className="w-full flex flex-wrap justify-between gap-x-3 hover:text-gold-500 text-left">
+                  <span className={alive ? '' : 'text-parchment-700 line-through'}><PortraitIcon character={m.character} className="inline w-5 h-5 mr-2 align-text-bottom" />{m.character.name}{!isHere(m.userId) && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
+                  <span className={hp <= 0 ? 'text-ember-500' : 'text-parchment-500'}>{hp}/{Math.max(maxHp, hp)} HP</span>
+                  <span className="basis-full pl-7 text-xs text-parchment-700">Nv.{level} · {resourceName} {mp}/{Math.max(maxMp, mp)}{m.scene && ` · en «${m.scene}»`}</span>
+                </button>
+              </li>
+            );
+          })}
+          {members.filter((m: any) => m.character).length === 0 && <li className="text-parchment-700">Nadie con personaje asignado todavía.</li>}
+        </ul>
+        <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
+      </section>
+      <section className={`panel p-4 flex flex-col lg:grow lg:min-h-[17rem] ${beside('chat')}`}>
+        <h2 className="text-parchment-300 mb-3">Chat</h2>
+        {chat}
+      </section>
+      <section className={`panel p-4  ${beside('chat')}`}>
+        <h2 className="text-parchment-300 mb-3">Dados</h2>
+        <DicePanel onRoll={rollDice} rolls={diceRolls} players={members.map((m: any) => ({ userId: m.userId, name: m.character?.name ?? m.user?.displayName ?? 'Jugador' }))} />
+      </section>
+      </div>
+      <div className="contents lg:flex lg:flex-col lg:gap-4 lg:col-span-2">
+      <section data-tour="m-adventure" className={`panel p-4 ${inTab('historia')}`}>
+        <h2 className="text-parchment-300 mb-3">Aventura preparada</h2>
+        <fieldset disabled={finished} className="contents">
+          <AdventurePanel
+            campaignId={campaign.id}
+            characters={members.filter((m: any) => m.character).map((m: any) => m.character)}
+            itemTemplates={itemTemplates}
+            enemyTemplates={enemyTemplates}
+            enemies={campaign.enemies ?? []}
+            saved={campaign.adventure}
+            members={members}
+            events={events}
+            quests={campaign.quests ?? []}
+            npcs={campaign.npcs ?? []}
+            combat={combatState}
+            outcome={combatOutcome}
+            onResolve={resolveEventLive}
+            checks={checks}
+            canFight={!combatState && !stopped}
+            token={token}
+            onNarrate={(event) => raiseEvent({ campaignId: campaign.id, ...event })}
+            onRequestCheck={(check) => sendCheck('request_check', check)}
+            onEnemiesPlaced={(ids, initiative) => { clearCombatError(); setPlacedEnemies(ids); setAdvantage(initiative); setShowEncounterModal(true); }}
+            onChanged={() => { refresh(token); notifyCampaignChanged(); }}
+          />
+        </fieldset>
+      </section>
+      <section data-tour="m-narrative" className={`panel p-4 ${inTab('historia')}`}>
+        <h2 className="text-parchment-300 mb-3">Narrativa</h2>
+        <fieldset disabled={finished} className="contents">
+          <button onClick={() => setShowNarrativeModal(true)} className="btn-primary mb-4">Nuevo evento narrativo</button>
+          <EventLog events={events} members={members} itemTemplates={itemTemplates} token={token} onResolve={resolveEventLive} onItemGranted={() => { refresh(token); notifyCampaignChanged(); }} />
+        </fieldset>
+        {/* Fuera del fieldset: una campaña terminada también se puede releer */}
+        {socket.hasOlderEvents && <div className="mt-3"><OlderButton label="Ver lo narrado antes" onLoad={() => socket.loadOlderEvents(campaign.id)} /></div>}
+      </section>
+      <section data-tour="m-check" className={`panel p-4 ${inTab('historia')}`}>
+        <h2 className="text-parchment-300 mb-3">Pedir una tirada</h2>
+        <fieldset disabled={finished} className="contents">
+          <CheckPanel
+            checks={checks}
+            characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name }))}
+            error={checkError}
+            onClearError={clearCheckError}
+            onRequest={(check) => sendCheck('request_check', check)}
+            onClose={(checkId) => sendCheck('close_check', { checkId })}
+          />
+        </fieldset>
+      </section>
+      <section data-tour="m-quests" className={`panel p-4 ${inTab('historia')}`}>
+        <h2 className="text-parchment-300 mb-3">Misiones</h2>
+        <fieldset disabled={finished} className="contents">
+          <QuestsPanel campaign={campaign} itemTemplates={itemTemplates} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
+        </fieldset>
+      </section>
+      <section data-tour="m-encounter" className={`panel p-4 ${combatState ? 'hidden' : inTab('combate')}`}>
         <h2 className="text-parchment-300 mb-3">Encuentro</h2>
-        <p className="text-sm text-parchment-500 mb-3">
-          Una campaña vive muchos combates a lo largo de la historia. Abre el constructor de encuentros para elegir quién participa, añadir enemigos nuevos del catálogo y aplicar modificadores antes de tirar iniciativa.
-        </p>
         <button onClick={() => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setShowEncounterModal(true); }} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
           {combatState ? 'Ya hay un combate en curso' : finished ? 'Reabre la campaña para combatir' : stopped ? 'Reanuda la partida para combatir' : 'Nuevo encuentro'}
         </button>
       </section>
-
       <section data-tour="m-combat" className={`panel p-4 ${inTab('combate')}`}>
         <div className="flex items-center justify-between gap-3 mb-3">
           <h2 className="text-parchment-300">Combate activo</h2>
@@ -389,89 +491,15 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <p className="text-parchment-700 text-sm">Ningún combate en curso.</p>
         )}
       </section>
-
-      <section className={`panel p-4 flex flex-col ${inTab('chat')}`}>
-        <h2 className="text-parchment-300 mb-3">Dados</h2>
-        <DicePanel onRoll={rollDice} rolls={diceRolls} players={members.map((m: any) => ({ userId: m.userId, name: m.character?.name ?? m.user?.displayName ?? 'Jugador' }))} />
+      <section data-tour="m-group" className={`panel p-4 ${inTab('grupo')}`}>
+        <h2 className="text-parchment-300">Acciones del grupo</h2>
+        <div className="lg:grid lg:grid-cols-2 lg:gap-x-6">
+          <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
+          <PartyAward campaignId={campaign.id} disabled={finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
+          <SplitParty campaignId={campaign.id} members={members} disabled={finished} token={token} onChanged={() => refresh(token)} />
+        </div>
       </section>
-
-      <section data-tour="m-narrative" className={`lg:col-span-2 panel p-4 ${inTab('historia')}`}>
-        <h2 className="text-parchment-300 mb-3">Narrativa</h2>
-        <fieldset disabled={finished} className="contents">
-          <button onClick={() => setShowNarrativeModal(true)} className="btn-primary mb-4">Nuevo evento narrativo</button>
-          <EventLog events={events} members={members} itemTemplates={itemTemplates} token={token} onResolve={resolveEventLive} onItemGranted={() => { refresh(token); notifyCampaignChanged(); }} />
-        </fieldset>
-        {/* Fuera del fieldset: una campaña terminada también se puede releer */}
-        {socket.hasOlderEvents && <div className="mt-3"><OlderButton label="Ver lo narrado antes" onLoad={() => socket.loadOlderEvents(campaign.id)} /></div>}
-      </section>
-
-      <section data-tour="m-players" className={`panel p-4 ${inTab('grupo')}`}>
-        <h2 className="text-parchment-300 mb-3">Jugadores</h2>
-        <ul className="space-y-2 text-sm font-mono">
-          {members.filter((m: any) => m.character).map((m: any) => {
-            const { currentHp: hp, maxHp = 0, currentMp: mp, maxMp = 0, isAlive: alive, level, classId } = m.character;
-            const resourceName = classTemplates.find((k) => k.id === classId)?.resourceName ?? 'Recurso';
-            return (
-              <li key={m.id}>
-                <button onClick={() => setSelectedMemberId(m.id)} className="w-full flex flex-wrap justify-between gap-x-3 hover:text-gold-500 text-left">
-                  <span className={alive ? '' : 'text-parchment-700 line-through'}><PortraitIcon character={m.character} className="inline w-5 h-5 mr-2 align-text-bottom" />{m.character.name}{!isHere(m.userId) && <span className="text-xs text-parchment-700"> (sin conexión)</span>}</span>
-                  <span className={hp <= 0 ? 'text-ember-500' : 'text-parchment-500'}>{hp}/{Math.max(maxHp, hp)} HP</span>
-                  <span className="basis-full pl-7 text-xs text-parchment-700">Nv.{level} · {resourceName} {mp}/{Math.max(maxMp, mp)}{m.scene && ` · en «${m.scene}»`}</span>
-                </button>
-              </li>
-            );
-          })}
-          {members.filter((m: any) => m.character).length === 0 && <li className="text-parchment-700">Nadie con personaje asignado todavía.</li>}
-        </ul>
-        <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
-        <PartyAward campaignId={campaign.id} disabled={finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
-        <SplitParty campaignId={campaign.id} members={members} disabled={finished} token={token} onChanged={() => refresh(token)} />
-        <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
-      </section>
-
-      <section data-tour="m-adventure" className={`panel p-4 lg:col-span-3 ${inTab('historia')}`}>
-        <h2 className="text-parchment-300 mb-3">Aventura preparada</h2>
-        <fieldset disabled={finished} className="contents">
-          <AdventurePanel
-            campaignId={campaign.id}
-            characters={members.filter((m: any) => m.character).map((m: any) => m.character)}
-            itemTemplates={itemTemplates}
-            enemyTemplates={enemyTemplates}
-            enemies={campaign.enemies ?? []}
-            saved={campaign.adventure}
-            members={members}
-            events={events}
-            quests={campaign.quests ?? []}
-            npcs={campaign.npcs ?? []}
-            combat={combatState}
-            outcome={combatOutcome}
-            onResolve={resolveEventLive}
-            checks={checks}
-            canFight={!combatState && !stopped}
-            token={token}
-            onNarrate={(event) => raiseEvent({ campaignId: campaign.id, ...event })}
-            onRequestCheck={(check) => sendCheck('request_check', check)}
-            onEnemiesPlaced={(ids, initiative) => { clearCombatError(); setPlacedEnemies(ids); setAdvantage(initiative); setShowEncounterModal(true); }}
-            onChanged={() => { refresh(token); notifyCampaignChanged(); }}
-          />
-        </fieldset>
-      </section>
-
-      <section data-tour="m-check" className={`panel p-4 lg:col-span-3 ${inTab('historia')}`}>
-        <h2 className="text-parchment-300 mb-3">Pedir una tirada</h2>
-        <fieldset disabled={finished} className="contents">
-          <CheckPanel
-            checks={checks}
-            characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name }))}
-            error={checkError}
-            onClearError={clearCheckError}
-            onRequest={(check) => sendCheck('request_check', check)}
-            onClose={(checkId) => sendCheck('close_check', { checkId })}
-          />
-        </fieldset>
-      </section>
-
-      <section data-tour="m-npc" className={`lg:col-span-2 panel p-4 ${inTab('grupo')}`}>
+      <section data-tour="m-npc" className={`panel p-4 ${inTab('grupo')}`}>
         <h2 className="text-parchment-300 mb-3">NPC</h2>
         <fieldset disabled={finished} className="contents">
           <NpcPanel
@@ -483,25 +511,13 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           />
         </fieldset>
       </section>
-
-      <section className={`panel p-4 flex flex-col ${inTab('chat')}`}>
-        <h2 className="text-parchment-300 mb-3">Chat</h2>
-        {chat}
-      </section>
-
-      <section data-tour="m-shop" className={`panel p-4 lg:col-span-3 ${inTab('grupo')}`}>
+      <section data-tour="m-shop" className={`panel p-4 ${inTab('grupo')}`}>
         <h2 className="text-parchment-300 mb-3">Tienda</h2>
         <fieldset disabled={finished} className="contents">
           <ShopControl campaignId={campaign.id} openShopId={campaign.openShopId} itemTemplates={itemTemplates} token={token} onChanged={() => refresh(token)} />
         </fieldset>
       </section>
-
-      <section data-tour="m-quests" className={`panel p-4 lg:col-span-3 ${inTab('historia')}`}>
-        <h2 className="text-parchment-300 mb-3">Misiones</h2>
-        <fieldset disabled={finished} className="contents">
-          <QuestsPanel campaign={campaign} itemTemplates={itemTemplates} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
-        </fieldset>
-      </section>
+      </div>
 
       {showEncounterModal && (
         <EncounterModal
@@ -1119,6 +1135,27 @@ function QuestsPanel({ campaign, itemTemplates, token, onChanged }: any) {
 
   return (
     <div className="space-y-4">
+      {error && <p role="alert" className="text-ember-400 text-sm">{error}</p>}
+      {rewardNotice && <button role="status" onClick={() => setRewardNotice(null)} className="block w-full text-left text-sm text-arcane-400 bg-arcane-500/10 border border-arcane-500 rounded-sm px-3 py-2">{rewardNotice} (toca para cerrar)</button>}
+
+      <ul className="space-y-2 text-sm">
+        {quests.map((q: any) => (
+          <li key={q.id} className="flex items-center flex-wrap justify-between gap-2 border border-stone-700 rounded-sm p-2">
+            <div className="flex-1 min-w-[10rem]">
+              <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
+              {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
+              {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">🎯 {questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} ${q.selectedPlayers.length === 1 ? 'jugador' : 'jugadores'})` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
+            </div>
+            <div className="flex gap-2 text-xs shrink-0">
+              <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>
+              <button onClick={() => remove(q)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
+            </div>
+          </li>
+        ))}
+        {quests.length === 0 && <li className="text-parchment-700">Todavía no hay misiones.</li>}
+      </ul>
+      <details>
+        <summary className="cursor-pointer text-sm text-parchment-300 mb-2">Añadir una misión</summary>
       <div className="space-y-2">
         <div className="flex gap-2 flex-wrap">
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Título de la misión" className="flex-1 min-w-[160px] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm" />
@@ -1157,28 +1194,9 @@ function QuestsPanel({ campaign, itemTemplates, token, onChanged }: any) {
           </div>
         )}
 
-        {error && <p className="text-ember-400 text-xs">{error}</p>}
         <button onClick={create} className="btn-primary text-sm block">Añadir misión</button>
       </div>
-
-      {rewardNotice && <button role="status" onClick={() => setRewardNotice(null)} className="block w-full text-left text-sm text-arcane-400 bg-arcane-500/10 border border-arcane-500 rounded-sm px-3 py-2">{rewardNotice} (toca para cerrar)</button>}
-
-      <ul className="space-y-2 text-sm">
-        {quests.map((q: any) => (
-          <li key={q.id} className="flex items-center flex-wrap justify-between gap-2 border border-stone-700 rounded-sm p-2">
-            <div className="flex-1 min-w-[10rem]">
-              <p className={q.completed ? 'line-through text-parchment-700' : 'text-parchment-100'}>{q.title}</p>
-              {q.description && <p className="text-xs text-parchment-700">{q.description}</p>}
-              {questReward(q, itemTemplates) && <p className="text-xs text-arcane-400 mt-1">🎯 {questReward(q, itemTemplates)} {q.rewardGranted ? 'ya entregada' : 'al completar'}{q.selectedPlayers?.length > 0 ? ` (${q.selectedPlayers.length} ${q.selectedPlayers.length === 1 ? 'jugador' : 'jugadores'})` : ' (todos)'}{!q.rewardGranted && '. Solo para quien esté conectado o se haya ido hace menos de un minuto.'}</p>}
-            </div>
-            <div className="flex gap-2 text-xs shrink-0">
-              <button onClick={() => toggle(q)} className="btn-secondary px-2 py-1">{q.completed ? 'Reabrir' : 'Completar'}</button>
-              <button onClick={() => remove(q)} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
-            </div>
-          </li>
-        ))}
-        {quests.length === 0 && <li className="text-parchment-700">Todavía no hay misiones.</li>}
-      </ul>
+      </details>
     </div>
   );
 }
@@ -1192,7 +1210,7 @@ function describeReward({ text, rewarded, absent }: { text: string; rewarded: st
 }
 
 function CombatControl({ combatState, combatLog, acting, presence, latecomers, statusTemplates, maxHpOf, onEnemyLeaves, onAddObjective, onRemoveObjective, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
-  const [showMap, setShowMap] = useState(false);
+  const [showMap, setShowMap] = useState(() => window.matchMedia('(min-width: 1024px)').matches); // en el móvil taparía a los participantes
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const standing = combatState.participants.filter(isStanding);
   const fallen = combatState.participants.filter((p: CombatParticipant) => !isStanding(p));
@@ -1241,20 +1259,21 @@ function CombatControl({ combatState, combatLog, acting, presence, latecomers, s
         </fieldset>
       )}
 
-      {showMap && (
-        <div className="border border-stone-700 rounded-sm p-3 bg-stone-900">
-          <MapTab combatState={combatState} mover={npcTurn} onCellClick={npcTurn?.movementLeft > 0 && !acting ? (x, y) => onNpcMove(npcTurn.id, x, y) : undefined} />
-        </div>
-      )}
-
+      <div className={showMap ? 'space-y-3 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-4 [&>*]:min-w-0' : ''}>
+        {showMap && (
+          <div className="border border-stone-700 rounded-sm p-3 bg-stone-900">
+            <MapTab combatState={combatState} mover={npcTurn} onCellClick={npcTurn?.movementLeft > 0 && !acting ? (x, y) => onNpcMove(npcTurn.id, x, y) : undefined} />
+          </div>
+        )}
+  
+        <ul data-tour="c-participants" className="space-y-3 max-h-96 xl:max-h-[34rem] overflow-y-auto">
+          {standing.map(row)}
+          {fallen.length > 0 && <li className="pt-2 border-t border-stone-700 text-xs text-parchment-500">Fuera de combate ({fallen.length})</li>}
+          {fallen.map(row)}
+        </ul>
+      </div>
       <CombatObjectives objectives={combatState.objectives} onRemove={onRemoveObjective} />
       <CombatFeed entries={combatLog} />
-
-      <ul data-tour="c-participants" className="space-y-3 max-h-96 overflow-y-auto">
-        {standing.map(row)}
-        {fallen.length > 0 && <li className="pt-2 border-t border-stone-700 text-xs text-parchment-500">Fuera de combate ({fallen.length})</li>}
-        {fallen.map(row)}
-      </ul>
       <ObjectiveForm onAdd={onAddObjective} />
       {latecomers.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -1346,7 +1365,7 @@ function DicePanel({ onRoll, rolls, players }: DicePanelProps) {
         )}
       </div>
       {/* Junto a un combate la fila crece: la lista ocupa todo ese alto, sin estirarla ella */}
-      <div {...scroll} className="max-h-40 lg:max-h-none lg:basis-40 lg:grow lg:min-h-0 overflow-y-auto">
+      <div {...scroll} className="max-h-40 lg:max-h-24 overflow-y-auto">
         <ul aria-label="Tiradas" className="space-y-1 font-mono text-xs text-parchment-500">
           {rolls.map((r, i) => <li key={r.id ?? `${r.createdAt}-${i}`} className="break-words">{r.expression} → {r.result} <span className="text-parchment-700">{rollAuthor(r)}</span></li>)}
         </ul>

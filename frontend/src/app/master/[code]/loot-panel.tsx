@@ -36,7 +36,7 @@ export function LootPanel({ campaignId, characters, itemTemplates, token, combat
   const [rest, setRest] = useState<Rest | ''>(''); // se recuerda para la próxima victoria
   const { run, busy, notice } = useAction(() => { load(); onChanged(); });
 
-  /** Reparte y, si se ha elegido, descansan: así no hay que ir después a «Jugadores» */
+  /** Reparte y, si se ha elegido, descansan: así no hay que ir después a «Grupo» */
   async function share(loot: PendingLoot, shares: any[]) {
     const given: any = await api.distributeLoot(campaignId, loot.combatId, shares, token);
     if (!rest || combatId) return given;
@@ -50,7 +50,7 @@ export function LootPanel({ campaignId, characters, itemTemplates, token, combat
     }
   }
 
-  // Fuera de las pestañas del móvil: tras ganar se ve sin buscarlo
+  // Fuera de las pestañas: tras ganar se ve sin buscarlo
   if (pending.length === 0) return <div className="lg:col-span-3 empty:hidden">{notice}</div>;
   return (
     <section aria-label="Botín por repartir" className="lg:col-span-3 panel p-4 border-gold-500 space-y-3">

@@ -417,8 +417,8 @@ El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raz
 ## Pantallas de la partida
 
 - **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y el contenido de la pestaña pasan por delante de lo demás (`UP_FRONT`). Allí las pestañas son una fila fija abajo, y `openTab` lleva hasta su contenido; fuera del combate, Fabricar y, si el máster la abre, Tienda
-- **Máster** (`/master/[code]`), todo en una página, y por pestañas en el móvil (`TABS`): jugadores, misiones, enemigos, NPC, narración, aventura preparada, tienda, chat y dados. Las aventuras y las tiendas se eligen en un desplegable. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
-- En combate, el máster despliega el mapa con "Ver Mapa"
+- **Máster** (`/master/[code]`), por pestañas (`TABS`): Historia (aventura preparada, narrativa, tiradas y misiones), Combate y Grupo (descanso, premios, NPC y tienda). En pantallas anchas, jugadores, chat y dados van siempre a la derecha; en el móvil, en Grupo y en Chat y dados. Si el tutorial señala algo de otra pestaña, `TOUR_TABS` la abre. Las aventuras y las tiendas se eligen en un desplegable. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
+- En combate, el máster tiene el mapa junto a los participantes; en el móvil lo despliega con "Ver Mapa"
 
 ## Migraciones
 

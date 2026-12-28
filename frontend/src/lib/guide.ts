@@ -356,13 +356,12 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Tu panel',
         list: [
-          'Encuentro y Combate activo: preparar y dirigir combates.',
-          'Narrativa: contar lo que pasa y plantear decisiones.',
-          'Aventura preparada: una historia ya escrita, para no empezar de cero.',
-          'En el móvil, todo esto va en cuatro pestañas: Historia, Combate, Grupo, y Chat y dados.',
-          'Dados: tira uno o varios, con lo que quieras sumar, a la vista de todos, solo para ti o para un jugador.',
-          'Jugadores: sus fichas, el descanso y lo que das a todo el grupo.',
-          'Pedir una tirada, NPC, Tienda, Misiones y Chat.',
+          'Historia: la aventura preparada, contar lo que pasa y plantear decisiones, pedir una tirada y las misiones.',
+          'Combate: preparar un encuentro y dirigirlo, con el mapa. Se abre sola al empezar.',
+          'Grupo: el descanso, lo que das a todos a la vez, separar al grupo, los NPC y la tienda.',
+          'A la derecha, siempre a la vista: los jugadores, el chat y los dados. Pulsa un nombre para abrir su ficha.',
+          'En el móvil, los jugadores están en «Grupo», y el chat y los dados tienen su propia pestaña.',
+          'Los dados: uno o varios, con lo que quieras sumar, a la vista de todos, solo para ti o para un jugador.',
         ],
       },
       {
@@ -382,7 +381,7 @@ export const GUIDE: GuideChapter[] = [
           'Cuenta dónde están y qué ven, con «Nuevo evento narrativo».',
           'Cuando intenten algo que pueda salir mal, pide una tirada.',
           'Si llega la pelea, prepara un encuentro.',
-          'Al ganar, reparte el botín y, si quieres, descansad a la vez. En «Jugadores» puedes dar experiencia y oro a todo el grupo cuando se lo gane de otra forma.',
+          'Al ganar, reparte el botín y, si quieres, descansad a la vez. En «Grupo» puedes dar experiencia y oro a todo el grupo cuando se lo gane de otra forma.',
           'Dales un descanso, abre una tienda si llegan a un pueblo y completa la misión.',
         ],
       },
@@ -392,7 +391,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Separar al grupo',
-        text: ['En «Jugadores», «Separar al grupo» manda a algunos a otro sitio. Desde entonces, al narrar o escribir al grupo eliges a qué escena. Solo puede haber un combate a la vez. «Reunir al grupo» los junta de nuevo.'],
+        text: ['En «Grupo», «Separar al grupo» manda a algunos a otro sitio. Desde entonces, al narrar o escribir al grupo eliges a qué escena. Solo puede haber un combate a la vez. «Reunir al grupo» los junta de nuevo.'],
       },
       {
         title: 'Pausar y terminar',
@@ -478,7 +477,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Misiones',
-        text: ['Al crear una, abre «Recompensa» para añadir experiencia, oro u objetos, y elige quién la recibe. Se entrega al pulsar «Completar», una sola vez aunque la reabras. Solo llega a quien está conectado o se ha ido hace menos de un minuto; te decimos quién se la ha perdido.'],
+        text: ['En «Historia», «Añadir una misión». Abre «Recompensa» para añadir experiencia, oro u objetos, y elige quién la recibe. Se entrega al pulsar «Completar», una sola vez aunque la reabras. Solo llega a quien está conectado o se ha ido hace menos de un minuto; te decimos quién se la ha perdido.'],
       },
       {
         title: 'Tiendas',
