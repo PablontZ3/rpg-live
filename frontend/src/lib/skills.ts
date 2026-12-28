@@ -31,7 +31,7 @@ function areaText(area: number | 'all'): string {
 export function skillWarnings(s: any): string[] {
   const warnings: string[] = [];
   if (s.accuracyBonus < 0) warnings.push(`${signed(s.accuracyBonus)} para acertar`);
-  if (s.area) warnings.push(s.area === 'all' ? 'a todos' : 'en área');
+  if (s.area) warnings.push(s.area === 'all' ? 'a todos' : `área ${s.area}`);
   return warnings;
 }
 

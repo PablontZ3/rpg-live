@@ -244,6 +244,13 @@ export const GUIDE: GuideChapter[] = [
         ],
       },
       {
+        title: 'Habilidades de área',
+        text: [
+          'Golpean al objetivo que eliges y a los enemigos que tenga cerca. «Área 1» llega a los que están pegados a él, sin contar las diagonales; «área 2», a los que están a dos casillas, diagonales incluidas. «A todos» alcanza a todos los enemigos.',
+          'El botón dice a quién más dará, y al pulsarlo ves en el mapa las casillas que alcanza, con «Usar» y «Cancelar». Se tira aparte contra cada uno.',
+        ],
+      },
+      {
         title: 'Atacar a un aliado',
         text: ['Se puede: elígelo en el desplegable de objetivos y confirma. Las habilidades de área solo alcanzan a los enemigos.'],
       },

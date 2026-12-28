@@ -11,7 +11,7 @@ import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
 import { formatItemStatsMultiline } from '@/lib/itemStats';
-import { deathSaveText, guardianOf, describePvp, distanceBetween, isFightElsewhere, isOffline, isOut, isStanding, participantEntity, participantName, sameSide } from '@/lib/combat';
+import { alsoStruck, deathSaveText, guardianOf, describePvp, distanceBetween, isFightElsewhere, isOffline, isOut, isStanding, participantEntity, participantName, sameSide, shortList } from '@/lib/combat';
 import { cellKey, reachableCells } from '@/lib/grid';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
@@ -49,6 +49,7 @@ import { AuthGate } from '@/components/shared/AuthGate';
 import { SessionButtons } from '@/components/shared/SessionButtons';
 import { CampaignImage } from '@/components/shared/CampaignImage';
 import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
+import { AreaPreviewDialog } from '@/components/shared/AreaPreviewDialog';
 import { TargetSelect, sortTargets } from '@/components/shared/TargetSelect';
 import { questReward } from '@/lib/quests';
 import { GuardControls } from '@/components/shared/GuardControls';
@@ -937,9 +938,13 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
   }, []);
 
   const [friendlyFire, setFriendlyFire] = useState<FriendlyFire | null>(null);
+  const [areaPreview, setAreaPreview] = useState<{ skillId: string; targetId: string } | null>(null);
   // Si acaba el turno con la confirmación abierta, ya no hay nada que confirmar
   useEffect(() => {
-    if (!myTurn) setFriendlyFire(null);
+    if (!myTurn) {
+      setFriendlyFire(null);
+      setAreaPreview(null);
+    }
   }, [myTurn]);
 
   const skillTree = <SkillTree characterId={character.id} token={token} version={`${character.level}-${character.skillPoints}`} onSkillChosen={onCharacterChanged} />;
@@ -996,6 +1001,9 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
   // Si el elegido ha caído o aún no hay ninguno, el enemigo más cercano; nunca un aliado sin haberlo elegido
   const target = targets.find((p) => p.id === targetId) ?? targets.find((p) => !sameSide(myParticipant, p));
 
+  const previewSkill = learnedSkills.find((s: any) => s.id === areaPreview?.skillId);
+  const previewTarget = targets.find((p) => p.id === areaPreview?.targetId && isStanding(p)); // si cae mientras lo piensa, se cierra
+
   const guardian = guardianOf(myParticipant, combatState.participants);
   const isMate = !!target && sameSide(myParticipant, target);
 
@@ -1017,19 +1025,24 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
       detailedDesc += `\n[${skill.currentRank}/${skill.maxRank}]`;
     }
 
+    const hasRadius = typeof skill.area === 'number';
+    const others = hasRadius ? alsoStruck(myParticipant, target, skill.area, combatState.participants) : [];
+
     return (
       <SkillTooltip key={skill.id} description={detailedDesc}>
         <button
           disabled={!actionAvailable || !affordable || locked}
           onClick={() => {
             const use = () => onUseSkill(skill.id, target.id);
-            if (targetOf(skill) === 'enemy') attack(skill.name, target, use);
+            if (hasRadius) setAreaPreview({ skillId: skill.id, targetId: target.id });
+            else if (targetOf(skill) === 'enemy') attack(skill.name, target, use);
             else use();
           }}
           className="btn-secondary text-xs disabled:opacity-40"
         >
           {locked && '🔒 '}{skill.name}{rankDisplay} {locked ? `(nivel ${requiredLevel})` : skill.cost !== undefined ? `(${skill.cost === 0 ? 'Gratis' : `${skill.cost} ${resourceName}`})` : ''}
           {skillWarnings(skill).map((w) => <span key={w} className={w.startsWith('−') ? 'text-ember-400' : 'text-arcane-400'}> · {w}</span>)}
+          {hasRadius && <span className="text-arcane-400"> · {others.length > 0 ? `también a ${shortList(others.map(participantName))}` : 'a nadie más'}</span>}
         </button>
       </SkillTooltip>
     );
@@ -1097,6 +1110,18 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
         )}
       </fieldset>
       <FriendlyFireDialog pending={friendlyFire} onClose={() => setFriendlyFire(null)} />
+      {previewSkill && previewTarget && (
+        <AreaPreviewDialog
+          actor={myParticipant}
+          target={previewTarget}
+          participants={combatState.participants}
+          skillName={previewSkill.name}
+          area={previewSkill.area}
+          disabled={acting || !actionAvailable}
+          onConfirm={() => onUseSkill(previewSkill.id, previewTarget.id)}
+          onClose={() => setAreaPreview(null)}
+        />
+      )}
       {character.skillPoints > 0 && (
         <details className="border border-gold-600 rounded-sm p-3">
           <summary className="cursor-pointer text-sm text-gold-500">Tienes {character.skillPoints} {character.skillPoints === 1 ? 'punto' : 'puntos'} de habilidad: abrir el árbol</summary>
