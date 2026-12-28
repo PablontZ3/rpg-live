@@ -277,6 +277,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 ## Guía y tutoriales
 
 - **Guía**: `frontend/src/lib/guide.ts` (capítulos y buscador). Se abre con el botón «Guía», encima de la partida para no cortar la conexión, y en `/guia` sin iniciar sesión (`/guia#combate`)
+- **Catálogos de la guía** (clases, razas, trasfondos, habilidades, enemigos, objetos, recetas y estados): `frontend/src/lib/compendium.ts` los monta con los JSON, así que el contenido nuevo sale solo. Un campo nuevo en un JSON sí hay que contarlo ahí, y un tipo de estado, en `lib/statusText.ts`. Las cifras, habilidades y botín de los enemigos van ocultos (`secrets`) hasta que se piden, para no destripar la partida
 - **Tutoriales**: `frontend/src/lib/tutorials.ts`, uno por pantalla. Cada paso señala el elemento con ese `data-tour`; si no está, sale en el centro
 - **Si cambias una pantalla o una regla, cambia su tutorial y su capítulo.** Una pantalla nueva necesita los suyos: `useTutorial(id)` y `HelpButtons` o `TutorialButton`
 - Se abren solos la primera vez, y nunca en combate (`quiet`): ahí se ofrecen con `TutorialOffer`, para no tapar el turno. Si la pantalla cambia a medias, vuelven a salir

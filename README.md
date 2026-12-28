@@ -178,7 +178,7 @@ Gana el último en pie o el último equipo. No entran enemigos ni NPC.
 
 ## Detalles de uso
 
-- **Ayuda**: cada pantalla se explica sola la primera vez. «Tutorial» lo repite y «Guía» abre la guía completa, con buscador
+- **Ayuda**: cada pantalla se explica sola la primera vez. «Tutorial» lo repite y «Guía» abre la guía completa, con buscador y catálogos de clases, razas, habilidades, enemigos, objetos, recetas y estados
 - **Crear personaje**: 6 pasos (nombre, raza, clase, trasfondo, aspecto y personalidad), con vuelta atrás
 - **Auto-guardado**: personajes y campañas se guardan al pulsar **Enter** o al salir del campo. **Escape** descarta los cambios de un personaje
 - **Salir de una partida**: "← Lobby" no cierra la sesión; "Cerrar sesión" sí. La sesión caduca a los 7 días
