@@ -72,6 +72,8 @@ servidor, así que mejor fuera de una partida.
 - **Si se reinicia a mitad de un combate**, el combate sigue donde estaba cuando alguien vuelve a entrar.
 - **La base no caduca**: 1 GB y 100 horas de cómputo al mes, que dan para unas 400 horas de servidor despierto.
   No dejes una ventana abierta día y noche: si se agotan, la base se para hasta el mes siguiente.
+- **Render deja mandar 5 GB al mes** y, sin tarjeta puesta, para la web hasta el mes siguiente si se pasan. Un combate de
+  cinco rondas con seis pantallas abiertas gasta alrededor de 1 MB. Se mira en Render, en **Billing**.
 - **Cualquiera con la dirección puede registrarse.** Pon contraseña a la campaña si no quieres desconocidos.
 
 Los límites cambian: [Render](https://render.com/docs/free), [Neon](https://neon.com/pricing).

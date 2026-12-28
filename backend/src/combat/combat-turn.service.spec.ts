@@ -26,6 +26,16 @@ function build(participants: any[], { turnStarted = true, away = [] as string[] 
 }
 
 describe('retomar un combate que se quedó a medias', () => {
+  it('al acabar, las criaturas invocadas que se borran llegan aparte', async () => {
+    const minion = { ...goblin(true), summonTurnsLeft: 1 };
+    const { service, combat, lifecycle } = build([minion, hero('Ana')]);
+    lifecycle.checkAndFinishCombat.mockResolvedValue('victory');
+    const finished = () => lifecycle.checkAndFinishCombat.mock.calls.length > 0;
+    lifecycle.getCombatState.mockImplementation(async () => ({ ...combat, participants: combat.participants.filter((p) => p !== minion || !finished()) }));
+    const state: any = await service.passBlockedTurn('combat');
+    expect(state.gone.map((p: any) => p.id)).toEqual(['goblin']);
+  });
+
   it('el enemigo que no llegó a actuar actúa, sin aplicarle otra vez sus estados', async () => {
     const { service, combat, ai, statusEffects } = build([goblin(), hero('Ana')]);
     await service.passBlockedTurn('combat');

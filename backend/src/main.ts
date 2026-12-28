@@ -6,6 +6,7 @@ import { Request } from 'express';
 import { AppModule } from './app.module';
 import { isAllowedOrigin } from './common/cors';
 import { serveWeb } from './common/serve-web';
+import { CompressedIoAdapter } from './realtime/compressed-io.adapter';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 // El de .env.example: con él, cualquiera podría fabricarse una sesión
@@ -17,6 +18,8 @@ async function bootstrap() {
   // Configurar class-validator para usar el contenedor de inyección de NestJS
   // Esto permite que los validadores custom puedan inyectar servicios
   useContainer(app.select(AppModule), { fallbackOnErrors: true });
+
+  app.useWebSocketAdapter(new CompressedIoAdapter(app));
 
   // Filtro global de excepciones que registra todos los errores en logs/errors.log
   app.useGlobalFilters(new AllExceptionsFilter());

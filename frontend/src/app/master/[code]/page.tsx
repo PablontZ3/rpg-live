@@ -233,7 +233,12 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const { status } = campaign;
   const finished = status === 'FINISHED';
   // La vida cambia por eventos sin volver a pedir la campaña: manda la última que se conoce
-  const members = campaign.members.map((m: any) => m.character ? { ...m, character: { ...m.character, ...characterHp[m.character.id] } } : m);
+  // En combate, lo que cuesta cada habilidad solo llega con el estado del combate
+  const members = campaign.members.map((m: any) => {
+    if (!m.character) return m;
+    const { currentMp } = combatState?.participants.find((p) => p.character?.id === m.character.id)?.character ?? m.character;
+    return { ...m, character: { ...m.character, currentMp, ...characterHp[m.character.id] } };
+  });
 
   async function run(action: () => Promise<any>) {
     setStatusError(null);

@@ -143,7 +143,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 
 - `SavedEncounter` es del máster, no de la campaña: guarda `enemyId` y, solo si se lo puso él, el nombre (`campaigns/encounters.service.ts`, `/encounters`). Al colocarlo salen con toda la vida y marcados para el combate
 - A un enemigo que está luchando no se le cambia el nombre ni se le quita; "Quitar todos" lo respeta
-- Los números de los repetidos (Goblin 2) salen de `campaigns/enemy-names.ts`. En pantalla, `encounter-enemies.tsx`
+- Los números de los repetidos (Goblin 2), también entre las invocaciones, salen de `campaigns/enemy-names.ts`. En pantalla, `encounter-enemies.tsx`
 - **Dificultad según el grupo** (`campaigns/encounter.rules.ts`): compara lo que suma el `xpReward` de los enemigos con `jugadores × 100 × (2 × nivel − 1) ÷ 6` (el doble a nivel 1). `/encounters/propose` busca enemigos de una categoría para esa cuenta, mezclando hasta cuatro tipos y dos curanderos (`behavior: "support"`) y sin enemigos por debajo de la mitad del nivel del grupo si hay tres tipos a su altura, sin colocarlos, y `/encounters/place` los coloca. `frontend/src/lib/encounters.ts` replica la estimación: si cambia uno, cambia el otro. En pantalla, `encounter-proposal.tsx`
 
 ## Aventuras preparadas
@@ -501,6 +501,7 @@ Ver `CONEXION_EXTERNA.md` para detalles completos.
 `render.yaml` publica web y servidor como un solo servicio en Render, con la base en Neon. Pasos en `PUBLICAR.md`.
 
 - `SERVE_WEB=true`: el backend sirve también la web compilada (`common/serve-web.ts`), y `NEXT_PUBLIC_SAME_ORIGIN=true` (al compilar) hace que la web llame a su propia dirección. En el PC no se usa ninguna de las dos
+- **Render da 5 GB de salida al mes** y para la web si se agotan. Los sockets van comprimidos (`realtime/compressed-io.adapter.ts`), que es la cuarta parte. Las pruebas largas, mejor en local
 - `DATABASE_KEEPALIVE_SECONDS`: consulta periódica para que Neon no se duerma y corte las conexiones durante una pausa
 - `npm run deploy-db` aplica las migraciones al publicar. `common/database-url.ts` quita el `-pooler` de Neon
 - Está configurado para publicar cada cambio de `main` cuando pasan las comprobaciones de GitHub. No des por hecho que ha ocurrido: míralo en Render, y si no, **Manual Deploy**

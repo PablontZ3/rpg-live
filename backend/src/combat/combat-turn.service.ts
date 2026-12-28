@@ -119,7 +119,10 @@ export class CombatTurnService {
       if (current && nextOrder() > toldBefore) steps.push({ participantId: current.id, round, upTo: nextOrder(), board: this.boardOf(combat) });
     }
 
-    return { ...(await this.lifecycle.getCombatState(combatId)), turnLog, statusLog, steps, combatEnded };
+    const state = await this.lifecycle.getCombatState(combatId);
+    // Al acabar el combate se borran las criaturas invocadas, y `steps` las sigue nombrando
+    const gone = combatEnded ? combat.participants.filter((p) => !state.participants.some((q) => q.id === p.id)).map((p) => ({ ...p, statuses: [] })) : [];
+    return { ...state, turnLog, statusLog, steps, gone, combatEnded };
   }
 
   private boardOf(combat: Field): TurnStep['board'] {
