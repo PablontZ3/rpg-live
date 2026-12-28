@@ -8,7 +8,7 @@ import { createNamespaceSocket } from '@/lib/socket';
 import { reportExpiredSession } from '@/lib/session';
 import { decodeUserId } from '@/lib/token';
 import { CombatEvent, CombatLogEntry, actionToDiceRolls, describeEvent, flattenAction, readingTime, splitTurns } from '@/lib/combatLog';
-import { Playback } from '@/lib/combatPace';
+import { Playback, fitHolds } from '@/lib/combatPace';
 import { combatAt, hpChanges } from '@/lib/combat';
 import { Audience } from '@/lib/scenes';
 import { AbilityCheck, ChatMessage, CheckRequest, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus, CombatObjective, CombatOutcome, PvpRules, TurnStep } from '@/lib/types';
@@ -187,6 +187,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     const tell = ({ steps = [], ...state }: any) => {
       const parts = splitTurns(state, steps);
       const last = parts.pop()!;
+      const holds = fitHolds(parts.map((part) => readingTime(describeEvent(part))));
       steps.forEach((step: TurnStep, i: number) => {
         playback.current.add(() => {
           const then = combatAt(state, step);
@@ -194,7 +195,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
           showCombat(then);
           record(parts[i]);
           setCharacterHp((prev) => ({ ...prev, ...hpOf(then) }));
-        }, readingTime(describeEvent(parts[i])));
+        }, holds[i]);
       });
       // Un golpe se queda un momento a la vista aunque enseguida juegue otro
       const action = describeEvent({ lastAction: state.lastAction });

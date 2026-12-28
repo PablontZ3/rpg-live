@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { useScrollToLatest } from '@/hooks/useScrollToLatest';
 import { CombatLogEntry } from '@/lib/combatLog';
 import { CombatParticipant } from '@/lib/types';
-import { CombatBadge, CombatText, concerns } from './CombatText';
-import { ParticipantIcon, sideColor } from './ParticipantIcon';
+import { CombatBadge, CombatText, concerns, nameColor } from './CombatText';
+import { ParticipantIcon } from './ParticipantIcon';
 
 interface CombatFeedProps {
   entries: CombatLogEntry[];
@@ -42,7 +42,7 @@ export function CombatFeed({ entries, participants = [], me }: CombatFeedProps) 
         {rounds.filter((r) => r.entries.length > 0).map((r) => (
           <div key={r.entries[0].id}>
             {r.round !== undefined && <h4 className="sticky top-0 z-10 bg-stone-800 px-3 py-1 font-mono text-xs text-gold-500">Ronda {r.round}</h4>}
-            <ul>{r.entries.map((e) => <FeedLine key={e.id} entry={e} participants={participants} mine={concerns(e, me)} />)}</ul>
+            <ul>{r.entries.map((e) => <FeedLine key={e.id} entry={e} participants={participants} me={me} />)}</ul>
           </div>
         ))}
       </div>
@@ -51,18 +51,18 @@ export function CombatFeed({ entries, participants = [], me }: CombatFeedProps) 
   );
 }
 
-function FeedLine({ entry: e, participants, mine }: { entry: CombatLogEntry; participants: CombatParticipant[]; mine: boolean }) {
+function FeedLine({ entry: e, participants, me }: { entry: CombatLogEntry; participants: CombatParticipant[]; me?: CombatParticipant }) {
   const actor = participants.find((p) => p.id === e.actorId);
   const line = (
     <>
-      <span className="w-5 shrink-0">{actor && <ParticipantIcon participant={actor} className={`w-5 h-5 ${sideColor(actor)}`} />}</span>
-      <span className={`flex-1 min-w-0 break-words ${e.tone === 'miss' ? 'text-parchment-700' : 'text-parchment-300'}`}><CombatText text={e.text} participants={participants} /></span>
+      <span className="w-5 shrink-0">{actor && <ParticipantIcon participant={actor} className={`w-5 h-5 ${nameColor(actor, me)}`} />}</span>
+      <span className={`flex-1 min-w-0 break-words ${e.tone === 'miss' ? 'text-parchment-700' : 'text-parchment-300'}`}><CombatText text={e.text} participants={participants} me={me} /></span>
       <CombatBadge entry={e} />
     </>
   );
   const row = 'flex items-start gap-2 px-3 py-1.5';
   return (
-    <li className={`text-sm border-l-2 ${mine ? 'border-gold-500 bg-gold-500/5' : 'border-transparent'}`}>
+    <li className={`text-sm border-l-2 ${concerns(e, me) ? 'border-gold-500 bg-gold-500/5' : 'border-transparent'}`}>
       {e.detail ? (
         <details>
           <summary title="Ver la tirada" className={`${row} cursor-pointer list-none hover:bg-stone-700/40 [&::-webkit-details-marker]:hidden`}>{line}</summary>

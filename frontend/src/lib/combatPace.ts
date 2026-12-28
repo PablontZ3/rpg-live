@@ -12,6 +12,15 @@ export const savedPace = (): Pace => PACES.find((p) => p.id === localStorage.get
 export const savePace = (pace: Pace) => localStorage.setItem(PACE_KEY, pace);
 const paceFactor = () => PACES.find((p) => p.id === savedPace())!.factor;
 
+/** Lo que duran como mucho, a ritmo normal, los turnos que llegan juntos: con muchos enemigos cada uno va más deprisa */
+const LONGEST_REPLAY_MS = 15_000;
+const SHORTEST_HOLD_MS = 700;
+export function fitHolds(holds: number[]): number[] {
+  const total = holds.reduce((sum, ms) => sum + ms, 0);
+  if (total <= LONGEST_REPLAY_MS) return holds;
+  return holds.map((ms) => Math.max(Math.min(ms, SHORTEST_HOLD_MS), (ms * LONGEST_REPLAY_MS) / total));
+}
+
 /** Con más pasos que estos esperando se va más deprisa: si no, quien mira se quedaría rondas por detrás */
 const LONG_QUEUE = 12;
 

@@ -1,18 +1,26 @@
 import { Fragment } from 'react';
-import { participantName } from '@/lib/combat';
+import { participantName, sameSide } from '@/lib/combat';
 import { CombatLogEntry } from '@/lib/combatLog';
+import { teamStyle } from '@/lib/teams';
 import { CombatParticipant } from '@/lib/types';
 import { sideColor } from './ParticipantIcon';
 
+/** El color de cada uno en las frases. Entre jugadores, en rojo los rivales de quien mira; si no lucha, el de cada equipo */
+export function nameColor(p: CombatParticipant, me?: CombatParticipant): string {
+  if (!p.team) return sideColor(p);
+  if (!me) return teamStyle(p.team).text;
+  return sameSide(p, me) ? 'text-arcane-400' : 'text-ember-400';
+}
+
 /** Una frase del combate con cada nombre del color de su bando */
-export function CombatText({ text, participants }: { text: string; participants: CombatParticipant[] }) {
+export function CombatText({ text, participants, me }: { text: string; participants: CombatParticipant[]; me?: CombatParticipant }) {
   // De más largo a más corto: «Goblin Arquero 2» antes que «Goblin»
   const byName = new Map(participants.map((p) => [participantName(p), p]));
   const names = [...byName.keys()].filter(Boolean).sort((a, b) => b.length - a.length);
   if (names.length === 0) return <>{text}</>;
   const escaped = names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const parts = text.split(new RegExp(`(?<![\\p{L}\\d])(${escaped.join('|')})(?![\\p{L}\\d])`, 'u'));
-  return <>{parts.map((part, i) => (i % 2 === 1 ? <strong key={i} className={`font-semibold ${sideColor(byName.get(part)!)}`}>{part}</strong> : <Fragment key={i}>{part}</Fragment>))}</>;
+  return <>{parts.map((part, i) => (i % 2 === 1 ? <strong key={i} className={`font-semibold ${nameColor(byName.get(part)!, me)}`}>{part}</strong> : <Fragment key={i}>{part}</Fragment>))}</>;
 }
 
 const BADGE: Record<CombatLogEntry['tone'], string> = {

@@ -5,8 +5,8 @@ import { participantEntity, participantName } from '@/lib/combat';
 import { CombatLogEntry } from '@/lib/combatLog';
 import { PACES, Pace, savePace, savedPace } from '@/lib/combatPace';
 import { CombatParticipant } from '@/lib/types';
-import { CombatBadge, CombatText, concerns } from './CombatText';
-import { ParticipantIcon, sideColor } from './ParticipantIcon';
+import { CombatBadge, CombatText, concerns, nameColor } from './CombatText';
+import { ParticipantIcon } from './ParticipantIcon';
 
 interface CombatNowProps {
   entries: CombatLogEntry[];
@@ -45,10 +45,10 @@ export function CombatNow({ entries, participants, current, me, replay, onSkip }
         </div>
         {/* Alto fijo para lo habitual: si cambiara con cada turno, el mapa de debajo daría saltos */}
         <div role="status" className="flex items-center gap-3 px-3 py-2 min-h-[5.5rem]">
-          {actor && <ParticipantIcon participant={actor} className={`w-10 h-10 shrink-0 ${sideColor(actor)}`} />}
+          {actor && <ParticipantIcon participant={actor} className={`w-10 h-10 shrink-0 ${nameColor(actor, me)}`} />}
           <div className="flex-1 min-w-0 space-y-0.5 leading-snug">
             {latest.length === 0 && <p className="text-parchment-500">Turno de {participantName(current)}.</p>}
-            {latest.map((e) => <p key={e.id} className={e === main ? 'text-base text-parchment-100 line-clamp-4' : 'text-xs text-parchment-500'}><CombatText text={e.text} participants={participants} /></p>)}
+            {latest.map((e) => <p key={e.id} className={e === main ? 'text-base text-parchment-100 line-clamp-4' : 'text-xs text-parchment-500'}><CombatText text={e.text} participants={participants} me={me} /></p>)}
           </div>
           {main && <CombatBadge entry={main} big />}
         </div>
