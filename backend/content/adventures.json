@@ -1678,5 +1678,249 @@
         }
       }
     ]
+  },
+  {
+    "id": "last_mirror",
+    "name": "El último espejo",
+    "levels": [
+      18,
+      20
+    ],
+    "description": "En mitad del mar ha aparecido un espejo, y al otro lado viven los que no fuisteis. El final de las siete historias, o un final a secas.",
+    "cast": [
+      {
+        "id": "tila",
+        "name": "Tila la del cuaderno",
+        "description": "Lleva años apuntando todo lo que cambia de lado. De pequeña perdió a su madre en un laberinto de espejos, y la recuperó. Dibuja muy bien y miente muy mal.",
+        "portraitId": "portrait_fox_head"
+      },
+      {
+        "id": "ticket_seller",
+        "name": "El taquillero",
+        "description": "El Don Reverso de verdad: abrió la primera feria y entró en su propio espejo a buscar a un hijo que nunca llegó a tener. Lleva cuarenta años vendiendo billetes de vuelta sin usar el suyo. Puede luchar.",
+        "portraitId": "portrait_public_speaker",
+        "hp": 260,
+        "weaponDamage": "4d8+8",
+        "accuracy": 14
+      },
+      {
+        "id": "baker",
+        "name": "El que se quedó en casa",
+        "description": "Es uno de los personajes si nunca hubiera salido a la aventura. Tiene una panadería, buenas rodillas y muchas preguntas.",
+        "portraitId": "portrait_cook"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Marea quieta",
+        "text": "El mar lleva tres días sin olas. En mitad de la bahía hay un espejo del tamaño de una catedral, y en el muelle, una mujer joven con un cuaderno. «Me llamo Tila», dice. «Ayer mi reflejo me dijo adiós con la mano. Yo no la había levantado».",
+        "hint": "Si habéis jugado «La feria de los espejos», es la misma Tila, unos años mayor. Pide a cada jugador que diga qué habría sido su personaje de no salir nunca de casa: lo usarás en la tercera escena.",
+        "cast": [
+          "tila"
+        ],
+        "quest": {
+          "title": "El último espejo",
+          "description": "Cruza el espejo de la bahía y descubre quién llama desde el otro lado.",
+          "xpReward": 4800,
+          "goldReward": 2000,
+          "itemRewards": [
+            {
+              "itemId": "super_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "shopId": "arcane_bazaar"
+      },
+      {
+        "title": "Llueve hacia arriba",
+        "text": "Al otro lado llueve hacia arriba y las gaviotas vuelan de espaldas. Alguien os llama por vuestro nombre desde la niebla. Lo dice bien, con cariño, con la voz de quien más echáis de menos.",
+        "check": {
+          "label": "No contestar a esa voz",
+          "stat": "wis",
+          "difficulty": 15,
+          "everyone": true,
+          "lifeLost": 0.25,
+          "success": "La voz se cansa. Debajo no había nadie: solo hambre.",
+          "failure": "Contestan. Algo se lleva la respuesta y un cuarto de su vida.",
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "No han contestado y las cosas de la niebla no saben dónde están: el grupo sale con ventaja de iniciativa.",
+              "initiative": "party"
+            }
+          ]
+        },
+        "reward": {
+          "text": "en la orilla hay botellas con mensajes que nadie llegó a mandar. Dentro de una queda poción.",
+          "xpReward": 600,
+          "itemRewards": [
+            {
+              "itemId": "super_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "echo_devourer",
+            "void_elemental",
+            "crystal_elemental",
+            "storm_elemental"
+          ]
+        }
+      },
+      {
+        "title": "Los que no fuisteis",
+        "text": "Hay un pueblo, y en el pueblo estáis vosotros. Uno tiene una panadería. Otra enseña a leer. Nadie lleva espada. Os miran las cicatrices como quien mira un barco. «¿Y qué tal?», pregunta por fin el panadero. «¿Mereció la pena?».",
+        "hint": "Es la escena más importante y no tiene dados. Que cada jugador hable un rato con quien habría sido su personaje: haz tú las preguntas, con el nombre de cada uno en el chat.",
+        "cast": [
+          "baker"
+        ],
+        "options": [
+          {
+            "label": "Decirles que sí",
+            "text": "El panadero asiente despacio, como si le hubieran quitado un peso. «Entonces os debemos una», dice, y va a por el rodillo. Detrás salen los demás: con palas, con sartenes, con un remo.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Los que no fuisteis pelean a vuestro lado: el combate baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Les dijeron que mereció la pena.",
+                "text": "En la otra orilla, un panadero cuelga un cartel en la puerta: «Vuelvo en una temporada»."
+              }
+            ]
+          },
+          {
+            "label": "Decirles que no lo sabéis",
+            "text": "«Ya», dice el panadero. «Nosotros tampoco». Os sentáis todos en el mismo escalón. Hay pan. Al rato, alguien os cuenta por dónde se entra al espejo sin que os vean.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Conocen la entrada de atrás: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 6,
+                "note": "Les dijeron que no lo sabían.",
+                "text": "En la otra orilla, alguien ha dejado sitio en el escalón. Por si volvéis."
+              }
+            ]
+          },
+          {
+            "label": "Decirles que se cambien por vosotros",
+            "text": "Se hace un silencio de los que pesan. El panadero se mira las manos. «No», dice. «Pero gracias por no desearnos lo vuestro». Y cierran las contraventanas, una a una.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "El pueblo los ha delatado: los acomodadores salen con ventaja de iniciativa.",
+                "initiative": "enemies"
+              },
+              {
+                "scene": 6,
+                "note": "Quisieron cambiarse por ellos.",
+                "text": "En la otra orilla hay luz detrás de las contraventanas. Nadie se asoma."
+              }
+            ]
+          }
+        ],
+        "reward": {
+          "text": "antes de iros, cada uno os da lo que tenía guardado para una aventura que no llegó.",
+          "xpReward": 600,
+          "goldReward": 400
+        }
+      },
+      {
+        "title": "La taquilla",
+        "text": "Al final del pueblo hay una carpa apagada y una taquilla con luz. Dentro, un viejo con chistera ordena billetes. Tiene el corazón a la izquierda, como todo el mundo. «Ida ya no quedan», dice sin mirar. «Vuelta, todas. Nadie ha venido nunca a por la suya».",
+        "hint": "Es el Don Reverso de verdad. El que dirigía la feria era su reflejo, que se escapó cuando él entró aquí. Los acomodadores no son suyos: son del espejo.",
+        "cast": [
+          "ticket_seller"
+        ],
+        "check": {
+          "label": "Convencerlo de que use su propio billete",
+          "stat": "cha",
+          "difficulty": 17,
+          "success": "Saca del cajón un billete amarillo, con su nombre. Le tiembla. «Enseñadme el camino», dice.",
+          "failure": "«Mañana», dice. Lleva cuarenta años diciéndolo.",
+          "onSuccess": [
+            {
+              "scene": 5,
+              "note": "El taquillero va con ellos: márcalo entre los NPC del encuentro."
+            },
+            {
+              "scene": 6,
+              "note": "El taquillero vuelve a casa.",
+              "text": "El taquillero pisa el muelle con un pie, y luego con el otro. Una ola pequeña le moja los zapatos. Es la primera en tres días, y se ríe hasta que se tiene que sentar."
+            }
+          ]
+        },
+        "reward": {
+          "text": "el taquillero os sella a cada uno un billete de vuelta. No tiene fecha.",
+          "xpReward": 600,
+          "itemRewards": [
+            {
+              "itemId": "return_ticket",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "death_knight",
+            "crystal_elemental",
+            "iron_golem",
+            "infernal_executioner"
+          ]
+        }
+      },
+      {
+        "title": "El último espejo",
+        "text": "No hay nadie detrás del espejo. Es el espejo. Lleva toda la vida mirando cómo otros eligen, y quiere saber qué se siente. Del cristal sale alguien con alas de vidrio y, por turnos, la cara de cada uno de vosotros. «Dejadme uno», dice. «Solo uno. Tenéis tantos».",
+        "hint": "No es cruel: tiene envidia. Si alguien se ofrece a contarle qué se siente al elegir, puede rendirse: pulsa «Se rinde» en su nombre.",
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "echo_devourer",
+            "void_elemental",
+            "crystal_elemental",
+            "regal_wraith"
+          ],
+          "leader": "fallen_angel",
+          "leaderName": "El último espejo"
+        }
+      },
+      {
+        "title": "La primera ola",
+        "text": "El cristal se vuelve agua sin avisar, y la bahía entera suspira. Llega la primera ola en tres días. Tila cierra el cuaderno: no quedan páginas. «Falta el final», dice, y os pasa el lápiz.",
+        "hint": "Pulsa lo que ocurra, cuenta lo que pasa, completa la misión y cuenta el resumen. Para despedir la campaña, que cada jugador escriba en el chat la última frase de su personaje.",
+        "cast": [
+          "tila"
+        ],
+        "options": [
+          {
+            "label": "Dejar el espejo abierto",
+            "text": "Queda un charco en la arena que no se seca nunca. Los niños se asoman, saludan, y a veces alguien les contesta al revés."
+          },
+          {
+            "label": "Cerrarlo para siempre",
+            "text": "El último trozo se hunde despacio. Antes de que se apague, los del otro lado levantan la mano. Esta vez, vosotros también."
+          },
+          {
+            "label": "Quedarse alguien en la taquilla",
+            "text": "Alguien tiene que vender las vueltas. Se pone la chistera, que le queda grande, y enciende la luz. «Id», dice. «Sé dónde encontraros: justo enfrente»."
+          }
+        ],
+        "reward": {
+          "text": "Tila arranca la última hoja y os la da. Es un dibujo de todos vosotros. Nadie mira al lado equivocado.",
+          "xpReward": 600
+        }
+      }
+    ]
   }
 ]
