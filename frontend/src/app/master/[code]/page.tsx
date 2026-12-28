@@ -17,6 +17,7 @@ import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
 import { OlderButton } from '@/components/shared/OlderButton';
+import { UnreadBadge } from '@/components/shared/UnreadBadge';
 import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
 import { LoadingText } from '@/components/shared/Working';
@@ -116,7 +117,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
     combatLog, clearCombatOutcome, combatError, clearCombatError, acting,
-    basicAttack, guard, move, messages, sendMessage, chatError, hydrateEvents, hydrateChat,
+    basicAttack, guard, move, messages, unreadMessages, markMessagesRead, sendMessage, chatError, hydrateEvents, hydrateChat,
     actionError, clearActionError, connectionLost,
   } = socket;
 
@@ -173,6 +174,9 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     if (touring) beforeTour.current = tab;
     else if (beforeTour.current && !combatState) setTab(beforeTour.current);
   }, [touring]);
+  useEffect(() => {
+    if (tab === 'chat') markMessagesRead();
+  }, [tab, unreadMessages]);
   const combatId = combatState?.id;
   useEffect(() => {
     if (combatId) setTab('combate');
@@ -327,7 +331,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       <nav data-tour="m-tabs" aria-label="Secciones del panel" className="lg:col-span-3 max-lg:sticky top-0 z-30 bg-stone-950 flex border-b border-stone-700 text-sm font-mono">
         {(Object.keys(TABS) as MasterTab[]).map((name) => (
           <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)} className={`flex-1 lg:flex-none px-1 lg:px-6 py-3 ${name === 'chat' ? 'lg:hidden' : ''} ${tab === name ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>
-            {TABS[name]}{name === 'combate' && combatState && <span aria-label="en curso" className="text-ember-400"> ●</span>}
+            {TABS[name]}{name === 'chat' && <UnreadBadge count={unreadMessages} />}{name === 'combate' && combatState && <span aria-label="en curso" className="text-ember-400"> ●</span>}
           </button>
         ))}
       </nav>

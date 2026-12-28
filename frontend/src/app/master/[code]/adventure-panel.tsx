@@ -82,9 +82,11 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
   if (adventures.length === 0) return <LoadingText text="Cargando aventuras…" className="text-sm" />;
 
   if (!progress || !adventure) {
-    // De entrada, la que le va al nivel del grupo
+    // De entrada, la primera que le va al nivel del grupo y que no hayan terminado en esta campaña
     const level = Math.max(1, ...characters.map((c) => c.level));
-    const picked = adventures.find((a) => a.id === pickedId) ?? adventures.find((a) => level <= a.levels[1]) ?? adventures[0];
+    const isDone = (a: Adventure) => a.scenes.some((s) => s.quest && quests.some((q) => q.completed && q.title === s.quest!.title));
+    const suggested = adventures.find((a) => level <= a.levels[1] && !isDone(a)) ?? adventures.find((a) => !isDone(a)) ?? adventures[0];
+    const picked = adventures.find((a) => a.id === pickedId) ?? suggested;
     return (
       <div className="space-y-3">
         <p className="text-sm text-parchment-500">Historias listas para dirigir, con sus textos, tiradas, misión y combates a la medida del grupo. Los jugadores no ven nada hasta que tú lo cuentas.</p>
