@@ -7,6 +7,7 @@ import { CharacterPortrait } from './CharacterPortrait';
 import { colorOf, useCustomization } from '@/lib/customization';
 import { AudienceSelect } from './AudienceSelect';
 import { Audience } from '@/lib/scenes';
+import type { TypingTo } from '@/lib/masterTyping';
 import { ChatMessage, DiceRollResult } from '@/lib/types';
 
 type Channel = ChatMessage['channel'];
@@ -53,10 +54,12 @@ interface ChatPanelProps {
   onLoadOlder?: () => Promise<void>;
   onSend: (channel: Channel, text: string, options: MessageOptions) => boolean;
   onRoll: (command: string) => boolean;
+  /** Solo el máster: avisa a quien vaya a leerlo de que está escribiendo; `false` si lo ha borrado */
+  onTyping?: (writing: boolean, to?: TypingTo) => void;
 }
 
 /** Chat de la campaña, compartido por jugador y máster. "/d20" o "/3d8+2" tiran dados en vez de enviar texto. */
-export function ChatPanel({ messages, userId, rolls = [], channels, privateTo, speakers, scene, describeRecipients, fill = false, error, onLoadOlder, onSend, onRoll }: ChatPanelProps) {
+export function ChatPanel({ messages, userId, rolls = [], channels, privateTo, speakers, scene, describeRecipients, fill = false, error, onLoadOlder, onSend, onRoll, onTyping }: ChatPanelProps) {
   const [draft, setDraft] = useState('');
   const [channel, setChannel] = useState<Channel>('GROUP');
   const [recipientId, setRecipientId] = useState('');
@@ -85,6 +88,12 @@ export function ChatPanel({ messages, userId, rolls = [], channels, privateTo, s
 
   const last = entries[entries.length - 1];
   const { scroll, behind, toLatest } = useScrollToLatest<HTMLDivElement>(`${entries.length} ${last?.at}`);
+
+  function write(text: string) {
+    setDraft(text);
+    const isMessage = !!text.trim() && !text.trim().startsWith('/') && (channel !== 'MASTER_PRIVATE' || !!recipient);
+    onTyping?.(isMessage, channel === 'MASTER_PRIVATE' ? { recipientId: recipient?.userId } : channel === 'GROUP' && scene ? { audience } : undefined);
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -158,7 +167,7 @@ export function ChatPanel({ messages, userId, rolls = [], channels, privateTo, s
         {speaker === OTHER_SPEAKER && <input aria-label="Nombre de quien habla" placeholder="¿Quién habla?" maxLength={60} value={customSpeaker} onChange={(e) => setCustomSpeaker(e.target.value)} className="w-36 bg-stone-800 border border-stone-600 rounded-sm px-2 py-2 text-sm" />}
         <input
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => write(e.target.value)}
           maxLength={2000}
           placeholder="Mensaje o /d20…"
           className="flex-1 min-w-[11rem] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm"

@@ -352,6 +352,7 @@ export const GUIDE: GuideChapter[] = [
           'Escribe /d20 para tirar un dado, o /3d8+2 para tirar tres y sumar 2. Valen d4, d6, d8, d10, d12, d20 y d100, hasta 20 a la vez.',
           'Con el desplegable «Tiradas» eliges cuáles se mezclan con los mensajes.',
           '«Ver mensajes anteriores», arriba del todo, recupera los más antiguos.',
+          'Abajo sale «El máster está escribiendo» mientras prepara un mensaje o una narración para ti, estés en la pestaña que estés.',
         ],
       },
       {
