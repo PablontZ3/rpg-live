@@ -173,5 +173,30 @@
     { "itemId": "bone_dust", "chance": 0.6, "quantity": 2 },
     { "itemId": "bandages", "chance": 0.8, "quantity": 2 },
     { "itemId": "amulet_of_wisdom", "chance": 0.08 }
+  ] },
+  { "id": "saber_tooth", "enemyId": "saber_tooth", "items": [
+    { "itemId": "beast_fang", "chance": 0.8, "quantity": 2 },
+    { "itemId": "wolf_pelt", "chance": 0.5 }
+  ] },
+  { "id": "gallows_raven", "enemyId": "gallows_raven", "items": [
+    { "itemId": "ancient_coin", "chance": 0.3 },
+    { "itemId": "silver_candlestick", "chance": 0.12 }
+  ] },
+  { "id": "night_stag", "enemyId": "night_stag", "items": [
+    { "itemId": "starlight_dust", "chance": 0.3 },
+    { "itemId": "healing_herb", "chance": 0.6, "quantity": 3 }
+  ] },
+  { "id": "dune_worm", "enemyId": "dune_worm", "items": [
+    { "itemId": "gem_pouch", "chance": 0.15 },
+    { "itemId": "beast_fang", "chance": 0.7, "quantity": 3 }
+  ] },
+  { "id": "storm_eagle", "enemyId": "storm_eagle", "items": [
+    { "itemId": "phoenix_feather", "chance": 0.1 },
+    { "itemId": "elemental_core", "chance": 0.12 }
+  ] },
+  { "id": "behemoth", "enemyId": "behemoth", "items": [
+    { "itemId": "troll_blood", "chance": 0.6, "quantity": 2 },
+    { "itemId": "beast_fang", "chance": 1, "quantity": 4 },
+    { "itemId": "crown_jewel", "chance": 0.15 }
   ] }
 ]

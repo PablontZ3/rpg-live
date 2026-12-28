@@ -238,7 +238,7 @@ Lo que sueltan los enemigos al ganar. El máster lo reparte después. Un enemigo
 
 ## Aventuras (`adventures.json`)
 
-Historias ya escritas que el máster dirige desde su panel. `levels` son el nivel mínimo y el máximo del grupo (`[4, 6]`), `cast`, los personajes de la historia, y `scenes`, las escenas en orden. En cada una solo `title` y `text` son obligatorios.
+Historias ya escritas que el máster dirige desde su panel. `levels` son el nivel mínimo y el máximo del grupo (`[4, 6]`), `cast`, los personajes de la historia, y `scenes`, las escenas en orden. Con `players` (`[1, 2]`: mínimo y máximo de jugadores) la aventura va suelta, fuera de las que se juegan seguidas. En cada una solo `title` y `text` son obligatorios.
 
 | Campo de la escena | Qué hace |
 | --- | --- |
@@ -251,6 +251,7 @@ Historias ya escritas que el máster dirige desde su panel. `levels` son el nive
 | `reward` | Lo que se da a cada uno: `text` (de dónde sale) y `xpReward`, `goldReward` o `itemRewards` |
 | `shopId` | Tienda de `shops.json` que se abre |
 | `encounter` | Combate: `difficulty` (`easy`, `balanced` o `hard`), `enemies` (los que pueden salir) y `leader` (sale siempre, una vez) y `leaderName` (cómo se llama en esta historia) |
+| `duel` | Combate entre jugadores, nunca a muerte: `mode` (`ffa`, todos contra todos, o `teams`), `allowItems` y `xpPrize` (experiencia para cada ganador). Solo si `players` empieza en 2 o más |
 
 ```json
 { "difficulty": "balanced", "enemies": ["goblin", "goblin_archer"], "leader": "goblin_shaman" }

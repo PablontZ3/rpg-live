@@ -38,13 +38,15 @@ interface AdventurePanelProps {
   onRequestCheck: (check: CheckRequest) => boolean;
   onAdjustHp: (characterId: string, delta: number) => void;
   onEnemiesPlaced: (enemyInstanceIds: string[], initiative?: SceneChange['initiative']) => void;
+  onDuel: (rules: NonNullable<AdventureScene['duel']>) => void; // abrir el encuentro entre jugadores con esas reglas
   onChanged: () => void;
 }
 
-const levelsText = ([from, to]: [number, number]) => `Niveles ${from} a ${to}`;
+const levelsText = ({ levels: [from, to], players }: Adventure) =>
+  `Niveles ${from} a ${to}${!players ? '' : players[1] < FULL_PARTY ? ', para uno o dos' : `, para ${players[0]} a ${players[1]} jugadores`}`;
 
 /** Historias ya escritas (backend/content/adventures.json): el máster las cuenta escena a escena con un botón para cada cosa */
-export function AdventurePanel({ campaignId, saved, characters, members, events, quests, npcs, enemies: placedInCampaign, checks, itemTemplates, enemyTemplates, combat, outcome, canFight, token, onNarrate, onResolve, onRequestCheck, onAdjustHp, onEnemiesPlaced, onChanged }: AdventurePanelProps) {
+export function AdventurePanel({ campaignId, saved, characters, members, events, quests, npcs, enemies: placedInCampaign, checks, itemTemplates, enemyTemplates, combat, outcome, canFight, token, onNarrate, onResolve, onRequestCheck, onAdjustHp, onEnemiesPlaced, onDuel, onChanged }: AdventurePanelProps) {
   const adventures = useCatalog<Adventure>('adventures');
   const shops = useCatalog('shops');
   const companions = useCatalog<Companion>('companions');
@@ -89,13 +91,16 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
     // De entrada, la primera que le va al nivel del grupo y que no hayan terminado en esta campaña
     const level = Math.max(1, ...characters.map((c) => c.level));
     const isDone = (a: Adventure) => a.scenes.some((s) => s.quest && quests.some((q) => q.completed && q.title === s.quest!.title));
-    const suggested = adventures.find((a) => level <= a.levels[1] && !isDone(a)) ?? adventures.find((a) => !isDone(a)) ?? adventures[0];
+    // Las que son para uno o dos van delante si el grupo es así; las demás sueltas solo se eligen a mano
+    const forFew = adventures.find((a) => a.players && a.players[1] < FULL_PARTY && characters.length > 0 && characters.length <= a.players[1] && level >= a.levels[0] && level <= a.levels[1] && !isDone(a));
+    const chained = adventures.filter((a) => !a.players);
+    const suggested = forFew ?? chained.find((a) => level <= a.levels[1] && !isDone(a)) ?? chained.find((a) => !isDone(a)) ?? adventures[0];
     const picked = adventures.find((a) => a.id === pickedId) ?? suggested;
     return (
       <div className="space-y-3">
         <p className="text-sm text-parchment-500">Historias listas para dirigir, con sus textos, tiradas, misión y combates a la medida del grupo. Los jugadores no ven nada hasta que tú lo cuentas.</p>
         <select value={picked.id} onChange={(e) => setPickedId(e.target.value)} aria-label="Aventura" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-2 text-sm">
-          {adventures.map((a) => <option key={a.id} value={a.id}>{a.name} ({levelsText(a.levels).toLowerCase()})</option>)}
+          {adventures.map((a) => <option key={a.id} value={a.id}>{a.name} ({levelsText(a).toLowerCase()})</option>)}
         </select>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-parchment-300 flex-1 min-w-[14rem]">{picked.description} <span className="text-parchment-700">{picked.scenes.length} escenas.</span></p>
@@ -113,7 +118,8 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
     update((now) => now && { ...now, scene: next });
   }
   const groupLevel = Math.max(1, ...characters.map((c) => c.level));
-  const needed = scene.encounter ? missingCompanions(companions, characters.length, npcs) : [];
+  const isForFew = !!adventure.players && adventure.players[1] < FULL_PARTY; // medida para jugarse sin compañía
+  const needed = scene.encounter && !isForFew ? missingCompanions(companions, characters.length, npcs) : [];
   const isDone = (step: string) => progress.done.includes(`${index}:${step}`);
   function markDone(step: string) {
     const key = `${index}:${step}`;
@@ -156,7 +162,7 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
     onEnemiesPlaced(enemyInstanceIds, [...changes].reverse().find((c) => c.initiative)?.initiative);
   });
 
-  const { options, check, quest, reward, shopId, encounter } = scene;
+  const { options, check, quest, reward, shopId, encounter, duel } = scene;
   const cast = (scene.cast ?? []).flatMap((id) => adventure.cast?.find((npc) => npc.id === id) ?? []);
   const rolling = check ? (chosenRollers ? characters.filter((c) => chosenRollers.includes(c.id)) : usualRollers(check, characters)) : [];
   const isRolling = (id: string) => rolling.some((c) => c.id === id);
@@ -179,7 +185,7 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <p className="text-gold-500">{adventure.name}</p>
-        <p className="text-xs font-mono text-parchment-700 mr-auto">{levelsText(adventure.levels)}</p>
+        <p className="text-xs font-mono text-parchment-700 mr-auto">{levelsText(adventure)}</p>
         <button onClick={leave} className="text-xs text-parchment-700 hover:text-parchment-300">Dejar la aventura</button>
       </div>
 
@@ -307,7 +313,7 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
             </p>
             <p className="text-xs text-parchment-700">Se elige cuántos y cuáles según quién esté en pie. Después puedes cambiarlo antes de empezar.</p>
             <p className="text-xs text-parchment-700">Entre un combate y otro, dales un descanso en «Grupo». Si pierden, haz un descanso largo y prepáralo otra vez con menos dificultad, o sigue la historia desde la derrota.</p>
-            {characters.length < FULL_PARTY && <p className="text-xs text-parchment-700">Sois pocos para lo que viene. Los compañeros luchan solos, suben de fuerza con el grupo y salen ya marcados al preparar el combate.</p>}
+            {characters.length < FULL_PARTY && !isForFew && <p className="text-xs text-parchment-700">Sois pocos para lo que viene. Los compañeros luchan solos, suben de fuerza con el grupo y salen ya marcados al preparar el combate.</p>}
             {needed.length > 0 && (
               <button disabled={busy} className="btn-secondary text-sm disabled:opacity-40" onClick={() => run(async () => {
                 const strength = companionStrength(groupLevel);
@@ -322,6 +328,13 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
             </label>
             {button('encounter', skipped ? 'Pelear de todas formas' : 'Preparar el combate', () => placeEnemies(encounter), !canFight)}
             {result.combat && <p role="status" className={result.combat === 'victory' ? 'text-arcane-400' : 'text-ember-400'}>{result.combat === 'victory' ? 'Ganado.' : 'Perdido.'}</p>}
+          </li>
+        )}
+        {duel && (
+          <li className="space-y-1">
+            <p className="text-parchment-500">Combate entre jugadores: {duel.mode === 'ffa' ? 'todos contra todos' : 'por equipos'}. <span className="text-parchment-700">No es a muerte: al acabar, cada uno recupera la vida y el recurso con que entró.</span></p>
+            {button('duel', 'Preparar el duelo', () => { markDone('duel'); onDuel(duel); }, !canFight || characters.filter((c) => c.currentHp > 0).length < 2)}
+            {characters.length < 2 && <p className="text-xs text-parchment-700">Hacen falta al menos dos personajes.</p>}
           </li>
         )}
         {reward && (

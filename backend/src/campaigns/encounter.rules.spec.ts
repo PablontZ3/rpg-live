@@ -65,9 +65,9 @@ describe('dificultad de un encuentro', () => {
   });
 
   it('los combates de las aventuras salen con la dificultad que dicen, de tres a siete jugadores', () => {
-    for (const { name, levels, scenes } of adventures) {
+    for (const { name, levels, scenes, players } of adventures) {
       for (const level of levels) {
-        for (const size of [3, 5, 7]) {
+        for (const size of players ?? [3, 5, 7]) {
           scenes.forEach(({ encounter }: any, i: number) => {
             if (!encounter) return;
             const options = encounter.enemies.map((id: string) => ({ ...enemies.find((e: any) => e.id === id), category: undefined }));

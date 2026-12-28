@@ -36,7 +36,7 @@ import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
-import { CombatObjective, CombatParticipant, CombatState, DiceRollResult, SceneChange } from '@/lib/types';
+import { AdventureScene, CombatObjective, CombatParticipant, CombatState, DiceRollResult, SceneChange } from '@/lib/types';
 import { ObjectiveForm } from './objective-form';
 import { SplitParty } from './split-party';
 import { AudienceSelect } from '@/components/shared/AudienceSelect';
@@ -105,6 +105,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   const [showEncounterModal, setShowEncounterModal] = useState(false);
   const [placedEnemies, setPlacedEnemies] = useState<string[] | null>(null); // los que acaba de colocar una aventura
+  const [duel, setDuel] = useState<AdventureScene['duel']>(); // las reglas del duelo de una aventura
   const [advantage, setAdvantage] = useState<SceneChange['initiative']>(); // y quién sale con ventaja
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [tab, setTab] = useState<MasterTab>('historia');
@@ -404,7 +405,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             onNarrate={(event) => raiseEvent({ campaignId: campaign.id, ...event })}
             onRequestCheck={(check) => sendCheck('request_check', check)}
             onAdjustHp={dmAdjustCharacterHp}
-            onEnemiesPlaced={(ids, initiative) => { clearCombatError(); setPlacedEnemies(ids); setAdvantage(initiative); setShowEncounterModal(true); }}
+            onDuel={(rules) => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setDuel(rules); setShowEncounterModal(true); }}
+            onEnemiesPlaced={(ids, initiative) => { clearCombatError(); setDuel(undefined); setPlacedEnemies(ids); setAdvantage(initiative); setShowEncounterModal(true); }}
             onChanged={() => { refresh(token); notifyCampaignChanged(); }}
           />
         </fieldset>
@@ -439,7 +441,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       </section>
       <section data-tour="m-encounter" className={`panel p-4 ${combatState ? 'hidden' : inTab('combate')}`}>
         <h2 className="text-parchment-300 mb-3">Encuentro</h2>
-        <button onClick={() => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setShowEncounterModal(true); }} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
+        <button onClick={() => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setDuel(undefined); setShowEncounterModal(true); }} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
           {combatState ? 'Ya hay un combate en curso' : finished ? 'Reabre la campaña para combatir' : stopped ? 'Reanuda la partida para combatir' : 'Nuevo encuentro'}
         </button>
       </section>
@@ -535,6 +537,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           skillTemplates={skillTemplates}
           token={token}
           placedEnemies={placedEnemies}
+          duel={duel}
           advantage={advantage}
           startError={combatError}
           starting={acting}
@@ -658,15 +661,15 @@ function KickedPlayers({ players = [], onReadmit }: { players?: { userId: string
 
 const INITIATIVE_ADVANTAGE = 10;
 
-function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, placedEnemies, advantage, startError, starting, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
+function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, placedEnemies, duel, advantage, startError, starting, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
   useTutorial('master-encuentro');
   const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
   const standing = playerCharacters.filter((c: any) => c.currentHp > 0).map((c: any) => c.id);
   // Desde una aventura llega todo marcado, a falta de revisarlo
-  const [selectedChars, setSelectedChars] = useState<string[]>(placedEnemies ? standing : []);
+  const [selectedChars, setSelectedChars] = useState<string[]>(placedEnemies || duel ? standing : []);
   const [selectedEnemies, setSelectedEnemies] = useState<string[]>(placedEnemies ?? []);
-  const [isPvp, setIsPvp] = useState(false);
-  const [pvp, setPvp] = useState<PvpChoice>(DEFAULT_PVP);
+  const [isPvp, setIsPvp] = useState(!!duel);
+  const [pvp, setPvp] = useState<PvpChoice>({ ...DEFAULT_PVP, ...duel });
   const availableNpcs = (campaign.npcs ?? []).filter((n: any) => n.currentHp > 0);
   // Con uno o dos jugadores, las aventuras cuentan con quien los acompaña
   const [selectedNpcs, setSelectedNpcs] = useState<string[]>(placedEnemies && playerCharacters.length < FULL_PARTY ? availableNpcs.map((n: any) => n.id) : []);
