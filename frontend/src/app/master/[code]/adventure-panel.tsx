@@ -6,19 +6,20 @@ import { LoadingText } from '@/components/shared/Working';
 import { useAction } from '@/hooks/useAction';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useAdventureProgress } from '@/hooks/useAdventureProgress';
-import { adventureSummary, changesIn, checkOf, decisionOf, isCheckPassed, settledResults, startAdventure } from '@/lib/adventures';
+import { adventureSummary, changesIn, checkOf, decisionOf, isCheckPassed, lifeLostBy, settledResults, startAdventure, usualRollers } from '@/lib/adventures';
 import { api } from '@/lib/api';
 import { DIFFICULTIES } from '@/lib/encounters';
 import { STAT_LABELS } from '@/lib/itemStats';
 import { questReward } from '@/lib/quests';
 import { localizeName } from '@/lib/stats';
-import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, CampaignMember, CheckRequest, CombatOutcome, CombatState, GameEvent, NpcInstance, SceneChange } from '@/lib/types';
+import { signed } from '@/lib/skills';
+import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, CampaignMember, Character, CheckRequest, CombatOutcome, CombatState, CoreStats, GameEvent, NpcInstance, SceneChange } from '@/lib/types';
 import { votersOf } from '@/lib/votes';
 
 interface AdventurePanelProps {
   campaignId: string;
   saved?: AdventureProgress | null; // por dónde va, según el servidor
-  characters: { id: string; name: string; currentHp: number; level: number }[];
+  characters: Character[];
   members: CampaignMember[];
   events: GameEvent[];
   quests: { id: string; title: string; completed: boolean }[];
@@ -34,6 +35,7 @@ interface AdventurePanelProps {
   onNarrate: (event: { type: 'NARRATION' | 'DECISION'; text: string; options?: { label: string }[] }) => boolean;
   onResolve: (eventId: string, option: string) => void;
   onRequestCheck: (check: CheckRequest) => boolean;
+  onAdjustHp: (characterId: string, delta: number) => void;
   onEnemiesPlaced: (enemyInstanceIds: string[], initiative?: SceneChange['initiative']) => void;
   onChanged: () => void;
 }
@@ -41,13 +43,13 @@ interface AdventurePanelProps {
 const levelsText = ([from, to]: [number, number]) => `Niveles ${from} a ${to}`;
 
 /** Historias ya escritas (backend/content/adventures.json): el máster las cuenta escena a escena con un botón para cada cosa */
-export function AdventurePanel({ campaignId, saved, characters, members, events, quests, npcs, enemies: placedInCampaign, checks, itemTemplates, enemyTemplates, combat, outcome, canFight, token, onNarrate, onResolve, onRequestCheck, onEnemiesPlaced, onChanged }: AdventurePanelProps) {
+export function AdventurePanel({ campaignId, saved, characters, members, events, quests, npcs, enemies: placedInCampaign, checks, itemTemplates, enemyTemplates, combat, outcome, canFight, token, onNarrate, onResolve, onRequestCheck, onAdjustHp, onEnemiesPlaced, onChanged }: AdventurePanelProps) {
   const adventures = useCatalog<Adventure>('adventures');
   const shops = useCatalog('shops');
   const { progress, update, error: saveError } = useAdventureProgress(campaignId, saved, token);
   const { run, busy, notice } = useAction(onChanged);
   const [pickedId, setPickedId] = useState<string | null>(null); // la del desplegable, antes de empezarla
-  const [excluded, setExcluded] = useState<string[]>([]); // de entrada tiran todos
+  const [chosenRollers, setChosenRollers] = useState<string[] | null>(null); // null = los de costumbre
   const [chosenDifficulty, setChosenDifficulty] = useState<string | null>(null); // null = la que trae la escena
 
   const adventure = adventures.find((a) => a.id === progress?.adventureId);
@@ -104,7 +106,7 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
   const index = Math.min(progress.scene, adventure.scenes.length - 1);
   const scene = adventure.scenes[index];
   function goTo(next: number) {
-    setExcluded([]);
+    setChosenRollers(null);
     setChosenDifficulty(null);
     update((now) => now && { ...now, scene: next });
   }
@@ -115,7 +117,14 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
   }
 
   function leave() {
-    if (confirm('¿Dejar esta aventura? Lo que ya has contado sigue en la partida, pero se pierde por qué escena ibas.')) update(() => null);
+    if (!confirm('¿Dejar esta aventura? Lo que ya has contado sigue en la partida, pero se pierde por qué escena ibas.')) return;
+    const known = npcs.filter((npc) => adventure!.cast?.some((c) => c.name === npc.name));
+    if (known.length > 0 && confirm(`¿Quitar también de «NPC» a sus personajes? ${known.map((npc) => npc.name).join(', ')}.`)) {
+      run(async () => {
+        for (const { id } of known) await api.removeNpc(campaignId, id, token);
+      });
+    }
+    update(() => null);
   }
 
   // Lo último que ha pasado manda si dos cosas cambian lo mismo
@@ -144,10 +153,12 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
 
   const { options, check, quest, reward, shopId, encounter } = scene;
   const cast = (scene.cast ?? []).flatMap((id) => adventure.cast?.find((npc) => npc.id === id) ?? []);
-  const rolling = characters.filter((c) => !excluded.includes(c.id));
+  const rolling = check ? (chosenRollers ? characters.filter((c) => chosenRollers.includes(c.id)) : usualRollers(check, characters)) : [];
+  const isRolling = (id: string) => rolling.some((c) => c.id === id);
   const asked = checkOf(check?.label, checks, progress.since);
   const rolled = asked && asked.rolls.length > 0 ? asked : undefined;
   const passed = rolled && isCheckPassed(rolled);
+  const hurt = rolled && !rolled.isOpen && check?.lifeLost ? lifeLostBy(rolled, check.lifeLost, characters) : [];
   const decision = decisionOf(options, events, progress.since);
   const result = progress.results[index] ?? {};
   const isLast = index === adventure.scenes.length - 1;
@@ -259,9 +270,9 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
             <p className="text-parchment-500">Tirada de {STAT_LABELS[check.stat]} contra {check.difficulty}: {check.label}. <span className="text-parchment-700">Si lo consiguen: {check.success} Si no: {check.failure}</span></p>
             {characters.length > 1 && (
               <div className="flex flex-wrap gap-2 py-1" role="group" aria-label="Quién tira">
-                {characters.map(({ id, name }) => (
-                  <label key={id} className={`text-xs px-2 py-1 rounded-sm border cursor-pointer ${excluded.includes(id) ? 'border-stone-700 text-parchment-700' : 'border-gold-500 bg-stone-800'}`}>
-                    <input type="checkbox" checked={!excluded.includes(id)} onChange={() => setExcluded(excluded.includes(id) ? excluded.filter((x) => x !== id) : [...excluded, id])} className="mr-1" />{name}
+                {characters.map(({ id, name, modifiers }) => (
+                  <label key={id} className={`text-xs px-2 py-1 rounded-sm border cursor-pointer ${isRolling(id) ? 'border-gold-500 bg-stone-800' : 'border-stone-700 text-parchment-700'}`}>
+                    <input type="checkbox" checked={isRolling(id)} onChange={() => setChosenRollers(isRolling(id) ? rolling.filter((c) => c.id !== id).map((c) => c.id) : [...rolling.map((c) => c.id), id])} className="mr-1" />{name}{modifiers && ` ${signed(modifiers[check.stat as keyof CoreStats])}`}
                   </label>
                 ))}
               </div>
@@ -276,7 +287,12 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
                 {winners === 1 ? 'Lo consigue 1' : `Lo consiguen ${winners}`} de {rolled.rolls.length}{rolled.isOpen ? ', y faltan por tirar' : passed ? ': sale bien' : ': sale mal'}.
               </p>
             )}
-            {rolling.length > 1 && <p className="text-xs text-parchment-700">Deja marcado solo a quien lo intente. Si tiran varios, sale bien cuando lo consigue al menos la mitad.</p>}
+            {hurt.length > 0 && !isDone('damage') && button('damage', `Quitarles vida: ${hurt.map(({ character, amount }) => `${character.name} −${amount}`).join(', ')}`, () => {
+              for (const { character, amount } of hurt) onAdjustHp(character.id, -amount);
+              markDone('damage');
+            })}
+            {isDone('damage') && <p className="text-parchment-700">✓ Vida quitada a quienes fallaron.</p>}
+            {characters.length > 1 && <p className="text-xs text-parchment-700">{check.everyone ? 'Les toca a todos.' : 'Sale marcado quien mejor lo hace. Cámbialo si lo intenta otro.'} Si tiran varios, sale bien cuando lo consigue al menos la mitad.</p>}
           </li>
         )}
         {encounter && (

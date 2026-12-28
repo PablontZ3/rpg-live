@@ -93,7 +93,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       client.emit('exception', { message: isExpected ? error.message : 'No se pudo realizar esa acción.' });
       // Un fallo de verdad (la base de datos, por ejemplo) ha podido dejar un turno a medias
       if (!isExpected && client.data.campaignCode) this.retryUnblock(client.data.campaignCode);
-      console.error(`[${event}] Error:`, error?.message, error?.stack);
+      if (!isExpected) console.error(`[${event}] Error:`, error?.message, error?.stack);
       return undefined;
     }
   }

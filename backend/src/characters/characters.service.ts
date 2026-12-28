@@ -332,6 +332,13 @@ export class CharactersService implements OnApplicationBootstrap {
     };
   }
 
+  /** Lo que suma cada atributo a una tirada, con el equipo puesto */
+  modifiers(character: Character & { inventory: InventoryItem[] }): CoreStats {
+    const { str, dex, con, int, wis, cha, spd } = character;
+    const { stats } = resolveEquippedEffects({ str, dex, con, int, wis, cha, spd }, character.inventory, this.content);
+    return Object.fromEntries(Object.entries(stats).map(([stat, value]) => [stat, abilityModifier(value)])) as unknown as CoreStats;
+  }
+
   async getMaxHp(characterId: string): Promise<number> {
     return this.maxVitals(await this.findById(characterId)).hp;
   }

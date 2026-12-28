@@ -401,6 +401,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             token={token}
             onNarrate={(event) => raiseEvent({ campaignId: campaign.id, ...event })}
             onRequestCheck={(check) => sendCheck('request_check', check)}
+            onAdjustHp={dmAdjustCharacterHp}
             onEnemiesPlaced={(ids, initiative) => { clearCombatError(); setPlacedEnemies(ids); setAdvantage(initiative); setShowEncounterModal(true); }}
             onChanged={() => { refresh(token); notifyCampaignChanged(); }}
           />
@@ -454,6 +455,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         {combatOutcome && !combatState && (
           <div className="mb-3">
             <CombatOutcomeBanner outcome={combatOutcome} summary={combatSummary} entries={combatLog} onClose={clearCombatOutcome} />
+            {campaign.adventure && <button onClick={() => setTab('historia')} className="btn-secondary text-sm mt-3">Seguir la aventura</button>}
           </div>
         )}
         {combatState ? (

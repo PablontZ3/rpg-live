@@ -57,7 +57,7 @@ export interface AdventureScene {
   hint?: string;
   cast?: string[]; // quién aparece, por su id
   options?: AdventureOption[];
-  check?: { label: string; stat: string; difficulty: number; success: string; failure: string; onSuccess?: SceneChange[]; onFailure?: SceneChange[] };
+  check?: { label: string; stat: string; difficulty: number; everyone?: boolean; lifeLost?: number; success: string; failure: string; onSuccess?: SceneChange[]; onFailure?: SceneChange[] };
   quest?: { title: string; description: string } & Reward;
   reward?: { text: string } & Reward; // para cada uno de los que están
   shopId?: string;
@@ -121,6 +121,7 @@ export function adventureProblems(adventures: Adventure[], { enemies, items, sho
       }
       if (reward && (!reward.text || !(reward.xpReward || reward.goldReward || reward.itemRewards?.length))) problems.push('`reward` necesita `text` y algo que dar');
       if (check && (!check.label || !STATS.includes(check.stat) || !(check.difficulty >= 1 && check.difficulty <= 40))) problems.push('`check` necesita `label`, un atributo y una dificultad de 1 a 40');
+      if (check?.lifeLost !== undefined && !(check.lifeLost > 0 && check.lifeLost < 1)) problems.push('`lifeLost` es una parte de la vida: entre 0 y 1');
       if (quest && (!quest.title || !quest.description || quest.description.length > MAX_DESCRIPTION)) problems.push(`\`quest\` necesita \`title\` y una \`description\` de ${MAX_DESCRIPTION} letras como mucho`);
       for (const { itemId } of [...(quest?.itemRewards ?? []), ...(reward?.itemRewards ?? [])]) if (!has(items, itemId)) problems.push(`no existe el objeto "${itemId}"`);
       if (scene.shopId && !has(shops, scene.shopId)) problems.push(`no existe la tienda "${scene.shopId}"`);

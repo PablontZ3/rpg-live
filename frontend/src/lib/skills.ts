@@ -18,7 +18,7 @@ export const healsOutsideCombat = (skill: any): boolean =>
 
 export const STAT_NAMES: Record<string, string> = { str: 'FUE', dex: 'DES', con: 'CON', int: 'INT', wis: 'SAB', cha: 'CAR', spd: 'VEL' };
 
-const signed = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
+export const signed = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
 
 /** A quién alcanza además del objetivo. La distancia es Manhattan: en diagonal son 2 casillas */
 function areaText(area: number | 'all'): string {

@@ -1,4 +1,4 @@
-import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, GameEvent, SceneChange, SceneResult } from './types';
+import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, Character, CoreStats, GameEvent, SceneChange, SceneResult } from './types';
 import { optionLabel } from './votes';
 
 const EMPTY = { rev: 1, scene: 0, done: [], since: '', results: {} };
@@ -30,6 +30,23 @@ export const decisionOf = (options: AdventureScene['options'], events: GameEvent
 /** La última vez que se pidió esa tirada en esta aventura */
 export const checkOf = (label: string | undefined, checks: AbilityCheck[], since: string) =>
   label ? latest(checks.filter((c) => c.label === label && c.createdAt > since)) : undefined;
+
+type Roller = Pick<Character, 'id' | 'currentHp' | 'maxHp' | 'modifiers'>;
+
+/** Quién tira de entrada: todos, si a todos les toca, o quien mejor lo hace de los que están en pie */
+export function usualRollers<T extends Roller>({ stat, everyone }: NonNullable<AdventureScene['check']>, characters: T[]): T[] {
+  if (everyone) return characters;
+  const standing = characters.filter((c) => c.currentHp > 0);
+  const modifier = (c: T) => c.modifiers?.[stat as keyof CoreStats] ?? 0;
+  return (standing.length > 0 ? standing : characters).reduce<T[]>((best, c) => (best.length === 0 || modifier(c) > modifier(best[0]) ? [c] : best), []);
+}
+
+/** Lo que pierde cada uno de los que han fallado. Una trampa no tumba a nadie */
+export const lifeLostBy = <T extends Roller>({ rolls }: AbilityCheck, part: number, characters: T[]): { character: T; amount: number }[] =>
+  characters
+    .filter((c) => rolls.some((r) => r.characterId === c.id && !r.success))
+    .map((character) => ({ character, amount: Math.min(Math.floor((character.maxHp ?? character.currentHp) * part), character.currentHp - 1) }))
+    .filter(({ amount }) => amount > 0);
 
 /** Si tiran varios, sale bien cuando lo consigue al menos la mitad */
 export const isCheckPassed = ({ rolls }: AbilityCheck) => rolls.filter((r) => r.success).length * 2 >= rolls.length;

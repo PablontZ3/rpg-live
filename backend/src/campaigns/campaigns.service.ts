@@ -575,7 +575,7 @@ export class CampaignsService {
     const members = campaign.members.map((m) => {
       if (!m.character) return { ...m, character: null };
       const { hp, mp } = this.characters.maxVitals(m.character);
-      return { ...m, character: { ...m.character, maxHp: hp, maxMp: mp } };
+      return { ...m, character: { ...m.character, maxHp: hp, maxMp: mp, modifiers: this.characters.modifiers(m.character) } };
     });
     return { ...withoutPassword(campaign), members };
   }
