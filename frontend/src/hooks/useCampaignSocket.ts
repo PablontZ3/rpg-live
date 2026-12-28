@@ -559,7 +559,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const raiseEvent = useCallback(
     (payload: { campaignId: string; type: GameEvent['type']; text: string; options?: any[]; audience?: Audience }) => {
       setActionError(null);
-      send(narrativeSocket.current, 'raise_event', { ...payload, campaignCode }, setActionError);
+      return send(narrativeSocket.current, 'raise_event', { ...payload, campaignCode }, setActionError);
     },
     [campaignCode],
   );

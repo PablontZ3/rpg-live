@@ -10,7 +10,7 @@ export type Difficulty = (typeof DIFFICULTIES)[number];
 const TARGET: Record<Difficulty, number> = { easy: 0.55, balanced: 1, hard: 1.25 };
 
 /** Se propone a enemigos hasta este número de niveles por encima del grupo: más allá, un golpe tumba a cualquiera */
-const MAX_LEVELS_ABOVE = 2;
+export const MAX_LEVELS_ABOVE = 2;
 const ATTEMPTS = 200;
 const CLOSE_ENOUGH = 0.1;
 /** Tipos distintos que se mezclan como mucho, y cuántos iguales salen antes de preferir otra cosa */
@@ -40,9 +40,10 @@ export function difficultyOf(enemyXp: number, levels: number[]): Difficulty | 'd
 
 /**
  * Un grupo de enemigos de una misma categoría que se acerca a la dificultad
- * pedida. Lista vacía si no hay ninguno que sirva.
+ * pedida. Lista vacía si no hay ninguno que sirva. `leader` va siempre, una vez,
+ * y los demás lo acompañan con lo que quede de la cuenta.
  */
-export function proposeEnemies(options: EnemyOption[], levels: number[], difficulty: Difficulty, random: () => number = Math.random): string[] {
+export function proposeEnemies(options: EnemyOption[], levels: number[], difficulty: Difficulty, random: () => number = Math.random, leader?: EnemyOption): string[] {
   const target = partyBudget(levels) * TARGET[difficulty];
   const maxCount = levels.length + 3;
   const highest = Math.max(...levels) + MAX_LEVELS_ABOVE;
@@ -52,7 +53,7 @@ export function proposeEnemies(options: EnemyOption[], levels: number[], difficu
     byCategory.set(enemy.category ?? '', [...(byCategory.get(enemy.category ?? '') ?? []), enemy]);
   }
   const groups = [...byCategory.values()];
-  if (groups.length === 0) return [];
+  if (groups.length === 0) return leader ? [leader.id] : [];
 
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)];
   const shuffled = <T>(list: T[]) => list.map((value) => ({ value, order: random() })).sort((a, b) => a.order - b.order).map((x) => x.value);
@@ -60,9 +61,9 @@ export function proposeEnemies(options: EnemyOption[], levels: number[], difficu
   for (let i = 0; i < ATTEMPTS && !(best && best.gap <= CLOSE_ENOUGH); i++) {
     const group = pick(groups);
     const kinds = shuffled(group).slice(0, 2 + Math.floor(random() * (MAX_KINDS - 1)));
-    const ids: string[] = [];
+    const ids: string[] = leader ? [leader.id] : [];
     const copies = (id: string) => ids.filter((other) => other === id).length;
-    let total = 0;
+    let total = leader?.xpReward ?? 0;
     while (ids.length < maxCount) {
       const fits = kinds.filter((k) => ids.length === 0 || total + k.xpReward <= target * (1 + CLOSE_ENOUGH));
       if (fits.length === 0) break;

@@ -345,6 +345,25 @@ export interface Recipe {
   ingredients: { itemId: string; quantity?: number }[];
 }
 
+export interface AdventureScene {
+  title: string;
+  text: string;
+  hint?: string; // solo para el máster
+  options?: string[];
+  check?: { label: string; stat: string; difficulty: number; success: string; failure: string };
+  quest?: { title: string; description: string; xpReward?: number; goldReward?: number; itemRewards?: { itemId: string; quantity: number }[] };
+  shopId?: string;
+  encounter?: { difficulty: string; enemies: string[]; leader?: string };
+}
+
+export interface Adventure {
+  id: string;
+  name: string;
+  description: string;
+  levels: [number, number];
+  scenes: AdventureScene[];
+}
+
 export interface RaceTemplate {
   id: string;
   name: string;

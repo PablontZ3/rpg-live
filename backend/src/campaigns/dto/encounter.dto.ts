@@ -39,6 +39,19 @@ export class ProposeEncounterDto {
   @IsOptional()
   @IsString()
   category?: string;
+
+  /** Solo entre estos, aunque sean de categorías distintas (las aventuras) */
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_ENCOUNTER_ENEMIES)
+  @IsString({ each: true })
+  enemyIds?: string[];
+
+  /** Quien manda: sale siempre, una vez */
+  @IsOptional()
+  @IsString()
+  leaderId?: string;
 }
 
 export class PlaceEnemiesDto {

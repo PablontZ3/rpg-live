@@ -179,6 +179,7 @@ const TUTORIALS = {
       { title: 'Desde aquí diriges la partida', text: 'Cada recuadro es una herramienta y lo que hagas llega al momento a los jugadores. No hay un orden: usa lo que pida la historia.' },
       { target: 'm-tabs', title: 'En el móvil, por pestañas', text: 'Historia, Combate, Grupo, y Chat y dados. En una pantalla ancha se ve todo a la vez.' },
       { target: 'm-narrative', title: 'Narrativa', text: 'Cuenta lo que ocurre o plantea una decisión con opciones. Los jugadores votan y tú decides.' },
+      { target: 'm-adventure', title: 'Aventura preparada', text: '¿No tienes historia? Elige una. Trae los textos, las tiradas, la misión y los combates, y tú los vas lanzando escena a escena.' },
       { target: 'm-encounter', title: 'Encuentro', text: 'Prepara un combate: quién lucha, contra qué enemigos y dónde empieza cada uno. También combates entre jugadores.' },
       { target: 'm-combat', title: 'Combate activo', text: 'Mientras dura, ajustas la vida, pones estados, ves el mapa y llevas a tus NPC.' },
       { target: 'm-players', title: 'Jugadores', text: 'Pulsa un nombre para abrir su ficha y darle oro, experiencia u objetos. Debajo están el descanso, dar experiencia y oro a todos a la vez, separar al grupo en dos escenas y, tras una victoria, el botín por repartir.' },

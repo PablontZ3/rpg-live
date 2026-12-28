@@ -2148,5 +2148,248 @@
     "category": "Objetos de Misión",
     "description": "A veces se mueve.",
     "eventTag": "egg_quest"
+  },
+  {
+    "id": "knight_blade",
+    "name": "Espada de Caballero",
+    "category": "Armas",
+    "price": 370,
+    "description": "Ha jurado más veces que su dueño.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "2d6+FUE", "handedness": "one", "weaponCategory": "sword"},
+    "statModifiers": {"str": 3}
+  },
+  {
+    "id": "duelist_saber",
+    "name": "Sable de Duelista",
+    "category": "Armas",
+    "price": 360,
+    "description": "Solo se desenvaina dos veces: al empezar y al ganar.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d12+DES", "handedness": "one", "weaponCategory": "sword"},
+    "statModifiers": {"dex": 3}
+  },
+  {
+    "id": "ranger_bow",
+    "name": "Arco de Montaraz",
+    "category": "Armas",
+    "price": 380,
+    "description": "La cuerda canta muy bajito antes de soltar.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "2d6+DES", "handedness": "two", "weaponCategory": "bow", "range": 6},
+    "statModifiers": {"dex": 3}
+  },
+  {
+    "id": "scholar_staff",
+    "name": "Báculo del Erudito",
+    "category": "Armas",
+    "price": 340,
+    "description": "Los nudos de la madera son notas al pie.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d10+INT", "handedness": "two", "weaponCategory": "staff"},
+    "statModifiers": {"int": 3, "con": 1}
+  },
+  {
+    "id": "ember_wand",
+    "name": "Varita de Ascuas",
+    "category": "Armas",
+    "price": 360,
+    "description": "Se guarda en agua. Por si acaso.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d10+INT", "handedness": "one", "weaponCategory": "wand"},
+    "statModifiers": {"int": 3, "spd": 1}
+  },
+  {
+    "id": "blessed_sling",
+    "name": "Honda Bendita",
+    "category": "Armas",
+    "price": 80,
+    "description": "Una piedra, una oración y buena puntería.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d6+SAB", "handedness": "one", "weaponCategory": "sling", "range": 4},
+    "statModifiers": {"wis": 2}
+  },
+  {
+    "id": "pilgrim_staff",
+    "name": "Bordón del Peregrino",
+    "category": "Armas",
+    "price": 340,
+    "description": "Tiene una muesca por cada pueblo que lo acogió.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d10+SAB", "handedness": "two", "weaponCategory": "staff", "range": 2},
+    "statModifiers": {"wis": 3, "con": 1}
+  },
+  {
+    "id": "thorn_sickle",
+    "name": "Hoz de Espinas",
+    "category": "Armas",
+    "price": 380,
+    "description": "Cosecha lo que otros sembraron.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d10+SAB", "handedness": "one", "weaponCategory": "sickle", "onWeaponHit": [{"statusId": "bleeding", "duration": 1}]},
+    "statModifiers": {"wis": 3}
+  },
+  {
+    "id": "judgement_hammer",
+    "name": "Martillo del Juicio",
+    "category": "Armas",
+    "price": 370,
+    "description": "Dicta sentencia y la cumple en el mismo golpe.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "2d6+SAB", "handedness": "two", "weaponCategory": "hammer"},
+    "statModifiers": {"wis": 3, "str": 1}
+  },
+  {
+    "id": "steel_fan",
+    "name": "Abanico de Acero",
+    "category": "Armas",
+    "price": 130,
+    "description": "Refresca el ambiente. Luego lo enfría del todo.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d8+CAR", "handedness": "one", "weaponCategory": "fan"},
+    "statModifiers": {"cha": 2, "dex": 1}
+  },
+  {
+    "id": "puppet_strings",
+    "name": "Hilos del Titiritero",
+    "category": "Armas",
+    "price": 130,
+    "description": "Tú tiras y otro baila.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d8+CAR", "handedness": "one", "weaponCategory": "thrown", "range": 4},
+    "statModifiers": {"cha": 2, "spd": 1}
+  },
+  {
+    "id": "silk_dagger",
+    "name": "Daga de Seda",
+    "category": "Armas",
+    "price": 350,
+    "description": "Se regala con una sonrisa.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d10+CAR", "handedness": "one", "weaponCategory": "dagger"},
+    "statModifiers": {"cha": 3, "wis": 1}
+  },
+  {
+    "id": "war_drum",
+    "name": "Tambor de Guerra",
+    "category": "Armas",
+    "price": 370,
+    "description": "El enemigo oye primero el miedo y después el golpe.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "2d6+CAR", "handedness": "two", "weaponCategory": "instrument"},
+    "statModifiers": {"cha": 3, "con": 1}
+  },
+  {
+    "id": "star_lantern",
+    "name": "Farol Estelar",
+    "category": "Armas",
+    "price": 390,
+    "description": "Dentro no hay vela: hay una estrella pequeña y enfadada.",
+    "equipable": {"slot": "mainHand", "weaponDamage": "1d10+CAR", "handedness": "one", "weaponCategory": "focus", "range": 3},
+    "statModifiers": {"cha": 3, "spd": 1}
+  },
+  {
+    "id": "guardian_shield",
+    "name": "Escudo del Guardián",
+    "category": "Armas",
+    "price": 240,
+    "description": "Tiene más abolladuras que años.",
+    "equipable": {"slot": "offHand", "armorBonus": 7},
+    "statModifiers": {"con": 1, "str": 1}
+  },
+  {
+    "id": "runic_orb",
+    "name": "Orbe Rúnico",
+    "category": "Armas",
+    "price": 240,
+    "description": "Las runas giran cuando cree que nadie mira.",
+    "equipable": {"slot": "offHand", "equipmentBonus": 3},
+    "statModifiers": {"int": 3}
+  },
+  {
+    "id": "silver_censer",
+    "name": "Incensario de Plata",
+    "category": "Armas",
+    "price": 240,
+    "description": "El humo siempre va hacia quien miente.",
+    "equipable": {"slot": "offHand", "equipmentBonus": 3},
+    "statModifiers": {"wis": 3}
+  },
+  {
+    "id": "moon_shell",
+    "name": "Caracola Lunar",
+    "category": "Armas",
+    "price": 240,
+    "description": "Guarda una marea y dos secretos.",
+    "equipable": {"slot": "offHand", "equipmentBonus": 3},
+    "statModifiers": {"cha": 3}
+  },
+  {
+    "id": "wolfhide_coat",
+    "name": "Abrigo de Piel de Lobo",
+    "category": "Armaduras",
+    "price": 220,
+    "description": "Los perros se apartan al verlo pasar.",
+    "equipable": {"slot": "armor", "armorBonus": 8},
+    "statModifiers": {"dex": 1, "con": 1}
+  },
+  {
+    "id": "battlemage_robe",
+    "name": "Túnica del Mago de Batalla",
+    "category": "Armaduras",
+    "price": 390,
+    "description": "Quemada por los bordes, y orgullosa de ello.",
+    "equipable": {"slot": "armor", "armorBonus": 6, "equipmentBonus": 8},
+    "statModifiers": {"int": 2, "con": 1}
+  },
+  {
+    "id": "hierophant_robe",
+    "name": "Hábito del Hierofante",
+    "category": "Armaduras",
+    "price": 390,
+    "description": "Pesa lo que pesan las promesas.",
+    "equipable": {"slot": "armor", "armorBonus": 6, "equipmentBonus": 8},
+    "statModifiers": {"wis": 2, "con": 1}
+  },
+  {
+    "id": "virtuoso_coat",
+    "name": "Casaca del Virtuoso",
+    "category": "Armaduras",
+    "price": 390,
+    "description": "Imposible pasar desapercibido, que es la idea.",
+    "equipable": {"slot": "armor", "armorBonus": 6, "equipmentBonus": 8},
+    "statModifiers": {"cha": 2, "con": 1}
+  },
+  {
+    "id": "knight_helm",
+    "name": "Yelmo de Caballero",
+    "category": "Armaduras",
+    "price": 150,
+    "description": "Se ve poco. Se vive más.",
+    "equipable": {"slot": "helmet", "armorBonus": 5},
+    "statModifiers": {"str": 1, "con": 1}
+  },
+  {
+    "id": "ranger_hood",
+    "name": "Capucha de Montaraz",
+    "category": "Armaduras",
+    "price": 150,
+    "description": "Huele a pino y a no querer visitas.",
+    "equipable": {"slot": "helmet", "armorBonus": 3},
+    "statModifiers": {"dex": 2, "spd": 1}
+  },
+  {
+    "id": "sage_circlet",
+    "name": "Diadema del Sabio",
+    "category": "Armaduras",
+    "price": 150,
+    "description": "Aprieta un poco cuando te equivocas.",
+    "equipable": {"slot": "helmet", "armorBonus": 1, "equipmentBonus": 2},
+    "statModifiers": {"int": 2, "con": 1}
+  },
+  {
+    "id": "oracle_veil",
+    "name": "Velo del Oráculo",
+    "category": "Armaduras",
+    "price": 150,
+    "description": "Con él puesto se ve mejor.",
+    "equipable": {"slot": "helmet", "armorBonus": 1, "equipmentBonus": 2},
+    "statModifiers": {"wis": 2, "con": 1}
+  },
+  {
+    "id": "plumed_hat",
+    "name": "Sombrero de Plumas",
+    "category": "Armaduras",
+    "price": 150,
+    "description": "Tres plumas, tres historias, ninguna cierta.",
+    "equipable": {"slot": "helmet", "armorBonus": 1, "equipmentBonus": 2},
+    "statModifiers": {"cha": 2, "con": 1}
   }
 ]

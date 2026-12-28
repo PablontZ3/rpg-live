@@ -18,6 +18,7 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `shops.json` | [Tiendas](#tiendas-shopsjson) |
 | `recipes.json` | [Recetas](#recetas-recipesjson) |
 | `loot.json` | [Botín](#botín-lootjson) |
+| `adventures.json` | [Aventuras](#aventuras-adventuresjson) |
 
 Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría, Carisma y Velocidad). Todo personaje parte de 10 en cada uno.
 
@@ -233,6 +234,26 @@ Lo que sueltan los enemigos al ganar. El máster lo reparte después. Un enemigo
 ```json
 { "id": "lich", "enemyId": "lich", "items": [{ "itemId": "necromancer_staff", "chance": 0.35 }] }
 ```
+
+## Aventuras (`adventures.json`)
+
+Historias ya escritas que el máster dirige desde su panel. `levels` son el nivel mínimo y el máximo del grupo (`[4, 6]`), y `scenes`, las escenas en orden. En cada una solo `title` y `text` son obligatorios.
+
+| Campo de la escena | Qué hace |
+| --- | --- |
+| `text` | Lo que se cuenta a los jugadores |
+| `hint` | Nota que solo ve el máster |
+| `options` | Opciones de una decisión: dos o más, distintas |
+| `check` | Tirada: `label`, `stat`, `difficulty` (de 1 a 40) y qué pasa en `success` y `failure` |
+| `quest` | Misión: `title`, `description` y, si se quiere, `xpReward`, `goldReward` e `itemRewards` |
+| `shopId` | Tienda de `shops.json` que se abre |
+| `encounter` | Combate: `difficulty` (`easy`, `balanced` o `hard`), `enemies` (los que pueden salir) y `leader` (sale siempre, una vez) |
+
+```json
+{ "difficulty": "balanced", "enemies": ["goblin", "goblin_archer"], "leader": "goblin_shaman" }
+```
+
+Cuántos enemigos salen depende del tamaño y del nivel del grupo. Pon en `enemies` algunos cercanos al nivel mínimo y otros al máximo; si no, a un grupo grande le sabrá a poco. `npm test` lo comprueba.
 
 ## Equipo inicial (`classes.json`)
 

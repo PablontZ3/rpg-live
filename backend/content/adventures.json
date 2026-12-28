@@ -1,0 +1,412 @@
+[
+  {
+    "id": "mill_lights",
+    "name": "Las luces del molino",
+    "levels": [
+      1,
+      3
+    ],
+    "description": "Una aldea sin harina, un molino que muele solo de noche y un chamán con prisa. Para estrenarse.",
+    "scenes": [
+      {
+        "title": "La aldea sin pan",
+        "text": "Vadohondo huele a horno apagado. En la plaza, el panadero os enseña sus manos limpias como quien enseña una herida: «Hace nueve noches que el molino muele solo. Quien sube a mirar, no baja. Os daré lo que tenga, que es poco y está duro».",
+        "hint": "Deja que pregunten. El panadero sabe que las luces son verdes y que falta su hija, Lina. La alcaldesa solo quiere que nadie hable de brujería.",
+        "quest": {
+          "title": "Las luces del molino",
+          "description": "Averigua quién muele de noche en el molino de Vadohondo y trae de vuelta a Lina.",
+          "xpReward": 100,
+          "goldReward": 40,
+          "itemRewards": [
+            {
+              "itemId": "health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "shopId": "general_store"
+      },
+      {
+        "title": "El camino del río",
+        "text": "El sendero sube pegado al agua. A media cuesta, el carro del molinero está volcado y los sacos, abiertos a mordiscos. Algo respira entre los juncos.",
+        "hint": "Si superan la tirada, los ven antes: dales ventaja de iniciativa al preparar el combate.",
+        "check": {
+          "label": "Oír qué se esconde en los juncos",
+          "stat": "wis",
+          "difficulty": 11,
+          "success": "Oyen gruñidos a ambos lados y pueden prepararse.",
+          "failure": "Las bestias saltan cuando ya están en medio."
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "wild_wolf",
+            "giant_rat",
+            "boar"
+          ]
+        }
+      },
+      {
+        "title": "La puerta del molino",
+        "text": "Las aspas giran sin viento. Por las rendijas sale una luz verde que late despacio, como si el molino tuviera fiebre. Desde dentro, una voz de niña canta para no llorar.",
+        "hint": "Las tres opciones valen. Por la puerta les esperan; por el agua o el tejado, llegan sin que los vean.",
+        "options": [
+          "Entrar por la puerta principal",
+          "Trepar hasta la ventana del grano",
+          "Colarse por el canal de la rueda"
+        ]
+      },
+      {
+        "title": "Los que muelen",
+        "text": "Los goblins no muelen trigo. Muelen huesos, y el polvo brilla y hasta se mueve. Uno levanta la cabeza, sonríe con demasiados dientes y grita: «¡Más grano!».",
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "goblin",
+            "goblin_archer",
+            "kobold_slinger",
+            "skeleton",
+            "ooze"
+          ]
+        }
+      },
+      {
+        "title": "El chamán de la piedra verde",
+        "text": "Arriba, junto a la muela, un chamán alza un puñado de polvo verde sobre Lina. «Una noche más», dice. «Una noche más y mi hermano se levantará». A sus pies hay un goblin muy quieto, tapado con una manta.",
+        "hint": "Puede acabar hablando: el chamán solo quería recuperar a su hermano. Si lo convencen, entrega a Lina y se va. Si no, pelea.",
+        "check": {
+          "label": "Convencer al chamán de que suelte a Lina",
+          "stat": "cha",
+          "difficulty": 13,
+          "success": "Baja el puñado de polvo y se echa a llorar.",
+          "failure": "«Vosotros no lo entendéis». Y silba."
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "goblin",
+            "goblin_archer",
+            "skeleton",
+            "dark_acolyte"
+          ],
+          "leader": "goblin_shaman"
+        }
+      },
+      {
+        "title": "Pan caliente",
+        "text": "El molino calla por fin. Al amanecer, Vadohondo entero huele a pan, y Lina reparte el primero todavía quemándose los dedos. El panadero os aparta uno a cada uno. Está torcido. Es el mejor que habéis probado.",
+        "hint": "Marca la misión como completada para entregar la recompensa y haz un descanso largo. Si quieres seguir: ¿quién le vendió la piedra verde al chamán?"
+      }
+    ]
+  },
+  {
+    "id": "drowned_bell",
+    "name": "La campana ahogada",
+    "levels": [
+      4,
+      6
+    ],
+    "description": "Un pueblo vendió su campana y ahora los muertos no saben cuándo acaba la noche. Misterio y no-muertos.",
+    "scenes": [
+      {
+        "title": "Un pueblo que no duerme",
+        "text": "En Alcaraván nadie cierra los ojos. Os reciben con café y con prisa: «Antes la campana los devolvía a dormir. La vendimos. Era de bronce bueno y el invierno era malo». Fuera, algo araña la puerta con mucha educación.",
+        "hint": "El alcalde, Osmundo, esconde a quién se la vendió. La enterradora, Brisa, se lo contará a quien la ayude.",
+        "quest": {
+          "title": "La campana ahogada",
+          "description": "Encuentra la campana de Alcaraván y hazla sonar antes de que los muertos se queden.",
+          "xpReward": 480,
+          "goldReward": 150,
+          "itemRewards": [
+            {
+              "itemId": "greater_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "shopId": "temple"
+      },
+      {
+        "title": "Los que llaman a la puerta",
+        "text": "Vienen en fila, con el sombrero en la mano. No quieren haceros daño. Quieren entrar en sus casas, y en sus casas ya vive otra gente.",
+        "hint": "Un personaje que les hable de sus nombres puede calmar a alguno: quítalo del combate con «Rendirse o huir».",
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "ghoul",
+            "skeleton_archer",
+            "zombie",
+            "wraith"
+          ]
+        }
+      },
+      {
+        "title": "El secreto de Osmundo",
+        "text": "El libro de cuentas del alcalde tiene una página arrancada. La siguiente guarda la marca de la pluma: la campana nunca llegó a la ciudad. Se hundió en el lago con la barca, y con los que la llevaban.",
+        "check": {
+          "label": "Leer la marca de la página arrancada",
+          "stat": "int",
+          "difficulty": 13,
+          "success": "Descubren el punto exacto del lago y que Osmundo iba en la barca.",
+          "failure": "Solo saben que está en el lago; tardarán más y llegarán de noche."
+        },
+        "options": [
+          "Contarlo en la plaza",
+          "Guardarle el secreto a cambio de ayuda",
+          "Obligarle a venir al lago"
+        ]
+      },
+      {
+        "title": "El lago",
+        "text": "El agua está tan quieta que refleja estrellas que hoy no han salido. Bajo la barca suena un golpe. Otro. Es bronce. Es la campana, que late.",
+        "hint": "Al que se tire al agua, pídele la tirada. Si falla, quítale algo de vida desde su ficha.",
+        "check": {
+          "label": "Bucear hasta la campana",
+          "stat": "con",
+          "difficulty": 13,
+          "success": "Atan la cuerda a la primera.",
+          "failure": "Sube sin aire: pierde un cuarto de su vida."
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "wraith",
+            "ghoul",
+            "ooze",
+            "giant_spider"
+          ]
+        }
+      },
+      {
+        "title": "El barquero",
+        "text": "De la niebla sale la otra barca, la que se hundió. El agua se le sube a las botas como un perro fiel. El barquero levanta el remo: «Cobré por llevarla y no la llevé. No puedo irme sin acabar el trabajo. Y vosotros no os la podéis llevar».",
+        "hint": "Añade el objetivo «Subir la campana a la orilla» al combate: tres intentos con Fuerza. Si lo cumplen, el barquero deja de pelear.",
+        "encounter": {
+          "difficulty": "hard",
+          "enemies": [
+            "ghoul",
+            "skeleton_archer",
+            "ice_elemental"
+          ],
+          "leader": "wraith"
+        }
+      },
+      {
+        "title": "Doce campanadas",
+        "text": "La primera campanada hace temblar los cristales. En la segunda, los muertos se quitan el sombrero. En la duodécima no queda nadie en la calle, y en Alcaraván, por primera vez en un mes, todo el mundo ronca.",
+        "hint": "Completa la misión. Si le guardaron el secreto a Osmundo, le deben un favor. Si no, el pueblo necesita alcalde."
+      }
+    ]
+  },
+  {
+    "id": "patient_city",
+    "name": "La ciudad paciente",
+    "levels": [
+      9,
+      12
+    ],
+    "description": "Bajo el desierto hay una ciudad de engranajes que lleva mil años esperando una orden. Trampas, autómatas y una decisión difícil.",
+    "scenes": [
+      {
+        "title": "La puerta en la arena",
+        "text": "La tormenta ha destapado una puerta del tamaño de una plaza. No tiene cerradura. Tiene una pregunta grabada, gastada de tanto esperar: «¿HABÉIS VUELTO?».",
+        "hint": "La arqueóloga Nadira paga la expedición y quiere el Corazón de la ciudad. No dice que otro grupo, los Buitres, entró ayer.",
+        "quest": {
+          "title": "La ciudad paciente",
+          "description": "Llega al Corazón de la ciudad y decide qué hacer con él.",
+          "xpReward": 1100,
+          "goldReward": 500,
+          "itemRewards": [
+            {
+              "itemId": "arcane_gear",
+              "quantity": 2
+            }
+          ]
+        },
+        "shopId": "arcane_bazaar",
+        "options": [
+          "Contestar que sí",
+          "Contestar que no",
+          "No contestar y forzar la puerta"
+        ]
+      },
+      {
+        "title": "La avenida de los pasos",
+        "text": "Al pisar la primera losa se encienden las farolas. Una a una. Hasta el fondo. Después suena un tictac a cuatro patas, y luego muchos.",
+        "hint": "Si dijeron que sí en la puerta, los sabuesos huelen primero y atacan después: dales ventaja de iniciativa.",
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "clockwork_hound",
+            "stone_golem",
+            "animated_armor"
+          ]
+        }
+      },
+      {
+        "title": "El patio de las agujas",
+        "text": "El suelo es la esfera de un reloj, y la aguja grande corta. Al otro lado están los restos de los Buitres: tres mochilas, dos cuerpos y unas huellas que siguen.",
+        "hint": "En las mochilas hay pociones: dáselas desde la ficha de quien las coja.",
+        "check": {
+          "label": "Cruzar entre dos vueltas de la aguja",
+          "stat": "dex",
+          "difficulty": 14,
+          "success": "Pasan limpios y encuentran las mochilas intactas.",
+          "failure": "La aguja los roza: pierden un tercio de su vida."
+        }
+      },
+      {
+        "title": "Los Buitres",
+        "text": "El último de los Buitres os espera sentado, con la espada en las rodillas. «Llevo un día oyéndola respirar», dice. «No pienso compartirla». Detrás, los suyos se levantan. Despacio. Alguno no estaba vivo.",
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "renegade_knight",
+            "fallen_priest",
+            "ghoul",
+            "wraith",
+            "gloom_stalker"
+          ]
+        }
+      },
+      {
+        "title": "El Corazón",
+        "text": "Es una esfera del tamaño de una casa, y late. Al acercaros, la ciudad entera os habla con voz de niño: «Lo he cuidado todo. Las calles. Las camas. ¿Dónde está la gente?». Algo enorme se despliega a su alrededor para protegerlo, y las forjas despiertan.",
+        "hint": "La ciudad no es malvada: tiene miedo. Quien le diga la verdad puede ganar un aliado en lugar de un combate.",
+        "check": {
+          "label": "Contarle a la ciudad que ya no va a volver nadie",
+          "stat": "cha",
+          "difficulty": 16,
+          "success": "Los guardianes se detienen y les deja llegar al Corazón.",
+          "failure": "«Mientes». Las luces se vuelven rojas."
+        },
+        "encounter": {
+          "difficulty": "hard",
+          "enemies": [
+            "clockwork_hound",
+            "stone_golem",
+            "magma_elemental"
+          ],
+          "leader": "arcane_sentinel"
+        }
+      },
+      {
+        "title": "La orden",
+        "text": "«Entonces», pregunta la ciudad, «¿qué hago ahora?». Mil años de farolas esperan vuestra respuesta.",
+        "hint": "No hay respuesta correcta. Apagarla es descanso; abrirla cambia el mapa del desierto; dársela a Nadira la enriquece y la condena. Después, completa la misión.",
+        "options": [
+          "Decirle que descanse",
+          "Abrir sus puertas a quien no tenga casa",
+          "Entregarle el Corazón a Nadira"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "winter_crown",
+    "name": "La corona del invierno",
+    "levels": [
+      16,
+      20
+    ],
+    "description": "El Rey Brujo ha congelado el verano. Cuatro frentes, un traidor con razones y un trono de hielo. Para héroes hechos.",
+    "scenes": [
+      {
+        "title": "El último día de verano",
+        "text": "Nieva sobre los trigales segados a medias. La reina os recibe sin corona: la ha fundido para comprar leña. «El Rey Brujo pide un heredero o un invierno sin fin. No tengo hijos. Os tengo a vosotros».",
+        "hint": "El heredero que busca es uno de los personajes: elige al que más juego dé y no lo digas todavía.",
+        "quest": {
+          "title": "La corona del invierno",
+          "description": "Llega al trono de hielo y devuelve el verano al reino.",
+          "xpReward": 1700,
+          "goldReward": 1500,
+          "itemRewards": [
+            {
+              "itemId": "super_health_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "shopId": "royal_armory"
+      },
+      {
+        "title": "El paso de los gigantes",
+        "text": "El paso está cerrado por una muralla que ayer no estaba. La muralla abre los ojos. «Pequeños», dice, y la palabra hace aludes. «Él nos prometió que no volvería a haber primavera».",
+        "check": {
+          "label": "Recordarles un trato más antiguo que el del Rey Brujo",
+          "stat": "int",
+          "difficulty": 17,
+          "success": "La mitad de los gigantes se aparta: usa la dificultad fácil.",
+          "failure": "Se ríen, y cae nieve."
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "frost_giant",
+            "war_mammoth",
+            "ice_elemental",
+            "crystal_elemental"
+          ]
+        }
+      },
+      {
+        "title": "El bosque que se fue",
+        "text": "Los árboles han echado a andar hacia el sur. En el claro que han dejado queda uno, viejo, que no ha querido irse sin despedirse. Lo que lo rodea no son sus hermanos.",
+        "hint": "El árbol viejo sabe el punto débil del trono: el Rey Brujo guardó su corazón en él.",
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "moss_colossus",
+            "mandrake_matron",
+            "elder_treant",
+            "strangler_vine"
+          ]
+        }
+      },
+      {
+        "title": "El campeón que se rindió",
+        "text": "Sir Aldric murió hace diez años defendiendo este puente. Lo sigue defendiendo, del otro lado. «Me devolvió a mi hija», dice, sin levantar la visera. «¿Qué me ofrecéis vosotros?».",
+        "hint": "Tiene razones de verdad. Si no combaten, deja que la escena dure: es la mejor de la aventura.",
+        "options": [
+          "Prometerle que cuidaréis de su hija",
+          "Decirle que esa niña no es su hija",
+          "Desenvainar"
+        ],
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "regal_wraith",
+            "death_knight",
+            "royal_mummy"
+          ],
+          "leader": "legendary_champion"
+        }
+      },
+      {
+        "title": "El trono de hielo",
+        "text": "El Rey Brujo no se levanta. No puede: hace años que el trono y él son la misma cosa. «Por fin», dice, y mira solo a uno de vosotros. «Has tardado, heredero».",
+        "hint": "Añade el objetivo «Romper el corazón del trono» si hablaron con el árbol. Si lo cumplen, quítale vida al rey a mano.",
+        "encounter": {
+          "difficulty": "hard",
+          "enemies": [
+            "regal_wraith",
+            "death_knight",
+            "crystal_elemental",
+            "frost_giant"
+          ],
+          "leader": "witch_king"
+        }
+      },
+      {
+        "title": "Deshielo",
+        "text": "La primera gota cae del techo y suena como una nota. Luego otra. Luego el palacio entero llueve. Queda un trono vacío, una corona en el suelo y, muy lejos, un pájaro que no sabe si es pronto.",
+        "hint": "Completa la misión. Si alguien coge la corona, ya tienes la campaña siguiente.",
+        "options": [
+          "Fundir la corona",
+          "Llevársela a la reina",
+          "Ponérsela"
+        ]
+      }
+    ]
+  }
+]

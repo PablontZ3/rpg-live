@@ -291,7 +291,7 @@ export const api = {
   saveEncounter: (data: { name: string; campaignId: string; enemyInstanceIds: string[] }, token: string) =>
     request('/encounters', { method: 'POST', body: JSON.stringify(data) }, token),
   deleteEncounter: (id: string, token: string) => request(`/encounters/${id}`, { method: 'DELETE' }, token),
-  proposeEncounter: (data: { campaignId: string; characterIds: string[]; difficulty: string; category?: string }, token: string) =>
+  proposeEncounter: (data: { campaignId: string; characterIds: string[]; difficulty: string; category?: string; enemyIds?: string[]; leaderId?: string }, token: string) =>
     request('/encounters/propose', { method: 'POST', body: JSON.stringify(data) }, token),
   placeEnemies: (campaignId: string, enemyIds: string[], token: string) =>
     request('/encounters/place', { method: 'POST', body: JSON.stringify({ campaignId, enemyIds }) }, token),

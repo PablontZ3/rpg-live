@@ -358,10 +358,19 @@ export const GUIDE: GuideChapter[] = [
         list: [
           'Encuentro y Combate activo: preparar y dirigir combates.',
           'Narrativa: contar lo que pasa y plantear decisiones.',
+          'Aventura preparada: una historia ya escrita, para no empezar de cero.',
           'En el móvil, todo esto va en cuatro pestañas: Historia, Combate, Grupo, y Chat y dados.',
           'Dados: tira uno o varios, con lo que quieras sumar, a la vista de todos, solo para ti o para un jugador.',
           'Jugadores: sus fichas, el descanso y el botín.',
           'Pedir una tirada, NPC, Tienda, Misiones y Chat.',
+        ],
+      },
+      {
+        title: 'Aventuras preparadas',
+        text: [
+          'Si es tu primera vez, o no has tenido tiempo de inventar nada, elige una en «Aventura preparada». Cada escena trae el texto que lees a los jugadores, una nota solo para ti y los botones de lo que pasa en ella: contar, preguntar qué hacen, pedir una tirada, crear la misión, abrir la tienda o preparar el combate.',
+          'Los enemigos se eligen según cuántos sois y vuestro nivel, así que la misma aventura vale para tres que para siete. «Preparar el combate» lo deja todo marcado y tú pulsas «Iniciar combate» cuando quieras.',
+          'Nada es obligatorio: sáltate escenas, repítelas o inventa por el medio. Por dónde vas se guarda en tu navegador, no en la campaña: si cambias de aparato, elige la aventura otra vez y busca la escena.',
         ],
       },
       {
