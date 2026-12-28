@@ -8,6 +8,7 @@ import { useCatalog } from '@/hooks/useCatalog';
 import { useAdventureProgress } from '@/hooks/useAdventureProgress';
 import { adventureSummary, changesIn, checkOf, decisionOf, isCheckPassed, lifeLostBy, settledResults, startAdventure, usualRollers } from '@/lib/adventures';
 import { api } from '@/lib/api';
+import { Companion, FULL_PARTY, companionStrength, missingCompanions, outgrownCompanions } from '@/lib/companions';
 import { DIFFICULTIES } from '@/lib/encounters';
 import { STAT_LABELS } from '@/lib/itemStats';
 import { questReward } from '@/lib/quests';
@@ -46,6 +47,7 @@ const levelsText = ([from, to]: [number, number]) => `Niveles ${from} a ${to}`;
 export function AdventurePanel({ campaignId, saved, characters, members, events, quests, npcs, enemies: placedInCampaign, checks, itemTemplates, enemyTemplates, combat, outcome, canFight, token, onNarrate, onResolve, onRequestCheck, onAdjustHp, onEnemiesPlaced, onChanged }: AdventurePanelProps) {
   const adventures = useCatalog<Adventure>('adventures');
   const shops = useCatalog('shops');
+  const companions = useCatalog<Companion>('companions');
   const { progress, update, error: saveError } = useAdventureProgress(campaignId, saved, token);
   const { run, busy, notice } = useAction(onChanged);
   const [pickedId, setPickedId] = useState<string | null>(null); // la del desplegable, antes de empezarla
@@ -110,6 +112,8 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
     setChosenDifficulty(null);
     update((now) => now && { ...now, scene: next });
   }
+  const groupLevel = Math.max(1, ...characters.map((c) => c.level));
+  const needed = scene.encounter ? missingCompanions(companions, characters.length, npcs) : [];
   const isDone = (step: string) => progress.done.includes(`${index}:${step}`);
   function markDone(step: string) {
     const key = `${index}:${step}`;
@@ -142,6 +146,7 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
     if (before?.scene === index) {
       for (const { id } of placedInCampaign) if (before.enemyInstanceIds.includes(id)) await api.removeEnemy(campaignId, id, token);
     }
+    for (const { id, changes: stronger } of outgrownCompanions(companions, npcs, groupLevel)) await api.updateNpc(campaignId, id, stronger, token);
     const { enemyIds }: any = await api.proposeEncounter({ campaignId, characterIds: standing, difficulty, enemyIds: enemies, leaderId: leader }, token);
     const { enemyInstanceIds }: any = await api.placeEnemies(campaignId, enemyIds, token);
     const boss = leader && leaderName && enemyInstanceIds[enemyIds.indexOf(leader)];
@@ -302,6 +307,14 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
             </p>
             <p className="text-xs text-parchment-700">Se elige cuántos y cuáles según quién esté en pie. Después puedes cambiarlo antes de empezar.</p>
             <p className="text-xs text-parchment-700">Entre un combate y otro, dales un descanso en «Grupo». Si pierden, haz un descanso largo y prepáralo otra vez con menos dificultad, o sigue la historia desde la derrota.</p>
+            {characters.length < FULL_PARTY && <p className="text-xs text-parchment-700">Sois pocos para lo que viene. Los compañeros luchan solos, suben de fuerza con el grupo y salen ya marcados al preparar el combate.</p>}
+            {needed.length > 0 && (
+              <button disabled={busy} className="btn-secondary text-sm disabled:opacity-40" onClick={() => run(async () => {
+                const strength = companionStrength(groupLevel);
+                for (const { name, description, portraitId } of needed) await api.createNpc(campaignId, { name, description, portraitId, ...strength, currentHp: strength.maxHp, controlledByMaster: false }, token);
+                return { message: `Ya os ${needed.length === 1 ? 'acompaña' : 'acompañan'} ${needed.map((c) => c.name).join(' y ')}. ${needed.length === 1 ? 'Está' : 'Están'} en «NPC».` };
+              })}>Añadir a {needed.map((c) => c.name).join(' y ')} al grupo</button>
+            )}
             <label className="flex items-center gap-2 text-parchment-500">Dificultad
               <select value={difficulty} onChange={(e) => setChosenDifficulty(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1">
                 {DIFFICULTIES.filter((d) => d.id !== 'deadly').map((d) => <option key={d.id} value={d.id}>{d.label}{d.id === ownDifficulty && ' (la de la escena)'}</option>)}

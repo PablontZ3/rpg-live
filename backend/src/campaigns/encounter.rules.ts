@@ -16,12 +16,15 @@ const CLOSE_ENOUGH = 0.1;
 /** Tipos distintos que se mezclan como mucho, y cuántos iguales salen antes de preferir otra cosa */
 const MAX_KINDS = 4;
 const MAX_ALIKE = 3;
+/** Más curanderos que estos alargan el combate mucho más de lo que dice su `xpReward` */
+const MAX_HEALERS = 2;
 
 export interface EnemyOption {
   id: string;
   category?: string;
   level?: number;
   xpReward: number;
+  behavior?: string;
 }
 
 /**
@@ -55,6 +58,7 @@ export function proposeEnemies(options: EnemyOption[], levels: number[], difficu
   const groups = [...byCategory.values()];
   if (groups.length === 0) return leader ? [leader.id] : [];
 
+  const heals = (enemy: EnemyOption) => enemy.behavior === 'support';
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)];
   const shuffled = <T>(list: T[]) => list.map((value) => ({ value, order: random() })).sort((a, b) => a.order - b.order).map((x) => x.value);
   let best: { ids: string[]; gap: number } | null = null;
@@ -64,12 +68,14 @@ export function proposeEnemies(options: EnemyOption[], levels: number[], difficu
     const ids: string[] = leader ? [leader.id] : [];
     const copies = (id: string) => ids.filter((other) => other === id).length;
     let total = leader?.xpReward ?? 0;
+    let healers = leader && heals(leader) ? 1 : 0;
     while (ids.length < maxCount) {
-      const fits = kinds.filter((k) => ids.length === 0 || total + k.xpReward <= target * (1 + CLOSE_ENOUGH));
+      const fits = kinds.filter((k) => (ids.length === 0 || total + k.xpReward <= target * (1 + CLOSE_ENOUGH)) && !(heals(k) && healers >= MAX_HEALERS));
       if (fits.length === 0) break;
       const next = shuffled(fits).sort((a, b) => copies(a.id) - copies(b.id))[0]; // antes uno nuevo que otro repetido
       ids.push(next.id);
       total += next.xpReward;
+      if (heals(next)) healers++;
     }
     // Lo que el máster vería con otra dificultad que la pedida solo vale si no hay nada mejor
     const alike = Math.max(...ids.map(copies));

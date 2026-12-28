@@ -85,6 +85,14 @@ export function chainLevels(adventures: Adventure[]): { adventure: Adventure; ar
   });
 }
 
+/** Errores típicos al editar companions.json a mano: quienes acompañan a los grupos de uno o dos */
+export function companionProblems(companions: { id: string; name?: string; description?: string; portraitId?: string }[], customization: Catalogs['customization']): string[] {
+  return companions.flatMap(({ id, name, description, portraitId }) => [
+    ...(name && description ? [] : ['necesita `name` y `description`']),
+    ...(customization.some((o) => o.type === 'portrait' && o.id === portraitId) ? [] : [`no existe el retrato "${portraitId}"`]),
+  ].map((problem) => `companions.json, "${id}": ${problem}`));
+}
+
 /** Errores típicos al editar adventures.json a mano */
 export function adventureProblems(adventures: Adventure[], { enemies, items, shops, customization }: Catalogs): string[] {
   const enemyById = new Map(enemies.map((e) => [e.id, e]));

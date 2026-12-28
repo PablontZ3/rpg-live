@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { Adventure, adventureProblems, chainLevels } from './adventures.rules';
+import { Adventure, adventureProblems, chainLevels, companionProblems } from './adventures.rules';
 
 const read = (file: string) => JSON.parse(readFileSync(join(__dirname, '../../content', file), 'utf-8'));
 const catalogs = { enemies: read('enemies.json'), items: read('items.json'), shops: read('shops.json'), customization: read('customization.json') };
@@ -9,6 +9,13 @@ const withScene = (scene: object) => [{ id: 'x', name: 'X', description: '', lev
 describe('aventuras', () => {
   it('adventures.json no tiene errores', () => {
     expect(adventureProblems(read('adventures.json'), catalogs)).toEqual([]);
+  });
+
+  it('hay compañeros de sobra para quien juega a solas, y con su retrato', () => {
+    const companions = read('companions.json');
+    expect(companionProblems(companions, catalogs.customization)).toEqual([]);
+    expect(new Set(companions.map((c: { name: string }) => c.name)).size).toBeGreaterThanOrEqual(2);
+    expect(companionProblems([{ id: 'x', name: 'X', description: 'X', portraitId: 'nada' }], catalogs.customization)).toHaveLength(1);
   });
 
   it.each([

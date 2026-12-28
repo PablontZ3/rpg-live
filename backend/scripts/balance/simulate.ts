@@ -14,7 +14,9 @@ import { ContentService } from '../../src/content/content.service';
 import { playTurn } from './brain';
 import { Game, createGame, createHero, pick, rest } from './game';
 
-interface Encounter { name: string; level: number; players: number; enemies: string[]; party?: string[] }
+/** Un NPC que lucha con el grupo y juega solo */
+interface Ally { currentHp: number; weaponDamage: string; accuracy: number }
+interface Encounter { name: string; level: number; players: number; enemies: string[]; party?: string[]; allies?: Ally[] }
 interface Result {
   encounter: string; level: number; players: number; won: boolean; stalled: boolean; rounds: number; downs: number;
   heroes: { classId: string; damage: number; healing: number; down: boolean; turns: number; maxHp: number; mpUsed: number }[];
@@ -53,7 +55,11 @@ async function fight(content: ContentService, encounter: Encounter, pool: Awaite
     game.db.insert('enemyInstance', { id: `enemy${i}`, enemyId, displayName: `${enemyId}${i}`, currentHp: content.findById('enemies', enemyId).hp, isAlive: true, campaignId: 'campaign' });
   });
 
-  const { id: combatId } = await game.lifecycle.startCombat({ campaignId: 'campaign', characterIds: heroes.map((h) => h.id), enemyInstanceIds: encounter.enemies.map((_, i) => `enemy${i}`) });
+  (encounter.allies ?? []).forEach((ally, i) => {
+    game.db.insert('npcInstance', { ...ally, id: `npc${i}`, name: `npc${i}`, maxHp: ally.currentHp, controlledByMaster: false, campaignId: 'campaign' });
+  });
+
+  const { id: combatId } = await game.lifecycle.startCombat({ campaignId: 'campaign', characterIds: heroes.map((h) => h.id), enemyInstanceIds: encounter.enemies.map((_, i) => `enemy${i}`), npcIds: encounter.allies?.map((_, i) => `npc${i}`) });
   let state: any = await game.turns.playUntilCharacterTurn(combatId);
   while (state.status === 'ACTIVE' && state.round <= MAX_ROUNDS) {
     const hero = heroes.find((h) => h.id === state.participants[state.turnIndex].characterId)!;
