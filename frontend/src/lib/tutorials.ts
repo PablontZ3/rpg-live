@@ -119,9 +119,9 @@ const TUTORIALS = {
     name: 'Chat',
     chapter: 'historia',
     steps: [
-      { target: 'chat', title: 'Habla con el grupo', text: 'Elige el canal antes de escribir. «Privado al máster» solo lo leéis tú y el máster.' },
+      { target: 'chat', title: 'Habla con el grupo', text: 'Lo tuyo sale a la derecha y lo privado, en dorado con 🔒. Elige el canal antes de escribir: «Privado al máster» solo lo leéis tú y el máster.' },
       { title: 'Tira dados', text: 'Escribe /d20 para tirar uno, o /3d8+2 para tirar tres y sumar 2. Valen d4, d6, d8, d10, d12, d20 y d100.' },
-      { title: 'Demasiadas tiradas', text: 'Cuando haya tiradas, arriba podrás elegir si las ves todas, solo las hechas a mano o ninguna.' },
+      { title: 'Las tiradas de combate', text: 'Aquí no salen, porque ya están en el registro del combate. Cuando haya tiradas, arriba podrás elegir si las ves todas, solo las hechas a mano o ninguna.' },
     ],
   },
   tienda: {
@@ -149,7 +149,8 @@ const TUTORIALS = {
       { target: 'combat-grid', title: 'Muévete', text: 'En tu turno, toca una casilla iluminada. Puedes hacerlo en varias veces mientras te quede movimiento. En diagonal son 2 casillas.' },
       { title: 'Cuidado al alejarte', text: 'Si te apartas de un enemigo que tienes al lado, te pega gratis. Te lo preguntamos antes.' },
       { target: 'player-tabs', title: 'Para atacar', text: 'Ve a la pestaña «habilidades». Si el objetivo está lejos, te acercas solo mientras te llegue el movimiento.' },
-      { target: 'combat-feed', title: 'Qué ha pasado', text: 'Aquí se cuenta cada golpe, con su tirada.' },
+      { target: 'combat-now', title: 'Lo que acaba de pasar', text: 'Los turnos de los enemigos salen aquí de uno en uno. En «Ritmo» eliges lo deprisa que van y, mientras pasan, «Saltar» los enseña todos. Cuando te toca, debajo se resume qué te ha pasado.' },
+      { target: 'combat-feed', title: 'El registro', text: 'Todo el combate por rondas, con lo último abajo y lo tuyo resaltado. Toca una línea para ver su tirada.' },
     ],
   },
   'combate-acciones': {
@@ -209,6 +210,7 @@ const TUTORIALS = {
     chapter: 'encuentros',
     steps: [
       { target: 'm-combat', title: 'El combate avanza solo', text: 'Cada jugador juega su turno y los enemigos actúan por su cuenta. Tú solo juegas los NPC que lleves.' },
+      { target: 'combat-now', title: 'Lo que acaba de pasar', text: 'Los turnos de los enemigos salen aquí de uno en uno, al ritmo que elijas. «Saltar» los enseña todos ya. Más abajo, el registro lo guarda todo por rondas.' },
       { target: 'c-map', title: 'El mapa', text: 'Aquí lo abres y lo cierras. En el turno de un NPC tuyo, toca una casilla para moverlo.' },
       { target: 'c-participants', title: 'Corrige lo que haga falta', text: 'Escribe una cantidad para dañar o curar a cualquiera. En «Estados» pones o quitas veneno, aturdimiento y demás. Un enemigo también puede rendirse o huir.' },
       { target: 'c-objective', title: 'Objetivos', text: 'Además de pelear, pueden tener que golpear una campana o cerrar un portal. Cada intento gasta la acción principal.' },

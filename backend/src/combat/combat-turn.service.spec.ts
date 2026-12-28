@@ -67,6 +67,19 @@ describe('retomar un combate que se quedó a medias', () => {
   });
 });
 
+describe('un paso por turno, para enseñarlos de uno en uno', () => {
+  it('cada paso dice de quién es, en qué ronda y cómo queda el mapa, y solo si hay algo que contar', async () => {
+    const second = { ...goblin(), id: 'goblin2' };
+    const { service, ai } = build([hero('Ana'), goblin(), second, hero('Caído', 0)]);
+    const ana = (hp: number) => ({ board: expect.objectContaining({ Ana: expect.objectContaining({ hp }) }) });
+    ai.resolveEnemyTurn.mockResolvedValueOnce({ actorName: 'Goblin', text: 'pega' }).mockResolvedValueOnce(null);
+    const { steps, turnLog } = await service.endTurn('combat');
+    expect(turnLog[0]).toMatchObject({ round: 1, order: 0 });
+    expect(steps[0]).toMatchObject({ participantId: 'goblin', round: 1, upTo: 1, ...ana(10) });
+    expect(steps.map((s) => s.participantId)).not.toContain('goblin2'); // no hizo nada
+  });
+});
+
 describe('NPC del máster', () => {
   it('se espera al máster mientras esté', async () => {
     const { service, ai } = build([guard(), hero('Ana'), goblin()]);

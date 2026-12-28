@@ -200,7 +200,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - Las tiradas a mano admiten varios dados y suma, `/3d8+2` (`dice/dice.rules.ts`)
 - El máster contesta en privado con `recipientId` y enseña una tirada a un solo jugador con `player_only` y `targetUserId`
 - **Tirada contra una dificultad** (`AbilityCheck`): el máster la pide a uno o a varios (`request_check`, en `/dice`), cada jugador tira una vez con su atributo ya con el equipo (`roll_check`, reglas en `dice/check.rules.ts`) y se cierra sola cuando han tirado todos. Con `hidden`, los jugadores no reciben la dificultad (`publicCheck`). En pantalla, `check-panel.tsx` y `check-notice.tsx`
-- El chat mezcla mensajes y tiradas; cada uno elige en su navegador si ve todas, solo las hechas a mano o ninguna (`ChatPanel`)
+- El chat mezcla mensajes y tiradas; cada uno elige en su navegador si ve todas, solo las hechas a mano (de entrada) o ninguna (`ChatPanel`)
 - Los jugadores votan las decisiones (`vote_event`, `GameEvent.votes`): solo orienta, el resultado lo pone el máster
 - El máster puede escribir con el nombre de otro (`ChatMessage.speaker`): un NPC, un enemigo o el que ponga
 - Una decisión lleva al menos dos opciones distintas y se resuelve una sola vez, con una de ellas
@@ -295,7 +295,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `ChatPanel` — Chat de la campaña con canales
   - `SkillTree` — Árbol de habilidades interactivo
   - `UnreadBadge` — Mensajes sin leer, en la pestaña del chat (`unreadMessages` del hook)
-  - `CombatFeed` y `CombatOutcomeBanner` — Registro y final del combate
+  - `CombatNow`, `CombatFeed` y `CombatOutcomeBanner` — Lo que acaba de pasar, registro por rondas y final del combate
   - `Logo` — El logo de la web. La pestaña y el móvil usan `app/icon.svg`, `favicon.ico` y `apple-icon.png`: si cambia uno, cambian todos
   - `CharacterPortrait` y `PortraitIcon` — Retrato de un personaje, con y sin recuadro
   - `ParticipantIcon`, `EnemyIcon` y `NpcIcon` — Dibujo de cualquiera que participe en un combate, de un enemigo o de un NPC (`NpcInstance.portraitId`)
@@ -364,6 +364,8 @@ Durante el combate, cuando se avanza el turno (`end_turn`), el sistema procesa a
 ```
 
 `frontend/src/lib/combatLog.ts` convierte `lastAction` (`{ type, result }`), `turnLog` y `statusLog` en frases, y `CombatFeed` las muestra igual al jugador y al máster. Un tipo de acción nuevo se añade ahí, no en cada pantalla.
+
+**Se enseñan de uno en uno**: junto a `turnLog` llegan `steps` (`TurnStep`: vida y posición de todos tras cada turno; no se guardan en el registro). `useCampaignSocket` los pone en fila (`lib/combatPace.ts:Playback`) y va cambiando `combatState`, vida y registro a la vez. Mientras duran, `acting` es verdadero y `replay` dice por cuál va. **Todo evento de combate que cambie lo que se ve pasa por `playback.current.add`**: si no, se adelantaría a los turnos que aún se están enseñando. El ritmo se guarda en cada navegador (`rpg_combat_pace`), y con la pestaña oculta no se espera
 
 Esto permite a todos los jugadores ver exactamente qué hicieron los enemigos durante sus turnos.
 

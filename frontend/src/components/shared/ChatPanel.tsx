@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useScrollToLatest } from '@/hooks/useScrollToLatest';
 import { OlderButton } from './OlderButton';
-import { PortraitIcon } from './CharacterPortrait';
+import { CharacterPortrait } from './CharacterPortrait';
 import { colorOf, useCustomization } from '@/lib/customization';
 import { AudienceSelect } from './AudienceSelect';
 import { Audience } from '@/lib/scenes';
@@ -33,6 +33,8 @@ const OTHER_SPEAKER = '…'; // en la lista: escribir otro nombre
 
 interface ChatPanelProps {
   messages: ChatMessage[];
+  /** Quien lo lee: lo suyo sale a la derecha */
+  userId?: string | null;
   rolls?: DiceRollResult[];
   channels: Channel[]; // canales en los que puede escribir quien lo usa
   /** Solo el máster: a qué jugadores puede contestar en privado */
@@ -54,7 +56,7 @@ interface ChatPanelProps {
 }
 
 /** Chat de la campaña, compartido por jugador y máster. "/d20" o "/3d8+2" tiran dados en vez de enviar texto. */
-export function ChatPanel({ messages, rolls = [], channels, privateTo, speakers, scene, describeRecipients, fill = false, error, onLoadOlder, onSend, onRoll }: ChatPanelProps) {
+export function ChatPanel({ messages, userId, rolls = [], channels, privateTo, speakers, scene, describeRecipients, fill = false, error, onLoadOlder, onSend, onRoll }: ChatPanelProps) {
   const [draft, setDraft] = useState('');
   const [channel, setChannel] = useState<Channel>('GROUP');
   const [recipientId, setRecipientId] = useState('');
@@ -68,7 +70,7 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, speakers,
   const needsSpeaker = speaker === OTHER_SPEAKER && !speaksAs && !draft.trim().startsWith('/');
   const [audience, setAudience] = useState<Audience>('all');
 
-  const [rollFilter, setRollFilter] = useState<RollFilter>(() => (localStorage.getItem(ROLL_FILTER_KEY) as RollFilter | null) ?? 'all');
+  const [rollFilter, setRollFilter] = useState<RollFilter>(() => (localStorage.getItem(ROLL_FILTER_KEY) as RollFilter | null) ?? 'manual');
   function filterRolls(value: RollFilter) {
     setRollFilter(value);
     localStorage.setItem(ROLL_FILTER_KEY, value);
@@ -77,12 +79,12 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, speakers,
 
   // Mensajes y tiradas, en el orden en que ocurrieron
   const entries = [
-    ...messages.map((m) => ({ at: m.createdAt, node: <MessageLine key={m.id} message={m} recipients={describeRecipients?.(m)} /> })),
-    ...shownRolls.map((r, i) => ({ at: r.createdAt, node: <RollLine key={r.id ?? `${r.createdAt}-${i}`} roll={r} /> })),
+    ...messages.map((message) => ({ at: message.createdAt, message, roll: undefined })),
+    ...shownRolls.map((roll) => ({ at: roll.createdAt, roll, message: undefined })),
   ].sort((a, b) => a.at.localeCompare(b.at));
 
   const last = entries[entries.length - 1];
-  const scroll = useScrollToLatest<HTMLDivElement>(`${entries.length} ${last?.at}`);
+  const { scroll, behind, toLatest } = useScrollToLatest<HTMLDivElement>(`${entries.length} ${last?.at}`);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -110,10 +112,23 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, speakers,
           </select>
         </label>
       )}
-      <div {...scroll} aria-label="Mensajes" className={`overflow-y-auto mb-3 max-h-72 space-y-2 ${fill ? 'lg:max-h-none lg:basis-72 lg:grow lg:min-h-0' : ''}`}>
+      <div className={`relative mb-3 flex flex-col ${fill ? 'lg:basis-72 lg:grow lg:min-h-0' : ''}`}>
+      <div {...scroll} aria-label="Mensajes" className={`overflow-y-auto pr-1 ${fill ? 'max-h-96 lg:max-h-none lg:h-0 lg:grow' : 'max-h-[28rem]'}`}>
         {onLoadOlder && <OlderButton label="▲ Ver mensajes anteriores" onLoad={onLoadOlder} />}
-        {entries.map((e) => e.node)}
+        {entries.map((e, i) => {
+          const before = entries[i - 1];
+          const newDay = !!before && dayOf(before.at) !== dayOf(e.at);
+          return (
+            <Fragment key={e.message?.id ?? e.roll?.id ?? `${e.at}-${i}`}>
+              {newDay && <p className="my-3 text-center text-xs text-parchment-700">{dayOf(e.at)}</p>}
+              {e.roll && <RollLine roll={e.roll} />}
+              {e.message && <MessageBubble message={e.message} own={!!userId && e.message.authorId === userId} follows={!newDay && !!before?.message && continues(before.message, e.message)} recipients={describeRecipients?.(e.message)} />}
+            </Fragment>
+          );
+        })}
         {entries.length === 0 && <p className="text-sm text-parchment-700">Todavía no hay mensajes.</p>}
+      </div>
+      {behind && <button type="button" onClick={toLatest} className="absolute bottom-2 left-1/2 -translate-x-1/2 btn-secondary px-3 py-1 text-xs shadow-lg">▼ Mensajes nuevos</button>}
       </div>
       {error && <p role="alert" className="text-ember-400 text-xs mb-2">{error}</p>}
       <form onSubmit={submit} className="flex gap-2 flex-wrap">
@@ -154,19 +169,48 @@ export function ChatPanel({ messages, rolls = [], channels, privateTo, speakers,
   );
 }
 
-function MessageLine({ message: m, recipients }: { message: ChatMessage; recipients?: string | null }) {
+const dayOf = (at: string) => new Date(at).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+const hourOf = (at: string) => new Date(at).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+const SAME_TALK_MS = 5 * 60_000;
+
+/** Sigue hablando el mismo y a los mismos: no hace falta repetir quién es */
+function continues(before: ChatMessage, m: ChatMessage): boolean {
+  const key = (x: ChatMessage) => [x.authorId, x.characterId, x.speaker, x.channel, x.recipient?.displayName, ...(x.recipientIds ?? [])].join('|');
+  return key(before) === key(m) && Date.parse(m.createdAt) - Date.parse(before.createdAt) < SAME_TALK_MS;
+}
+
+function MessageBubble({ message: m, own, follows, recipients }: { message: ChatMessage; own: boolean; follows: boolean; recipients?: string | null }) {
   const options = useCustomization();
+  const name = m.speaker ?? m.character?.name ?? m.author?.displayName ?? 'Alguien';
+  const isPrivate = m.channel === 'MASTER_PRIVATE';
+  // «Grupo» es lo normal: solo se dice el canal cuando es otro
+  const channel = isPrivate ? `🔒 Privado${m.recipient ? ` a ${m.recipient.displayName}` : ' al máster'}` : [m.channel === 'GROUP' ? null : CHANNEL_NAMES[m.channel], recipients && `solo ${recipients}`].filter(Boolean).join(' · ');
+  // Un personaje del máster habla dentro de la historia: se distingue de lo que dice la gente
+  const look = isPrivate ? 'border-gold-600 bg-gold-900/40' : m.speaker ? 'border-ember-600 bg-ember-900/30' : own ? 'border-arcane-700 bg-arcane-900/70' : 'border-stone-700 bg-stone-800';
   return (
-    <p className={`text-sm break-words ${m.channel === 'MASTER_PRIVATE' ? 'text-gold-400' : 'text-parchment-300'}`}>
-      <span className="text-parchment-700">[{CHANNEL_NAMES[m.channel]}{m.recipient ? ` a ${m.recipient.displayName}` : recipients ? ` · ${recipients}` : ''}]</span>{' '}
-      {m.character && <PortraitIcon character={m.character} className="inline w-4 h-4 mr-1 align-text-bottom" />}
-      <strong className="text-parchment-100" style={m.character ? { color: colorOf(options, m.character) } : undefined}>{m.speaker ?? m.character?.name ?? m.author?.displayName ?? 'Alguien'}:</strong> {m.text}
-    </p>
+    <div className={`flex gap-2 ${follows ? 'mt-1' : 'mt-3 first:mt-0'} ${own ? 'flex-row-reverse' : ''}`}>
+      <div className="w-8 shrink-0">{!follows && <CharacterPortrait character={m.character ?? { name }} className="w-8 h-8" />}</div>
+      <div className={`min-w-0 max-w-[82%] flex flex-col ${own ? 'items-end' : 'items-start'}`}>
+        {!follows && (
+          <p className={`mb-0.5 flex flex-wrap items-baseline gap-x-2 text-xs text-parchment-700 ${own ? 'justify-end' : ''}`}>
+            <strong className="text-sm text-parchment-100" style={m.character ? { color: colorOf(options, m.character) } : undefined}>{name}</strong>
+            {channel && <span className={isPrivate ? 'text-gold-400' : ''}>{channel}</span>}
+            <time dateTime={m.createdAt}>{hourOf(m.createdAt)}</time>
+          </p>
+        )}
+        <p className={`max-w-full whitespace-pre-wrap break-words rounded-md border px-3 py-1.5 text-sm leading-relaxed text-parchment-100 ${look}`}>{m.speaker ? `«${m.text}»` : m.text}</p>
+      </div>
+    </div>
   );
 }
 
 function RollLine({ roll }: { roll: DiceRollResult }) {
-  return <p className="text-sm text-gold-500 font-mono break-words">🎲 {roll.expression}: {roll.result} {rollAuthor(roll)}</p>;
+  return (
+    <p className="my-2 mx-auto w-fit max-w-full rounded-sm border border-stone-700 px-3 py-1 text-center text-xs text-parchment-500 break-words">
+      🎲 {roll.expression}: <strong className="font-mono text-sm text-gold-500">{roll.result}</strong> {rollAuthor(roll)}
+    </p>
+  );
 }
 
 /** Quién ha tirado y, si no es para todos, quién lo ve */

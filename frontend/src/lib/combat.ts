@@ -1,4 +1,4 @@
-import { CampaignMember, CombatObjective, CombatParticipant, PvpRules } from './types';
+import { CampaignMember, CombatObjective, CombatParticipant, CombatState, PvpRules, TurnStep } from './types';
 
 /** Un participante es un personaje, un enemigo o un NPC: devuelve el que sea */
 export function participantEntity(p?: CombatParticipant | null) {
@@ -7,6 +7,26 @@ export function participantEntity(p?: CombatParticipant | null) {
 
 export function participantName(p?: CombatParticipant | null): string {
   return p?.character?.name ?? p?.enemy?.displayName ?? p?.npc?.name ?? '';
+}
+
+/** El combate como estaba al acabar ese turno. Quien aún no había llegado (una invocación) no sale */
+export function combatAt(state: CombatState, step: TurnStep): CombatState {
+  const participants = state.participants.filter((p) => step.board[p.id]).map((p) => {
+    const { hp, x, y } = step.board[p.id];
+    const kind = p.character ? 'character' : p.enemy ? 'enemy' : 'npc';
+    return { ...p, posX: x, posY: y, [kind]: { ...participantEntity(p), currentHp: hp } } as CombatParticipant;
+  });
+  return { ...state, participants, round: step.round, turnIndex: participants.findIndex((p) => p.id === step.participantId) };
+}
+
+/** Cuánta vida ha ganado o perdido cada uno entre dos momentos del mismo combate */
+export function hpChanges(before: CombatState | null, after: CombatState): Record<string, number> {
+  if (before?.id !== after.id) return {};
+  const old = new Map(before.participants.map((p) => [p.id, participantEntity(p)?.currentHp ?? 0]));
+  return Object.fromEntries(after.participants.flatMap((p) => {
+    const change = (participantEntity(p)?.currentHp ?? 0) - (old.get(p.id) ?? participantEntity(p)?.currentHp ?? 0);
+    return change === 0 ? [] : [[p.id, change]];
+  }));
 }
 
 const NAME_LETTERS = 5; // las que caben en una casilla

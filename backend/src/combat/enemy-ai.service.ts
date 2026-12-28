@@ -22,6 +22,7 @@ export interface EnemyTurnSummary {
   isAlly?: boolean;
   /** Posición entre los turnos y estados resueltos a la vez, para contarlos en su orden */
   order?: number;
+  round?: number;
   /** El resto de la tirada, igual que en `lastAction` (ver combat.log.ts) */
   [field: string]: unknown;
   combatEnded?: CombatOutcome;

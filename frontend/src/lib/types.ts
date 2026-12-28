@@ -251,6 +251,14 @@ export interface CombatParticipant {
   statuses?: { id: string; name: string; remainingTurns: number }[];
 }
 
+/** Cómo queda el mapa tras el turno de alguien. Réplica de backend/src/combat/combat-turn.service.ts:TurnStep */
+export interface TurnStep {
+  participantId: string;
+  round: number;
+  upTo: number;
+  board: Record<string, { hp: number; x: number | null; y: number | null }>;
+}
+
 /** Réplica de backend/src/combat/combat.pvp.ts:PvpRules */
 export interface PvpRules {
   mode: 'ffa' | 'teams';

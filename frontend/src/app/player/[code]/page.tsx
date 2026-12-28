@@ -41,6 +41,7 @@ import { HelpButtons, TutorialOffer } from '@/components/help/HelpButtons';
 import { itemDefinition } from '@/lib/economy';
 import { StatBar } from '@/components/shared/StatBar';
 import { ActionTracker } from '@/components/shared/ActionTracker';
+import { CombatNow } from '@/components/shared/CombatNow';
 import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { SkillTooltip } from '@/components/shared/SkillTooltip';
@@ -313,6 +314,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
         <h2 className="text-sm text-parchment-500 mb-3">Chat</h2>
         <ChatPanel
           messages={messages}
+          userId={membership.userId}
           rolls={diceRolls}
           channels={['GROUP', 'GLOBAL', 'MASTER_PRIVATE']}
           error={chatError}
@@ -489,7 +491,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
       {combatOutcome && !combatState && (
         <div className="mx-4 mb-4">
-          <CombatOutcomeBanner outcome={combatOutcome} summary={combatSummary} entries={combatLog} onClose={clearCombatOutcome} />
+          <CombatOutcomeBanner outcome={combatOutcome} summary={combatSummary} entries={combatLog} participants={socket.lastParticipants} onClose={clearCombatOutcome} />
         </div>
       )}
 
@@ -536,9 +538,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         ))}
       </nav>
 
-      <div ref={tabContent} className={`flex-1 m-4 scroll-mt-2 panel p-4 sm:p-6 flex flex-col ${front}`}>
+      <div ref={tabContent} className={`flex-1 m-4 scroll-mt-2 panel p-4 sm:p-6 flex flex-col ${combatState && tab === 'mapa' ? 'lg:grid lg:grid-cols-2 lg:gap-x-6 lg:content-start lg:grid-rows-[auto_1fr]' : ''} ${front}`}>
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
-          <div className="space-y-3 mb-4 empty:hidden">
+          <div className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'lg:col-start-2' : ''}`}>
             {myParticipant && <TutorialOffer id={screen} />}
             {combatError && (
               <button onClick={clearCombatError} className="block w-full text-left text-sm text-ember-400 bg-ember-600/10 border border-ember-600 rounded-sm px-3 py-2">
@@ -550,14 +552,15 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
                 Combate entre jugadores{myParticipant?.team && combatState.pvp.mode === 'teams' ? ` · vas en el equipo ${myParticipant.team}` : ''}: {describePvp(combatState.pvp)}.
               </p>
             )}
-            {!myTurn && <OfflineTurnNotice current={combatState.participants[combatState.turnIndex]} presence={presence} masterId={campaign.masterId} />}
+            <CombatNow entries={combatLog} participants={combatState.participants} current={combatState.participants[combatState.turnIndex]} me={myParticipant} replay={socket.replay} onSkip={socket.skipReplay} />
+            {!myTurn && !socket.replay && <OfflineTurnNotice current={combatState.participants[combatState.turnIndex]} presence={presence} masterId={campaign.masterId} />}
           </div>
         )}
         {/* En el móvil, primero el mapa y luego lo que ha pasado */}
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
-          <fieldset disabled={acting} className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'max-sm:order-last max-sm:mt-4 max-sm:mb-0' : ''}`}>
+          <fieldset disabled={acting} className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'max-sm:order-last max-sm:mt-4 max-sm:mb-0 lg:col-start-2' : ''}`}>
             <CombatObjectives objectives={combatState.objectives} actor={myTurn ? myParticipant : null} onAttempt={(objectiveId) => socket.attemptObjective({ combatId: combatState.id, actorParticipantId: myParticipant!.id, objectiveId })} />
-            <CombatFeed entries={combatLog} />
+            <CombatFeed entries={combatLog} participants={combatState.participants} me={myParticipant} />
           </fieldset>
         )}
         {tab === 'personaje' && (
@@ -623,6 +626,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         {tab === 'chat' && (
           <ChatPanel
             messages={messages}
+            userId={decodeUserId(token)}
             rolls={diceRolls}
             channels={['GROUP', 'GLOBAL', 'COMBAT', 'MASTER_PRIVATE']}
             error={chatError}
@@ -631,8 +635,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             onRoll={(command) => rollDice(command, 'all')}
           />
         )}
+        {/* En pantallas anchas, el mapa a un lado y lo que pasa al otro: así se ven a la vez */}
         {tab === 'mapa' && combatState && (
-          <MapTab combatState={combatState} characterId={character.id} presence={presence} masterId={campaign.masterId} acting={acting} moveParticipant={socket.move} />
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2"><MapTab combatState={combatState} characterId={character.id} presence={presence} masterId={campaign.masterId} acting={acting} changes={socket.lastChanges} moveParticipant={socket.move} /></div>
         )}
       </div>
     </main>
@@ -1102,7 +1107,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
   );
 }
 
-function MapTab({ combatState, characterId, presence, masterId, acting, moveParticipant }: { combatState: CombatState; characterId: string; presence: { id: string }[]; masterId: string; acting: boolean; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
+function MapTab({ combatState, characterId, presence, masterId, acting, changes, moveParticipant }: { combatState: CombatState; characterId: string; presence: { id: string }[]; masterId: string; acting: boolean; changes?: { beat: number; hp: Record<string, number> }; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
   const [movingTo, setMovingTo] = useState<{ x: number; y: number } | null>(null);
   const [showOpportunityWarning, setShowOpportunityWarning] = useState(false);
   const currentParticipant = combatState.participants[combatState.turnIndex];
@@ -1176,6 +1181,7 @@ function MapTab({ combatState, characterId, presence, masterId, acting, movePart
         currentTurnParticipantId={currentParticipant?.id}
         ownParticipantId={myParticipant?.id}
         objectives={combatState.objectives}
+        changes={changes}
         reachable={reachable}
         onCellClick={canMove ? handleCellClick : undefined}
       />

@@ -7,9 +7,11 @@ import { HISTORY_PAGE, api } from '@/lib/api';
 import { createNamespaceSocket } from '@/lib/socket';
 import { reportExpiredSession } from '@/lib/session';
 import { decodeUserId } from '@/lib/token';
-import { CombatEvent, CombatLogEntry, actionToDiceRolls, describeEvent, flattenAction } from '@/lib/combatLog';
+import { CombatEvent, CombatLogEntry, actionToDiceRolls, describeEvent, flattenAction, readingTime, splitTurns } from '@/lib/combatLog';
+import { Playback, fitHolds } from '@/lib/combatPace';
+import { combatAt, hpChanges } from '@/lib/combat';
 import { Audience } from '@/lib/scenes';
-import { AbilityCheck, ChatMessage, CheckRequest, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus, CombatObjective, CombatOutcome, PvpRules } from '@/lib/types';
+import { AbilityCheck, ChatMessage, CheckRequest, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus, CombatObjective, CombatOutcome, PvpRules, TurnStep } from '@/lib/types';
 
 /** Une por id lo que ya había con lo que llega del historial, sin duplicar lo recibido mientras se cargaba y en su orden */
 function mergeById<T extends { id: string; createdAt: string }>(history: T[], live: T[]): T[] {
@@ -100,6 +102,11 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const [combatSummary, setCombatSummary] = useState<string | null>(null); // quién recibe la experiencia
   const [combatLog, setCombatLog] = useState<CombatLogEntry[]>([]);
   const logId = useRef(0);
+  const beat = useRef(0); // cada cosa que se enseña de una vez
+  const playback = useRef(new Playback()); // los turnos que llegan juntos se enseñan de uno en uno
+  const [replay, setReplay] = useState<{ turn: number; of: number } | null>(null);
+  const shown = useRef<CombatState | null>(null); // lo último enseñado, para saber qué cambia
+  const [lastChanges, setLastChanges] = useState<{ beat: number; hp: Record<string, number> }>({ beat: 0, hp: {} });
   const acting = useRef(false); // hay una acción de combate esperando respuesta; legible antes de pintar de nuevo
   const [waitingFor, setWaitingFor] = useState<string | null>(null); // lo mismo, y los ajustes del máster: qué decir mientras
   const [isActing, setIsActing] = useState(false);
@@ -143,6 +150,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       });
     });
     rootSocket.current.on('disconnect', () => {
+      playback.current.skip();
       lost = true;
       setConnectionLost(true);
       settle();
@@ -156,22 +164,51 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       setIsActing(false);
       setWaitingFor(null);
     };
-    const toLog = (events: CombatEvent[]) => events.flatMap(describeEvent).map((e) => ({ ...e, id: ++logId.current }));
+    const toLog = (events: CombatEvent[], beat = 0) => events.flatMap(describeEvent).map((e) => ({ ...e, beat, id: ++logId.current }));
     // Las tiradas de combate también se ven en el panel de dados
     const toRolls = (events: CombatEvent[]) => events.flatMap((e) => actionToDiceRolls(e.lastAction, e.at));
     const record = (event: CombatEvent) => {
-      setCombatLog((prev) => [...prev, ...toLog([event])].slice(-MAX_LOG));
+      const entries = toLog([event], beat.current + 1); // fuera de la actualización: en desarrollo se ejecuta dos veces
+      if (entries.length > 0) beat.current++;
+      setCombatLog((prev) => [...prev, ...entries].slice(-MAX_LOG));
       const rolls = toRolls([event]);
       if (rolls.length > 0) setDiceRolls((prev) => mergeRolls(prev, rolls));
     };
     const showCombat = (state: any) => {
       inCombat.current = true;
       watchedCombat.set(campaignCode, state.id);
+      const hp = hpChanges(shown.current, state);
+      setLastChanges((prev) => ({ beat: prev.beat + 1, hp }));
+      shown.current = state;
       setCombatState(state);
       setCombatOutcome(null); // el del anterior: si este acaba igual, también tiene que notarse
     };
+    /** Lo que ha pasado, turno a turno. `state` es cómo queda al final */
+    const tell = ({ steps = [], ...state }: any) => {
+      const parts = splitTurns(state, steps);
+      const last = parts.pop()!;
+      const holds = fitHolds(parts.map((part) => readingTime(describeEvent(part))));
+      steps.forEach((step: TurnStep, i: number) => {
+        playback.current.add(() => {
+          const then = combatAt(state, step);
+          setReplay({ turn: i + 1, of: steps.length });
+          showCombat(then);
+          record(parts[i]);
+          setCharacterHp((prev) => ({ ...prev, ...hpOf(then) }));
+        }, holds[i]);
+      });
+      // Un golpe se queda un momento a la vista aunque enseguida juegue otro
+      const action = describeEvent({ lastAction: state.lastAction });
+      playback.current.add(() => {
+        setReplay(null);
+        showCombat({ ...state, lastAction: flattenAction(state.lastAction) });
+        record({ ...state, ...last });
+      }, action.some((e) => e.badge) ? readingTime(action) : 0);
+    };
+    const hpOf = (state: CombatState) => Object.fromEntries(state.participants.flatMap(({ character: c }) => (c ? [[c.id, { currentHp: c.currentHp, isAlive: c.currentHp > 0 }]] : [])));
     const showOutcome = (outcome: CombatOutcome | null | undefined, summary?: string | null) => {
       setTurnsResolving(false);
+      setReplay(null);
       inCombat.current = false;
       setCombatState(null);
       setCombatSummary(summary || null);
@@ -183,19 +220,19 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     combatSocket.current.on('combat_started', (state: any) => {
       settle();
       setCombatError(null);
+      playback.current.skip(); // lo que quedara por ver era del anterior
       setCombatOutcome(null);
       setCombatLog([]);
-      showCombat(state);
-      record({ turnLog: state.turnLog, statusLog: state.statusLog });
+      tell({ ...state, lastAction: undefined });
     });
     combatSocket.current.on('combat_state_updated', (state: any) => {
       settle();
-      showCombat({ ...state, lastAction: flattenAction(state.lastAction) });
-      record(state);
+      tell(state);
     });
     combatSocket.current.on('turns_resolving', setTurnsResolving);
     // Llega al conectar (recarga o corte de red): estado actual, sin acción nueva que contar
     combatSocket.current.on('combat_sync', (state: any | null) => {
+      playback.current.skip();
       if (state) {
         setCombatOutcome(null);
         showCombat(state);
@@ -215,8 +252,11 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     });
 
     combatSocket.current.on('opportunity_attack', (attack: any) => {
-      setCombatState((prev: any) => (prev ? { ...prev, lastAction: { type: 'opportunity_attack', ...attack } } : prev));
-      record({ lastAction: attack, at: attack.at });
+      const event = { lastAction: attack, at: attack.at, round: attack.round };
+      playback.current.add(() => {
+        setCombatState((prev: any) => (prev ? { ...prev, lastAction: { type: 'opportunity_attack', ...attack } } : prev));
+        record(event);
+      }, readingTime(describeEvent(event)));
     });
     combatSocket.current.on('exception', (err: any) => {
       settle();
@@ -224,9 +264,9 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     });
     combatSocket.current.on('combat_finished', (payload: any) => {
       watchedCombat.clear(campaignCode);
-      showOutcome(payload?.outcome, payload?.summary);
+      playback.current.add(() => showOutcome(payload?.outcome, payload?.summary));
     });
-    combatSocket.current.on('hp_updated', (payload: any) => {
+    combatSocket.current.on('hp_updated', (payload: any) => playback.current.add(() => {
       setCombatState((prev: any) => {
         if (!prev) return prev;
         return {
@@ -246,9 +286,12 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       if (payload.entity?.raceId) {
         setCharacterHp((prev) => ({ ...prev, [payload.entity.id]: { currentHp: payload.entity.currentHp, isAlive: payload.entity.isAlive } }));
       }
-    });
+    }));
     combatSocket.current.on('character_hp_updated', (payload: { characterId: string; currentHp: number; currentMp?: number; isAlive: boolean }) => {
       if (!acting.current) setWaitingFor(null); // el máster ajusta la vida fuera de combate: es la única respuesta
+      playback.current.add(() => showCharacterHp(payload)); // si se están enseñando turnos, a su tiempo
+    });
+    const showCharacterHp = (payload: { characterId: string; currentHp: number; currentMp?: number; isAlive: boolean }) => {
       setCharacterHp((prev) => ({ ...prev, [payload.characterId]: { currentHp: payload.currentHp, isAlive: payload.isAlive } }));
       // El máster también puede ajustar la vida desde "Jugadores" en pleno combate
       setCombatState((prev: any) => prev && {
@@ -259,7 +302,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
             : p,
         ),
       });
-    });
+    };
 
     chatSocket.current.on('exception', (err: any) => setChatError(err?.message ?? 'No se pudo enviar el mensaje.'));
     chatSocket.current.on('new_message', (msg: ChatMessage) => {
@@ -321,7 +364,14 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       setCampaignChangedAt(Date.now());
     });
 
+    // Quien vuelve a la pestaña tiene el registro: no se le enseñan turnos de hace rato
+    const onVisibility = () => { if (document.hidden) playback.current.skip(); };
+    document.addEventListener('visibilitychange', onVisibility);
+
     return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      playback.current.stop();
+      playback.current = new Playback();
       // Remover todos los listeners antes de desconectar (previene memory leaks)
       rootSocket.current?.off('connect');
       rootSocket.current?.off('disconnect');
@@ -662,7 +712,13 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     combatError,
     clearCombatError: () => setCombatError(null),
     /** Una acción de combate espera respuesta, o se están jugando los turnos de los enemigos: todavía no se puede hacer otra */
-    acting: isActing || turnsResolving,
+    acting: isActing || turnsResolving || !!replay,
+    /** Se están enseñando de uno en uno turnos que ya han pasado */
+    replay,
+    skipReplay: () => playback.current.skip(),
+    lastChanges,
+    /** Quiénes luchaban, para leer el registro cuando ya ha acabado */
+    lastParticipants: shown.current?.participants,
     campaignChangedAt,
     notifyCampaignChanged,
     raiseEvent,

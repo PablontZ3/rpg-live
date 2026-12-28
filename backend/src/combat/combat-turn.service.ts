@@ -16,6 +16,14 @@ import { combineStatuses, turnMovement } from './combat.status';
 /** Lo que hace falta para saber de quién es el turno, venga de donde venga lo leído */
 type Turns = Field | CombatState;
 type Fighter = Turns['participants'][number];
+/** Cómo queda el mapa tras el turno de alguien: la web los enseña de uno en uno aunque lleguen juntos */
+export interface TurnStep {
+  participantId: string;
+  round: number;
+  /** Lo contado con `order` menor que esto ya ha pasado */
+  upTo: number;
+  board: Record<string, { hp: number; x: number | null; y: number | null }>;
+}
 type Campaign = { code: string; masterId: string };
 /** Quién está delante: el máster, y los participantes cuyo jugador lo está */
 type Table = { master: boolean; players: Set<string> };
@@ -58,6 +66,7 @@ export class CombatTurnService {
     const combatId = combat.id;
     const turnLog: EnemyTurnSummary[] = [];
     const statusLog: StatusEffectTick[] = [];
+    const steps: TurnStep[] = [];
     const nextOrder = () => turnLog.length + statusLog.length;
     let combatEnded: CombatOutcome = null;
 
@@ -72,6 +81,8 @@ export class CombatTurnService {
       }
       const current = combat.participants[combat.turnIndex];
       const ticksBefore = statusLog.length;
+      const toldBefore = nextOrder();
+      const { round } = combat;
 
       if (current) {
         const table = this.whoIsHere(combat, campaign);
@@ -79,15 +90,15 @@ export class CombatTurnService {
         const { hp, canPlay, ticks } = combat.turnStarted
           ? { hp: participantHp(current), canPlay: !(playedByAi && current.usedMainAction), ticks: [] }
           : await this.beginTurn(combat, current, playedByAi);
-        for (const tick of ticks) statusLog.push({ ...tick, order: nextOrder() });
+        for (const tick of ticks) statusLog.push({ ...tick, round, order: nextOrder() });
 
         if (hp > 0 && !playedByAi && canPlay) {
           if (!this.shouldSkipAbsent(combat, current, table)) break;
-          statusLog.push({ ...this.notice(`${current.character!.name} no tiene conexión: pasa su turno.`), order: nextOrder() });
+          statusLog.push({ ...this.notice(`${current.character!.name} no tiene conexión: pasa su turno.`), round, order: nextOrder() });
         }
         if (hp > 0 && playedByAi) {
           if (current.npc?.controlledByMaster) {
-            statusLog.push({ ...this.notice(`El máster no tiene conexión: ${current.npc.name} ${canPlay ? 'actúa por su cuenta' : 'termina su turno'}.`), order: nextOrder() });
+            statusLog.push({ ...this.notice(`El máster no tiene conexión: ${current.npc.name} ${canPlay ? 'actúa por su cuenta' : 'termina su turno'}.`), round, order: nextOrder() });
           }
           // Si sus estados han cambiado algo al empezar, lo leído ya no vale
           const field = ticks.length > 0 ? undefined : combat;
@@ -95,7 +106,7 @@ export class CombatTurnService {
             ? await this.enemyAi.resolveEnemyTurn(combatId, current.id, field)
             : await this.enemyAi.resolveNpcTurn(combatId, current.id, field);
           if (summary) {
-            turnLog.push({ ...summary, order: nextOrder() });
+            turnLog.push({ ...summary, round, order: nextOrder() });
             combatEnded = summary.combatEnded ?? combatEnded;
           }
         }
@@ -105,9 +116,14 @@ export class CombatTurnService {
       if (statusLog.length > ticksBefore) combatEnded = combatEnded ?? (await this.lifecycle.checkAndFinishCombat(combatId));
       if (combatEnded) break;
       combat = await this.advanceTurnPointer(combat);
+      if (current && nextOrder() > toldBefore) steps.push({ participantId: current.id, round, upTo: nextOrder(), board: this.boardOf(combat) });
     }
 
-    return { ...(await this.lifecycle.getCombatState(combatId)), turnLog, statusLog, combatEnded };
+    return { ...(await this.lifecycle.getCombatState(combatId)), turnLog, statusLog, steps, combatEnded };
+  }
+
+  private boardOf(combat: Field): TurnStep['board'] {
+    return Object.fromEntries(combat.participants.map((p) => [p.id, { hp: participantHp(p), x: p.posX, y: p.posY }]));
   }
 
   /** Repone sus acciones y aplica sus estados. `canPlay` es false si pierde el turno */
@@ -163,7 +179,7 @@ export class CombatTurnService {
     if (combatOutcome(combat.participants)) {
       // El último cayó, pero no se llegó a cerrar ni a repartir la experiencia
       const combatEnded = await this.lifecycle.checkAndFinishCombat(combatId);
-      return { ...(await this.lifecycle.getCombatState(combatId)), turnLog: [], statusLog: [], combatEnded };
+      return { ...(await this.lifecycle.getCombatState(combatId)), turnLog: [], statusLog: [], steps: [], combatEnded };
     }
     const table = this.whoIsHere(combat, await this.campaignOf(combat));
     if (!combat.turnStarted || this.isPlayedByAi(combat, current, table)) return this.playUntilCharacterTurn(combatId);

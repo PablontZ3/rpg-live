@@ -23,6 +23,8 @@ export function trimAction(result: { actor?: Named; target?: Named; skill?: { id
 /** Lo que ha pasado de una vez: una acción, y los turnos y estados que se resolvieron tras ella */
 export interface CombatLogEvent {
   lastAction?: unknown;
+  /** Ronda de `lastAction`; cada turno y cada estado llevan la suya */
+  round?: number;
   turnLog?: unknown[];
   statusLog?: unknown[];
 }

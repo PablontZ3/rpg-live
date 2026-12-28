@@ -205,7 +205,15 @@ export const GUIDE: GuideChapter[] = [
           'Se tira un dado de 20 y se le suma tu modificador y los bonos de tu clase o de la habilidad. Si iguala o supera la Armadura del objetivo, aciertas. Los hechizos van contra su defensa mágica.',
           'La Armadura solo sirve para que fallen: no reduce el daño del golpe que acierta.',
           'Un golpe crítico hace un 50 % más de daño. Lo es siempre que sale un 20 en el dado y, si no, con una probabilidad que sube con la Destreza.',
-          'En el registro del combate ves cada tirada con sus cuentas.',
+          'En el registro del combate, toca una línea para ver su tirada con todas las cuentas.',
+        ],
+      },
+      {
+        title: 'Seguir lo que pasa',
+        text: [
+          'Los turnos de los enemigos salen de uno en uno, encima del mapa o a su lado. En «Ritmo» eliges si van tranquilos, normales, rápidos o todos de golpe: es solo para ti y no hace esperar a los demás. «Saltar» enseña ya los que quedan.',
+          'Cuando te toca, «Desde tu último turno» dice quién ha ido a por ti, cuánta vida has perdido y quién ha caído.',
+          'El registro lo guarda todo por rondas, con lo último abajo. «Solo lo mío» deja lo que has hecho tú y lo que te han hecho.',
         ],
       },
       {
@@ -497,7 +505,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Sale una rueda girando',
-        text: ['El servidor está trabajando en lo que has pedido, o resolviendo los turnos de los enemigos. No recargues ni vuelvas a pulsar: los botones del combate se encienden solos al terminar.'],
+        text: ['El servidor está trabajando en lo que has pedido, o resolviendo los turnos de los enemigos. No recargues ni vuelvas a pulsar: los botones del combate se encienden solos al terminar. Mientras te enseña los turnos también están apagados; «Saltar» los adelanta.'],
       },
       {
         title: 'Pone «sin conexión»',
