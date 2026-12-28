@@ -44,6 +44,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `recipes.json` | 61 | Recetas de fabricación |
 | `loot.json` | 36 | Botín: 9 categorías y 27 enemigos con ficha propia |
 | `adventures.json` | 8 | Aventuras preparadas para el máster, de seis escenas cada una |
+| `companions.json` | 3 | Compañeros para los grupos de uno o dos en las aventuras |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
 
@@ -142,7 +143,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `SavedEncounter` es del máster, no de la campaña: guarda `enemyId` y, solo si se lo puso él, el nombre (`campaigns/encounters.service.ts`, `/encounters`). Al colocarlo salen con toda la vida y marcados para el combate
 - A un enemigo que está luchando no se le cambia el nombre ni se le quita; "Quitar todos" lo respeta
 - Los números de los repetidos (Goblin 2) salen de `campaigns/enemy-names.ts`. En pantalla, `encounter-enemies.tsx`
-- **Dificultad según el grupo** (`campaigns/encounter.rules.ts`): compara lo que suma el `xpReward` de los enemigos con `jugadores × 100 × (2 × nivel − 1) ÷ 6` (el doble a nivel 1). `/encounters/propose` busca enemigos de una categoría para esa cuenta, mezclando hasta cuatro tipos, sin colocarlos y `/encounters/place` los coloca. `frontend/src/lib/encounters.ts` replica la estimación: si cambia uno, cambia el otro. En pantalla, `encounter-proposal.tsx`
+- **Dificultad según el grupo** (`campaigns/encounter.rules.ts`): compara lo que suma el `xpReward` de los enemigos con `jugadores × 100 × (2 × nivel − 1) ÷ 6` (el doble a nivel 1). `/encounters/propose` busca enemigos de una categoría para esa cuenta, mezclando hasta cuatro tipos y dos curanderos (`behavior: "support"`), sin colocarlos y `/encounters/place` los coloca. `frontend/src/lib/encounters.ts` replica la estimación: si cambia uno, cambia el otro. En pantalla, `encounter-proposal.tsx`
 
 ## Aventuras preparadas
 
@@ -154,6 +155,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - El máster elige en la escena quién tira y con qué dificultad se prepara el combate. Al prepararlo otra vez se quitan los enemigos de la anterior
 - **Que una nota (`hint`) pida solo lo que se puede hacer desde la pantalla**, con el nombre real del botón, y que el combate más duro lo gane un grupo novato del nivel mínimo (`npm run balance … novatos`): el simulador se construye mejor que mucha gente
 - Por dónde va el máster y qué ha pasado en cada escena se guarda en `Campaign.adventure` (`campaigns/adventure.rules.ts`, `PUT /campaigns/:id/adventure`), y solo lo recibe él. Lo lee y escribe `useAdventureProgress`; `rev` decide cuál es más nuevo. `lib/adventures.ts` saca los resultados de las decisiones, tiradas y combates, y con ellos el resumen final
+- **Con uno o dos jugadores**, las escenas con combate ofrecen crear compañeros (`content/companions.json`, NPC que juegan solos) hasta ser tres. Su fuerza sale del nivel del grupo (`lib/companions.ts`), se actualiza al preparar cada combate, y salen ya marcados
 - El desplegable propone la primera que va con el nivel del grupo y cuya misión no se ha completado en esa campaña
 - `npm test` comprueba que cada combate sale con su dificultad para tres, cinco y siete jugadores en los dos extremos de `levels`
 
@@ -310,6 +312,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 - **Middleware deshabilitado** — `frontend/src/middleware.ts` existe pero está deshabilitado (retorna `NextResponse.next()` para todas las rutas). La autenticación se maneja a nivel de página, no en middleware. No usar middleware para auth.
 - **No guardar `rpg_role` en localStorage** — la sesión es solo `rpg_token`. El rol viene en el JWT y se resuelve en el backend.
 - **Auto-guardado**: Los formularios de edición (personajes y campañas) guardan al salir del campo o al pulsar Enter; "Cancelar" o Escape descartan los cambios de un personaje. "Editar campaña" guarda además al dejar de escribir. `useUnsavedWarning` pregunta antes de recargar o cerrar con algo sin guardar.
+- **Cerrar a medias**: crear personaje, un evento narrativo o un encuentro preguntan antes de perder lo puesto (`lib/discard.ts:canDiscard`)
 - **Salir**: `SessionButtons` en el header de cada sala: "← Lobby" no cierra la sesión, "Cerrar sesión" sí.
 - **Sesión**: cada página usa `useSession`. Si el servidor rechaza el token (401 o el evento `session_expired` de cualquier socket), vuelve al inicio de sesión y dice por qué
 - **Quién falta**: `AbsentNotice` lo dice en todas las pestañas del jugador, máster incluido, y `OfflineTurnNotice` qué pasará con su turno

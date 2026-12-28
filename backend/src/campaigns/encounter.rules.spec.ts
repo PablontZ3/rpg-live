@@ -81,6 +81,16 @@ describe('dificultad de un encuentro', () => {
     }
   });
 
+  it('no junta más de dos curanderos, contando al que manda', () => {
+    const healer = { id: 'curandero', level: 1, xpReward: 20, behavior: 'support' };
+    const pool = [healer, { id: 'otro', level: 1, xpReward: 20, behavior: 'support' }, { id: 'bruto', level: 1, xpReward: 20 }];
+    const heals = (id: string) => id !== 'bruto';
+    for (let i = 0; i < 200; i++) {
+      expect(proposeEnemies(pool, Array(10).fill(3), 'hard').filter(heals).length).toBeLessThanOrEqual(2);
+      expect(proposeEnemies(pool, Array(10).fill(3), 'hard', Math.random, healer).filter(heals).length).toBeLessThanOrEqual(2);
+    }
+  });
+
   it('nunca propone invocaciones ni falla si no hay enemigos', () => {
     expect(proposeEnemies([{ id: 'x', xpReward: 0 }], [1], 'easy')).toEqual([]);
   });

@@ -45,7 +45,7 @@ export async function playTurn(game: Game, combatId: string, stats: (id: string)
   const field: Fighter[] = [];
   for (const p of state.participants) {
     const snapshot = await game.attack.snapshot(p.id);
-    const maxHp = p.characterId ? await game.characters.getMaxHp(p.characterId) : game.content.findById('enemies', p.enemy!.enemyId).hp;
+    const maxHp = p.characterId ? await game.characters.getMaxHp(p.characterId) : (p.enemy ? game.content.findById('enemies', p.enemy.enemyId).hp : p.maxHp!);
     field.push({ ...snapshot, maxHp, statuses: new Set(p.statuses.map((s) => s.id)) });
   }
   const self = field.find((f) => f.participantId === me.id)!;
@@ -108,7 +108,8 @@ async function attempt(game: Game, combatId: string, self: Fighter, target: Figh
     if (result.outOfRange) return false;
     if (skill) tally.spent += skill.cost ?? 0;
     for (const [i, f] of field.entries()) {
-      const hp = f.kind === 'character' ? game.db.rows('character').find((c) => c.id === f.refId)?.currentHp : (game.db.rows('enemyInstance').find((e) => e.id === f.refId)?.currentHp ?? 0);
+      const table = f.kind === 'character' ? 'character' : f.kind === 'npc' ? 'npcInstance' : 'enemyInstance';
+      const hp = game.db.rows(table).find((r) => r.id === f.refId)?.currentHp ?? 0;
       if (!sameSide(f, self)) tally.damage += Math.max(0, before[i] - hp);
       else tally.healing += Math.max(0, hp - before[i]);
     }

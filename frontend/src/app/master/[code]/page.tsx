@@ -57,6 +57,8 @@ import { StatusEditor } from './status-editor';
 import { ShopControl } from './shop-control';
 import { getItemStats } from '@/lib/itemStats';
 import { questReward } from '@/lib/quests';
+import { FULL_PARTY } from '@/lib/companions';
+import { canDiscard } from '@/lib/discard';
 
 // Lazy load componentes de combate (solo se usan durante combate)
 const TacticalGrid = dynamic(() => import('./tactical-grid').then(mod => ({ default: mod.TacticalGrid })), {
@@ -665,7 +667,9 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const [selectedEnemies, setSelectedEnemies] = useState<string[]>(placedEnemies ?? []);
   const [isPvp, setIsPvp] = useState(false);
   const [pvp, setPvp] = useState<PvpChoice>(DEFAULT_PVP);
-  const [selectedNpcs, setSelectedNpcs] = useState<string[]>([]);
+  const availableNpcs = (campaign.npcs ?? []).filter((n: any) => n.currentHp > 0);
+  // Con uno o dos jugadores, las aventuras cuentan con quien los acompaña
+  const [selectedNpcs, setSelectedNpcs] = useState<string[]>(placedEnemies && playerCharacters.length < FULL_PARTY ? availableNpcs.map((n: any) => n.id) : []);
   const [modifiers, setModifiers] = useState<Record<string, number>>(() => {
     const favoured: string[] = advantage === 'party' ? standing : advantage === 'enemies' ? placedEnemies ?? [] : [];
     return Object.fromEntries(favoured.map((id) => [id, INITIATIVE_ADVANTAGE]));
@@ -690,7 +694,10 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
     else onStart(selectedChars, selectedEnemies, selectedNpcs, modifiers, positions);
   }
 
-  const availableNpcs = (campaign.npcs ?? []).filter((n: any) => n.currentHp > 0);
+  // Lo que ya venía marcado de una aventura no se ha puesto a mano: se vuelve a preparar con un botón
+  const chosen = JSON.stringify([selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, isPvp, pvp]);
+  const [chosenAtFirst] = useState(chosen);
+  const close = () => canDiscard(chosen !== chosenAtFirst) && onClose();
 
   function toggle(list: string[], setList: (v: string[]) => void, id: string) {
     setList(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
@@ -726,7 +733,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
         <div className="flex items-center gap-3">
           <h2 className="text-2xl text-gold-500 mr-auto">Nuevo encuentro</h2>
           <TutorialButton id="master-encuentro" />
-          <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
+          <button onClick={close} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
         </div>
 
         <div data-tour="e-type" className="grid grid-cols-2 gap-2" role="group" aria-label="Tipo de combate">
@@ -848,7 +855,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
         {pvpProblem && <p className="text-sm text-parchment-500">{pvpProblem}</p>}
         <ErrorNotice message={startError} onClose={onClearStartError} />
         <div data-tour="e-start" className="flex gap-2 justify-end pt-2 border-t border-stone-700 mt-4">
-          <button onClick={onClose} className="btn-secondary">Cancelar</button>
+          <button onClick={close} className="btn-secondary">Cancelar</button>
           <button
             onClick={start}
             disabled={!ready || starting}
@@ -1389,6 +1396,8 @@ function NarrativeModal({ campaignId, scene, itemTemplates, onClose, onRaise }: 
   const [error, setError] = useState<string | null>(null);
   const [optionItems, setOptionItems] = useState<Record<number, { mode: 'none' | 'catalog' | 'custom'; itemId?: string; definition?: any }>>({});
 
+  const close = () => canDiscard(!!text.trim() || optionLabels.some((label) => label.trim())) && onClose();
+
   function updateOptionLabel(i: number, value: string) {
     setOptionLabels((prev) => prev.map((o, idx) => (idx === i ? value : o)));
   }
@@ -1425,7 +1434,7 @@ function NarrativeModal({ campaignId, scene, itemTemplates, onClose, onRaise }: 
         <div className="flex items-center gap-3">
           <h2 className="text-2xl text-gold-500 mr-auto">Nuevo evento narrativo</h2>
           <TutorialButton id="master-narrativa" />
-          <button onClick={onClose} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
+          <button onClick={close} className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
         </div>
 
         <textarea data-tour="n-text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Oís un ruido detrás de la puerta…" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-24 text-sm" />
@@ -1473,7 +1482,7 @@ function NarrativeModal({ campaignId, scene, itemTemplates, onClose, onRaise }: 
 
         <ErrorNotice message={error} onClose={() => setError(null)} />
         <div className="flex gap-2 justify-end pt-2 border-t border-stone-700">
-          <button onClick={onClose} className="btn-secondary">Cancelar</button>
+          <button onClick={close} className="btn-secondary">Cancelar</button>
           <button onClick={submit} className="btn-primary">Lanzar evento</button>
         </div>
       </div>

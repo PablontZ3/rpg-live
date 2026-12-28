@@ -192,7 +192,8 @@
             "goblin",
             "goblin_archer",
             "skeleton",
-            "dark_acolyte"
+            "dark_acolyte",
+            "cultist"
           ],
           "leader": "goblin_shaman",
           "leaderName": "Ñasco, el chamán"
