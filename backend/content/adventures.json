@@ -1837,14 +1837,14 @@
       {
         "title": "La taquilla",
         "text": "Al final del pueblo hay una carpa apagada y una taquilla con luz. Dentro, un viejo con chistera ordena billetes. Tiene el corazón a la izquierda, como todo el mundo. «Ida ya no quedan», dice sin mirar. «Vuelta, todas. Nadie ha venido nunca a por la suya».",
-        "hint": "Es el Don Reverso de verdad. El que dirigía la feria era su reflejo, que se escapó cuando él entró aquí. Los acomodadores no son suyos: son del espejo.",
+        "hint": "Es el Don Reverso de verdad. El que dirigía la feria era su reflejo, que se escapó cuando él entró aquí. Al marcharos salen de la carpa los acomodadores a cobrar la entrada: no son suyos, son del espejo.",
         "cast": [
           "ticket_seller"
         ],
         "check": {
           "label": "Convencerlo de que use su propio billete",
           "stat": "cha",
-          "difficulty": 17,
+          "difficulty": 13,
           "success": "Saca del cajón un billete amarillo, con su nombre. Le tiembla. «Enseñadme el camino», dice.",
           "failure": "«Mañana», dice. Lleva cuarenta años diciéndolo.",
           "onSuccess": [
