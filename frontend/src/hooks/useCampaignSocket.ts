@@ -105,6 +105,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
   const beat = useRef(0); // cada cosa que se enseña de una vez
   const playback = useRef(new Playback()); // los turnos que llegan juntos se enseñan de uno en uno
   const [replay, setReplay] = useState<{ turn: number; of: number } | null>(null);
+  const unseen = useRef(0); // estados del combate que han llegado y aún no se enseñan; legible antes de pintar de nuevo
+  const [isBehind, setIsBehind] = useState(false);
   const shown = useRef<CombatState | null>(null); // lo último enseñado, para saber qué cambia
   const [lastChanges, setLastChanges] = useState<{ beat: number; hp: Record<string, number> }>({ beat: 0, hp: {} });
   const acting = useRef(false); // hay una acción de combate esperando respuesta; legible antes de pintar de nuevo
@@ -185,6 +187,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     };
     /** Lo que ha pasado, turno a turno. `state` es cómo queda al final */
     const tell = ({ steps = [], ...state }: any) => {
+      unseen.current++;
+      setIsBehind(true);
       const parts = splitTurns(state, steps);
       const last = parts.pop()!;
       const holds = fitHolds(parts.map((part) => readingTime(describeEvent(part))));
@@ -200,6 +204,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       // Un golpe se queda un momento a la vista aunque enseguida juegue otro
       const action = describeEvent({ lastAction: state.lastAction });
       playback.current.add(() => {
+        unseen.current--;
+        setIsBehind(unseen.current > 0);
         setReplay(null);
         showCombat({ ...state, lastAction: flattenAction(state.lastAction) });
         record({ ...state, ...last });
@@ -373,6 +379,8 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       document.removeEventListener('visibilitychange', onVisibility);
       playback.current.stop();
       playback.current = new Playback();
+      unseen.current = 0;
+      setIsBehind(false);
       // Remover todos los listeners antes de desconectar (previene memory leaks)
       rootSocket.current?.off('connect');
       rootSocket.current?.off('disconnect');
@@ -443,9 +451,9 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     [campaignCode],
   );
 
-  /** Una acción de combate cada vez: un doble toque no ataca ni termina el turno dos veces */
+  /** Una acción de combate cada vez, y sobre lo último: un doble toque no ataca ni termina el turno dos veces */
   const act = useCallback((event: keyof typeof COMBAT_LABELS, payload: unknown) => {
-    if (acting.current) return;
+    if (acting.current || unseen.current > 0) return;
     setCombatError(null);
     if (!send(combatSocket.current, event, payload, setCombatError)) return;
     acting.current = true;
@@ -713,7 +721,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     combatError,
     clearCombatError: () => setCombatError(null),
     /** Una acción de combate espera respuesta, o se están jugando los turnos de los enemigos: todavía no se puede hacer otra */
-    acting: isActing || turnsResolving || !!replay,
+    acting: isActing || turnsResolving || isBehind || !!replay,
     /** Se están enseñando de uno en uno turnos que ya han pasado */
     replay,
     skipReplay: () => playback.current.skip(),
