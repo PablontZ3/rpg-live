@@ -28,6 +28,7 @@ import { SkillEffect, applySkillRank, dealsDamage, isSpell, skillEffects, skillR
 import { StatusApplication, StatusTraits, addStats, combineStatuses, damageTaken } from './combat.status';
 import { NPC_STATS, canStrike, combatOutcome, isFoe, isPartySide, sameSide } from './combat.sides';
 import { COMBATANT, Combatant, Field, findCombatant, inReadingOrder, loadField } from './combat.field';
+import { nextEnemyName } from '../campaigns/enemy-names';
 import { nearestFreeCell } from './combat.grid';
 import { StatusOwner, absorbWithShields, applyStatusEffect, clearStatusEffects } from './status-effects.util';
 
@@ -456,7 +457,11 @@ export class CombatAttackService {
   /** Crea criaturas de enemies.json en el bando de quien las invoca; actúan las últimas de cada ronda */
   private async summon(combatId: string, actor: ParticipantSnapshot, effect: Extract<SkillEffect, { type: 'summon' }>, notes: string[]) {
     const template = this.content.findById('enemies', effect.enemyId);
-    const combat = await this.prisma.combat.findUniqueOrThrow({ where: { id: combatId }, include: { participants: true } });
+    const combat = await this.prisma.combat.findUniqueOrThrow({
+      where: { id: combatId },
+      include: { participants: { include: { enemy: { select: { displayName: true } } } } },
+    });
+    const names = combat.participants.flatMap((p) => p.enemy?.displayName ?? []);
     const origin = await this.prisma.combatParticipant.findUniqueOrThrow({ where: { id: actor.participantId } });
     const occupied = combat.participants.flatMap((p) => (p.posX === null || p.posY === null ? [] : [{ x: p.posX, y: p.posY }]));
     let initiative = Math.min(...combat.participants.map((p) => p.initiative));
@@ -468,10 +473,12 @@ export class CombatAttackService {
       else if (origin.posX !== null) break; // mapa lleno
       // Por debajo de toda iniciativa: así no se desplaza `turnIndex`
       initiative -= 1;
+      const displayName = nextEnemyName(names, template.name);
+      names.push(displayName);
       await this.prisma.combatParticipant.create({
         data: {
           combat: { connect: { id: combatId } },
-          enemy: { create: { enemyId: template.id, displayName: template.name, currentHp: template.hp, campaign: { connect: { id: combat.campaignId } } } },
+          enemy: { create: { enemyId: template.id, displayName, currentHp: template.hp, campaign: { connect: { id: combat.campaignId } } } },
           initiative,
           movementLeft: template.speed,
           posX: cell?.x,

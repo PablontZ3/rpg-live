@@ -293,6 +293,8 @@ export interface CombatState {
   lastAction?: any;
   turnLog?: any[];
   statusLog?: any[];
+  /** Criaturas invocadas que se han borrado al acabar el combate: los turnos por enseñar aún las nombran */
+  gone?: CombatParticipant[];
 }
 
 // Tipos para templates de contenido

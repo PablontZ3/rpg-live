@@ -11,11 +11,10 @@ export function participantName(p?: CombatParticipant | null): string {
 
 /**
  * El combate como estaba al acabar ese turno. Quien aún no había llegado (una
- * invocación) no sale; quien ya no está al final, pero sí entonces, se saca de `before`
+ * invocación) no sale; las que se borran al acabar el combate llegan en `gone`
  */
-export function combatAt(state: CombatState, step: TurnStep, before: CombatState | null): CombatState {
-  const gone = before?.id === state.id ? before.participants.filter((p) => !state.participants.some((q) => q.id === p.id)) : [];
-  const participants = [...state.participants, ...gone].filter((p) => step.board[p.id]).map((p) => {
+export function combatAt(state: CombatState, step: TurnStep): CombatState {
+  const participants = [...state.participants, ...(state.gone ?? [])].filter((p) => step.board[p.id]).map((p) => {
     const { hp, x, y } = step.board[p.id];
     const kind = p.character ? 'character' : p.enemy ? 'enemy' : 'npc';
     return { ...p, posX: x, posY: y, [kind]: { ...participantEntity(p), currentHp: hp } } as CombatParticipant;
