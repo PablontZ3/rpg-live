@@ -4577,10 +4577,10 @@
     "target": "self",
     "cost": 40,
     "effects": [
-      { "type": "status", "statusId": "inspired", "duration": 3, "on": "allies" },
+      { "type": "status", "statusId": "inspired", "duration": 2, "on": "allies" },
       { "type": "status", "statusId": "regenerating", "duration": 2, "on": "allies" }
     ],
-    "description": "Cantas la hazaña mientras ocurre: el grupo tiene +2 de precisión y +15% de daño durante 3 turnos, y recupera vida durante 2.",
+    "description": "Cantas la hazaña mientras ocurre: durante 2 turnos, el grupo tiene +2 de precisión y +15% de daño, y recupera vida.",
     "upgradeable": false,
     "maxRank": 1
   },
@@ -5357,23 +5357,23 @@
     "school": "magic",
     "damageSource": "stat",
     "damageDie": "4d8",
-    "damageMultiplier": 0.91,
+    "damageMultiplier": 0.77,
     "cost": 24,
-    "effects": [{"type": "summon", "enemyId": "arcane_turret", "duration": 4}],
-    "description": "Disparas mientras montas una torreta que lucha a tu lado 4 turnos.",
+    "effects": [{"type": "summon", "enemyId": "arcane_turret", "duration": 2}],
+    "description": "Disparas mientras montas una torreta que lucha a tu lado 2 turnos.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
-      "1": { "damageDie": "4d8", "damageMultiplier": 0.91 },
-      "2": { "damageDie": "4d8", "damageMultiplier": 0.96 },
-      "3": { "damageDie": "5d8", "damageMultiplier": 1 },
-      "4": { "damageDie": "5d8", "damageMultiplier": 1.05 },
-      "5": { "damageDie": "5d8", "damageMultiplier": 1.09 },
-      "6": { "damageDie": "6d8", "damageMultiplier": 1.14 },
-      "7": { "damageDie": "6d8", "damageMultiplier": 1.18 },
-      "8": { "damageDie": "6d8", "damageMultiplier": 1.23 },
-      "9": { "damageDie": "7d8", "damageMultiplier": 1.27 },
-      "10": { "damageDie": "7d8", "damageMultiplier": 1.32 }
+      "1": { "damageDie": "4d8", "damageMultiplier": 0.77 },
+      "2": { "damageDie": "4d8", "damageMultiplier": 0.82 },
+      "3": { "damageDie": "5d8", "damageMultiplier": 0.85 },
+      "4": { "damageDie": "5d8", "damageMultiplier": 0.89 },
+      "5": { "damageDie": "5d8", "damageMultiplier": 0.93 },
+      "6": { "damageDie": "6d8", "damageMultiplier": 0.97 },
+      "7": { "damageDie": "6d8", "damageMultiplier": 1 },
+      "8": { "damageDie": "6d8", "damageMultiplier": 1.05 },
+      "9": { "damageDie": "7d8", "damageMultiplier": 1.08 },
+      "10": { "damageDie": "7d8", "damageMultiplier": 1.12 }
     }
   },
   {
@@ -5598,23 +5598,23 @@
     "school": "nature",
     "damageSource": "stat",
     "damageDie": "4d8",
-    "damageMultiplier": 0.91,
+    "damageMultiplier": 0.77,
     "cost": 24,
-    "effects": [{"type": "summon", "enemyId": "storm_totem", "duration": 4}],
-    "description": "Clavas un tótem mientras cae el rayo: lucha a tu lado 4 turnos.",
+    "effects": [{"type": "summon", "enemyId": "storm_totem", "duration": 2}],
+    "description": "Clavas un tótem mientras cae el rayo: lucha a tu lado 2 turnos.",
     "upgradeable": true,
     "maxRank": 10,
     "rankBonuses": {
-      "1": { "damageDie": "4d8", "damageMultiplier": 0.91 },
-      "2": { "damageDie": "4d8", "damageMultiplier": 0.96 },
-      "3": { "damageDie": "5d8", "damageMultiplier": 1 },
-      "4": { "damageDie": "5d8", "damageMultiplier": 1.05 },
-      "5": { "damageDie": "5d8", "damageMultiplier": 1.09 },
-      "6": { "damageDie": "6d8", "damageMultiplier": 1.14 },
-      "7": { "damageDie": "6d8", "damageMultiplier": 1.18 },
-      "8": { "damageDie": "6d8", "damageMultiplier": 1.23 },
-      "9": { "damageDie": "7d8", "damageMultiplier": 1.27 },
-      "10": { "damageDie": "7d8", "damageMultiplier": 1.32 }
+      "1": { "damageDie": "4d8", "damageMultiplier": 0.77 },
+      "2": { "damageDie": "4d8", "damageMultiplier": 0.82 },
+      "3": { "damageDie": "5d8", "damageMultiplier": 0.85 },
+      "4": { "damageDie": "5d8", "damageMultiplier": 0.89 },
+      "5": { "damageDie": "5d8", "damageMultiplier": 0.93 },
+      "6": { "damageDie": "6d8", "damageMultiplier": 0.97 },
+      "7": { "damageDie": "6d8", "damageMultiplier": 1 },
+      "8": { "damageDie": "6d8", "damageMultiplier": 1.05 },
+      "9": { "damageDie": "7d8", "damageMultiplier": 1.08 },
+      "10": { "damageDie": "7d8", "damageMultiplier": 1.12 }
     }
   },
   {
@@ -6137,10 +6137,10 @@
     "target": "self",
     "cost": 16,
     "effects": [
-      { "type": "summon", "enemyId": "illusory_double", "duration": 3 },
+      { "type": "summon", "enemyId": "illusory_double", "duration": 2 },
       { "type": "status", "statusId": "dodging", "duration": 2 }
     ],
-    "description": "Un doble tuyo lucha a tu lado 3 turnos, y esquivas el próximo ataque.",
+    "description": "Un doble tuyo lucha a tu lado 2 turnos, y esquivas el próximo ataque.",
     "upgradeable": false,
     "maxRank": 1
   },

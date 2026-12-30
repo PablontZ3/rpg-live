@@ -158,7 +158,6 @@ export class EnemyAiService {
 
   /** De los que parecen a tiro, a los que de verdad se llega este turno; mejor si es sin quemarse */
   private withinReach(field: Battlefield, movement: number, candidates: EnemyTargetCandidate[], range: number): EnemyTargetCandidate[] {
-    if (!groundOf(this.content, field.combat).isRough) return candidates;
     const reached = candidates.flatMap((candidate) => {
       const foe = field.foes.find((f) => f.participantId === candidate.participantId)!;
       const path = this.movement.wayTo(field.combat, field.self.participantId, foe, range);
