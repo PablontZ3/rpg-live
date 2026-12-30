@@ -8,7 +8,7 @@ import { AdventureProgress } from '@/lib/types';
 /**
  * Por dónde va el máster en su aventura. Se ve al momento y se guarda en la
  * campaña; `saved` es lo que dice el servidor, y solo manda si es más nuevo
- * (lo ha movido desde otro aparato).
+ * (lo ha movido desde otro dispositivo).
  */
 export function useAdventureProgress(campaignId: string, saved: AdventureProgress | null | undefined, token: string) {
   const [progress, setProgress] = useState<AdventureProgress | null>(saved ?? null);

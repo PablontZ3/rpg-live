@@ -17,6 +17,8 @@ import { Audience, audienceIds, companionIds } from '../campaigns/scenes';
 import { MAX_NAME, requireText } from '../common/validators/text';
 import { CHAT_AUTHOR } from './chat.service';
 import { AccessService } from '../access/access.service';
+import { ContentService } from '../content/content.service';
+import { voiceOfSpeaker } from '../content/voices.rules';
 import { authenticateAndJoinRoom, runForClient } from '../realtime/socket-auth.util';
 
 interface SendMessageDto {
@@ -62,6 +64,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly rooms: RoomService,
     private readonly jwt: JwtService,
     private readonly access: AccessService,
+    private readonly content: ContentService,
   ) {}
 
   handleConnection(client: Socket) {
@@ -121,7 +124,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       const speaker = fromMaster && dto.speaker ? requireText(dto.speaker, 'El nombre', MAX_NAME) : undefined;
       const recipientIds = dto.channel === 'GROUP' ? await this.listeners(campaign.id, userId, fromMaster, dto.audience) : [];
 
-      const message = await this.prisma.chatMessage.create({
+      const saved = await this.prisma.chatMessage.create({
         data: {
           campaignId: campaign.id,
           channel: dto.channel,
@@ -134,6 +137,8 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         },
         include: CHAT_AUTHOR,
       });
+      // No se guarda: solo hace falta para leerlo en voz alta cuando llega
+      const message = speaker ? { ...saved, voiceId: await this.voiceOf(campaign.id, speaker) } : saved;
 
       if (dto.channel === 'MASTER_PRIVATE') {
         this.server.to(this.rooms.masterPrivateRoom(campaign.code)).emit('new_message', message);
@@ -147,6 +152,15 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
       return message;
     });
+  }
+
+  private async voiceOf(campaignId: string, speaker: string) {
+    const [npcs, enemies] = await Promise.all([
+      this.prisma.npcInstance.findMany({ where: { campaignId, name: speaker }, select: { name: true, voiceId: true } }),
+      this.prisma.enemyInstance.findMany({ where: { campaignId, displayName: speaker }, select: { displayName: true, enemyId: true } }),
+    ]);
+    const categories = new Map(this.content.findAll('enemies').map((e) => [e.id, e.category]));
+    return voiceOfSpeaker(speaker, npcs, enemies.map((e) => ({ ...e, category: categories.get(e.enemyId) })), this.content.findAll('voices'));
   }
 
   /** `null` = a toda la sala */

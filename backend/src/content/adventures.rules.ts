@@ -25,6 +25,7 @@ export interface AdventureNpc {
   name: string;
   description: string;
   portraitId: string;
+  voiceId?: string; // cómo suena al leer lo que dice, de voices.json
   hp?: number; // sin vida no combate
   weaponDamage?: string;
   accuracy?: number;
@@ -72,6 +73,7 @@ interface Catalogs {
   items: { id: string }[];
   shops: { id: string }[];
   customization: { id: string; type: string }[];
+  voices: { id: string }[];
 }
 
 /** Experiencia que da a cada uno sin contar los combates, que pueden saltarse */
@@ -89,15 +91,16 @@ export function chainLevels(adventures: Adventure[]): { adventure: Adventure; ar
 }
 
 /** Errores típicos al editar companions.json a mano: quienes acompañan a los grupos de uno o dos */
-export function companionProblems(companions: { id: string; name?: string; description?: string; portraitId?: string }[], customization: Catalogs['customization']): string[] {
-  return companions.flatMap(({ id, name, description, portraitId }) => [
+export function companionProblems(companions: { id: string; name?: string; description?: string; portraitId?: string; voiceId?: string }[], customization: Catalogs['customization'], voices: Catalogs['voices']): string[] {
+  return companions.flatMap(({ id, name, description, portraitId, voiceId }) => [
     ...(name && description ? [] : ['necesita `name` y `description`']),
     ...(customization.some((o) => o.type === 'portrait' && o.id === portraitId) ? [] : [`no existe el retrato "${portraitId}"`]),
+    ...(!voiceId || voices.some((v) => v.id === voiceId) ? [] : [`no existe la voz "${voiceId}"`]),
   ].map((problem) => `companions.json, "${id}": ${problem}`));
 }
 
 /** Errores típicos al editar adventures.json a mano */
-export function adventureProblems(adventures: Adventure[], { enemies, items, shops, customization }: Catalogs): string[] {
+export function adventureProblems(adventures: Adventure[], { enemies, items, shops, customization, voices }: Catalogs): string[] {
   const enemyById = new Map(enemies.map((e) => [e.id, e]));
   const has = (list: { id: string }[], id: string) => list.some((x) => x.id === id);
 
@@ -113,6 +116,7 @@ export function adventureProblems(adventures: Adventure[], { enemies, items, sho
     const castProblems = cast.flatMap((npc) => [
       ...(!npc.name || !npc.description || npc.description.length > MAX_DESCRIPTION ? [`necesita \`name\` y una \`description\` de ${MAX_DESCRIPTION} letras como mucho`] : []),
       ...(customization.some((o) => o.type === 'portrait' && o.id === npc.portraitId) ? [] : [`no existe el retrato "${npc.portraitId}"`]),
+      ...(!npc.voiceId || has(voices, npc.voiceId) ? [] : [`no existe la voz "${npc.voiceId}"`]),
       ...(npc.weaponDamage && !NPC_DAMAGE_PATTERN.test(npc.weaponDamage) ? [`daño mal escrito, "${npc.weaponDamage}"`] : []),
     ].map((problem) => `adventures.json, "${adventure.id}", personaje "${npc.id}": ${problem}`));
 

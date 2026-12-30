@@ -3,18 +3,21 @@
     "id": "sable",
     "name": "Sable",
     "description": "Escolta de caravanas sin caravana. Habla poco, cobra al final y nunca deja a nadie atrás.",
-    "portraitId": "portrait_hood"
+    "portraitId": "portrait_hood",
+    "voiceId": "voice_woman"
   },
   {
     "id": "bruma",
     "name": "Bruma",
     "description": "Una loba enorme que un día se puso a caminar al lado del grupo. Gruñe antes de que lleguen los problemas.",
-    "portraitId": "portrait_wolf_head"
+    "portraitId": "portrait_wolf_head",
+    "voiceId": "voice_monster"
   },
   {
     "id": "tello",
     "name": "Tello",
     "description": "Perdió su compañía de guardias y guarda el escudo de todos. Cuenta chistes malos cuando tiene miedo.",
-    "portraitId": "portrait_crested_helmet"
+    "portraitId": "portrait_crested_helmet",
+    "voiceId": "voice_man"
   }
 ]

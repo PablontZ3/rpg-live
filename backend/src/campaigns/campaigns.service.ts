@@ -404,11 +404,13 @@ export class CampaignsService {
 
   async createNpc(campaignId: string, masterId: string, dto: CreateNpcDto) {
     this.assertPortrait(dto.portraitId);
+    this.assertVoice(dto.voiceId);
     return this.change(campaignId, masterId, () => this.prisma.npcInstance.create({ data: { ...dto, ...npcVitals(dto), campaignId } }));
   }
 
   async updateNpc(campaignId: string, masterId: string, npcId: string, dto: UpdateNpcDto) {
     this.assertPortrait(dto.portraitId);
+    this.assertVoice(dto.voiceId);
     return this.change(campaignId, masterId, async () => {
       const npc = await this.findNpc(campaignId, npcId);
       const vitals = npcVitals(dto, npc);
@@ -432,6 +434,10 @@ export class CampaignsService {
   private assertPortrait(id?: string | null) {
     const error = id ? styleError('portrait', this.content.findAll('customization').find((o) => o.id === id), 1) : null;
     if (error) throw new BadRequestException(error);
+  }
+
+  private assertVoice(id?: string | null) {
+    if (id && !this.content.findAll('voices').some((v) => v.id === id)) throw new BadRequestException('Esa voz no existe.');
   }
 
   private async findNpc(campaignId: string, npcId: string) {

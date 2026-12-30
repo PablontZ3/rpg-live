@@ -334,6 +334,14 @@ export const GUIDE: GuideChapter[] = [
         text: ['Lo que cuenta el máster sale en grande encima de las pestañas de los jugadores. Si plantea una decisión, toca la opción que prefieras: se ve qué ha votado cada uno y puedes cambiarla. El resultado lo marca el máster, que también puede añadir lo que se os ocurra o retirarla. Debajo puedes desplegar lo anterior y leer la historia desde el principio, también cuando la campaña ha terminado.'],
       },
       {
+        title: 'La voz del máster',
+        text: [
+          'Con el botón «Voz», arriba, se lee en voz alta lo que cuenta el máster y lo que dice por sus personajes, cada uno con su voz. Lo que te escribe en privado no se lee. Lo que hablan los jugadores y las tiradas tampoco. Cada uno la enciende en su dispositivo. Mientras lee puedes pausar, saltar al mensaje siguiente o callarla, y «Escuchar lo último» lo repite.',
+          'Usa la voz que trae tu dispositivo, y puedes elegir cuál, la velocidad y el volumen. En ordenador, las de Microsoft Edge suelen sonar más naturales que las de Chrome.',
+          'Si te suena robótica, toca «¿Quieres una mejora en la voz?» y descarga otra una sola vez, sin instalar nada. Es grande, mejor con wifi, y en un móvil o un ordenador con poca potencia puede ir a tirones: entonces usa la del dispositivo.',
+        ],
+      },
+      {
         title: 'Tiradas contra una dificultad',
         text: [
           'El máster pide una tirada, por ejemplo de Destreza para no hacer ruido, y a los jugadores que elige les sale el botón «Tirar». Es un dado de 20 más el modificador de ese atributo, contando el equipo, y se supera si iguala o pasa la dificultad.',
@@ -394,7 +402,7 @@ export const GUIDE: GuideChapter[] = [
           'Si sois uno o dos, las escenas de combate te ofrecen añadir compañeros hasta ser tres. Luchan solos, crecen con el grupo y salen ya marcados al preparar el combate. Quedan en «NPC», y ahí los puedes quitar.',
           'En una tirada sale marcado quien mejor la hace, o todos si les toca a todos, y puedes cambiarlo. Si es una trampa, un botón quita la vida a quienes fallan. Si el grupo pierde un combate, haz un descanso largo y prepáralo otra vez con menos dificultad, o cuenta qué pasa tras la derrota.',
           'Cuando preguntas qué hacen, sus votos salen en la misma escena y ahí pulsas lo que ocurre. Lo que deciden y lo que consiguen en las tiradas cambia las escenas siguientes: te lo dice una nota y el combate se prepara ya con ello. En la última puedes completar la misión y contar un resumen con lo que decidieron, lo que intentaron y los combates que ganaron.',
-          'Nada es obligatorio: sáltate escenas, repítelas o inventa por el medio. Por dónde vas se guarda en la campaña, así que puedes seguir desde otro aparato. Al dejarla te pregunta si quitas también a sus personajes.',
+          'Nada es obligatorio: sáltate escenas, repítelas o inventa por el medio. Por dónde vas se guarda en la campaña, así que puedes seguir desde otro dispositivo. Al dejarla te pregunta si quitas también a sus personajes.',
         ],
       },
       {
@@ -410,7 +418,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Hablar como un personaje',
-        text: ['En el chat, el desplegable «Hablas tú» te deja escribir como uno de tus NPC, como un enemigo o con el nombre que quieras.'],
+        text: ['En el chat, el desplegable «Hablas tú» te deja escribir como uno de tus NPC, como un enemigo o con el nombre que quieras. Quien tenga la voz encendida lo oye con la de ese personaje: la eliges al crear o editar el NPC, en «Voz», y ahí puedes escucharla. Lo demás que narras y escribes lo lee el narrador.'],
       },
       {
         title: 'Separar al grupo',

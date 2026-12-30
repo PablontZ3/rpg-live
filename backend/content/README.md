@@ -20,6 +20,7 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `loot.json` | [Botín](#botín-lootjson) |
 | `adventures.json` | [Aventuras](#aventuras-adventuresjson) |
 | `companions.json` | [Compañeros](#compañeros-companionsjson) |
+| `voices.json` | [Voces](#voces-voicesjson) |
 
 Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría, Carisma y Velocidad). Todo personaje parte de 10 en cada uno.
 
@@ -279,11 +280,23 @@ La experiencia de la misión y las recompensas debe dejar a un grupo del nivel m
 
 ## Compañeros (`companions.json`)
 
-Quienes acompañan en las aventuras a los grupos de uno o dos jugadores, hasta ser tres. Cada uno lleva `id`, `name`, `description` (notas del máster) y `portraitId`. El máster los crea como NPC con un botón, en el orden de la lista. Su vida, su daño y su puntería salen del nivel del grupo (`frontend/src/lib/companions.ts`).
+Quienes acompañan en las aventuras a los grupos de uno o dos jugadores, hasta ser tres. Cada uno lleva `id`, `name`, `description` (notas del máster) y `portraitId`, y puede llevar `voiceId`. El máster los crea como NPC con un botón, en el orden de la lista. Su vida, su daño y su puntería salen del nivel del grupo (`frontend/src/lib/companions.ts`).
 
 Cuántos enemigos salen depende del tamaño y del nivel del grupo. Pon en `enemies` algunos cercanos al nivel mínimo y otros al máximo; si no, a un grupo grande le sabrá a poco. `npm test` lo comprueba.
 
 Un combate `balanced` ya cuesta, y uno `hard` contra enemigos de más nivel que el grupo se pierde casi siempre: con el nivel mínimo, mídelo con `npm run balance` en modo `novatos`. En `hint`, nombra los botones como salen en pantalla y no pidas nada que no se pueda hacer desde ella.
+
+## Voces (`voices.json`)
+
+Cómo suena un NPC o un enemigo cuando se lee en voz alta lo que el máster escribe con su nombre. El `voiceId` de los personajes de `adventures.json` y de `companions.json` es un `id` de aquí; sin él, se elige una de hombre o de mujer según el nombre.
+
+| Campo | Qué hace |
+| --- | --- |
+| `name` | Lo que elige el máster en el NPC |
+| `gender` | `female` o `male`: qué voz del dispositivo se busca |
+| `pitch`, `rate` | Tono y velocidad, de 0.5 a 2; 1 es lo normal, y con menos suena más grave o más lento |
+| `neural` | Cuáles de la voz descargable valen: 0 a 4 son de mujer y 5 a 9, de hombre. Con varias, cada nombre conserva siempre la misma |
+| `enemyCategories` | Los enemigos de esas categorías hablan con esta |
 
 ## Equipo inicial (`classes.json`)
 

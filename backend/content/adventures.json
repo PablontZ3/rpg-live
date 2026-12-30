@@ -12,19 +12,22 @@
         "id": "lina",
         "name": "Lina",
         "description": "Hija del panadero. Canta para no llorar y cuenta las aspas para no dormirse. Ha visto que el chamán le habla a la manta.",
-        "portraitId": "portrait_rabbit_head"
+        "portraitId": "portrait_rabbit_head",
+        "voiceId": "voice_child"
       },
       {
         "id": "baker",
         "name": "Anselmo",
         "description": "Panadero de Vadohondo y padre de Lina. Lleva nueve noches con el horno encendido por si ella vuelve con frío.",
-        "portraitId": "portrait_cook"
+        "portraitId": "portrait_cook",
+        "voiceId": "voice_man"
       },
       {
         "id": "mayor",
         "name": "La alcaldesa Berta",
         "description": "No quiere que nadie diga «brujería». Perdió media aldea la última vez que alguien lo dijo.",
-        "portraitId": "portrait_public_speaker"
+        "portraitId": "portrait_public_speaker",
+        "voiceId": "voice_old_woman"
       }
     ],
     "scenes": [
@@ -232,19 +235,22 @@
         "id": "tila",
         "name": "Tila",
         "description": "Tiene nueve años y una madre que ahora es zurda. Lo ha apuntado todo en un cuaderno, con dibujos.",
-        "portraitId": "portrait_fox_head"
+        "portraitId": "portrait_fox_head",
+        "voiceId": "voice_child"
       },
       {
         "id": "reflection",
         "name": "Reme, la del espejo",
         "description": "El reflejo de la madre de Tila. Lleva tres días viva y le gustan el pan, el ruido y que la llamen. No quiere volver al cristal.",
-        "portraitId": "portrait_woman_elf_face"
+        "portraitId": "portrait_woman_elf_face",
+        "voiceId": "voice_woman"
       },
       {
         "id": "mother",
         "name": "Reme",
         "description": "La madre de verdad. Está al otro lado del cristal, golpeándolo sin que suene.",
-        "portraitId": "portrait_person"
+        "portraitId": "portrait_person",
+        "voiceId": "voice_woman"
       }
     ],
     "scenes": [
@@ -455,13 +461,15 @@
         "id": "osmundo",
         "name": "Osmundo",
         "description": "Alcalde de Alcaraván. Iba en la barca la noche que se hundió la campana, y nadó. Los demás, no. No ha dormido desde entonces.",
-        "portraitId": "portrait_old_king"
+        "portraitId": "portrait_old_king",
+        "voiceId": "voice_deep_man"
       },
       {
         "id": "brisa",
         "name": "Brisa",
         "description": "Enterradora. Conoce a los muertos por su nombre y a los vivos, por lo que deben. Puede luchar con la pala.",
         "portraitId": "portrait_nun_face",
+        "voiceId": "voice_woman",
         "hp": 45,
         "weaponDamage": "1d10+3",
         "accuracy": 6
@@ -699,19 +707,22 @@
         "id": "jacinta",
         "name": "Jacinta",
         "description": "La más vieja del valle. Se acuerda de cuando llovía gratis. Le debe dinero a la Compañía, como todos.",
-        "portraitId": "portrait_farmer"
+        "portraitId": "portrait_farmer",
+        "voiceId": "voice_old_woman"
       },
       {
         "id": "spark",
         "name": "Chispa",
         "description": "Una tormenta de tres semanas de edad encerrada en un frasco de mermelada. Tiene hipo, y cada hipo es un rayo pequeño.",
-        "portraitId": "portrait_lightning_trio"
+        "portraitId": "portrait_lightning_trio",
+        "voiceId": "voice_small"
       },
       {
         "id": "foreman",
         "name": "Vilma",
         "description": "Capataz de la Compañía del Rayo. Empezó cazando tormentas para que su pueblo tuviera luz. Ya no se acuerda de qué pueblo era. Puede luchar.",
         "portraitId": "portrait_barbarian",
+        "voiceId": "voice_woman",
         "hp": 90,
         "weaponDamage": "2d6+4",
         "accuracy": 8
@@ -948,6 +959,7 @@
         "name": "Nadira",
         "description": "Arqueóloga. Paga la expedición y quiere el Corazón. Los Buitres los contrató ella, y se lo calla. Puede luchar.",
         "portraitId": "portrait_woman_elf_face",
+        "voiceId": "voice_woman",
         "hp": 110,
         "weaponDamage": "2d8+4",
         "accuracy": 9
@@ -956,7 +968,8 @@
         "id": "city",
         "name": "La voz de la ciudad",
         "description": "Habla como un niño educado que lleva mil años solo. No miente nunca: nadie le enseñó.",
-        "portraitId": "portrait_crystal_ball"
+        "portraitId": "portrait_crystal_ball",
+        "voiceId": "voice_child"
       }
     ],
     "scenes": [
@@ -1203,13 +1216,15 @@
         "id": "custodia",
         "name": "Custodia",
         "description": "Bibliotecaria mayor. Le dio al Lector el primer recuerdo a cambio de olvidar a su hija muerta. Funcionó, y ahora no sabe por qué llora los martes.",
-        "portraitId": "portrait_owl"
+        "portraitId": "portrait_owl",
+        "voiceId": "voice_old_woman"
       },
       {
         "id": "nobody",
         "name": "Nadie",
         "description": "Un hombre al que ya han borrado casi del todo. Solo se le ve si se le mira de lado. Cree que era cartero.",
-        "portraitId": "portrait_cowled"
+        "portraitId": "portrait_cowled",
+        "voiceId": "voice_old_man"
       }
     ],
     "scenes": [
@@ -1453,19 +1468,22 @@
         "id": "queen",
         "name": "La reina Ysolda",
         "description": "Ha fundido su corona para comprar leña. No tiene hijos, y sabe por qué el Rey Brujo pide un heredero: fue su hermano.",
-        "portraitId": "portrait_crown"
+        "portraitId": "portrait_crown",
+        "voiceId": "voice_woman"
       },
       {
         "id": "old_tree",
         "name": "El árbol que se quedó",
         "description": "Habla despacio y se despide de todo. Vio al Rey Brujo guardar su corazón dentro del trono.",
-        "portraitId": "portrait_oak_leaf"
+        "portraitId": "portrait_oak_leaf",
+        "voiceId": "voice_monster"
       },
       {
         "id": "aldric",
         "name": "Sir Aldric",
         "description": "Murió hace diez años defendiendo este puente. El Rey Brujo le devolvió a su hija hecha de nieve. Si se une al grupo, puede luchar.",
         "portraitId": "portrait_visored_helm",
+        "voiceId": "voice_deep_man",
         "hp": 240,
         "weaponDamage": "4d8+8",
         "accuracy": 14
@@ -1693,13 +1711,15 @@
         "id": "tila",
         "name": "Tila la del cuaderno",
         "description": "Lleva años apuntando todo lo que cambia de lado. De pequeña perdió a su madre en un laberinto de espejos, y la recuperó. Dibuja muy bien y miente muy mal.",
-        "portraitId": "portrait_fox_head"
+        "portraitId": "portrait_fox_head",
+        "voiceId": "voice_young_woman"
       },
       {
         "id": "ticket_seller",
         "name": "El taquillero",
         "description": "El Don Reverso de verdad: abrió la primera feria y entró en su propio espejo a buscar a un hijo que nunca llegó a tener. Lleva cuarenta años vendiendo billetes de vuelta sin usar el suyo. Puede luchar.",
         "portraitId": "portrait_public_speaker",
+        "voiceId": "voice_old_man",
         "hp": 260,
         "weaponDamage": "4d8+8",
         "accuracy": 14
@@ -1708,7 +1728,8 @@
         "id": "baker",
         "name": "El que se quedó en casa",
         "description": "Es uno de los personajes si nunca hubiera salido a la aventura. Tiene una panadería, buenas rodillas y muchas preguntas.",
-        "portraitId": "portrait_cook"
+        "portraitId": "portrait_cook",
+        "voiceId": "voice_man"
       }
     ],
     "scenes": [
@@ -1941,13 +1962,15 @@
         "id": "abel",
         "name": "Abel",
         "description": "Sobrino de Casilda. Paga por adelantado, no mira el ataúd y se marcha antes de que oscurezca. Sabe lo de la deuda y no lo dice si no se lo preguntan.",
-        "portraitId": "portrait_farmer"
+        "portraitId": "portrait_farmer",
+        "voiceId": "voice_man"
       },
       {
         "id": "casilda",
         "name": "Casilda",
         "description": "Muerta desde el martes, y con sed. Vendió candiles toda su vida. A los veinte años pidió prestada una noche más, para despedirse de alguien, y nunca la devolvió. No tiene miedo: tiene prisa.",
-        "portraitId": "portrait_moon"
+        "portraitId": "portrait_moon",
+        "voiceId": "voice_spirit"
       }
     ],
     "scenes": [
@@ -2138,13 +2161,15 @@
         "id": "olalla",
         "name": "Olalla, la pregonera",
         "description": "Anuncia los combates con más emoción que quien los pelea. Lleva la cuenta de las apuestas en el brazo, con tinta. Reinó un día hace seis años y prohibió los lunes.",
-        "portraitId": "portrait_public_speaker"
+        "portraitId": "portrait_public_speaker",
+        "voiceId": "voice_young_woman"
       },
       {
         "id": "gaspar",
         "name": "Gaspar",
         "description": "Cocinero del castillo. Echa adormidera en el vino para que se duerman todos y no haya final: el año pasado su hijo murió en la arena y quiere que esto se acabe.",
-        "portraitId": "portrait_cook"
+        "portraitId": "portrait_cook",
+        "voiceId": "voice_man"
       }
     ],
     "scenes": [

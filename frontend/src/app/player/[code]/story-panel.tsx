@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { canInstall, useVoice } from '@/hooks/useVoice';
+import { VoiceControls } from '@/components/shared/VoiceButton';
 import { OlderButton } from '@/components/shared/OlderButton';
 import { isPendingDecision, optionLabel, votersOf } from '@/lib/votes';
 import { CampaignMember, GameEvent } from '@/lib/types';
@@ -18,6 +20,7 @@ interface StoryPanelProps {
 /** Lo que narra el máster: el último evento siempre a la vista y los anteriores plegados. */
 export function StoryPanel({ events, members, userId, className = '', onVote, onLoadOlder }: StoryPanelProps) {
   const [showAll, setShowAll] = useState(false);
+  const { on, engine, speaking, paused, toggle, sample, showSettings } = useVoice();
   if (events.length === 0) return null;
   const visible = showAll ? events : events.slice(0, 1);
 
@@ -27,11 +30,17 @@ export function StoryPanel({ events, members, userId, className = '', onVote, on
         {visible.map((event) => <StoryEvent key={event.id} event={event} members={members} userId={userId} onVote={onVote} />)}
         {showAll && onLoadOlder && <li><OlderButton label="Ver lo anterior a esto" onLoad={onLoadOlder} /></li>}
       </ul>
-      {events.length > 1 && (
-        <button onClick={() => setShowAll(!showAll)} className="text-xs text-parchment-700 hover:text-parchment-300 mt-2">
-          {showAll ? '▼ Ver solo lo último' : onLoadOlder ? '▶ Ver toda la historia' : `▶ Ver lo anterior (${events.length - 1})`}
-        </button>
-      )}
+      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-parchment-700">
+        {events.length > 1 && (
+          <button onClick={() => setShowAll(!showAll)} className="hover:text-parchment-300">
+            {showAll ? '▼ Ver solo lo último' : onLoadOlder ? '▶ Ver toda la historia' : `▶ Ver lo anterior (${events.length - 1})`}
+          </button>
+        )}
+        <VoiceControls className="hover:text-parchment-300" />
+        {!speaking && !paused && <button onClick={() => sample({ text: events[0].text })} className="hover:text-parchment-300">🔊 Escuchar lo último</button>}
+        {!on && <button onClick={toggle} className="text-gold-500 hover:text-parchment-300">Leérmelo siempre</button>}
+        {on && engine === 'device' && canInstall() && <button onClick={() => showSettings(true)} className="hover:text-parchment-300">¿Quieres una mejora en la voz?</button>}
+      </div>
     </section>
   );
 }

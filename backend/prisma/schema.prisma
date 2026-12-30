@@ -306,6 +306,7 @@ model NpcInstance {
   weaponDamage       String? // dados de su ataque, ej. "1d8+2"; null = desarmado (1d4)
   accuracy           Int     @default(0) // se suma a sus tiradas de ataque
   portraitId         String? // retrato de content/customization.json; null = la silueta
+  voiceId            String? // cómo suena, de content/voices.json; null = según el nombre
 
   currentHp Int?
   maxHp     Int? // a lo que vuelve con un descanso largo; null = no combate
