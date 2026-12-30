@@ -1,0 +1,33 @@
+[
+  {
+    "id": "wall",
+    "symbol": "#",
+    "name": "Muro",
+    "description": "Paredes, puertas cerradas, columnas gruesas.",
+    "blocksMovement": true,
+    "blocksSight": true
+  },
+  {
+    "id": "rock",
+    "symbol": "^",
+    "name": "Roca",
+    "description": "Peñascos, troncos caídos, escombros.",
+    "blocksMovement": true,
+    "blocksSight": true
+  },
+  {
+    "id": "water",
+    "symbol": "~",
+    "name": "Agua",
+    "description": "Un río o un pantano que cubre hasta la cintura.",
+    "moveCost": 2,
+    "disadvantage": true
+  },
+  {
+    "id": "lava",
+    "symbol": "!",
+    "name": "Lava",
+    "description": "Quema a quien la pisa y a quien se queda en ella.",
+    "damage": { "value": 3, "maxHpRatio": 0.1, "maxValue": 30 }
+  }
+]

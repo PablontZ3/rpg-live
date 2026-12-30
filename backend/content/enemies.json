@@ -207,7 +207,8 @@
     "speed": 14,
     "skills": ["life_siphon", "spectral_wail"],
     "xpReward": 150,
-    "behavior": "assassin"
+    "behavior": "assassin",
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "lich",
@@ -257,7 +258,8 @@
     "speed": 16,
     "skills": ["flame_breath", "infernal_bite"],
     "xpReward": 150,
-    "behavior": "pack"
+    "behavior": "pack",
+    "ignoresTerrain": ["lava"]
   },
   {
     "id": "succubus",
@@ -291,7 +293,8 @@
     "skills": ["infernal_strike", "hellfire", "summon_demons"],
     "xpReward": 1925,
     "behavior": "boss",
-    "skillChance": 0.5
+    "skillChance": 0.5,
+    "ignoresTerrain": ["lava"]
   },
   {
     "id": "fire_elemental",
@@ -307,7 +310,8 @@
     "speed": 13,
     "skills": ["fire_burst", "immolate"],
     "xpReward": 185,
-    "behavior": "aggressive_weakest"
+    "behavior": "aggressive_weakest",
+    "ignoresTerrain": ["lava"]
   },
   {
     "id": "ice_elemental",
@@ -323,7 +327,8 @@
     "speed": 8,
     "skills": ["frost_nova", "freeze"],
     "xpReward": 185,
-    "behavior": "tank"
+    "behavior": "tank",
+    "ignoresTerrain": ["water"]
   },
   {
     "id": "earth_elemental",
@@ -356,7 +361,8 @@
     "range": 4,
     "skills": ["chain_lightning", "thunderclap"],
     "xpReward": 185,
-    "behavior": "spellcaster"
+    "behavior": "spellcaster",
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "young_dragon",
@@ -390,7 +396,8 @@
     "skills": ["inferno_breath", "wing_buffet", "ancient_roar", "tail_crush"],
     "xpReward": 3900,
     "behavior": "boss",
-    "skillChance": 0.6
+    "skillChance": 0.6,
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "beholder",
@@ -408,7 +415,8 @@
     "skills": ["eye_ray_chaos", "disintegrate", "petrify"],
     "xpReward": 700,
     "behavior": "spellcaster",
-    "skillChance": 0.5
+    "skillChance": 0.5,
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "mind_flayer",
@@ -691,7 +699,8 @@
     "speed": 17,
     "skills": ["siren_song", "feral_claws"],
     "xpReward": 115,
-    "behavior": "erratic"
+    "behavior": "erratic",
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "skeleton_archer",
@@ -741,7 +750,8 @@
     "range": 5,
     "skills": ["eye_ray_chaos"],
     "xpReward": 150,
-    "behavior": "spellcaster"
+    "behavior": "spellcaster",
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "orc_healer",
@@ -927,7 +937,8 @@
     "skills": ["flame_cleave", "boulder_throw"],
     "xpReward": 575,
     "behavior": "berserker",
-    "skillChance": 0.45
+    "skillChance": 0.45,
+    "ignoresTerrain": ["lava"]
   },
   {
     "id": "wyvern",
@@ -944,7 +955,8 @@
     "skills": ["venom_tail", "wing_buffet"],
     "xpReward": 575,
     "behavior": "assassin",
-    "skillChance": 0.45
+    "skillChance": 0.45,
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "war_mage",
@@ -980,7 +992,8 @@
     "skills": ["void_ray"],
     "xpReward": 600,
     "behavior": "spellcaster",
-    "skillChance": 0.45
+    "skillChance": 0.45,
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "magma_elemental",
@@ -997,7 +1010,8 @@
     "skills": ["flame_cleave", "immolate"],
     "xpReward": 350,
     "behavior": "tank",
-    "skillChance": 0.45
+    "skillChance": 0.45,
+    "ignoresTerrain": ["lava"]
   },
   {
     "id": "death_knight",
@@ -1083,7 +1097,8 @@
     "range": 5,
     "skills": ["fallen_light", "unholy_ward", "dark_orb"],
     "xpReward": 1000,
-    "behavior": "support"
+    "behavior": "support",
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "star_horror",
@@ -1393,7 +1408,8 @@
     "skills": ["soul_whip", "spectral_wail", "life_siphon"],
     "xpReward": 740,
     "behavior": "assassin",
-    "skillChance": 0.45
+    "skillChance": 0.45,
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "gloom_stalker",
@@ -1462,7 +1478,8 @@
     "skills": ["savage_bite", "venomous_bite", "regenerate"],
     "xpReward": 1230,
     "behavior": "boss",
-    "skillChance": 0.5
+    "skillChance": 0.5,
+    "ignoresTerrain": ["water"]
   },
   {
     "id": "chimera",
@@ -1496,7 +1513,8 @@
     "skills": ["infernal_strike", "armor_breaker"],
     "xpReward": 690,
     "behavior": "berserker",
-    "skillChance": 0.45
+    "skillChance": 0.45,
+    "ignoresTerrain": ["lava"]
   },
   {
     "id": "crystal_elemental",
@@ -1616,7 +1634,8 @@
     "skills": ["feral_claws", "blink"],
     "xpReward": 390,
     "behavior": "pack",
-    "skillChance": 0.4
+    "skillChance": 0.4,
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "night_stag",
@@ -1667,7 +1686,8 @@
     "skills": ["wing_buffet", "rending_claws"],
     "xpReward": 750,
     "behavior": "assassin",
-    "skillChance": 0.45
+    "skillChance": 0.45,
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "behemoth",
@@ -1702,7 +1722,8 @@
     "skills": ["thunderclap"],
     "xpReward": 35,
     "behavior": "erratic",
-    "skillChance": 0.35
+    "skillChance": 0.35,
+    "ignoresTerrain": ["water", "lava"]
   },
   {
     "id": "mud_elemental",
@@ -1719,7 +1740,8 @@
     "skills": ["boulder_throw", "stone_skin"],
     "xpReward": 115,
     "behavior": "tank",
-    "skillChance": 0.4
+    "skillChance": 0.4,
+    "ignoresTerrain": ["water"]
   },
   {
     "id": "straw_sentry",
@@ -1805,7 +1827,8 @@
     "skills": ["flame_breath", "bite"],
     "xpReward": 115,
     "behavior": "erratic",
-    "skillChance": 0.4
+    "skillChance": 0.4,
+    "ignoresTerrain": ["lava"]
   },
   {
     "id": "two_headed_drake",
@@ -1840,7 +1863,8 @@
     "skills": ["fire_burst", "thunderclap"],
     "xpReward": 780,
     "behavior": "spellcaster",
-    "skillChance": 0.45
+    "skillChance": 0.45,
+    "ignoresTerrain": ["lava"]
   },
   {
     "id": "dragon_oracle",
@@ -1911,7 +1935,8 @@
     "skills": ["tail_sweep", "acid_touch"],
     "xpReward": 880,
     "behavior": "tank",
-    "skillChance": 0.45
+    "skillChance": 0.45,
+    "ignoresTerrain": ["water"]
   },
   {
     "id": "blood_rose",

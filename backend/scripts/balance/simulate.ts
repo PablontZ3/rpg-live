@@ -4,6 +4,7 @@
  *   npm run balance                 (300 combates por encuentro)
  *   npm run balance -- 1000 5,10    (1000 por encuentro, solo niveles 5 y 10)
  *   npm run balance -- 300 5 novatos (peor equipo y decisiones a medias)
+ *   npm run balance -- 300 5 novatos mapas (cada combate en un mapa de content/maps.json, al azar)
  */
 import { fork } from 'child_process';
 import { readFileSync } from 'fs';
@@ -18,7 +19,7 @@ import { Game, createGame, createHero, pick, rest } from './game';
 interface Ally { currentHp: number; weaponDamage: string; accuracy: number }
 interface Encounter { name: string; level: number; players: number; enemies: string[]; party?: string[]; allies?: Ally[] }
 interface Result {
-  encounter: string; level: number; players: number; won: boolean; stalled: boolean; rounds: number; downs: number;
+  encounter: string; level: number; players: number; map?: string; won: boolean; stalled: boolean; rounds: number; downs: number;
   heroes: { classId: string; damage: number; healing: number; down: boolean; turns: number; maxHp: number; mpUsed: number }[];
 }
 
@@ -39,7 +40,7 @@ async function heroPool(content: ContentService, level: number, perClass: number
   return pool;
 }
 
-async function fight(content: ContentService, encounter: Encounter, pool: Awaited<ReturnType<typeof heroPool>>, casual: boolean): Promise<Result> {
+async function fight(content: ContentService, encounter: Encounter, pool: Awaited<ReturnType<typeof heroPool>>, casual: boolean, maps: boolean): Promise<Result> {
   const game: Game = createGame(content);
   // Sin repetir clase, como suele ser un grupo de verdad
   const classes = encounter.party ?? [...new Set(pool.map((h) => h.classId))].sort(() => Math.random() - 0.5).slice(0, encounter.players);
@@ -59,7 +60,8 @@ async function fight(content: ContentService, encounter: Encounter, pool: Awaite
     game.db.insert('npcInstance', { ...ally, id: `npc${i}`, name: `npc${i}`, maxHp: ally.currentHp, controlledByMaster: false, campaignId: 'campaign' });
   });
 
-  const { id: combatId } = await game.lifecycle.startCombat({ campaignId: 'campaign', characterIds: heroes.map((h) => h.id), enemyInstanceIds: encounter.enemies.map((_, i) => `enemy${i}`), npcIds: encounter.allies?.map((_, i) => `npc${i}`) });
+  const map = maps ? pick(content.findAll('maps')) : null;
+  const { id: combatId } = await game.lifecycle.startCombat({ campaignId: 'campaign', characterIds: heroes.map((h) => h.id), enemyInstanceIds: encounter.enemies.map((_, i) => `enemy${i}`), npcIds: encounter.allies?.map((_, i) => `npc${i}`), terrain: map?.rows });
   let state: any = await game.turns.playUntilCharacterTurn(combatId);
   while (state.status === 'ACTIVE' && state.round <= MAX_ROUNDS) {
     const hero = heroes.find((h) => h.id === state.participants[state.turnIndex].characterId)!;
@@ -69,20 +71,20 @@ async function fight(content: ContentService, encounter: Encounter, pool: Awaite
   }
   const down = (id: string) => game.db.rows('character').find((c) => c.id === id)!.currentHp <= 0;
   return {
-    encounter: encounter.name, level: encounter.level, players: heroes.length, won: state.outcome === 'victory', stalled: state.status === 'ACTIVE',
+    encounter: encounter.name, level: encounter.level, players: heroes.length, map: map?.name, won: state.outcome === 'victory', stalled: state.status === 'ACTIVE',
     rounds: state.round, downs: heroes.filter((h) => down(h.id)).length,
     heroes: heroes.map((h) => ({ classId: h.classId, damage: h.damage, healing: h.healing, down: down(h.id), turns: h.turns, maxHp: h.maxHp, mpUsed: h.spent / h.mp })),
   };
 }
 
-async function worker(repeats: number, levels: number[], casual: boolean) {
+async function worker(repeats: number, levels: number[], casual: boolean, maps: boolean) {
   const content = new ContentService();
   content.onModuleInit();
   const results: Result[] = [];
   for (const level of levels) {
     const pool = await heroPool(content, level, 8, casual);
     for (const encounter of encounters.filter((e) => e.level === level)) {
-      for (let i = 0; i < repeats; i++) results.push(await fight(content, encounter, pool, casual));
+      for (let i = 0; i < repeats; i++) results.push(await fight(content, encounter, pool, casual, maps));
     }
   }
   process.send!(results, () => process.exit(0));
@@ -100,6 +102,14 @@ function report(results: Result[]) {
     if (own.length === 0) continue;
     const stalled = own.filter((r) => r.stalled).length;
     console.log(`${name.padEnd(54)} ${percent(mean(own.map((r) => +r.won)))} ${cell(mean(own.map((r) => r.rounds)))}  ${cell(mean(own.map((r) => r.downs)))} de ${players}${stalled ? `  (${stalled} sin acabar)` : ''}`);
+  }
+
+  const maps = [...new Set(results.flatMap((r) => r.map ?? []))].sort();
+  if (maps.length > 0) console.log(`\n${'Mapa'.padEnd(54)} gana  rondas  caídos`);
+  for (const map of maps) {
+    const own = results.filter((r) => r.map === map);
+    const stalled = own.filter((r) => r.stalled).length;
+    console.log(`${map.padEnd(54)} ${percent(mean(own.map((r) => +r.won)))} ${cell(mean(own.map((r) => r.rounds)))}  ${cell(mean(own.map((r) => r.downs)))}${stalled ? `  (${stalled} sin acabar)` : ''}`);
   }
 
   // Cuánto gana un grupo con la clase, comparado con la media de los mismos encuentros
@@ -124,11 +134,12 @@ function report(results: Result[]) {
 async function main() {
   const repeats = Number(process.argv[2] ?? 300);
   const levels = process.argv[3]?.split(',').map(Number) ?? [...new Set(encounters.map((e) => e.level))];
-  const casual = process.argv[4] === 'novatos';
+  const casual = process.argv.includes('novatos');
+  const maps = process.argv.includes('mapas');
   const shards = cpus().length;
   const parts = await Promise.all(
     Array.from({ length: shards }, () => new Promise<Result[]>((resolve, reject) => {
-      const child = fork(__filename, ['--worker', String(Math.ceil(repeats / shards)), levels.join(','), casual ? 'novatos' : ''], { execArgv: ['-r', 'ts-node/register/transpile-only'] });
+      const child = fork(__filename, ['--worker', String(Math.ceil(repeats / shards)), levels.join(','), casual ? 'novatos' : '', maps ? 'mapas' : ''], { execArgv: ['-r', 'ts-node/register/transpile-only'] });
       child.on('message', (message) => resolve(message as Result[]));
       child.on('exit', (code) => code && reject(new Error(`Una parte de la simulación ha fallado (${code})`)));
     })),
@@ -137,5 +148,5 @@ async function main() {
 }
 
 Logger.overrideLogger(['error', 'warn']);
-if (process.argv[2] === '--worker') void worker(Number(process.argv[3]), process.argv[4].split(',').map(Number), process.argv[5] === 'novatos');
+if (process.argv[2] === '--worker') void worker(Number(process.argv[3]), process.argv[4].split(',').map(Number), process.argv.includes('novatos'), process.argv.includes('mapas'));
 else void main();

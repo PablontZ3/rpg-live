@@ -1,17 +1,32 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
-import { Cell, Obstacles, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, isOccupied, manhattan, stepsBetween } from './combat.grid';
+import { Cell, Obstacles, Path, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, isOccupied, manhattan, pathTo } from './combat.grid';
+import { requireText } from '../common/validators/text';
+import { isBare, terrainProblem } from './combat.terrain';
+import type { CombatOutcome } from './combat-lifecycle.service';
 import { participantHp, sameSide, sideOf } from './combat.sides';
 import { combineStatuses } from './combat.status';
 import { sortByInitiative } from './combat.formulas';
-import { Combatant, Field, findCombatant, loadField } from './combat.field';
+import { Combatant, Field, findCombatant, groundOf, loadField } from './combat.field';
 import { OpportunityAttackEvent } from './events/opportunity-attack.event';
+import { TerrainHarm, TerrainHarmEvent } from './events/terrain-harm.event';
+
+const MAX_TERRAIN_EVENT = 200;
 
 interface ParticipantPosition {
   posX: number | null;
   posY: number | null;
+}
+
+export interface AutoMove {
+  inRange: boolean;
+  moved: number;
+  distanceRemaining: number;
+  /** Lo que le ha costado pisar lava por el camino; null si no la ha pisado */
+  harm: TerrainHarm | null;
 }
 
 /**
@@ -40,12 +55,12 @@ export class CombatMovementService {
   /**
    * Los demás combatientes: a los que están en pie no se les atraviesa, y sobre un personaje o NPC
    * caído no se acaba, porque puede levantarse. Un enemigo caído no estorba: si no, uno rodeado de
-   * los suyos caídos sería inalcanzable.
+   * los suyos caídos sería inalcanzable. Y el terreno, tal como le afecta a quien se mueve.
    */
-  private obstaclesFor(participants: Combatant[], exceptId: string): Obstacles {
-    const others = participants.filter((p) => p.id !== exceptId && this.cellOf(p) && !(p.enemy && participantHp(p) <= 0));
+  private obstaclesFor(field: Field, mover: Combatant): Obstacles {
+    const others = field.participants.filter((p) => p.id !== mover.id && this.cellOf(p) && !(p.enemy && participantHp(p) <= 0));
     const cells = (standing: boolean) => others.filter((p) => participantHp(p) > 0 === standing).map((p) => this.cellOf(p)!);
-    return { standing: cells(true), fallen: cells(false) };
+    return { standing: cells(true), fallen: cells(false), ground: groundOf(this.content, field, mover) };
   }
 
   private nameOf(p: Combatant): string {
@@ -68,7 +83,9 @@ export class CombatMovementService {
    * persona conserve su movimiento; `approach` (la IA) se acerca todo lo que puede.
    *
    * A quien lleva una persona nunca lo aleja de un enemigo que le golpearía al
-   * irse: eso solo pasa si se mueve a mano, donde se le avisa antes.
+   * irse, ni lo mete en la lava: eso solo pasa si se mueve a mano, donde se le
+   * avisa antes. La IA cruza la lava solo si no hay otro camino, y se sale de ella
+   * (y del agua) para atacar si puede.
    */
   async moveIntoRange(
     field: Field,
@@ -76,38 +93,96 @@ export class CombatMovementService {
     targetParticipantId: string,
     range: number,
     { approach = false } = {},
-  ): Promise<{ inRange: boolean; moved: number; distanceRemaining: number }> {
+  ): Promise<AutoMove> {
     const { participants } = field;
     const actor = findCombatant(field, actorParticipantId);
     const target = findCombatant(field, targetParticipantId);
 
     const from = this.cellOf(actor);
     const to = this.cellOf(target);
-    if (!from || !to || manhattan(from, to) <= range) return { inRange: true, moved: 0, distanceRemaining: 0 };
+    if (!from || !to) return { inRange: true, moved: 0, distanceRemaining: 0, harm: null };
+    const obstacles = this.obstaclesFor(field, actor);
+    const ground = obstacles.ground!;
+    const isPerson = !!actor.character || !!actor.npc?.controlledByMaster;
+    const comfortable = isPerson || !(ground.harm(from) || ground.hampers(from));
+    if (comfortable && manhattan(from, to) <= range && ground.sees(from, to)) return { inRange: true, moved: 0, distanceRemaining: 0, harm: null };
 
-    const obstacles = this.obstaclesFor(participants, actorParticipantId);
-    const guards = actor.character || actor.npc?.controlledByMaster ? this.guards(participants, actor, from) : [];
+    const guards = isPerson ? this.guards(participants, actor, from) : [];
     const staysClose = (cell: Cell) => guards.every((g) => manhattan(this.cellOf(g)!, cell) <= 1);
 
-    const safe = cellInRange(from, to, range, obstacles, staysClose);
-    if (safe && safe.steps <= actor.movementLeft) {
-      await this.place(actor, safe.cell, safe.steps);
-      return { inRange: true, moved: safe.steps, distanceRemaining: 0 };
+    const movement = actor.movementLeft;
+    const safe = cellInRange(from, to, range, obstacles, { allowed: staysClose, movement });
+    if (safe && safe.steps <= movement && !(isPerson && safe.harms > 0)) {
+      const { moved, harm } = await this.walk(actor, safe, obstacles);
+      return { inRange: true, moved, distanceRemaining: 0, harm };
     }
 
-    const goal = cellInRange(from, to, range, obstacles);
-    if (goal && goal.steps <= actor.movementLeft) {
+    const goal = cellInRange(from, to, range, obstacles, { movement });
+    if (goal && goal.steps <= movement) {
+      if (goal.harms > 0) throw new BadRequestException('Para llegar tendrías que pisar una casilla que te haría daño. Si quieres arriesgarte, muévete antes en el mapa.');
       const left = guards.filter((g) => manhattan(this.cellOf(g)!, goal.cell) > 1).map((g) => this.nameOf(g));
       const names = [left.slice(0, -1).join(', '), left[left.length - 1]].filter(Boolean).join(' y ');
       throw new BadRequestException(`Para llegar tendrías que alejarte de ${names}, que te ${left.length > 1 ? 'golpearían' : 'golpearía'} al irte. Si quieres arriesgarte, muévete antes en el mapa.`);
     }
 
     if (approach) {
-      const step = cellToward(from, to, range, actor.movementLeft, obstacles);
-      if (step.steps > 0) await this.place(actor, step.cell, step.steps);
-      return { inRange: false, moved: step.steps, distanceRemaining: manhattan(step.cell, to) };
+      const step = cellToward(from, to, range, movement, obstacles);
+      const { moved, harm } = await this.walk(actor, step, obstacles);
+      return { inRange: false, moved, distanceRemaining: manhattan(step.cell, to), harm };
     }
-    return { inRange: false, moved: 0, distanceRemaining: goal ? goal.steps - actor.movementLeft : 0 };
+    return { inRange: false, moved: 0, distanceRemaining: goal ? goal.steps - movement : 0, harm: null };
+  }
+
+  /** Si desde donde está un combatiente se ve al otro: un muro en medio corta los disparos y las explosiones */
+  sees(field: Field, a: ParticipantPosition, b: ParticipantPosition): boolean {
+    const from = this.cellOf(a);
+    const to = this.cellOf(b);
+    return !from || !to || groundOf(this.content, field).sees(from, to);
+  }
+
+  /** Lo que le cuesta a la IA tener a tiro a alguien por el mejor camino, o null si no hay ninguno */
+  wayTo(field: Field, actorParticipantId: string, target: ParticipantPosition, range: number): Path | null {
+    const actor = findCombatant(field, actorParticipantId);
+    const from = this.cellOf(actor);
+    const to = this.cellOf(target);
+    return from && to ? cellInRange(from, to, range, this.obstaclesFor(field, actor), { movement: actor.movementLeft }) : null;
+  }
+
+  /**
+   * Anda por un camino ya elegido, casilla a casilla si pisa algo que hace daño:
+   * quien cae se queda donde ha caído. `moved`: el movimiento gastado.
+   */
+  private async walk(mover: Combatant, path: Path, { ground }: Obstacles): Promise<{ moved: number; harm: TerrainHarm | null }> {
+    let moved = 0;
+    let harm = null as TerrainHarm | null;
+    const burnt = new Set<string>();
+    const told = () => harm && { ...harm, notes: [...harm.notes, ...this.harmNote(mover, harm, [...burnt])] };
+    const goTo = async ({ cell, steps }: Path['cells'][number]) => {
+      await this.place(mover, cell, steps - moved);
+      moved = steps;
+    };
+    for (const step of path.cells) {
+      const terrain = ground?.harm(step.cell);
+      if (!terrain) continue;
+      await goTo(step);
+      const suffered = await this.suffer(mover, terrain.id);
+      if (!suffered) continue;
+      burnt.add(terrain.name.toLowerCase());
+      harm = { ...suffered, lost: (harm?.lost ?? 0) + suffered.lost, notes: [...(harm?.notes ?? []), ...suffered.notes] };
+      if (harm.hpAfter <= 0 || harm.combatEnded) return { moved, harm: told() };
+    }
+    if (path.steps > moved) await goTo(path);
+    return { moved, harm: told() };
+  }
+
+  private harmNote(p: Combatant, { lost, hpAfter }: TerrainHarm, terrains: string[]): string[] {
+    return lost > 0 ? [`${this.nameOf(p)} pierde ${lost} de vida al pisar ${terrains.join(' y ')}${hpAfter <= 0 ? ' y cae' : ''}`] : [];
+  }
+
+  /** El daño lo resuelve CombatAttackService, que escucha el evento */
+  private async suffer(mover: Combatant, terrainId: string): Promise<TerrainHarm | undefined> {
+    const [harm] = await this.eventEmitter.emitAsync('combat.terrainHarm', new TerrainHarmEvent(mover.combatId, mover.id, terrainId));
+    return harm;
   }
 
   /** La IA huye: se va adonde le quede más lejos el enemigo más próximo. Devuelve cuánto se ha movido */
@@ -116,7 +191,7 @@ export class CombatMovementService {
     const from = this.cellOf(actor);
     const cells = threats.map((t) => this.cellOf(t)).filter((c): c is Cell => c !== null);
     if (!from || cells.length === 0) return 0;
-    const { cell, steps } = cellToFlee(from, cells, actor.movementLeft, this.obstaclesFor(field.participants, actorParticipantId));
+    const { cell, steps } = cellToFlee(from, cells, actor.movementLeft, this.obstaclesFor(field, actor));
     if (steps > 0) await this.place(actor, cell, steps);
     return steps;
   }
@@ -131,7 +206,7 @@ export class CombatMovementService {
     const to = this.cellOf(target);
     const cells = threats.map((t) => this.cellOf(t)).filter((c): c is Cell => c !== null);
     if (!from || !to || range <= 1 || cells.some((c) => manhattan(c, from) <= 1)) return;
-    const spot = cellToShoot(from, to, range, cells, actor.movementLeft, this.obstaclesFor(field.participants, actorParticipantId));
+    const spot = cellToShoot(from, to, range, cells, actor.movementLeft, this.obstaclesFor(field, actor));
     if (spot && spot.steps > 0) await this.place(actor, spot.cell, spot.steps);
   }
 
@@ -146,19 +221,39 @@ export class CombatMovementService {
 
   /**
    * El máster coloca a cualquiera en otra casilla, sea de quien sea el turno: un
-   * empujón, una caída, una puerta. No gasta movimiento ni provoca ataques.
+   * empujón, una caída, una puerta. No gasta movimiento ni provoca ataques, pero
+   * la lava quema igual.
    */
-  async relocate(combatId: string, participantId: string, toX: number, toY: number): Promise<string> {
+  async relocate(combatId: string, participantId: string, toX: number, toY: number): Promise<{ message: string; combatEnded: CombatOutcome }> {
     const to: Cell = { x: toX, y: toY };
     if (!isInsideMap(to)) throw new BadRequestException('Posición fuera del mapa (0-9, 0-9).');
     const field = await loadField(this.prisma, combatId);
     if (field.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
     const moved = findCombatant(field, participantId);
     if (!this.cellOf(moved)) throw new BadRequestException(`${this.nameOf(moved)} ya no está en el mapa.`);
-    const { standing, fallen } = this.obstaclesFor(field.participants, participantId);
+    const { standing, fallen, ground } = this.obstaclesFor(field, moved);
     if (isOccupied(to, [...standing, ...fallen])) throw new BadRequestException('Esa casilla está ocupada.');
+    if (ground!.blocks(to)) throw new BadRequestException('Ahí hay un obstáculo: elige otra casilla.');
     await this.place(moved, to, 0);
-    return `${this.nameOf(moved)} pasa a la casilla (${to.x}, ${to.y}).`;
+    const burning = participantHp(moved) > 0 ? ground!.harm(to) : undefined;
+    const harm = burning && (await this.suffer(moved, burning.id));
+    return { message: [`${this.nameOf(moved)} pasa a la casilla (${to.x}, ${to.y})`, ...(harm ? [...harm.notes, ...this.harmNote(moved, harm, [burning.name.toLowerCase()])] : [])].map((note) => `${note}.`).join(' '), combatEnded: harm?.combatEnded ?? null };
+  }
+
+  /** El máster cambia el terreno en mitad del combate: se abre una puerta, se inunda la sala... `null` lo quita todo */
+  async setTerrain(combatId: string, rows: unknown, event: unknown): Promise<string> {
+    const what = requireText(event, 'Lo que ocurre', MAX_TERRAIN_EVENT);
+    const problem = rows === null ? null : terrainProblem(rows, this.content.findAll('terrain'));
+    if (problem) throw new BadRequestException(problem);
+    const terrain = rows && !isBare(rows as string[]) ? (rows as string[]) : null;
+    const field = await loadField(this.prisma, combatId);
+    if (field.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    if (JSON.stringify(terrain) === JSON.stringify(field.terrain ?? null)) throw new BadRequestException('El terreno es el mismo que había.');
+    const ground = groundOf(this.content, { terrain });
+    const buried = field.participants.find((p) => this.cellOf(p) && !(p.enemy && participantHp(p) <= 0) && ground.blocks(this.cellOf(p)!));
+    if (buried) throw new BadRequestException(`No se puede poner un obstáculo encima de ${this.nameOf(buried)}.`);
+    await this.prisma.combat.update({ where: { id: combatId }, data: { terrain: terrain ?? Prisma.DbNull } });
+    return `${/[.!?…]$/.test(what) ? what : `${what}.`} El terreno cambia.`;
   }
 
   /**
@@ -187,14 +282,17 @@ export class CombatMovementService {
     }
 
     const from = this.cellOf(participant) ?? to;
-    const { standing, fallen } = this.obstaclesFor(field.participants, participantId);
+    const obstacles = this.obstaclesFor(field, participant);
+    const { standing, fallen, ground } = obstacles;
     if (isOccupied(to, [...standing, ...fallen])) {
       throw new BadRequestException('La celda de destino está ocupada.');
     }
-    const steps = stepsBetween(from, to, standing);
-    if (steps === null) throw new BadRequestException('No hay camino: no se puede pasar por encima de nadie.');
+    if (ground!.blocks(to)) throw new BadRequestException('Ahí hay un obstáculo: elige otra casilla.');
+    const path = pathTo(from, to, obstacles, participant.movementLeft);
+    if (!path) throw new BadRequestException(`No hay camino: no se puede pasar por encima de nadie${ground!.isRough ? ' ni atravesar obstáculos' : ''}.`);
+    const { steps } = path;
     if (steps > participant.movementLeft) {
-      const detour = steps > manhattan(from, to) ? ' rodeando a los demás' : '';
+      const detour = steps > manhattan(from, to) ? (ground!.isRough ? ' por este terreno' : ' rodeando a los demás') : '';
       throw new BadRequestException(`No tienes suficiente movimiento: necesitas ${steps}${detour} y te quedan ${participant.movementLeft}.`);
     }
 
@@ -213,18 +311,18 @@ export class CombatMovementService {
       if (currentHp <= 0) break;
     }
 
-    const moved = currentHp > 0;
-    if (moved) await this.place(participant, to, steps);
-    const final = moved ? to : from;
+    const { moved, harm } = currentHp > 0 ? await this.walk(participant, path, obstacles) : { moved: 0, harm: null };
 
     return {
       participantId,
       actorName: mover.name,
-      moved: moved ? steps : 0,
-      posX: final.x,
-      posY: final.y,
+      moved,
+      posX: participant.posX,
+      posY: participant.posY,
+      /** Lo que ha pasado por el camino, como quemarse */
+      effects: harm?.notes ?? [],
       opportunityAttacks: opportunityAttacks.length > 0 ? opportunityAttacks : undefined,
-      combatEnded: opportunityAttacks.map((a) => a.combatEnded).find(Boolean) ?? null,
+      combatEnded: (opportunityAttacks.map((a) => a.combatEnded).find(Boolean) ?? harm?.combatEnded ?? null) as CombatOutcome,
     };
   }
 }

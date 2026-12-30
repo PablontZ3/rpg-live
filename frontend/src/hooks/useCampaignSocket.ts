@@ -563,7 +563,7 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
   }, [act]);
 
   const startCombat = useCallback(
-    (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; npcIds?: string[]; initiativeModifiers?: Record<string, number>; initialPositions?: Record<string, { x: number; y: number }>; pvp?: PvpRules & { teams: Record<string, number> } }) => {
+    (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; npcIds?: string[]; initiativeModifiers?: Record<string, number>; initialPositions?: Record<string, { x: number; y: number }>; terrain?: string[]; pvp?: PvpRules & { teams: Record<string, number> } }) => {
       act('start_combat', payload);
     },
     [act],
@@ -588,6 +588,9 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
 
   /** El máster coloca a cualquiera en otra casilla, sea de quien sea el turno */
   const dmMove = useCallback((participantId: string, toX: number, toY: number) => adjust('dm_move', { participantId, toX, toY }), [adjust]);
+
+  /** Un suceso cambia el terreno en mitad del combate; `null` lo quita todo. `event` lo leen los jugadores */
+  const dmSetTerrain = useCallback((combatId: string, terrain: string[] | null, event: string) => adjust('dm_set_terrain', { combatId, terrain, event }), [adjust]);
 
   /** Un enemigo se rinde o huye */
   const dmEnemyLeaves = useCallback((participantId: string, how: 'surrendered' | 'fled') => adjust('dm_enemy_leaves', { participantId, how }), [adjust]);
@@ -757,6 +760,7 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
     dmSetStatus,
     dmEnemyLeaves,
     dmMove,
+    dmSetTerrain,
     dmAddObjective,
     dmRemoveObjective,
     forceEndCombat,

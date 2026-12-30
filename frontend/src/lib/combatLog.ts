@@ -77,7 +77,8 @@ function signed(n: number): string {
 }
 
 function attackBreakdown(a: any): string {
-  return `${a.attackRoll} ${signed(a.attackerModifier)} (${a.attackStatAbbr})` +
+  const twice = a.disadvantage ? ` (desventaja por ${a.disadvantage.from.toLowerCase()}: salió también ${a.disadvantage.discarded})` : '';
+  return `${a.attackRoll}${twice} ${signed(a.attackerModifier)} (${a.attackStatAbbr})` +
     `${a.attackTotal !== a.attackRoll + a.attackerModifier ? ` ${signed(a.attackTotal - a.attackRoll - a.attackerModifier)} (precisión)` : ''}` +
     ` = ${a.attackTotal} vs ${a.defenseType === 'magical' ? 'Defensa mágica' : 'Armadura'} ${a.targetArmor}`;
 }
@@ -120,7 +121,7 @@ function writeAction(action: any): NewEntry | null {
   const written = action.message ?? action.text;
   if (written) return { tone: 'info', text: written };
   if (action.type === 'move') {
-    return action.moved > 0 && action.actorName ? { tone: 'info', text: `${action.actorName} se mueve ${plural(action.moved, 'casilla', 'casillas')}.` } : null;
+    return action.moved > 0 && action.actorName ? { tone: 'info', text: `${action.actorName} se mueve${action.effects?.length ? '' : ` ${plural(action.moved, 'casilla', 'casillas')}`}.${effectsText(action)}` } : null;
   }
   if (!action.actor || !action.target) return null;
   const actor = action.actor.name ?? 'Alguien';

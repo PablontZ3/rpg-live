@@ -295,6 +295,8 @@ export interface CombatState {
   participants: CombatParticipant[];
   pvp?: PvpRules | null; // null = contra enemigos
   objectives?: CombatObjective[] | null;
+  /** Lo que hay en cada casilla (lib/terrain.ts); null = suelo llano */
+  terrain?: string[] | null;
   // Lo último que ha pasado; lib/combatLog.ts lo convierte en frases
   lastAction?: any;
   turnLog?: any[];

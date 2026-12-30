@@ -22,6 +22,9 @@ export class StartCombatDto {
   initialPositions?: Record<string, { x: number; y: number }>; // characterId/enemyInstanceId -> posición inicial en el mapa
 
   @IsOptional()
+  terrain?: string[]; // lo que hay en cada casilla; lo comprueba combat.terrain.ts:terrainProblem
+
+  @IsOptional()
   pvp?: PvpSetup; // combate entre jugadores, sin enemigos ni NPC; lo comprueba combat.pvp.ts:pvpProblem
 }
 

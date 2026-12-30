@@ -34,7 +34,10 @@ import { MAX_XP_AWARD, localizeName } from '@/lib/stats';
 import { slotName } from '@/lib/equipment';
 import { BEHAVIORS } from '@/lib/behaviors';
 import { deathSaveText, describePvp, guardianOf, isOffline, isPartySide, isStanding, participantEntity, participantName, wayOutText } from '@/lib/combat';
-import { freeCells, reachableCells } from '@/lib/grid';
+import { cellKey, freeCells, reachableCells } from '@/lib/grid';
+import { BARE_MAP, isBare, paint } from '@/lib/terrain';
+import { useGround } from '@/hooks/useGround';
+import { TerrainPicker } from './terrain-picker';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { useQuantity } from '@/components/shared/QuantityInput';
@@ -123,7 +126,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const socket = useCampaignSocket({ token: isMaster ? token : null, campaignCode: code });
   const {
     combatState, events, presence, diceRolls, checks, checkError, clearCheckError, sendCheck, lobby, gameStarted, combatOutcome,
-    startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, dmEnemyLeaves, dmMove, dmAddObjective, dmRemoveObjective, forceEndCombat, endTurn, raiseEvent, resolveEventLive, cancelEvent, addEventOption, rollDice,
+    startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, dmEnemyLeaves, dmMove, dmSetTerrain, dmAddObjective, dmRemoveObjective, forceEndCombat, endTurn, raiseEvent, resolveEventLive, cancelEvent, addEventOption, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
     combatLog, clearCombatOutcome, combatError, clearCombatError, acting,
@@ -494,6 +497,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             statusTemplates={statusTemplates}
             onSetStatus={dmSetStatus}
             onRelocate={dmMove}
+            onSetTerrain={(rows: string[], event: string) => dmSetTerrain(combatState.id, isBare(rows) ? null : rows, event)}
             onEndTurn={() => endTurn(combatState)}
             onFinish={() => confirm('¿Finalizar el combate ahora? Termina sin vencedor y nadie gana experiencia.') && forceEndCombat(combatState.id)}
             onNpcAttack={(actorParticipantId: string, targetParticipantId: string) => {
@@ -556,8 +560,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           onClearStartError={clearCombatError}
           onClose={() => setShowEncounterModal(false)}
           onCampaignChanged={() => { refresh(token); notifyCampaignChanged(); }}
-          onStart={(characterIds: string[], enemyInstanceIds: string[], npcIds: string[], initiativeModifiers: Record<string, number>, initialPositions: Record<string, { x: number; y: number }>, pvp?: PvpChoice) => {
-            startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, npcIds, initiativeModifiers, initialPositions, pvp });
+          onStart={(characterIds: string[], enemyInstanceIds: string[], npcIds: string[], initiativeModifiers: Record<string, number>, initialPositions: Record<string, { x: number; y: number }>, terrain: string[], pvp?: PvpChoice) => {
+            startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, npcIds, initiativeModifiers, initialPositions, terrain, pvp });
           }}
         />
       )}
@@ -696,6 +700,12 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const [added, setAdded] = useState<string | null>(null);
   const [showPositioning, setShowPositioning] = useState(false);
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
+  const [terrain, setTerrain] = useState(BARE_MAP);
+  const ground = useGround(terrain);
+  // Quien estaba donde ahora hay un muro vuelve a colocarse solo
+  useEffect(() => {
+    setPositions((prev) => Object.values(prev).some((cell) => ground.blocks(cell)) ? Object.fromEntries(Object.entries(prev).filter(([, cell]) => !ground.blocks(cell))) : prev);
+  }, [ground]);
   const allMarked = standing.length > 0 && standing.every((id: string) => selectedChars.includes(id));
 
   const fighters = playerCharacters.filter((c: any) => selectedChars.includes(c.id));
@@ -710,12 +720,12 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const ready = isPvp ? !pvpProblem : selectedChars.length > 0 && selectedEnemies.length > 0;
 
   function start() {
-    if (isPvp) onStart(fighterIds, [], [], modifiers, positions, { ...pvp, teams: teamsFor(pvp, fighterIds) });
-    else onStart(selectedChars, selectedEnemies, selectedNpcs, modifiers, positions);
+    if (isPvp) onStart(fighterIds, [], [], modifiers, positions, terrain, { ...pvp, teams: teamsFor(pvp, fighterIds) });
+    else onStart(selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, terrain);
   }
 
   // Lo que ya venía marcado de una aventura no se ha puesto a mano: se vuelve a preparar con un botón
-  const chosen = JSON.stringify([selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, isPvp, pvp]);
+  const chosen = JSON.stringify([selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, terrain, isPvp, pvp]);
   const [chosenAtFirst] = useState(chosen);
   const close = () => canDiscard(chosen !== chosenAtFirst) && onClose();
 
@@ -839,7 +849,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
             disabled={!ready}
             className="text-sm text-parchment-700 hover:text-parchment-500 disabled:opacity-40 mb-3"
           >
-            {showPositioning ? '▼' : '▶'} Posicionamiento táctico (opcional)
+            {showPositioning ? '▼' : '▶'} Mapa y posiciones (opcional)
           </button>
 
           {showPositioning && ready && (
@@ -849,6 +859,8 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
               enemies={isPvp ? [] : foes}
               positions={positions}
               onPositionChange={setPositions}
+              terrain={terrain}
+              onTerrainChange={setTerrain}
             />
           )}
         </div>
@@ -1243,7 +1255,7 @@ function describeReward({ text, rewarded, absent }: { text: string; rewarded: st
   return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
-function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, acting, presence, latecomers, statusTemplates, maxHpOf, onEnemyLeaves, onRelocate, onAddObjective, onRemoveObjective, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
+function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, acting, presence, latecomers, statusTemplates, maxHpOf, onEnemyLeaves, onRelocate, onSetTerrain, onAddObjective, onRemoveObjective, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
   const [showMap, setShowMap] = useState(() => window.matchMedia('(min-width: 1024px)').matches); // en el móvil taparía a los participantes
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const standing = combatState.participants.filter(isStanding);
@@ -1297,7 +1309,7 @@ function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, 
       <div className={showMap ? 'space-y-3 xl:space-y-0 xl:grid xl:grid-cols-2 xl:gap-4 [&>*]:min-w-0' : ''}>
         {showMap && (
           <div className="border border-stone-700 rounded-sm p-3 bg-stone-900">
-            <MapTab combatState={combatState} changes={changes} onRelocate={onRelocate} mover={npcTurn} onCellClick={npcTurn?.movementLeft > 0 && !acting ? (x, y) => onNpcMove(npcTurn.id, x, y) : undefined} />
+            <MapTab combatState={combatState} changes={changes} onRelocate={onRelocate} onSetTerrain={onSetTerrain} acting={acting} mover={npcTurn} onCellClick={npcTurn?.movementLeft > 0 && !acting ? (x, y) => onNpcMove(npcTurn.id, x, y) : undefined} />
           </div>
         )}
   
@@ -1609,11 +1621,29 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onCance
   );
 }
 
-function MapTab({ combatState, changes, mover, onCellClick, onRelocate }: { onRelocate: (participantId: string, x: number, y: number) => void; combatState: CombatState; changes?: { beat: number; hp: Record<string, number> }; mover: CombatParticipant | null; onCellClick?: (x: number, y: number) => void }) {
+function MapTab({ combatState, changes, mover, acting, onCellClick, onRelocate, onSetTerrain }: { acting: boolean; onSetTerrain: (rows: string[], event: string) => void; onRelocate: (participantId: string, x: number, y: number) => void; combatState: CombatState; changes?: { beat: number; hp: Record<string, number> }; mover: CombatParticipant | null; onCellClick?: (x: number, y: number) => void }) {
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const [relocating, setRelocating] = useState(''); // a quién va a colocar el máster en otra casilla
   const onMap = combatState.participants.filter((p) => p.posX !== null);
   const moved = onMap.find((p) => p.id === relocating);
+  const [draft, setDraft] = useState<string[] | null>(null); // el terreno que está cambiando, sin aplicar
+  const [brush, setBrush] = useState<string | null>(null);
+  const [event, setEvent] = useState(''); // qué ocurre para que cambie
+  const current = combatState.terrain ?? BARE_MAP;
+  const ground = useGround(draft ?? combatState.terrain);
+  const currentKey = current.join();
+  useEffect(() => setDraft(null), [currentKey]); // aplicado
+  const reachable = moved ? freeCells(combatState.participants, ground) : mover ? reachableCells(combatState.participants, mover, ground) : undefined;
+
+  function touch(x: number, y: number) {
+    if (moved) {
+      onRelocate(moved.id, x, y);
+      setRelocating('');
+    } else if (mover) {
+      const burns = reachableCells(combatState.participants, mover, ground).get(cellKey(x, y));
+      if (!burns || confirm(`Para llegar, ${participantName(mover)} pisará ${burns} ${burns === 1 ? 'casilla' : 'casillas'} que le quitan vida. ¿Moverlo?`)) onCellClick?.(x, y);
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -1622,7 +1652,9 @@ function MapTab({ combatState, changes, mover, onCellClick, onRelocate }: { onRe
           Ronda {combatState.round} · Turno de{' '}
           <span className="text-gold-500">{participantName(currentParticipant)}</span>
         </p>
-        {moved
+        {draft
+          ? <p className="text-xs text-arcane-400">{brush ? 'Toca las casillas que quieras pintar. ' : 'Elige un mapa o con qué pintar. '}Los jugadores no lo ven hasta que ocurra</p>
+          : moved
           ? <p className="text-xs text-arcane-400">Toca la casilla donde quieres poner a {participantName(moved)}</p>
           : onCellClick && <p className="text-xs text-arcane-400">Toca una casilla iluminada para mover a {participantName(mover)}</p>}
       </div>
@@ -1632,9 +1664,29 @@ function MapTab({ combatState, changes, mover, onCellClick, onRelocate }: { onRe
         currentTurnParticipantId={currentParticipant?.id}
         objectives={combatState.objectives}
         changes={changes}
-        reachable={moved ? freeCells(combatState.participants) : mover ? reachableCells(combatState.participants, mover) : undefined}
-        onCellClick={moved ? (x, y) => { onRelocate(moved.id, x, y); setRelocating(''); } : onCellClick}
+        ground={ground}
+        reachable={draft ? undefined : reachable}
+        onCellClick={!draft && (moved || onCellClick) ? touch : undefined}
+        onPaint={draft && brush ? (x, y) => setDraft((rows) => rows && paint(rows, x, y, brush)) : undefined}
       />
+
+      <div data-tour="c-terrain" className="text-center">
+        {draft ? (
+          <div className="border border-stone-700 rounded-sm p-2 space-y-2 text-left">
+            <label className="block text-xs text-parchment-500">
+              Qué ocurre (lo leerán los jugadores)
+              <input value={event} onChange={(e) => setEvent(e.target.value)} maxLength={200} placeholder="Se hunde el puente, el volcán suelta lava…" className="mt-1 w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm text-parchment-100" />
+            </label>
+            <TerrainPicker rows={draft} onChange={setDraft} brush={brush} onBrush={setBrush} />
+            <div className="flex gap-2">
+              <button disabled={acting || !event.trim() || draft.join() === currentKey} onClick={() => onSetTerrain(draft, event)} className="btn-primary text-xs disabled:opacity-40">Que ocurra</button>
+              <button onClick={() => setDraft(null)} className="btn-secondary text-xs">Cancelar</button>
+            </div>
+          </div>
+        ) : (
+          <button onClick={() => { setRelocating(''); setBrush(null); setEvent(''); setDraft(current); }} className="btn-secondary text-xs">Suceso que cambia el terreno</button>
+        )}
+      </div>
 
       <label data-tour="c-relocate" className="flex flex-wrap items-center justify-center gap-2 text-xs text-parchment-500">
         Cambiar de sitio a

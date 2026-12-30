@@ -3,6 +3,7 @@
 import { CombatParticipant } from '@/lib/types';
 import { alsoStruck, participantName, sameSide } from '@/lib/combat';
 import { cellsAround } from '@/lib/grid';
+import { Ground } from '@/lib/terrain';
 import { CombatGrid } from './CombatGrid';
 
 interface AreaPreviewDialogProps {
@@ -11,15 +12,16 @@ interface AreaPreviewDialogProps {
   participants: CombatParticipant[];
   skillName: string;
   area: number;
+  ground: Ground;
   disabled: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }
 
 /** Antes de usar una habilidad de área: qué casillas alcanza y a quién golpea */
-export function AreaPreviewDialog({ actor, target, participants, skillName, area, disabled, onConfirm, onClose }: AreaPreviewDialogProps) {
-  const others = alsoStruck(actor, target, area, participants);
-  const cells = target.posX === null || target.posY === null ? new Set<string>() : cellsAround(target.posX, target.posY, area);
+export function AreaPreviewDialog({ actor, target, participants, skillName, area, ground, disabled, onConfirm, onClose }: AreaPreviewDialogProps) {
+  const others = alsoStruck(actor, target, area, participants, ground);
+  const cells = target.posX === null || target.posY === null ? new Set<string>() : cellsAround(target.posX, target.posY, area, ground);
   const isMate = sameSide(actor, target);
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="area-preview" className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
@@ -32,6 +34,7 @@ export function AreaPreviewDialog({ actor, target, participants, skillName, area
         {isMate && <p className="text-sm text-ember-400">⚠ {participantName(target)} es de tu bando: le harás daño de verdad y puede caer.</p>}
         <CombatGrid
           participants={participants}
+          ground={ground}
           ownParticipantId={actor.id}
           area={{ cells, struck: new Set([target, ...others].map((p) => p.id)) }}
         />

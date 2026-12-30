@@ -283,7 +283,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
           this.server.to(this.rooms.campaignRoom(code)).emit('opportunity_attack', { ...attack, at: new Date() });
           await this.combat.recordLog(dto.combatId, { lastAction: attack });
         }
-        await this.broadcastAction(code, dto.combatId, 'move', { actorName: result.actorName, moved: result.moved, combatEnded });
+        await this.broadcastAction(code, dto.combatId, 'move', { actorName: result.actorName, moved: result.moved, effects: result.effects, combatEnded });
         return result;
       });
     });
@@ -352,8 +352,19 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return this.run(client, 'dm_move', async () => {
       const { combatId, campaign } = await this.access.assertParticipantMaster(body.participantId, client.data.user.sub);
       await this.lock.campaign(campaign.id, async () => {
-        await this.broadcastNotice(campaign.code, combatId, await this.combat.relocate(combatId, body.participantId, body.toX, body.toY));
+        const { message, combatEnded } = await this.combat.relocate(combatId, body.participantId, body.toX, body.toY);
+        await this.broadcastNotice(campaign.code, combatId, message, combatEnded);
       });
+    });
+  }
+
+  /** Ocurre algo que cambia el terreno en mitad del combate (se hunde un puente). `event` es lo que leen los jugadores */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_set_terrain')
+  async dmSetTerrain(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; terrain: string[] | null; event: string }) {
+    return this.run(client, 'dm_set_terrain', async () => {
+      const { id, code } = await this.access.assertCombatMaster(body.combatId, client.data.user.sub);
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, body.combatId, await this.combat.setTerrain(body.combatId, body.terrain, body.event)));
     });
   }
 

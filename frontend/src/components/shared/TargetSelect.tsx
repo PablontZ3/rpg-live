@@ -1,6 +1,7 @@
 'use client';
 
-import { distanceBetween, sameSide, isStanding, participantEntity, participantName } from '@/lib/combat';
+import { canSee, distanceBetween, sameSide, isStanding, participantEntity, participantName } from '@/lib/combat';
+import { Ground } from '@/lib/terrain';
 import { CombatParticipant } from '@/lib/types';
 
 /** Los posibles objetivos de `actor`, con los enemigos delante y los más cercanos primero */
@@ -15,11 +16,12 @@ interface TargetSelectProps {
   /** Ya ordenados con `sortTargets` */
   targets: CombatParticipant[];
   value: string;
+  ground: Ground;
   onChange: (participantId: string) => void;
 }
 
 /** Desplegable para elegir a quién se dirige una acción de combate */
-export function TargetSelect({ actor, targets, value, onChange }: TargetSelectProps) {
+export function TargetSelect({ actor, targets, value, ground, onChange }: TargetSelectProps) {
   const groups = [
     { label: actor.team ? 'Rivales' : 'Enemigos', members: targets.filter((p) => !sameSide(actor, p)) },
     { label: 'Aliados', members: targets.filter((p) => sameSide(actor, p)) },
@@ -27,7 +29,7 @@ export function TargetSelect({ actor, targets, value, onChange }: TargetSelectPr
   function describe(p: CombatParticipant) {
     const distance = distanceBetween(actor, p);
     const health = isStanding(p) ? `${participantEntity(p)?.currentHp} HP` : 'caído';
-    return `${participantName(p)} · ${health} · a ${distance} ${distance === 1 ? 'casilla' : 'casillas'}`;
+    return `${participantName(p)} · ${health} · a ${distance} ${distance === 1 ? 'casilla' : 'casillas'}${canSee(ground, actor, p) ? '' : ' · tras un muro'}`;
   }
   return (
     <label className="block text-sm text-parchment-500">

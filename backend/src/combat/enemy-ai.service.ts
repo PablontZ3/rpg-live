@@ -5,7 +5,7 @@ import { CombatAttackService, ParticipantSnapshot } from './combat-attack.servic
 import { CombatMovementService } from './combat-movement.service';
 import { CombatOutcome } from './combat-lifecycle.service';
 import { trimAction } from './combat.log';
-import { Field, findCombatant, inReadingOrder, loadField } from './combat.field';
+import { Field, findCombatant, groundOf, inReadingOrder, loadField } from './combat.field';
 import { participantHp, sameSide } from './combat.sides';
 import { dealsDamage, isSpell, skillEffects, skillRange, skillTarget } from './combat.skills';
 import { COWARD_FLEES_BELOW, EnemyTargetCandidate, HELPS_ALLIES, KEEPS_DISTANCE, resolveEnemyBehavior, skillChanceFor } from './enemy-ai';
@@ -32,6 +32,10 @@ export interface EnemyTurnSummary {
 const ENEMY_SKILL_CHANCE = 0.35;
 /** Por debajo de esta fracción de vida compensa curarse */
 const HEAL_BELOW_RATIO = 0.6;
+
+/** Lo que la IA prefiere andar de más antes que pisar lava, y lo lejos que da por perdido a quien no tiene camino */
+const UNPLEASANT = 100;
+const UNREACHABLE = 1000;
 
 const pickOne = <T>(list: T[]) => list[Math.floor(Math.random() * list.length)];
 
@@ -98,13 +102,15 @@ export class EnemyAiService {
           distanceToWard: this.movement.distanceBetween(ward, foe),
         }))
         .filter((c) => c.distance <= reach);
+      // Con muros o lava de por medio, «cerca» no quiere decir que se llegue
+      const handy = this.withinReach(field, participant.movementLeft, candidates, range);
 
-      if (candidates.length === 0) {
+      if (handy.length === 0) {
         // Nadie a tiro este turno: se acerca al más próximo en vez de quedarse quieto
         return await this.approach(combat, self, this.closestFoe(field));
       }
 
-      const chosenId = resolveEnemyBehavior(template.behavior)(candidates, cornered ? {} : { selfHpRatio }); // acorralado, pelea
+      const chosenId = resolveEnemyBehavior(template.behavior)(handy, cornered ? {} : { selfHpRatio }); // acorralado, pelea
       const target = field.foes.find((f) => f.participantId === chosenId);
       if (!target) return null;
       if (keepsDistance) await this.movement.keepDistance(combat, self.participantId, target, range, field.foes);
@@ -144,8 +150,22 @@ export class EnemyAiService {
 
   /** Nadie a tiro este turno: se acerca en vez de quedarse quieto */
   private async approach(combat: Field, self: ParticipantSnapshot, target: ParticipantSnapshot): Promise<EnemyTurnSummary | null> {
-    const { moved } = await this.movement.moveIntoRange(combat, self.participantId, target.participantId, self.weaponRange, { approach: true });
-    return moved > 0 ? this.moveSummary(self, `se acerca a ${target.name}`) : null;
+    const { moved, harm } = await this.movement.moveIntoRange(combat, self.participantId, target.participantId, self.weaponRange, { approach: true });
+    if (moved === 0) return null;
+    const summary = this.moveSummary(self, `se acerca a ${target.name}`);
+    return harm ? { ...summary, text: [summary.text, ...harm.notes.map((note) => `${note}.`)].join(' '), combatEnded: harm.combatEnded } : summary;
+  }
+
+  /** De los que parecen a tiro, a los que de verdad se llega este turno; mejor si es sin quemarse */
+  private withinReach(field: Battlefield, movement: number, candidates: EnemyTargetCandidate[], range: number): EnemyTargetCandidate[] {
+    if (!groundOf(this.content, field.combat).isRough) return candidates;
+    const reached = candidates.flatMap((candidate) => {
+      const foe = field.foes.find((f) => f.participantId === candidate.participantId)!;
+      const path = this.movement.wayTo(field.combat, field.self.participantId, foe, range);
+      return path && path.steps <= movement ? [{ candidate, harms: path.harms }] : [];
+    });
+    const unharmed = reached.filter((r) => r.harms === 0);
+    return (unharmed.length > 0 ? unharmed : reached).map((r) => r.candidate);
   }
 
   private moveSummary(self: ParticipantSnapshot, what: string): EnemyTurnSummary {
@@ -153,8 +173,15 @@ export class EnemyAiService {
   }
 
   private closestFoe(field: Battlefield): ParticipantSnapshot {
-    const distance = (foe: ParticipantSnapshot) => this.movement.distanceBetween(field.self, foe);
-    return [...field.foes].sort((a, b) => distance(a) - distance(b))[0];
+    // Con terreno cuenta lo que hay que andar: a quien está tras un muro se tarda más en llegar
+    const isRough = groundOf(this.content, field.combat).isRough;
+    const distances = new Map(field.foes.map((foe) => {
+      const straight = this.movement.distanceBetween(field.self, foe);
+      if (!isRough) return [foe, straight];
+      const path = this.movement.wayTo(field.combat, field.self.participantId, foe, field.self.weaponRange);
+      return [foe, path ? path.steps + path.harms * UNPLEASANT : UNREACHABLE + straight];
+    }));
+    return [...field.foes].sort((a, b) => distances.get(a)! - distances.get(b)!)[0];
   }
 
   private battlefield(combat: Field, selfId: string): Battlefield | null {

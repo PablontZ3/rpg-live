@@ -13,12 +13,14 @@ import { useNarration } from '@/hooks/useNarration';
 import { useSession } from '@/hooks/useSession';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
 import { formatItemStatsMultiline } from '@/lib/itemStats';
-import { alsoStruck, deathSaveText, guardianOf, describePvp, distanceBetween, isFightElsewhere, isOffline, isOut, isStanding, participantEntity, participantName, sameSide, shortList } from '@/lib/combat';
+import { alsoStruck, canSee, deathSaveText, guardianOf, describePvp, distanceBetween, isFightElsewhere, isOffline, isOut, isStanding, participantEntity, participantName, sameSide, shortList } from '@/lib/combat';
 import { cellKey, reachableCells } from '@/lib/grid';
+import { useGround } from '@/hooks/useGround';
 import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { AbsentNotice } from '@/components/shared/AbsentNotice';
 import { CharacterSwitchNotice } from '@/components/shared/CharacterSwitchNotice';
+import { TerrainChangeNotice } from './terrain-change-notice';
 import { ChatPanel } from '@/components/shared/ChatPanel';
 import { MasterTyping } from '@/components/shared/MasterTyping';
 import { HealingPanel } from './healing-panel';
@@ -56,6 +58,7 @@ import { CampaignImage } from '@/components/shared/CampaignImage';
 import { CampaignStatusNotice, ConnectionNotice, ErrorNotice, RoomUnavailable } from '@/components/shared/Notices';
 import { AreaPreviewDialog } from '@/components/shared/AreaPreviewDialog';
 import { TargetSelect, sortTargets } from '@/components/shared/TargetSelect';
+import { describeTerrain } from '@/lib/terrain';
 import { questReward } from '@/lib/quests';
 import { Fold } from '@/components/shared/Fold';
 import { SHORT_LIST, groupItems, itemGroup } from '@/lib/itemGroups';
@@ -551,6 +554,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
           <div className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'lg:col-start-2' : ''}`}>
             {myParticipant && <TutorialOffer id={screen} />}
+            {myParticipant && <TerrainChangeNotice key={combatState.id} combatState={combatState} />}
             {combatError && (
               <button onClick={clearCombatError} className="block w-full text-left text-sm text-ember-400 bg-ember-600/10 border border-ember-600 rounded-sm px-3 py-2">
                 {combatError} (toca para cerrar)
@@ -950,6 +954,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
     api.getContent('status_effects').then(setStatusTemplates as any).catch(() => {});
   }, []);
 
+  const ground = useGround(combatState?.terrain);
   const [friendlyFire, setFriendlyFire] = useState<FriendlyFire | null>(null);
   const [areaPreview, setAreaPreview] = useState<{ skillId: string; targetId: string } | null>(null);
   // Si acaba el turno con la confirmación abierta, ya no hay nada que confirmar
@@ -1039,7 +1044,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
     }
 
     const hasRadius = typeof skill.area === 'number';
-    const others = hasRadius ? alsoStruck(myParticipant, target, skill.area, combatState.participants) : [];
+    const others = hasRadius ? alsoStruck(myParticipant, target, skill.area, combatState.participants, ground) : [];
 
     return (
       <SkillTooltip key={skill.id} description={detailedDesc}>
@@ -1089,13 +1094,13 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
         {myTurn && <button data-tour="end-turn" onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
         {myTurn && isStanding(myParticipant) && <GuardControls actor={myParticipant} participants={combatState.participants} onGuard={onGuard} />}
         <div data-tour="combat-target" className="space-y-4 empty:hidden">
-          {targets.length > 0 && <TargetSelect actor={myParticipant} targets={targets} value={target?.id ?? ''} onChange={onTargetChange} />}
+          {targets.length > 0 && <TargetSelect actor={myParticipant} targets={targets} value={target?.id ?? ''} ground={ground} onChange={onTargetChange} />}
           {target && (
             <div className={`border rounded-sm p-3 space-y-3 ${isMate ? 'border-arcane-600' : 'border-stone-700'}`}>
               <p className="text-sm text-parchment-300">
                 <ParticipantIcon participant={target} className={`inline w-6 h-6 mr-2 align-text-bottom ${sideColor(target)}`} />
                 {participantName(target)}{isOffline(target, presence) && ' (sin conexión)'} ({participantEntity(target)?.currentHp} HP)
-                <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}</span>
+                <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}{!canSee(ground, myParticipant, target) && ', con un muro en medio'}</span>
                 <StatusList statuses={target.statuses} />
               </p>
               {isMate && supportSkills(target, allySkills).length > 0 && (
@@ -1130,6 +1135,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
           participants={combatState.participants}
           skillName={previewSkill.name}
           area={previewSkill.area}
+          ground={ground}
           disabled={acting || !actionAvailable}
           onConfirm={() => onUseSkill(previewSkill.id, previewTarget.id)}
           onClose={() => setAreaPreview(null)}
@@ -1147,12 +1153,15 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
 
 function MapTab({ isMyTurn, combatState, characterId, presence, masterId, acting, changes, moveParticipant }: { isMyTurn: boolean; combatState: CombatState; characterId: string; presence: { id: string }[]; masterId: string; acting: boolean; changes?: { beat: number; hp: Record<string, number> }; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
   const [movingTo, setMovingTo] = useState<{ x: number; y: number } | null>(null);
-  const [showOpportunityWarning, setShowOpportunityWarning] = useState(false);
+  const ground = useGround(combatState.terrain);
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const myParticipant = combatState.participants.find((p: any) => p.character?.id === characterId);
 
   const canMove = isMyTurn && !acting && !!myParticipant && myParticipant.movementLeft > 0;
-  const reachable = canMove ? reachableCells(combatState.participants, myParticipant) : undefined;
+  const reachable = canMove ? reachableCells(combatState.participants, myParticipant, ground) : undefined;
+  const burns = movingTo ? reachable?.get(cellKey(movingTo.x, movingTo.y)) ?? 0 : 0;
+  const provokes = !!movingTo && checkOpportunityAttack(movingTo.x, movingTo.y);
+  const burning = ground.present.find((terrain) => terrain.damage);
 
   function checkOpportunityAttack(toX: number, toY: number) {
     if (!myParticipant) return false;
@@ -1176,9 +1185,8 @@ function MapTab({ isMyTurn, combatState, characterId, presence, masterId, acting
   function handleCellClick(x: number, y: number) {
     if (!reachable?.has(cellKey(x, y))) return;
 
-    if (checkOpportunityAttack(x, y)) {
+    if (checkOpportunityAttack(x, y) || reachable.get(cellKey(x, y))) {
       setMovingTo({ x, y });
-      setShowOpportunityWarning(true);
     } else {
       moveToPosition(x, y);
     }
@@ -1193,7 +1201,6 @@ function MapTab({ isMyTurn, combatState, characterId, presence, masterId, acting
       toY: y,
     });
     setMovingTo(null);
-    setShowOpportunityWarning(false);
   }
 
   return (
@@ -1220,22 +1227,27 @@ function MapTab({ isMyTurn, combatState, characterId, presence, masterId, acting
         objectives={combatState.objectives}
         changes={changes}
         reachable={reachable}
+        ground={ground}
         onCellClick={canMove ? handleCellClick : undefined}
       />
 
-      {showOpportunityWarning && movingTo && (
+      {movingTo && canMove && (burns > 0 || provokes) && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
           <div className="panel w-full max-w-sm p-6 space-y-4">
-            <h3 className="text-lg text-ember-500">⚠ Ataque de oportunidad</h3>
-            <p className="text-sm text-parchment-300">
-              Al moverte, te alejarás de un enemigo adyacente. Esto provocará un <strong>ataque de oportunidad</strong> contra ti.
-            </p>
+            <h3 className="text-lg text-ember-500">⚠ {provokes ? 'Ataque de oportunidad' : `Vas a pisar ${burning?.name.toLowerCase()}`}</h3>
+            {provokes && (
+              <p className="text-sm text-parchment-300">
+                Al moverte, te alejarás de un enemigo adyacente. Esto provocará un <strong>ataque de oportunidad</strong> contra ti.
+              </p>
+            )}
+            {burns > 0 && burning && (
+              <p className="text-sm text-parchment-300">
+                Pisarás <strong>{burns === 1 ? 'una casilla' : `${burns} casillas`} de {burning.name.toLowerCase()}</strong>. {burning.name}: {describeTerrain(burning).join('; ')}.
+              </p>
+            )}
             <div className="flex gap-2">
               <button
-                onClick={() => {
-                  setShowOpportunityWarning(false);
-                  setMovingTo(null);
-                }}
+                onClick={() => setMovingTo(null)}
                 className="flex-1 btn-secondary"
               >
                 Cancelar

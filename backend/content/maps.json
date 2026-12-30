@@ -1,0 +1,138 @@
+[
+  {
+    "id": "river_bridge",
+    "name": "El río y el puente",
+    "description": "Un río parte el mapa. Se puede vadear, pero en el agua se pelea mal; el puente es estrecho.",
+    "rows": [
+      "....~~....",
+      "....~~..^.",
+      ".^..~~....",
+      "....~~....",
+      "..........",
+      "....~~....",
+      "....~~....",
+      ".^..~~..^.",
+      "....~~....",
+      "....~~...."
+    ]
+  },
+  {
+    "id": "ruins",
+    "name": "Ruinas",
+    "description": "Restos de muros por todas partes: cobijo para quien dispara y rincones para emboscar.",
+    "rows": [
+      "..........",
+      "...##.....",
+      "...#...#..",
+      "......##..",
+      ".^........",
+      "........^.",
+      "..##......",
+      "..#...#...",
+      ".....##...",
+      ".........."
+    ]
+  },
+  {
+    "id": "dungeon",
+    "name": "Sala de mazmorra",
+    "description": "Dos salas separadas por un muro con dos puertas.",
+    "rows": [
+      "....##....",
+      "....##....",
+      "..........",
+      "....##....",
+      ".#..##..#.",
+      ".#..##..#.",
+      "....##....",
+      "..........",
+      "....##....",
+      "....##...."
+    ]
+  },
+  {
+    "id": "lava_cave",
+    "name": "Caverna de lava",
+    "description": "Charcos de lava entre las rocas. Siempre hay por dónde rodearlos.",
+    "rows": [
+      "..........",
+      "...!!.....",
+      "...!!!..^.",
+      "....!.....",
+      ".^........",
+      "......!...",
+      ".....!!!..",
+      ".....!!...",
+      "..^.......",
+      ".........."
+    ]
+  },
+  {
+    "id": "swamp",
+    "name": "Pantano",
+    "description": "Charcas sueltas y poca tierra firme: conviene elegir dónde se planta uno.",
+    "rows": [
+      "...~~.....",
+      "..~~~..~..",
+      "..~...~~..",
+      "....^..~..",
+      "...~~.....",
+      ".....~~...",
+      "..~...^...",
+      "..~~..~~..",
+      "...~.~~...",
+      ".........."
+    ]
+  },
+  {
+    "id": "rocky_forest",
+    "name": "Bosque de rocas",
+    "description": "Peñascos y troncos sueltos. Casi nadie tiene un tiro limpio.",
+    "rows": [
+      "..........",
+      "...^...^..",
+      ".....^....",
+      "..^.....^.",
+      "....^.....",
+      ".....^....",
+      ".^.....^..",
+      "....^.....",
+      "..^...^...",
+      ".........."
+    ]
+  },
+  {
+    "id": "courtyard",
+    "name": "Patio del castillo",
+    "description": "Cuatro columnas alrededor de una fuente.",
+    "rows": [
+      "..........",
+      "..........",
+      "..##..##..",
+      "..#....#..",
+      "....~~....",
+      "....~~....",
+      "..#....#..",
+      "..##..##..",
+      "..........",
+      ".........."
+    ]
+  },
+  {
+    "id": "volcano_bridge",
+    "name": "Puente sobre la lava",
+    "description": "Dos pasos seguros sobre un río de lava. Cruzar por en medio se paga.",
+    "rows": [
+      "....!!....",
+      "....!!....",
+      "..........",
+      "....!!....",
+      ".^..!!..^.",
+      "....!!....",
+      "....!!....",
+      "..........",
+      "....!!....",
+      "....!!...."
+    ]
+  }
+]

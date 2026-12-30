@@ -21,6 +21,8 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `adventures.json` | [Aventuras](#aventuras-adventuresjson) |
 | `companions.json` | [Compañeros](#compañeros-companionsjson) |
 | `voices.json` | [Voces](#voces-voicesjson) |
+| `terrain.json` | [Terreno](#terreno-terrainjson) |
+| `maps.json` | [Mapas](#mapas-mapsjson) |
 
 Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría, Carisma y Velocidad). Todo personaje parte de 10 en cada uno.
 
@@ -127,6 +129,7 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 | `accuracy` | Lo que suma a cada tirada para acertar (0 si falta) |
 | `speed` | Iniciativa y casillas que se mueve por turno |
 | `range` | Casillas a las que llega su ataque básico y sus habilidades de arma (1 si falta) |
+| `ignoresTerrain` | Ids de `terrain.json` que no le afectan: vuela, nada o vive en la lava. No le deja atravesar muros |
 | `skills` | Ids de `skills.json` |
 | `skillChance` | Probabilidad de usar una habilidad en vez del ataque básico (0.35 si falta) |
 | `xpReward` | Experiencia que da, a repartir entre los jugadores presentes |
@@ -297,6 +300,29 @@ Cómo suena un NPC o un enemigo cuando se lee en voz alta lo que el máster escr
 | `pitch`, `rate` | Tono y velocidad, de 0.5 a 2; 1 es lo normal, y con menos suena más grave o más lento |
 | `neural` | Cuáles de la voz descargable valen: 0 a 4 son de mujer y 5 a 9, de hombre. Con varias, cada nombre conserva siempre la misma |
 | `enemyCategories` | Los enemigos de esas categorías hablan con esta |
+
+## Terreno (`terrain.json`)
+
+Lo que puede haber en una casilla del mapa de combate.
+
+| Campo | Qué hace |
+| --- | --- |
+| `symbol` | El carácter con el que se escribe en los mapas. Uno por terreno; el punto es el suelo |
+| `blocksMovement` | No se puede pisar |
+| `blocksSight` | Corta los disparos y las explosiones que lo crucen |
+| `moveCost` | Movimiento que cuesta entrar en la casilla (1 si falta) |
+| `disadvantage` | Quien ataca desde ella tira dos veces y se queda con la peor |
+| `damage` | Vida que quita por cada casilla pisada y al empezar el turno en ella: `value` o `maxHpRatio` de la vida máxima, lo que sea más, sin pasar de `maxValue` |
+
+Uno nuevo funciona sin tocar código, pero en pantalla sale con un color y su inicial hasta que tenga dibujo en `frontend/src/components/shared/TerrainTile.tsx`.
+
+## Mapas (`maps.json`)
+
+`rows` son diez filas de diez símbolos; la primera es la de arriba. Si nadie los coloca, los personajes salen a la izquierda (columnas 0 a 2) y los enemigos a la derecha (7 a 9): deja sitio ahí y un camino sin lava entre los dos lados. `npm test` lo comprueba.
+
+```json
+{ "id": "river_bridge", "name": "Río con puente", "description": "…", "rows": ["....~~....", "..."] }
+```
 
 ## Equipo inicial (`classes.json`)
 

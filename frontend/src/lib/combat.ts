@@ -1,3 +1,4 @@
+import { Ground } from './terrain';
 import { CampaignMember, CombatObjective, CombatParticipant, CombatState, PvpRules, TurnStep } from './types';
 
 /** Un participante es un personaje, un enemigo o un NPC: devuelve el que sea */
@@ -82,13 +83,19 @@ export function distanceBetween(a: CombatParticipant, b: CombatParticipant): num
 
 /**
  * A quién más golpea un área centrada en `target`. Réplica de resolveDamageSkill en
- * backend/src/combat/combat-attack.service.ts: solo enemigos en pie. Un
+ * backend/src/combat/combat-attack.service.ts: solo enemigos en pie, y sin un muro en medio. Un
  * encantado golpearía a los suyos, pero un jugador encantado no puede atacar.
  */
-export function alsoStruck(actor: CombatParticipant, target: CombatParticipant, area: number | 'all', participants: CombatParticipant[]): CombatParticipant[] {
+export function alsoStruck(actor: CombatParticipant, target: CombatParticipant, area: number | 'all', participants: CombatParticipant[], ground: Ground): CombatParticipant[] {
   return participants.filter((p) =>
     p.id !== actor.id && p.id !== target.id && isStanding(p) && !sameSide(actor, p) &&
-    (area === 'all' || distanceBetween(target, p) <= area));
+    (area === 'all' || (distanceBetween(target, p) <= area && canSee(ground, target, p))));
+}
+
+/** No hay ningún muro entre los dos */
+export function canSee(ground: Ground, a: CombatParticipant, b: CombatParticipant): boolean {
+  if (a.posX === null || a.posY === null || b.posX === null || b.posY === null) return true;
+  return ground.sees({ x: a.posX, y: a.posY }, { x: b.posX, y: b.posY });
 }
 
 const LISTED_NAMES = 3;

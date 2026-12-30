@@ -46,6 +46,8 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `adventures.json` | 10 | Aventuras preparadas para el máster, de seis escenas cada una: ocho que se encadenan y dos sueltas |
 | `companions.json` | 3 | Compañeros para los grupos de uno o dos en las aventuras |
 | `voices.json` | 10 | Voces con las que se lee a los NPC y a los enemigos |
+| `terrain.json` | 4 | Lo que puede haber en una casilla del mapa: muro, roca, agua y lava |
+| `maps.json` | 8 | Mapas de combate ya hechos |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
 
@@ -71,7 +73,7 @@ Enemigos y objetos usan el campo `category` para agruparse en el frontend. Añad
 
 **El combate se lee una vez por acción** (`combat.field.ts:loadField`) y se pasa a los servicios como `Field`; quien cambia algo lo cambia también ahí. No leas a los participantes de uno en uno: eran cientos de consultas por turno, y Render tiene muy poca CPU. Si se recorren para elegir o repartir algo, usa `inReadingOrder`, porque el orden decide los desempates.
 
-Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`** (sin NestJS, sin Prisma, solo matemáticas — `abilityModifier`, `rollAttack`, `rollWeaponDamage`, `cumulativeXpForLevel`, `maxResource`...). También son puros `combat.grid.ts` (mapa), `combat.sides.ts` (bandos), `combat.skills.ts`, `combat.status.ts`, `combat.items.ts`, `combat.objectives.ts` y `combat.log.ts`. Los servicios orquestan (leen/escriben DB, deciden turnos); las fórmulas calculan. No mezclar las dos cosas en el mismo archivo.
+Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`** (sin NestJS, sin Prisma, solo matemáticas — `abilityModifier`, `rollAttack`, `rollWeaponDamage`, `cumulativeXpForLevel`, `maxResource`...). También son puros `combat.grid.ts` (mapa), `combat.terrain.ts` (terreno), `combat.sides.ts` (bandos), `combat.skills.ts`, `combat.status.ts`, `combat.items.ts`, `combat.objectives.ts` y `combat.log.ts`. Los servicios orquestan (leen/escriben DB, deciden turnos); las fórmulas calculan. No mezclar las dos cosas en el mismo archivo.
 
 ## Sistema de combate: reglas de diseño ya decididas (no las reinventes)
 
@@ -95,7 +97,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Tirada de salvación** (`combat.death.ts`): un personaje a 0 tira 1d20 solo, al llegar su turno. Tres éxitos o un 20 lo levantan con el 10 % de la vida y actúa a partir del turno siguiente; tres fallos y solo lo levanta otro. No hay en los combates entre jugadores, y si caen todos sigue siendo derrota
 - **Aguante** (`combat.formulas.ts:endure`): cuando un personaje ha perdido media vida desde su último turno (`CombatParticipant.damageSinceTurn`), lo que le quiten de más cuenta la mitad. Entre jugadores no se aplica
 - **Animar** (`cheer`): quien ha fallado las tres salvaciones puede dar, una vez por ronda y sin esperar su turno, el estado marcado con `cheerAction`
-- **El máster cambia de casilla a cualquiera** con `dm_move`, en cualquier turno: no gasta movimiento ni provoca ataques. En pantalla, bajo el mapa (`freeCells` en `lib/grid.ts`)
+- **El máster cambia de casilla a cualquiera** con `dm_move`, en cualquier turno: no gasta movimiento ni provoca ataques. La lava sí quema. En pantalla, bajo el mapa (`freeCells` en `lib/grid.ts`)
 - **Una habilidad que solo cura se rechaza sin gastar nada** si nadie de los que alcanza ha perdido vida (`combat-attack.service.ts:assertHealsSomeone`)
 - **Rendirse o huir** (`dm_enemy_leaves`): lo decide el máster y no se deshace. El enemigo cuenta como vencido (da XP; botín solo si se rinde), sale del mapa con `leftAs` y recupera su vida al acabar el combate
 - **Objetivos** (`Combat.objectives`, reglas en `combat.objectives.ts`): los pone el máster, y cada intento gasta la acción principal. Cumplirlos no acaba el combate
@@ -123,6 +125,10 @@ El combate se desarrolla en un mapa de cuadrícula:
 - **Tamaño fijo**: 10×10 celdas, con distancia Manhattan (en diagonal son 2). `Campaign.mapWidth`/`mapHeight` solo los usa la Pantalla General, obsoleta
 - **Posicionamiento inicial**: El master puede colocar personajes y enemigos antes de iniciar combate (opcional, si no se usa hay auto-posicionamiento: personajes a la izquierda x=0-2, enemigos a la derecha x=7-9)
 - **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?) son la ÚNICA posición en combate; las de `Character`, `EnemyInstance` y `NpcInstance` no intervienen (la geometría pura está en `combat.grid.ts`)
+- **Terreno** (`Combat.terrain`: 10 filas de 10 símbolos, `null` = llano; qué hace cada uno está en `terrain.json`): lo elige o lo pinta el máster (`TerrainPicker`) al preparar el combate. En mitad de él solo cambia por un suceso de la historia (`dm_set_terrain`, con `event` obligatorio: qué ocurre), y a cada jugador que lucha le sale `TerrainChangeNotice` con las casillas que cambian. Reglas en `combat.terrain.ts:Ground`, que se crea con `groundOf` y lleva dentro lo que ese combatiente ignora (`ignoresTerrain` en `enemies.json`). `frontend/src/lib/terrain.ts` la replica: si cambia una, cambia la otra
+  - Los muros cortan el paso, los disparos y las áreas con radio (no las de `area: "all"`). Se busca siempre el camino que menos quema de los que llegan
+  - A un jugador no se le lleva nunca por la lava al atacar, y si toca una casilla que la cruza se le pregunta. La IA solo la cruza si no hay otro camino, y sale del agua y de la lava antes de atacar si puede
+  - El daño pasa por `combat-attack.service.ts:handleTerrainHarm` (evento interno `combat.terrainHarm`), que resuelve caídas y final del combate
 - **Movimiento manual**: Click en celda vacía durante tu turno (valida distancia vs `movementLeft`)
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
 - **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con el dibujo de cada uno (`ParticipantIcon`) y, en la esquina, el símbolo de su bando: ◆ NPC y criaturas aliadas, ▲ enemigos, nada en los personajes. Los caídos salen en gris con ✕. Como solo caben unas letras, `lib/combat.ts:mapNames` quita lo que comparten dos nombres («Eco de Lúcia» y «Eco de Kesh»)
@@ -302,6 +308,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `ActionTracker` — Indicadores de acciones usadas en turno
   - `SkillTooltip` — Descripción de una habilidad al pasar el ratón
   - `CombatGrid` — Mapa táctico de combate
+  - `TerrainTile` y `TerrainLegend` — Dibujo de un terreno y qué hace cada uno. Lo que hace se cuenta en `lib/terrain.ts:describeTerrain`
   - `ChatPanel` — Chat de la campaña con canales
   - `SkillTree` — Árbol de habilidades interactivo
   - `VoiceButton` — Encender y elegir la voz que lee al máster
