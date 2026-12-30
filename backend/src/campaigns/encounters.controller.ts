@@ -1,8 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { DmGuard } from '../auth/dm.guard';
 import { EncountersService } from './encounters.service';
-import { LoadEncounterDto, PlaceEnemiesDto, ProposeEncounterDto, SaveEncounterDto } from './dto/encounter.dto';
+import { GenerateMapDto, LoadEncounterDto, PlaceEnemiesDto, ProposeEncounterDto, SaveEncounterDto } from './dto/encounter.dto';
 
 /** Encuentros guardados, que son del máster y no de una campaña, y propuestas a la medida del grupo */
 @UseGuards(AuthGuard('jwt'), DmGuard)
@@ -18,6 +18,11 @@ export class EncountersController {
   @Post()
   save(@Req() req, @Body() dto: SaveEncounterDto) {
     return this.encounters.save(req.user.sub, dto);
+  }
+
+  @Get('map')
+  map(@Query() dto: GenerateMapDto) {
+    return this.encounters.map(dto);
   }
 
   @Post('propose')

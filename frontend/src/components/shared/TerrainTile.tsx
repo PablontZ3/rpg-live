@@ -20,6 +20,20 @@ const DRAWINGS: Record<string, JSX.Element> = {
       <path d="M12 10 L18 11 L17 17 L11 17 Z" fill="#514c45" />
     </>
   ),
+  tree: (
+    <>
+      <rect x="8.6" y="12" width="2.8" height="7" fill="#5b3f26" />
+      <path d="M10 1 L16 9 H13 L17.5 15 H2.5 L7 9 H4 Z" fill="#2f6b3a" />
+      <path d="M10 1 L16 9 H13 L17.5 15 H10 Z" fill="#245230" />
+    </>
+  ),
+  furniture: (
+    <>
+      <rect x="2" y="5" width="16" height="8" rx="1" fill="#8a5a2f" />
+      <path d="M2.5 7.7 H17.5 M2.5 10.3 H17.5" stroke="#6b4322" strokeWidth="0.7" />
+      <rect x="3.2" y="13" width="2" height="4" fill="#5b3a1d" /><rect x="14.8" y="13" width="2" height="4" fill="#5b3a1d" />
+    </>
+  ),
   water: (
     <>
       <rect width="20" height="20" fill="#174a70" />

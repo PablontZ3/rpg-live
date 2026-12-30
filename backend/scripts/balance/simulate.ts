@@ -5,12 +5,14 @@
  *   npm run balance -- 1000 5,10    (1000 por encuentro, solo niveles 5 y 10)
  *   npm run balance -- 300 5 novatos (peor equipo y decisiones a medias)
  *   npm run balance -- 300 5 novatos mapas (cada combate en un mapa de content/maps.json, al azar)
+ *   npm run balance -- 300 5 novatos generados (cada combate en un mapa generado, de una zona y un sitio al azar)
  */
 import { fork } from 'child_process';
 import { readFileSync } from 'fs';
 import { cpus } from 'os';
 import { join } from 'path';
 import { Logger } from '@nestjs/common';
+import { generateMap } from '../../src/combat/combat.mapgen';
 import { ContentService } from '../../src/content/content.service';
 import { playTurn } from './brain';
 import { Game, createGame, createHero, pick, rest } from './game';
@@ -24,6 +26,15 @@ interface Result {
 }
 
 const MAX_ROUNDS = 60;
+type MapSource = 'mapas' | 'generados' | undefined;
+const mapSource = (): MapSource => (['mapas', 'generados'] as const).find((source) => process.argv.includes(source));
+
+function chooseMap(content: ContentService, source: MapSource): { name: string; rows: string[] } | null {
+  if (!source) return null;
+  if (source === 'mapas') return pick(content.findAll('maps'));
+  const [zone, place] = [pick(content.findAll('zones')), pick(content.findAll('places'))];
+  return { name: `${place.name} · ${zone.name}`, rows: generateMap(zone, place, String(Math.random()), content.findAll('terrain')) };
+}
 const encounters: Encounter[] = JSON.parse(readFileSync(join(__dirname, 'encounters.json'), 'utf-8'));
 
 /** Personajes ya hechos, para no crearlos en cada combate */
@@ -40,7 +51,7 @@ async function heroPool(content: ContentService, level: number, perClass: number
   return pool;
 }
 
-async function fight(content: ContentService, encounter: Encounter, pool: Awaited<ReturnType<typeof heroPool>>, casual: boolean, maps: boolean): Promise<Result> {
+async function fight(content: ContentService, encounter: Encounter, pool: Awaited<ReturnType<typeof heroPool>>, casual: boolean, maps: MapSource): Promise<Result> {
   const game: Game = createGame(content);
   // Sin repetir clase, como suele ser un grupo de verdad
   const classes = encounter.party ?? [...new Set(pool.map((h) => h.classId))].sort(() => Math.random() - 0.5).slice(0, encounter.players);
@@ -60,7 +71,7 @@ async function fight(content: ContentService, encounter: Encounter, pool: Awaite
     game.db.insert('npcInstance', { ...ally, id: `npc${i}`, name: `npc${i}`, maxHp: ally.currentHp, controlledByMaster: false, campaignId: 'campaign' });
   });
 
-  const map = maps ? pick(content.findAll('maps')) : null;
+  const map = chooseMap(content, maps);
   const { id: combatId } = await game.lifecycle.startCombat({ campaignId: 'campaign', characterIds: heroes.map((h) => h.id), enemyInstanceIds: encounter.enemies.map((_, i) => `enemy${i}`), npcIds: encounter.allies?.map((_, i) => `npc${i}`), terrain: map?.rows });
   let state: any = await game.turns.playUntilCharacterTurn(combatId);
   while (state.status === 'ACTIVE' && state.round <= MAX_ROUNDS) {
@@ -77,7 +88,7 @@ async function fight(content: ContentService, encounter: Encounter, pool: Awaite
   };
 }
 
-async function worker(repeats: number, levels: number[], casual: boolean, maps: boolean) {
+async function worker(repeats: number, levels: number[], casual: boolean, maps: MapSource) {
   const content = new ContentService();
   content.onModuleInit();
   const results: Result[] = [];
@@ -135,11 +146,11 @@ async function main() {
   const repeats = Number(process.argv[2] ?? 300);
   const levels = process.argv[3]?.split(',').map(Number) ?? [...new Set(encounters.map((e) => e.level))];
   const casual = process.argv.includes('novatos');
-  const maps = process.argv.includes('mapas');
+  const maps = mapSource();
   const shards = cpus().length;
   const parts = await Promise.all(
     Array.from({ length: shards }, () => new Promise<Result[]>((resolve, reject) => {
-      const child = fork(__filename, ['--worker', String(Math.ceil(repeats / shards)), levels.join(','), casual ? 'novatos' : '', maps ? 'mapas' : ''], { execArgv: ['-r', 'ts-node/register/transpile-only'] });
+      const child = fork(__filename, ['--worker', String(Math.ceil(repeats / shards)), levels.join(','), casual ? 'novatos' : '', maps ?? ''], { execArgv: ['-r', 'ts-node/register/transpile-only'] });
       child.on('message', (message) => resolve(message as Result[]));
       child.on('exit', (code) => code && reject(new Error(`Una parte de la simulación ha fallado (${code})`)));
     })),
@@ -148,5 +159,5 @@ async function main() {
 }
 
 Logger.overrideLogger(['error', 'warn']);
-if (process.argv[2] === '--worker') void worker(Number(process.argv[3]), process.argv[4].split(',').map(Number), process.argv.includes('novatos'), process.argv.includes('mapas'));
+if (process.argv[2] === '--worker') void worker(Number(process.argv[3]), process.argv[4].split(',').map(Number), process.argv.includes('novatos'), mapSource());
 else void main();

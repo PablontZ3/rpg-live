@@ -7,7 +7,7 @@ import { requireText } from '../common/validators/text';
 import { rollCheck } from '../dice/check.rules';
 import { CombatAttackService } from './combat-attack.service';
 import { canStillSave } from './combat.death';
-import { findCombatant, loadField } from './combat.field';
+import { findCombatant, groundOf, loadField } from './combat.field';
 import { MAX_OBJECTIVES, Objective, ObjectiveSetup, describeAttempt, isWithinReach, objectiveProblem } from './combat.objectives';
 import { sameSide } from './combat.sides';
 
@@ -23,10 +23,10 @@ export class CombatObjectivesService {
   /** Devuelve la frase para el registro */
   async add(combatId: string, setup: ObjectiveSetup & { name?: unknown }): Promise<string> {
     const name = requireText(setup.name, 'El objetivo', 100);
-    const problem = objectiveProblem(setup);
-    if (problem) throw new BadRequestException(problem);
-    const { status, objectives } = await this.read(combatId);
+    const { status, objectives, terrain } = await this.read(combatId);
     if (status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    const problem = objectiveProblem(setup, groundOf(this.content, { terrain }));
+    if (problem) throw new BadRequestException(problem);
     if (objectives.length >= MAX_OBJECTIVES) throw new BadRequestException(`Un combate no puede tener más de ${MAX_OBJECTIVES} objetivos.`);
     const { stat, difficulty, needed, posX, posY } = setup as Partial<Objective>;
     const objective: Objective = {
@@ -85,8 +85,8 @@ export class CombatObjectivesService {
   }
 
   private async read(combatId: string) {
-    const { status, objectives } = await this.prisma.combat.findUniqueOrThrow({ where: { id: combatId }, select: { status: true, objectives: true } });
-    return { status, objectives: (objectives as unknown as Objective[] | null) ?? [] };
+    const { status, objectives, terrain } = await this.prisma.combat.findUniqueOrThrow({ where: { id: combatId }, select: { status: true, objectives: true, terrain: true } });
+    return { status, terrain, objectives: (objectives as unknown as Objective[] | null) ?? [] };
   }
 
   private save(combatId: string, objectives: Objective[]) {

@@ -5,7 +5,7 @@ import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { Cell, Obstacles, Path, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, isOccupied, manhattan, pathTo } from './combat.grid';
 import { requireText } from '../common/validators/text';
-import { isBare, terrainProblem } from './combat.terrain';
+import { FLOOR, storedTerrain, terrainProblem } from './combat.terrain';
 import type { CombatOutcome } from './combat-lifecycle.service';
 import { participantHp, sameSide, sideOf } from './combat.sides';
 import { combineStatuses } from './combat.status';
@@ -226,9 +226,9 @@ export class CombatMovementService {
    */
   async relocate(combatId: string, participantId: string, toX: number, toY: number): Promise<{ message: string; combatEnded: CombatOutcome }> {
     const to: Cell = { x: toX, y: toY };
-    if (!isInsideMap(to)) throw new BadRequestException('Posición fuera del mapa (0-9, 0-9).');
     const field = await loadField(this.prisma, combatId);
     if (field.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    this.assertInside(field, to);
     const moved = findCombatant(field, participantId);
     if (!this.cellOf(moved)) throw new BadRequestException(`${this.nameOf(moved)} ya no está en el mapa.`);
     const { standing, fallen, ground } = this.obstaclesFor(field, moved);
@@ -240,14 +240,22 @@ export class CombatMovementService {
     return { message: [`${this.nameOf(moved)} pasa a la casilla (${to.x}, ${to.y})`, ...(harm ? [...harm.notes, ...this.harmNote(moved, harm, [burning.name.toLowerCase()])] : [])].map((note) => `${note}.`).join(' '), combatEnded: harm?.combatEnded ?? null };
   }
 
+  private assertInside(field: Field, to: Cell) {
+    const ground = groundOf(this.content, field);
+    if (!isInsideMap(to, ground)) throw new BadRequestException(`Esa casilla está fuera del mapa, que mide ${ground.width}×${ground.height}.`);
+  }
+
   /** El máster cambia el terreno en mitad del combate: se abre una puerta, se inunda la sala... `null` lo quita todo */
   async setTerrain(combatId: string, rows: unknown, event: unknown): Promise<string> {
     const what = requireText(event, 'Lo que ocurre', MAX_TERRAIN_EVENT);
     const problem = rows === null ? null : terrainProblem(rows, this.content.findAll('terrain'));
     if (problem) throw new BadRequestException(problem);
-    const terrain = rows && !isBare(rows as string[]) ? (rows as string[]) : null;
     const field = await loadField(this.prisma, combatId);
     if (field.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    const { width, height } = groundOf(this.content, field);
+    const next = (rows as string[] | null) ?? Array<string>(height).fill(FLOOR.repeat(width));
+    if (next.length !== height || next[0].length !== width) throw new BadRequestException('En mitad del combate el mapa no puede cambiar de tamaño.');
+    const terrain = storedTerrain(next);
     if (JSON.stringify(terrain) === JSON.stringify(field.terrain ?? null)) throw new BadRequestException('El terreno es el mismo que había.');
     const ground = groundOf(this.content, { terrain });
     const buried = field.participants.find((p) => this.cellOf(p) && !(p.enemy && participantHp(p) <= 0) && ground.blocks(this.cellOf(p)!));
@@ -263,11 +271,8 @@ export class CombatMovementService {
    */
   async manualMove(combatId: string, participantId: string, toX: number, toY: number) {
     const to: Cell = { x: toX, y: toY };
-    if (!isInsideMap(to)) {
-      throw new BadRequestException('Posición fuera del mapa (0-9, 0-9).');
-    }
-
     const field = await loadField(this.prisma, combatId);
+    this.assertInside(field, to);
     const participant = findCombatant(field, participantId);
     const mover = participant.character ?? participant.npc;
     if (!mover) throw new NotFoundException('Los enemigos no usan movimiento manual.');

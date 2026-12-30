@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { groundOf } from './combat.field';
-import { isBare, terrainProblem } from './combat.terrain';
+import { storedTerrain, terrainProblem } from './combat.terrain';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CharactersService, XpGrant } from '../characters/characters.service';
@@ -69,7 +69,7 @@ export class CombatLifecycleService {
     const { pvp } = dto;
     const wrongTerrain = dto.terrain && terrainProblem(dto.terrain, this.content.findAll('terrain'));
     if (wrongTerrain) throw new BadRequestException(wrongTerrain);
-    const terrain = dto.terrain && !isBare(dto.terrain) ? dto.terrain : null;
+    const terrain = dto.terrain ? storedTerrain(dto.terrain) : null;
     const ground = groundOf(this.content, { terrain });
     if (pvp) {
       const problem = enemies.length + npcs.length > 0 ? 'En un combate entre jugadores no entran enemigos ni NPC.' : pvpProblem(pvp, characters.map((c) => c.id));

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCatalog } from '@/hooks/useCatalog';
-import { BARE_MAP, BattleMap, FLOOR, Terrain, isBare } from '@/lib/terrain';
+import { BARE_MAP, BattleMap, FLOOR, Terrain, bareMap, sameSize } from '@/lib/terrain';
 import { TerrainTile } from '@/components/shared/TerrainTile';
 
 interface TerrainPickerProps {
@@ -10,14 +10,17 @@ interface TerrainPickerProps {
   /** Con qué se pinta al tocar una casilla; null = no se está pintando */
   brush: string | null;
   onBrush: (symbol: string | null) => void;
+  /** Antes de empezar vale un mapa de cualquier tamaño; en mitad del combate, solo del que hay */
+  resizable?: boolean;
 }
 
 /** Elegir un mapa hecho y con qué pintar encima. Las casillas las toca quien lo usa, en su mapa */
-export function TerrainPicker({ rows, onChange, brush, onBrush }: TerrainPickerProps) {
+export function TerrainPicker({ rows, onChange, brush, onBrush, resizable = false }: TerrainPickerProps) {
   const kinds = useCatalog<Terrain>('terrain');
-  const maps = useCatalog<BattleMap>('maps');
+  const maps = useCatalog<BattleMap>('maps').filter((m) => resizable || sameSize(m.rows, rows));
+  const bare = resizable ? BARE_MAP : bareMap(rows[0].length, rows.length);
   const chosen = maps.find((m) => m.rows.join() === rows.join());
-  const painted = !chosen && !isBare(rows);
+  const painted = !chosen && rows.join() !== bare.join();
   const brushStyle = (on: boolean) => `flex items-center gap-1 px-2 py-1 rounded-sm border text-xs ${on ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-600 text-parchment-300 hover:border-stone-500'}`;
 
   return (
@@ -26,11 +29,11 @@ export function TerrainPicker({ rows, onChange, brush, onBrush }: TerrainPickerP
         Mapa
         <select
           value={chosen?.id ?? (painted ? 'painted' : '')}
-          onChange={(e) => onChange(maps.find((m) => m.id === e.target.value)?.rows ?? BARE_MAP)}
+          onChange={(e) => onChange(maps.find((m) => m.id === e.target.value)?.rows ?? bare)}
           className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-parchment-100"
         >
-          <option value="">Campo abierto</option>
-          {painted && <option value="painted">Pintado por ti</option>}
+          <option value="">Llano, sin nada</option>
+          {painted && <option value="painted">Generado o pintado</option>}
           {maps.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
       </label>

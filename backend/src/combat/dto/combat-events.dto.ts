@@ -1,3 +1,4 @@
+import { MAX_MAP_SIZE } from '../combat.grid';
 import { PvpSetup } from '../combat.pvp';
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Min, Max } from 'class-validator';
 
@@ -51,12 +52,12 @@ export class MoveDto {
 
   @IsInt()
   @Min(0)
-  @Max(9)
+  @Max(MAX_MAP_SIZE - 1) // lo que mide este mapa lo comprueba el servicio
   toX: number;
 
   @IsInt()
   @Min(0)
-  @Max(9)
+  @Max(MAX_MAP_SIZE - 1) // lo que mide este mapa lo comprueba el servicio
   toY: number;
 }
 

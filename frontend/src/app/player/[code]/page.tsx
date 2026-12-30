@@ -1264,7 +1264,7 @@ function MapTab({ isMyTurn, combatState, characterId, presence, masterId, acting
       )}
 
       <div className="text-xs text-parchment-700 space-y-1 text-center">
-        <p>{combatState.pvp ? '◆ Invocaciones · Sin símbolo: personajes · ✕ Caídos · En rojo, tus rivales' : '▲ Enemigos · ◆ NPC e invocaciones aliadas · Sin símbolo: personajes · ✕ Caídos'} · Tu nombre va subrayado</p>
+        <p>{combatState.pvp ? '◆ Invocaciones · Sin símbolo: personajes · ✕ Caídos · En rojo, tus rivales' : '▲ Enemigos · ◆ NPC e invocaciones aliadas · Sin símbolo: personajes · ✕ Caídos'} · Tu casilla: el nombre subrayado o, en los mapas grandes del móvil, el borde blanco</p>
         <p className="text-gold-500">Borde dorado = turno actual</p>
       </div>
     </div>

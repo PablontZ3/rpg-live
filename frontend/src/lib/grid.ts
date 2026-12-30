@@ -2,15 +2,13 @@ import { participantEntity } from './combat';
 import { Ground } from './terrain';
 import { CombatParticipant } from './types';
 
-const MAP_SIZE = 10;
-
 export const cellKey = (x: number, y: number) => `${x},${y}`;
 
 /** Casillas a las que llega una explosión de ese radio: sin salirse del mapa ni atravesar muros. En diagonal son 2 */
 export function cellsAround(x: number, y: number, radius: number, ground: Ground): Set<string> {
   const cells = new Set<string>();
-  for (let cy = Math.max(0, y - radius); cy <= Math.min(MAP_SIZE - 1, y + radius); cy++) {
-    for (let cx = Math.max(0, x - radius); cx <= Math.min(MAP_SIZE - 1, x + radius); cx++) {
+  for (let cy = Math.max(0, y - radius); cy <= Math.min(ground.height - 1, y + radius); cy++) {
+    for (let cx = Math.max(0, x - radius); cx <= Math.min(ground.width - 1, x + radius); cx++) {
       if (Math.abs(cx - x) + Math.abs(cy - y) <= radius && !ground.blocks({ x: cx, y: cy }) && ground.sees({ x, y }, { x: cx, y: cy })) cells.add(cellKey(cx, cy));
     }
   }
@@ -20,7 +18,7 @@ export function cellsAround(x: number, y: number, radius: number, ground: Ground
 /** Casillas libres, para que el máster coloque a alguien en cualquiera. Un enemigo caído no estorba; un muro, sí */
 export function freeCells(participants: CombatParticipant[], ground: Ground): Set<string> {
   const taken = participants.filter((p) => p.posX !== null && (!p.enemy || (participantEntity(p)?.currentHp ?? 0) > 0)).map((p) => cellKey(p.posX!, p.posY!));
-  const cells = Array.from({ length: MAP_SIZE ** 2 }, (_, i) => ({ x: i % MAP_SIZE, y: Math.floor(i / MAP_SIZE) })).filter((cell) => !ground.blocks(cell)).map(({ x, y }) => cellKey(x, y));
+  const cells = Array.from({ length: ground.width * ground.height }, (_, i) => ({ x: i % ground.width, y: Math.floor(i / ground.width) })).filter((cell) => !ground.blocks(cell)).map(({ x, y }) => cellKey(x, y));
   return new Set(cells.filter((cell) => !taken.includes(cell)));
 }
 
@@ -49,7 +47,7 @@ export function reachableCells(participants: CombatParticipant[], mover: CombatP
       harms.set(key, harm);
       if (key !== start && !occupied.has(key)) reachable.set(key, harm);
       for (const cell of [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }]) {
-        if (cell.x < 0 || cell.y < 0 || cell.x >= MAP_SIZE || cell.y >= MAP_SIZE || standing.has(cellKey(cell.x, cell.y)) || ground.blocks(cell)) continue;
+        if (!ground.has(cell) || standing.has(cellKey(cell.x, cell.y)) || ground.blocks(cell)) continue;
         (queue[steps + ground.cost(cell)] ??= []).push({ ...cell, harm: harm + (ground.at(cell)?.damage ? 1 : 0) });
       }
     }

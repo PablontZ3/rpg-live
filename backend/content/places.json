@@ -1,0 +1,62 @@
+[
+  {
+    "id": "open_field",
+    "name": "Campo abierto",
+    "description": "El más grande: hay sitio para rodear, y quien dispara lo aprovecha.",
+    "width": 12,
+    "height": 12,
+    "zoneShare": 1,
+    "features": []
+  },
+  {
+    "id": "clearing",
+    "name": "Claro o camino",
+    "description": "Al aire libre y de tamaño medio, con menos terreno de la zona.",
+    "width": 10,
+    "height": 10,
+    "zoneShare": 0.6,
+    "features": []
+  },
+  {
+    "id": "street",
+    "name": "Calle",
+    "description": "Alargada, con casas y callejones a los dos lados. De la zona se nota poco.",
+    "width": 12,
+    "height": 8,
+    "zoneShare": 0.2,
+    "features": [
+      { "terrain": "wall", "shape": "sides", "size": [1, 2] },
+      { "terrain": "furniture", "shape": "scatter", "amount": 0.04 }
+    ]
+  },
+  {
+    "id": "house",
+    "name": "Casa",
+    "description": "La más pequeña: tres habitaciones con muebles, y todos muy cerca. Dentro no se nota la zona.",
+    "width": 8,
+    "height": 8,
+    "zoneShare": 0,
+    "features": [
+      { "terrain": "wall", "shape": "rooms", "rooms": 3 },
+      { "terrain": "furniture", "shape": "scatter", "amount": 0.08 }
+    ]
+  },
+  {
+    "id": "dungeon",
+    "name": "Mazmorra",
+    "description": "Varias salas unidas por puertas, donde se cuela algo de la zona.",
+    "width": 12,
+    "height": 10,
+    "zoneShare": 0.3,
+    "features": [{ "terrain": "wall", "shape": "rooms", "rooms": 4 }]
+  },
+  {
+    "id": "cave",
+    "name": "Cueva",
+    "description": "Cerrada por roca, con lo que haya en la zona.",
+    "width": 10,
+    "height": 10,
+    "zoneShare": 0.6,
+    "features": [{ "terrain": "rock", "shape": "ring" }]
+  }
+]

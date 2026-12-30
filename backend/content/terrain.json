@@ -16,6 +16,21 @@
     "blocksSight": true
   },
   {
+    "id": "tree",
+    "symbol": "T",
+    "name": "Árbol",
+    "description": "Troncos y maleza que no dejan ver al otro lado.",
+    "blocksMovement": true,
+    "blocksSight": true
+  },
+  {
+    "id": "furniture",
+    "symbol": "=",
+    "name": "Mueble",
+    "description": "Mesas, barriles, carros: hay que rodearlos, pero se ve por encima.",
+    "blocksMovement": true
+  },
+  {
     "id": "water",
     "symbol": "~",
     "name": "Agua",
