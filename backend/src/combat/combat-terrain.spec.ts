@@ -132,7 +132,9 @@ describe('el terreno en un combate', () => {
       initialPositions: { [mage]: cell(0, 0), [front]: cell(1, 0), [side]: cell(0, 1), foe: cell(3, 0) }, initiativeModifiers: { [mage]: 100, [front]: -100, [side]: -100 },
     });
     await game.turns.playUntilCharacterTurn(combat.id);
-    const { turnLog } = await game.turns.endTurn(combat.id);
+    // Que no le salga usar una habilidad: la telaraña sí llega a la esquina, a tres casillas
+    const random = jest.spyOn(Math, 'random').mockReturnValue(0.99);
+    const { turnLog } = await game.turns.endTurn(combat.id).finally(() => random.mockRestore());
     expect(['Delante', 'Al lado']).toContain(turnLog[0].targetName);
   });
 });
