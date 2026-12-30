@@ -6,6 +6,7 @@
  *   npm run balance -- 300 5 novatos (peor equipo y decisiones a medias)
  *   npm run balance -- 300 5 novatos mapas (cada combate en un mapa de content/maps.json, al azar)
  *   npm run balance -- 300 5 novatos generados (cada combate en un mapa generado, de una zona y un sitio al azar)
+ *   npm run balance -- 60 1,3 novatos aventuras (los combates de content/adventures.json, cada uno en su mapa; con `llano`, sin él)
  */
 import { fork } from 'child_process';
 import { readFileSync } from 'fs';
@@ -13,13 +14,14 @@ import { cpus } from 'os';
 import { join } from 'path';
 import { Logger } from '@nestjs/common';
 import { generateMap } from '../../src/combat/combat.mapgen';
+import { proposeEnemies } from '../../src/campaigns/encounter.rules';
 import { ContentService } from '../../src/content/content.service';
 import { playTurn } from './brain';
 import { Game, createGame, createHero, pick, rest } from './game';
 
 /** Un NPC que lucha con el grupo y juega solo */
 interface Ally { currentHp: number; weaponDamage: string; accuracy: number }
-interface Encounter { name: string; level: number; players: number; enemies: string[]; party?: string[]; allies?: Ally[] }
+interface Encounter { name: string; level: number; players: number; enemies: string[]; party?: string[]; allies?: Ally[]; rows?: string[]; propose?: () => string[] }
 interface Result {
   encounter: string; level: number; players: number; map?: string; won: boolean; stalled: boolean; rounds: number; downs: number;
   heroes: { classId: string; damage: number; healing: number; down: boolean; turns: number; maxHp: number; mpUsed: number }[];
@@ -35,7 +37,21 @@ function chooseMap(content: ContentService, source: MapSource): { name: string; 
   const [zone, place] = [pick(content.findAll('zones')), pick(content.findAll('places'))];
   return { name: `${place.name} · ${zone.name}`, rows: generateMap(zone, place, String(Math.random()), content.findAll('terrain')) };
 }
-const encounters: Encounter[] = JSON.parse(readFileSync(join(__dirname, 'encounters.json'), 'utf-8'));
+
+/** Los combates de las aventuras con el nivel mínimo de cada una, para cuatro (o los que admita). Los enemigos se proponen en cada combate, como en la partida */
+function adventureEncounters(isBare: boolean): Encounter[] {
+  const read = (file: string) => JSON.parse(readFileSync(join(__dirname, '../../content', file), 'utf-8'));
+  const enemies: any[] = read('enemies.json');
+  const find = (id: string) => enemies.find((e) => e.id === id);
+  return read('adventures.json').flatMap(({ name, levels: [level], players: range, scenes }: any) => {
+    const players = Math.min(4, range?.[1] ?? 4);
+    return scenes.flatMap(({ encounter, map }: any, i: number) => (encounter ? [{
+      name: `${level}: ${name}, escena ${i + 1}`, level, players, enemies: [], rows: isBare ? undefined : map?.rows,
+      propose: () => proposeEnemies(encounter.enemies.map((id: string) => ({ ...find(id), category: undefined })), Array(players).fill(level), encounter.difficulty, Math.random, find(encounter.leader)),
+    }] : []));
+  });
+}
+const encounters: Encounter[] = process.argv.includes('aventuras') ? adventureEncounters(process.argv.includes('llano')) : JSON.parse(readFileSync(join(__dirname, 'encounters.json'), 'utf-8'));
 
 /** Personajes ya hechos, para no crearlos en cada combate */
 async function heroPool(content: ContentService, level: number, perClass: number, casual: boolean) {
@@ -51,7 +67,8 @@ async function heroPool(content: ContentService, level: number, perClass: number
   return pool;
 }
 
-async function fight(content: ContentService, encounter: Encounter, pool: Awaited<ReturnType<typeof heroPool>>, casual: boolean, maps: MapSource): Promise<Result> {
+async function fight(content: ContentService, { propose, ...given }: Encounter, pool: Awaited<ReturnType<typeof heroPool>>, casual: boolean, maps: MapSource): Promise<Result> {
+  const encounter = { ...given, enemies: propose?.() ?? given.enemies };
   const game: Game = createGame(content);
   // Sin repetir clase, como suele ser un grupo de verdad
   const classes = encounter.party ?? [...new Set(pool.map((h) => h.classId))].sort(() => Math.random() - 0.5).slice(0, encounter.players);
@@ -72,7 +89,7 @@ async function fight(content: ContentService, encounter: Encounter, pool: Awaite
   });
 
   const map = chooseMap(content, maps);
-  const { id: combatId } = await game.lifecycle.startCombat({ campaignId: 'campaign', characterIds: heroes.map((h) => h.id), enemyInstanceIds: encounter.enemies.map((_, i) => `enemy${i}`), npcIds: encounter.allies?.map((_, i) => `npc${i}`), terrain: map?.rows });
+  const { id: combatId } = await game.lifecycle.startCombat({ campaignId: 'campaign', characterIds: heroes.map((h) => h.id), enemyInstanceIds: encounter.enemies.map((_, i) => `enemy${i}`), npcIds: encounter.allies?.map((_, i) => `npc${i}`), terrain: encounter.rows ?? map?.rows });
   let state: any = await game.turns.playUntilCharacterTurn(combatId);
   while (state.status === 'ACTIVE' && state.round <= MAX_ROUNDS) {
     const hero = heroes.find((h) => h.id === state.participants[state.turnIndex].characterId)!;
@@ -150,7 +167,7 @@ async function main() {
   const shards = cpus().length;
   const parts = await Promise.all(
     Array.from({ length: shards }, () => new Promise<Result[]>((resolve, reject) => {
-      const child = fork(__filename, ['--worker', String(Math.ceil(repeats / shards)), levels.join(','), casual ? 'novatos' : '', maps ?? ''], { execArgv: ['-r', 'ts-node/register/transpile-only'] });
+      const child = fork(__filename, ['--worker', String(Math.ceil(repeats / shards)), levels.join(','), ...process.argv.slice(4)], { execArgv: ['-r', 'ts-node/register/transpile-only'] });
       child.on('message', (message) => resolve(message as Result[]));
       child.on('exit', (code) => code && reject(new Error(`Una parte de la simulación ha fallado (${code})`)));
     })),

@@ -54,6 +54,7 @@ npm run balance -- 1000 5,10    # 1000 por encuentro, solo niveles 5 y 10
 npm run balance -- 300 5 novatos   # con poco equipo y decisiones a medias
 npm run balance -- 300 5 novatos mapas   # cada combate, en uno de los mapas hechos
 npm run balance -- 300 5 novatos generados   # cada combate, en un mapa generado al azar
+npm run balance -- 60 1,3,16 novatos aventuras   # los combates de las aventuras de esos niveles mínimos, cada uno en su mapa; con `llano` al final, sin él
 ```
 
 Mide siempre con los dos tipos de jugador: sin `novatos` eligen casi siempre lo mejor y llevan equipo de su nivel, y una mesa real queda más cerca de `novatos`. En los dos casos empiezan descansados. Con 300 combates, una diferencia entre clases de menos de 5 puntos es ruido. Junta varios cambios antes de volver a medir.

@@ -33,7 +33,7 @@ de combate.
 - **282 objetos** en 7 categorías: 99 armas, 47 armaduras, 61 accesorios, 34 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros
 - **301 habilidades**: 205 de las clases y 96 solo de enemigos
 - **43 estados alterados**, **8 tiendas** y **63 recetas**
-- **10 aventuras preparadas**, de seis escenas, una para uno o dos jugadores y otra con duelos entre ellos, para dirigir sin escribir nada, con compañeros para quien juega a solas o en pareja
+- **10 aventuras preparadas**, de seis escenas, una para uno o dos jugadores y otra con duelos entre ellos, para dirigir sin escribir nada, con un mapa para cada combate y compañeros para quien juega a solas o en pareja
 
 **Núcleo de combate** (`combat/`): El motor está dividido en servicios especializados:
 - `combat.formulas.ts` — Funciones puras (d20, daño, XP, maxHp, maxResource)

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCatalog } from '@/hooks/useCatalog';
-import { BARE_MAP, BattleMap, FLOOR, Floor, Terrain, bareMap, sameSize } from '@/lib/terrain';
+import { BARE_MAP, BattleMap, FLOOR, Floor, SceneMap, Terrain, bareMap, sameSize } from '@/lib/terrain';
 import { TerrainTile } from '@/components/shared/TerrainTile';
 
 interface TerrainPickerProps {
@@ -15,12 +15,15 @@ interface TerrainPickerProps {
   /** Elegir también el suelo, que solo es dibujo */
   floor?: string;
   onFloor?: (floor: string) => void;
+  /** El de la escena de una aventura, el primero de la lista */
+  sceneMap?: SceneMap;
 }
 
 /** Elegir un mapa hecho y con qué pintar encima. Las casillas las toca quien lo usa, en su mapa */
-export function TerrainPicker({ rows, onChange, brush, onBrush, resizable = false, floor = '', onFloor }: TerrainPickerProps) {
+export function TerrainPicker({ rows, onChange, brush, onBrush, resizable = false, floor = '', onFloor, sceneMap }: TerrainPickerProps) {
   const kinds = useCatalog<Terrain>('terrain');
-  const maps = useCatalog<BattleMap>('maps').filter((m) => resizable || sameSize(m.rows, rows));
+  const ready = useCatalog<BattleMap>('maps').filter((m) => resizable || sameSize(m.rows, rows));
+  const maps = sceneMap ? [{ ...sceneMap, id: 'scene', name: `${sceneMap.name} (el de la escena)` }, ...ready] : ready;
   const floors = useCatalog<Floor>('floors');
   const bare = resizable ? BARE_MAP : bareMap(rows[0].length, rows.length);
   const chosen = maps.find((m) => m.rows.join() === rows.join());

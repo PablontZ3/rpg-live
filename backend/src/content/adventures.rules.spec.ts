@@ -1,14 +1,31 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { placeCombatants } from '../combat/combat.grid';
+import { Ground } from '../combat/combat.terrain';
 import { Adventure, adventureProblems, chainLevels, companionProblems } from './adventures.rules';
 
 const read = (file: string) => JSON.parse(readFileSync(join(__dirname, '../../content', file), 'utf-8'));
-const catalogs = { enemies: read('enemies.json'), items: read('items.json'), shops: read('shops.json'), customization: read('customization.json'), voices: read('voices.json') };
+const catalogs = { enemies: read('enemies.json'), items: read('items.json'), shops: read('shops.json'), customization: read('customization.json'), voices: read('voices.json'), terrain: read('terrain.json'), zones: read('zones.json'), places: read('places.json'), floors: read('floors.json') };
+const fight = { difficulty: 'easy', enemies: ['goblin'] };
+const map = { name: 'M', description: 'M', zone: 'forest', place: 'cave', floor: 'mud', rows: Array(6).fill('......') };
 const withScene = (scene: object) => [{ id: 'x', name: 'X', description: '', levels: [1, 2], scenes: [{ title: 'T', text: 'T', ...scene }] }] as unknown as Adventure[];
 
 describe('aventuras', () => {
   it('adventures.json no tiene errores', () => {
     expect(adventureProblems(read('adventures.json'), catalogs)).toEqual([]);
+  });
+
+  it('todos sus combates tienen mapa, y en él cabe la gente sin salir en el agua ni en la lava', () => {
+    for (const { name, scenes } of read('adventures.json') as Adventure[]) {
+      scenes.forEach(({ encounter, duel, map }, i) => {
+        if (!encounter && !duel) return;
+        expect([name, i + 1, !!map]).toEqual([name, i + 1, true]);
+        const ground = new Ground(map!.rows, catalogs.terrain);
+        const ids = (side: string, n: number) => Array.from({ length: n }, (_, k) => `${side}${k}`);
+        const cells = Object.values(placeCombatants(ids('p', 8), ids('e', 11), {}, Math.random, ground)); // siete jugadores proponen diez enemigos como mucho
+        expect([name, i + 1, cells.filter((c) => ground.harm(c) || ground.hampers(c))]).toEqual([name, i + 1, []]);
+      });
+    }
   });
 
   it('hay compañeros de sobra para quien juega a solas, y con su retrato', () => {
@@ -30,6 +47,10 @@ describe('aventuras', () => {
     ['un cambio en un combate que no hay', { options: [{ label: 'Entrar', changes: [{ scene: 1, note: 'x', initiative: 'party' }] }, { label: 'Salir' }] }],
     ['alguien que no está en el reparto', { cast: ['nadie'] }],
     ['un duelo en una aventura que se puede jugar a solas', { duel: { mode: 'ffa', allowItems: true, xpPrize: 0 } }],
+    ['un mapa donde no se pelea', { map }],
+    ['un mapa de una zona que no existe', { encounter: fight, map: { ...map, zone: 'nada' } }],
+    ['un mapa con un símbolo que no existe', { encounter: fight, map: { ...map, rows: ['..?...', ...map.rows.slice(1)] } }],
+    ['un mapa que un caído puede partir en dos', { encounter: fight, map: { ...map, rows: ['......', ...Array(5).fill('..#...')] } }],
     ['una recompensa vacía', { reward: { text: 'Nada' } }],
     ['enemigos demasiado fuertes', { encounter: { difficulty: 'easy', enemies: ['ancient_dragon'] } }],
   ])('avisa de %s', (_, scene) => {

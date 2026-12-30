@@ -115,7 +115,7 @@ export class ContentService implements OnModuleInit {
     const economy = { items: this.findAll('items'), shops: this.findAll('shops'), recipes: this.findAll('recipes'), classes: this.findAll('classes') };
     for (const problem of economyProblems(economy)) this.logger.warn(problem);
     for (const problem of lootProblems(this.findAll('loot'), this.findAll('enemies'), this.findAll('items'))) this.logger.warn(problem);
-    for (const problem of adventureProblems(this.findAll('adventures'), { enemies: this.findAll('enemies'), customization: this.findAll('customization'), voices: this.findAll('voices'), ...economy })) this.logger.warn(problem);
+    for (const problem of adventureProblems(this.findAll('adventures'), { enemies: this.findAll('enemies'), customization: this.findAll('customization'), voices: this.findAll('voices'), terrain: this.findAll('terrain'), zones: this.findAll('zones'), places: this.findAll('places'), floors: this.findAll('floors'), ...economy })) this.logger.warn(problem);
     for (const problem of companionProblems(this.findAll('companions'), this.findAll('customization'), this.findAll('voices'))) this.logger.warn(problem);
     for (const problem of voiceProblems(this.findAll('voices'), this.findAll('enemies').map((e) => e.category))) this.logger.warn(problem);
     for (const problem of [...terrainKindProblems(this.findAll('terrain')), ...mapProblems(this.findAll('maps'), this.findAll('terrain')), ...mapgenProblems(this.findAll('zones'), this.findAll('places'), this.findAll('terrain'))]) this.logger.warn(problem);

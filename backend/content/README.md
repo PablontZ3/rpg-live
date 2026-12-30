@@ -260,10 +260,13 @@ Historias ya escritas que el máster dirige desde su panel. `levels` son el nive
 | `shopId` | Tienda de `shops.json` que se abre |
 | `encounter` | Combate: `difficulty` (`easy`, `balanced` o `hard`), `enemies` (los que pueden salir) y `leader` (sale siempre, una vez) y `leaderName` (cómo se llama en esta historia) |
 | `duel` | Combate entre jugadores, nunca a muerte: `mode` (`ffa`, todos contra todos, o `teams`), `allowItems` y `xpPrize` (experiencia para cada ganador). Solo si `players` empieza en 2 o más |
+| `map` | Dónde se pelea, en una escena con `encounter` o `duel`; sin él, en llano. `name`, `description`, `floor`, `rows` (como en [`maps.json`](#mapas-mapsjson)) y la `zone` y el `place` que se proponen si el máster quiere generar otro |
 
 ```json
 { "difficulty": "balanced", "enemies": ["goblin", "goblin_archer"], "leader": "goblin_shaman" }
 ```
+
+En el mapa, el grupo sale por la izquierda y los enemigos, por la derecha. No dejes pasos de una sola casilla: un caído ahí separaría a los demás y el combate no acabaría. `npm test` lo comprueba.
 
 Cada personaje del `cast` lleva `id`, `name`, `description` (notas del máster), `portraitId` y, si puede luchar junto al grupo, `hp`, `weaponDamage` y `accuracy`.
 

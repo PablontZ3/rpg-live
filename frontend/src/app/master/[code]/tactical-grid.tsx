@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { mapNames } from '@/lib/combat';
 import { useGround } from '@/hooks/useGround';
 import { paintWith } from '@/lib/paint';
-import { paint } from '@/lib/terrain';
+import { SceneMap, paint } from '@/lib/terrain';
 import { CellBackground, TerrainLegend } from '@/components/shared/TerrainTile';
 import { PortraitIcon } from '@/components/shared/CharacterPortrait';
 import { EnemyIcon, NpcIcon } from '@/components/shared/ParticipantIcon';
@@ -33,10 +33,12 @@ interface TacticalGridProps {
   /** Id del suelo con el que se pinta; '' = el de siempre */
   floor: string;
   onFloorChange: (floor: string) => void;
+  /** El mapa que trae la escena de una aventura */
+  sceneMap?: SceneMap;
   token: string;
 }
 
-export function TacticalGrid({ characters, npcs = [], enemies, positions, onPositionChange, terrain, onTerrainChange, floor, onFloorChange, token }: TacticalGridProps) {
+export function TacticalGrid({ characters, npcs = [], enemies, positions, onPositionChange, terrain, onTerrainChange, floor, onFloorChange, sceneMap, token }: TacticalGridProps) {
   const [brush, setBrush] = useState<string | null>(null);
   const ground = useGround(terrain, floor);
   const [dragging, setDragging] = useState<{ id: string; name: string; type: ParticipantType } | null>(null);
@@ -86,8 +88,8 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
 
   return (
     <div className="space-y-3">
-      <MapGenerator rows={terrain} onChange={(rows, floor) => { onTerrainChange(() => rows); onFloorChange(floor); setBrush(null); }} token={token} />
-      <TerrainPicker resizable floor={floor} onFloor={onFloorChange} rows={terrain} onChange={(rows) => onTerrainChange(() => rows)} brush={brush} onBrush={(symbol) => { setBrush(symbol); setDragging(null); }} />
+      <MapGenerator rows={terrain} onChange={(rows, floor) => { onTerrainChange(() => rows); onFloorChange(floor); setBrush(null); }} sceneMap={sceneMap} token={token} />
+      <TerrainPicker resizable sceneMap={sceneMap} floor={floor} onFloor={onFloorChange} rows={terrain} onChange={(rows) => onTerrainChange(() => rows)} brush={brush} onBrush={(symbol) => { setBrush(symbol); setDragging(null); }} />
       <p className="text-xs text-parchment-500">
         {brush ? 'Toca las casillas que quieras pintar o, con el ratón, arrastra por ellas. ' : ''}Arrastra personajes, NPC y enemigos al mapa, o toca uno y luego la casilla. Lo que no coloques se posicionará automáticamente.
       </p>
