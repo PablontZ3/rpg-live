@@ -218,10 +218,10 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
           <li className="space-y-1">
             <p className="text-parchment-500">Aparece: {cast.map((npc) => npc.name).join(', ')}. <span className="text-parchment-700">Al crearlo sale en «NPC» y puedes hablar con su nombre en el chat.</span></p>
             <div className="flex flex-wrap gap-2">
-              {cast.map(({ name, description, portraitId, hp, weaponDamage, accuracy }) => npcs.some((npc) => npc.name === name)
+              {cast.map(({ name, description, portraitId, voiceId, hp, weaponDamage, accuracy }) => npcs.some((npc) => npc.name === name)
                 ? <span key={name} className="px-3 py-2 text-parchment-700">✓ {name}: en «NPC»</span>
                 : <button key={name} disabled={busy} className="btn-secondary text-sm disabled:opacity-40" onClick={() => run(async () => {
-                    await api.createNpc(campaignId, { name, description, portraitId, currentHp: hp ?? null, maxHp: hp ?? null, weaponDamage: weaponDamage ?? null, accuracy: accuracy ?? 0, controlledByMaster: !hp }, token);
+                    await api.createNpc(campaignId, { name, description, portraitId, voiceId: voiceId ?? null, currentHp: hp ?? null, maxHp: hp ?? null, weaponDamage: weaponDamage ?? null, accuracy: accuracy ?? 0, controlledByMaster: !hp }, token);
                   })}>Crear a {name}</button>)}
             </div>
           </li>
@@ -317,7 +317,7 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
             {needed.length > 0 && (
               <button disabled={busy} className="btn-secondary text-sm disabled:opacity-40" onClick={() => run(async () => {
                 const strength = companionStrength(groupLevel);
-                for (const { name, description, portraitId } of needed) await api.createNpc(campaignId, { name, description, portraitId, ...strength, currentHp: strength.maxHp, controlledByMaster: false }, token);
+                for (const { name, description, portraitId, voiceId } of needed) await api.createNpc(campaignId, { name, description, portraitId, voiceId: voiceId ?? null, ...strength, currentHp: strength.maxHp, controlledByMaster: false }, token);
                 return { message: `Ya os ${needed.length === 1 ? 'acompaña' : 'acompañan'} ${needed.map((c) => c.name).join(' y ')}. ${needed.length === 1 ? 'Está' : 'Están'} en «NPC».` };
               })}>Añadir a {needed.map((c) => c.name).join(' y ')} al grupo</button>
             )}

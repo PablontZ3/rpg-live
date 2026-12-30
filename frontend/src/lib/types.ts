@@ -208,6 +208,7 @@ export interface ChatMessage {
   characterId: string | null;
   author?: { displayName: string } | null;
   speaker?: string | null; // el máster habla como este personaje
+  voiceId?: string | null; // con qué voz se lee; solo viene en los que llegan en directo
   recipientIds?: string[]; // quiénes estaban en esa escena, con el grupo separado; vacío = todos
   recipient?: { displayName: string } | null; // a quién contesta el máster en privado
   character?: { name: string; classId: string; portraitId: string | null; colorId: string | null } | null;
@@ -222,6 +223,7 @@ export interface NpcInstance {
   currentHp: number | null; // null = no combate
   maxHp: number | null; // a lo que vuelve con un descanso largo
   portraitId: string | null; // null = la silueta
+  voiceId: string | null; // cómo suena, de content/voices.json; null = según el nombre
   weaponDamage: string | null; // dados de su ataque; null = desarmado (1d4)
   accuracy: number;
 }
@@ -384,6 +386,7 @@ export interface AdventureNpc {
   name: string;
   description: string;
   portraitId: string;
+  voiceId?: string;
   hp?: number; // sin vida no combate
   weaponDamage?: string;
   accuracy?: number;

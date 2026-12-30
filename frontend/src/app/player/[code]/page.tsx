@@ -9,6 +9,7 @@ import { PointHistory } from '@/components/shared/PointHistory';
 import { characterSnapshot, describeChanges, forgetPlayed, lastSeen, rememberSeen } from '@/lib/characterChanges';
 import { useCampaignRefresh } from '@/hooks/useCampaignRefresh';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
+import { useNarration } from '@/hooks/useNarration';
 import { useSession } from '@/hooks/useSession';
 import { EQUIPMENT_SLOTS, slotFor, slotName } from '@/lib/equipment';
 import { formatItemStatsMultiline } from '@/lib/itemStats';
@@ -37,6 +38,7 @@ import { CraftingUse } from '@/components/shared/CraftingUse';
 import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
 import { UnreadBadge } from '@/components/shared/UnreadBadge';
+import { VoiceButton } from '@/components/shared/VoiceButton';
 import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
 import { useTutorial } from '@/hooks/useHelp';
@@ -100,7 +102,8 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
 
   // Hasta saber que la sala existe no se abre ningún socket
-  const socket = useCampaignSocket({ token: campaign ? token : null, campaignCode: code });
+  const live = useNarration(campaign?.masterId);
+  const socket = useCampaignSocket({ token: campaign ? token : null, campaignCode: code, live });
   const { lobby, gameStarted, campaignChangedAt, resourceUpdate, itemGranted, combatOutcome, syncCharacterHp, hydrateEvents, hydrateChat } = socket;
 
   const refreshCampaign = useCampaignRefresh(code, (c) => {
@@ -279,6 +282,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
           <p className="text-xs font-mono text-parchment-700">Sala {campaign.code} · Esperando a que el Máster inicie la partida…</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <VoiceButton />
           <HelpButtons id="espera" />
           <SessionButtons />
         </div>
@@ -465,6 +469,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
               {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round} · ${participantName(combatState.participants[combatState.turnIndex])}${isOffline(combatState.participants[combatState.turnIndex], presence, campaign.masterId) ? ' (sin conexión)' : ''}`}
             </div>
           )}
+          <VoiceButton />
           <TurnSoundButton muted={muted} onToggle={toggleMuted} />
           <HelpButtons id={screen} />
           <SessionButtons />

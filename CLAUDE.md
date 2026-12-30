@@ -45,6 +45,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `loot.json` | 42 | Botín: 9 categorías y 33 enemigos con ficha propia |
 | `adventures.json` | 10 | Aventuras preparadas para el máster, de seis escenas cada una: ocho que se encadenan y dos sueltas |
 | `companions.json` | 3 | Compañeros para los grupos de uno o dos en las aventuras |
+| `voices.json` | 10 | Voces con las que se lee a los NPC y a los enemigos |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
 
@@ -209,6 +210,8 @@ El combate se desarrolla en un mapa de cuadrícula:
 - El máster puede escribir con el nombre de otro (`ChatMessage.speaker`): un NPC, un enemigo o el que ponga
 - Una decisión lleva al menos dos opciones distintas y se resuelve una sola vez, con una de ellas. Mientras está abierta, el máster le añade opciones (`add_event_option`, siempre detrás: las aventuras la reconocen por las primeras) o la retira (`cancel_event`, `GameEvent.cancelled`)
 - **«El máster está escribiendo»** (`master_typing`, en `/chat`, `{ writing, audience?, recipientId? }`): solo lo enciende el máster y solo lo ve quien va a recibirlo. No se guarda: hay que repetirlo cada 3 segundos (`lib/masterTyping.ts`), y cada pantalla lo quita a los 10 sin renovar; el servidor lo quita si el máster se desconecta. En pantalla, `MasterTyping`
+- **Voz**: `useNarration` (solo en la pantalla del jugador) lee en voz alta lo que llega en directo, narración y mensajes del máster, nunca lo privado ni el historial. `hooks/useVoice.ts` lleva la cola y los ajustes de cada navegador (`rpg_voice`); en pantalla, `VoiceButton`. Con qué voz habla cada uno sale de `content/voices.json` y `NpcInstance.voiceId`: el servidor la añade a `new_message` sin guardarla (`voiceOfSpeaker`)
+- **La voz descargable** (`lib/voice/`) funciona dentro del navegador, en `neural.worker.ts`, y se baja de jsDelivr o unpkg, **nunca de Render** (160 MB por persona). Cada archivo va con versión fija y huella en `files.ts`; si cambias uno, cambia también `CACHE`. Va con un solo hilo porque aislar la página rompería las imágenes de fuera. Si falla o el navegador se cierra al arrancarla, vuelve a la del aparato
 - `ChatPanel` es el chat compartido por jugador y máster. `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
 - El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateEvents` y `hydrateChat` recuperan lo último (20 textos, 100 mensajes); `OlderButton` pide lo anterior por tandas (`common/history.ts`) hasta el principio, también con la campaña terminada
 
@@ -301,6 +304,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `CombatGrid` — Mapa táctico de combate
   - `ChatPanel` — Chat de la campaña con canales
   - `SkillTree` — Árbol de habilidades interactivo
+  - `VoiceButton` — Encender y elegir la voz que lee al máster
   - `UnreadBadge` — Mensajes sin leer, en la pestaña del chat (`unreadMessages` del hook)
   - `CombatNow`, `CombatFeed` y `CombatOutcomeBanner` — Lo que acaba de pasar, registro por rondas y final del combate
   - `Logo` — El logo de la web. La pestaña y el móvil usan `app/icon.svg`, `favicon.ico` y `apple-icon.png`: si cambia uno, cambian todos

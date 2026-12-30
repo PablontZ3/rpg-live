@@ -3,7 +3,7 @@ import { join } from 'path';
 import { Adventure, adventureProblems, chainLevels, companionProblems } from './adventures.rules';
 
 const read = (file: string) => JSON.parse(readFileSync(join(__dirname, '../../content', file), 'utf-8'));
-const catalogs = { enemies: read('enemies.json'), items: read('items.json'), shops: read('shops.json'), customization: read('customization.json') };
+const catalogs = { enemies: read('enemies.json'), items: read('items.json'), shops: read('shops.json'), customization: read('customization.json'), voices: read('voices.json') };
 const withScene = (scene: object) => [{ id: 'x', name: 'X', description: '', levels: [1, 2], scenes: [{ title: 'T', text: 'T', ...scene }] }] as unknown as Adventure[];
 
 describe('aventuras', () => {
@@ -13,9 +13,10 @@ describe('aventuras', () => {
 
   it('hay compañeros de sobra para quien juega a solas, y con su retrato', () => {
     const companions = read('companions.json');
-    expect(companionProblems(companions, catalogs.customization)).toEqual([]);
+    expect(companionProblems(companions, catalogs.customization, catalogs.voices)).toEqual([]);
     expect(new Set(companions.map((c: { name: string }) => c.name)).size).toBeGreaterThanOrEqual(2);
-    expect(companionProblems([{ id: 'x', name: 'X', description: 'X', portraitId: 'nada' }], catalogs.customization)).toHaveLength(1);
+    expect(companionProblems([{ id: 'x', name: 'X', description: 'X', portraitId: 'nada' }], catalogs.customization, catalogs.voices)).toHaveLength(1);
+    expect(companionProblems([{ ...companions[0], voiceId: 'nada' }], catalogs.customization, catalogs.voices)).toHaveLength(1);
   });
 
   it.each([

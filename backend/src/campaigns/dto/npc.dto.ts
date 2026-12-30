@@ -34,6 +34,10 @@ export class CreateNpcDto {
   @IsOptional() @IsString()
   portraitId?: string | null;
 
+  // Voz de content/voices.json, que comprueba CampaignsService; null = según el nombre
+  @IsOptional() @IsString()
+  voiceId?: string | null;
+
   // null = desarmado (1d4)
   @IsOptional()
   @Matches(NPC_DAMAGE_PATTERN, { message: 'El daño se escribe con dados, por ejemplo 1d8 o 2d6+3.' })

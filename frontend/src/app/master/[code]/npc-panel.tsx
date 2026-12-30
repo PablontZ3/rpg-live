@@ -1,8 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NpcIcon, ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
+import { useCatalog } from '@/hooks/useCatalog';
 import { useOnce } from '@/hooks/useOnce';
+import { useVoice } from '@/hooks/useVoice';
+import { Tone, toneFor } from '@/lib/voice/tones';
 import { api } from '@/lib/api';
 import { isStanding, participantName, sameSide } from '@/lib/combat';
 import { PortraitPicker } from '@/components/shared/PortraitPicker';
@@ -91,6 +94,10 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
   const [name, setName] = useState(npc?.name ?? '');
   const [description, setDescription] = useState(npc?.description ?? '');
   const [portraitId, setPortraitId] = useState(npc?.portraitId ?? null);
+  const [voiceId, setVoiceId] = useState(npc?.voiceId ?? null);
+  const tones = useCatalog<Tone>('voices');
+  const { load, sample } = useVoice();
+  useEffect(load, [load]);
   const [fights, setFights] = useState(npc ? npc.currentHp !== null : false);
   const [hp, setHp] = useState(String(npc?.currentHp ?? 20));
   const [maxHp, setMaxHp] = useState(String(npc?.maxHp ?? npc?.currentHp ?? 20));
@@ -112,6 +119,7 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
       name: name.trim(),
       description: description.trim(),
       portraitId,
+      voiceId,
       controlledByMaster,
       // Al crearlo empieza con toda la vida
       currentHp: fights ? parseInt(alreadyFights ? hp : maxHp, 10) || 0 : null,
@@ -134,6 +142,17 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
       <input autoFocus required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre del NPC" className={`w-full ${INPUT}`} />
       <textarea maxLength={500} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Descripción (opcional)" className={`w-full h-16 ${INPUT}`} />
       <PortraitPicker value={portraitId} onChange={setPortraitId} color="#e4d4ab" />
+      <div className="flex flex-wrap items-center gap-2 text-sm text-parchment-500">
+        <label className="flex items-center gap-2">
+          Voz
+          <select value={voiceId ?? ''} onChange={(e) => setVoiceId(e.target.value || null)} className={INPUT}>
+            <option value="">Según su nombre</option>
+            {tones.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+          </select>
+        </label>
+        <button type="button" onClick={() => sample({ text: `Soy ${name.trim() || 'un desconocido'}. ¿Qué os trae por aquí?`, name: name.trim(), tone: toneFor(tones, voiceId, name.trim()) })} className="btn-secondary text-xs px-2 py-1">🔊 Escuchar</button>
+        <p className="basis-full text-xs text-parchment-700">Así lo oyen los jugadores con la voz encendida cuando escribes con su nombre en el chat. En cada aparato suena algo distinto.</p>
+      </div>
       <label className="flex items-center gap-2 text-sm text-parchment-500">
         <input type="checkbox" checked={fights} onChange={(e) => setFights(e.target.checked)} />
         Puede combatir junto al grupo

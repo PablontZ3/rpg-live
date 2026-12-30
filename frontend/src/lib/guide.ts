@@ -334,6 +334,14 @@ export const GUIDE: GuideChapter[] = [
         text: ['Lo que cuenta el máster sale en grande encima de las pestañas de los jugadores. Si plantea una decisión, toca la opción que prefieras: se ve qué ha votado cada uno y puedes cambiarla. El resultado lo marca el máster, que también puede añadir lo que se os ocurra o retirarla. Debajo puedes desplegar lo anterior y leer la historia desde el principio, también cuando la campaña ha terminado.'],
       },
       {
+        title: 'La voz del máster',
+        text: [
+          'Con el botón «Voz», arriba, se lee en voz alta lo que cuenta el máster y lo que dice por sus personajes, cada uno con su voz. Lo que te escribe en privado no se lee. Cada uno la enciende en su aparato, y «Callar» la para.',
+          'Usa la voz que trae tu aparato, y puedes elegir cuál, la velocidad y el volumen. En ordenador, las de Microsoft Edge suelen sonar más naturales que las de Chrome.',
+          'Si te suena robótica, ahí mismo puedes descargar otra una sola vez. Es grande, mejor con wifi, y en un móvil o un ordenador con poca potencia puede ir a tirones: entonces usa la del aparato.',
+        ],
+      },
+      {
         title: 'Tiradas contra una dificultad',
         text: [
           'El máster pide una tirada, por ejemplo de Destreza para no hacer ruido, y a los jugadores que elige les sale el botón «Tirar». Es un dado de 20 más el modificador de ese atributo, contando el equipo, y se supera si iguala o pasa la dificultad.',
@@ -410,7 +418,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Hablar como un personaje',
-        text: ['En el chat, el desplegable «Hablas tú» te deja escribir como uno de tus NPC, como un enemigo o con el nombre que quieras.'],
+        text: ['En el chat, el desplegable «Hablas tú» te deja escribir como uno de tus NPC, como un enemigo o con el nombre que quieras. Quien tenga la voz encendida lo oye con la de ese personaje: la eliges al crear o editar el NPC, en «Voz», y ahí puedes escucharla. Lo demás que narras y escribes lo lee el narrador.'],
       },
       {
         title: 'Separar al grupo',

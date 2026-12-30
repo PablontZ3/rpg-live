@@ -6,6 +6,7 @@ export interface Companion {
   name: string;
   description: string;
   portraitId: string;
+  voiceId?: string;
 }
 
 /** Las aventuras están medidas para tres o más: quien juega a solas o en pareja va acompañado hasta ser tres */

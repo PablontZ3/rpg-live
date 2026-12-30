@@ -22,7 +22,7 @@ function setup() {
   const prisma = { campaignMember: { findMany } };
   const rooms = new RoomService(prisma as any);
   rooms.attach({ _nsps: new Map([['/chat', nsp]]), of: () => ({ to: () => ({ emit: (event: string, payload: any) => sockets.forEach((s) => s.emit(event, payload)) }) }) } as any);
-  const gateway = new ChatGateway(prisma as any, rooms, {} as any, {} as any);
+  const gateway = new ChatGateway(prisma as any, rooms, {} as any, {} as any, {} as any);
   return { gateway, seen, findMany, master: sockets[0] as any, player: sockets[1] as any };
 }
 

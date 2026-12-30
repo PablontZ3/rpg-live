@@ -76,6 +76,7 @@ const TUTORIALS = {
       { target: 'stats', title: 'Tus atributos', text: 'El número grande es tu puntuación y, en verde azulado, lo que suma tu equipo. «mod.» es lo que se añade de verdad a tus tiradas.' },
       { target: 'party', title: 'Tu grupo', text: 'Cuando haya compañeros, debajo de tus atributos verás su vida, su nivel y si están conectados.' },
       { target: 'turn-sound', title: 'Te avisamos cuando te toca', text: 'Suena, vibra en algunos móviles y cambia el título de la pestaña. Aquí lo silencias.' },
+      { target: 'voice', title: 'Que te lo lean', text: 'Enciende la voz y oirás lo que cuenta el máster y a sus personajes. Aquí eliges cuál, y puedes descargar una menos robótica.' },
       { title: 'Lo que cuenta el máster', text: 'Su narración sale encima de las pestañas, y si te pide una tirada, también. Si plantea una decisión, toca la opción que prefieras.' },
     ],
   },

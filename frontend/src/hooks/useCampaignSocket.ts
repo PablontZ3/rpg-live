@@ -10,6 +10,7 @@ import { decodeUserId } from '@/lib/token';
 import { CombatEvent, CombatLogEntry, actionToDiceRolls, describeEvent, flattenAction, readingTime, splitTurns } from '@/lib/combatLog';
 import { Playback, fitHolds } from '@/lib/combatPace';
 import { TYPING_EXPIRES_MS, TypingSignal, TypingTo } from '@/lib/masterTyping';
+import type { LiveListener } from './useNarration';
 import { combatAt, hpChanges } from '@/lib/combat';
 import { Audience } from '@/lib/scenes';
 import { AbilityCheck, ChatMessage, CheckRequest, DiceRollResult, GameEvent, CombatState, CampaignMember, CampaignStatus, CombatObjective, CombatOutcome, PvpRules, TurnStep } from '@/lib/types';
@@ -69,6 +70,8 @@ const RECENT_EVENTS = 20; // los que trae la campaña (campaigns.service.ts:find
 interface UseCampaignSocketOptions {
   token: string | null; // JWT de jugador/máster, o token de espectador para la Pantalla General
   campaignCode: string;
+  /** Lo que acaba de llegar, para leerlo en voz alta */
+  live?: LiveListener;
 }
 
 /**
@@ -80,7 +83,9 @@ interface UseCampaignSocketOptions {
  * consume este hook y decide qué renderizar según su rol — el hook en sí no
  * conoce el rol, solo retransmite lo que llega por el socket.
  */
-export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOptions) {
+export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSocketOptions) {
+  const listener = useRef(live);
+  listener.current = live;
   const rootSocket = useRef<Socket | null>(null);
   const combatSocket = useRef<Socket | null>(null);
   const chatSocket = useRef<Socket | null>(null);
@@ -328,6 +333,7 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
     chatSocket.current.on('exception', (err: any) => setChatError(err?.message ?? 'No se pudo enviar el mensaje.'));
     chatSocket.current.on('new_message', (msg: ChatMessage) => {
       setMessages((prev) => mergeById(prev, [msg]));
+      listener.current?.onMessage(msg);
       if (msg.authorId !== decodeUserId(token)) setUnreadMessages((count) => count + 1);
     });
 
@@ -346,7 +352,10 @@ export function useCampaignSocket({ token, campaignCode }: UseCampaignSocketOpti
       setCheckError(message);
     });
 
-    narrativeSocket.current.on('narrative_event', (event: GameEvent) => setEvents((prev) => [event, ...prev]));
+    narrativeSocket.current.on('narrative_event', (event: GameEvent) => {
+      setEvents((prev) => [event, ...prev]);
+      listener.current?.onNarrative(event);
+    });
     narrativeSocket.current.on('narrative_voted', ({ id, votes }: Pick<GameEvent, 'id' | 'votes'>) =>
       setEvents((prev) => prev.map((e) => (e.id === id ? { ...e, votes } : e))),
     );
