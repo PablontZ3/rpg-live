@@ -1159,7 +1159,7 @@
     "id": "resurrection_scroll",
     "name": "Pergamino de Resurrección",
     "category": "Consumibles",
-    "price": 350,
+    "price": 500,
     "description": "Pergamino antiguo con ritual de vida.",
     "usable": { "effect": "revive", "target": "fallen_ally", "hpPercent": 50 }
   },
@@ -1167,7 +1167,7 @@
     "id": "teleport_scroll",
     "name": "Pergamino de Teletransporte",
     "category": "Consumibles",
-    "price": 80,
+    "price": 40,
     "description": "Hechizo de escape instantáneo.",
     "usable": { "effect": "teleport" }
   },
@@ -1911,7 +1911,7 @@
     "id": "hellfire_bomb",
     "name": "Bomba de Fuego Infernal",
     "category": "Consumibles",
-    "price": 180,
+    "price": 230,
     "description": "60 de daño a cada enemigo a 3 casillas o menos. Aléjate tú también.",
     "usable": { "effect": "damage", "value": 60, "target": "enemies_in_range", "range": 3 }
   },
@@ -1927,7 +1927,7 @@
     "id": "stun_powder",
     "name": "Polvo Aturdidor",
     "category": "Consumibles",
-    "price": 120,
+    "price": 80,
     "description": "Un puñado en la cara: el enemigo pierde 1 turno.",
     "usable": { "effect": "apply_status", "statusId": "stunned", "duration": 1, "target": "enemy", "range": 2 }
   },
@@ -1935,7 +1935,7 @@
     "id": "silence_scroll",
     "name": "Pergamino de Silencio",
     "category": "Consumibles",
-    "price": 90,
+    "price": 50,
     "description": "Impide la magia de un enemigo durante 3 turnos.",
     "usable": { "effect": "apply_status", "statusId": "silenced", "duration": 3, "target": "enemy", "range": 5 }
   },
@@ -1960,7 +1960,7 @@
     "name": "Elixir de Sabiduría",
     "category": "Consumibles",
     "price": 60,
-    "description": "Sabe a té muy viejo. +4 de Sabiduría durante 10 turnos.",
+    "description": "Sabe a té muy viejo. +8 de Sabiduría durante 10 turnos.",
     "usable": { "effect": "apply_status", "statusId": "wise_heart", "duration": 10 }
   },
   {
@@ -1968,7 +1968,7 @@
     "name": "Elixir de Carisma",
     "category": "Consumibles",
     "price": 60,
-    "description": "Burbujas y buena conversación. +4 de Carisma durante 10 turnos.",
+    "description": "Burbujas y buena conversación. +8 de Carisma durante 10 turnos.",
     "usable": { "effect": "apply_status", "statusId": "magnetic", "duration": 10 }
   },
   {
@@ -1991,7 +1991,7 @@
     "id": "haste_potion",
     "name": "Poción de Velocidad",
     "category": "Consumibles",
-    "price": 50,
+    "price": 30,
     "description": "Todo va más despacio menos tú: +4 de movimiento y +2 de precisión durante 3 turnos.",
     "usable": { "effect": "apply_status", "statusId": "hasted", "duration": 3 }
   },

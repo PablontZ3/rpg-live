@@ -38,7 +38,7 @@
   {
     "id": "teleport_scroll",
     "itemId": "teleport_scroll",
-    "quantity": 2,
+    "quantity": 4,
     "ingredients": [{"itemId": "starlight_dust", "quantity": 1}, {"itemId": "moonstone", "quantity": 1}]
   },
   {
