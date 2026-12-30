@@ -50,55 +50,55 @@
   {
     "id": "frost_blade",
     "itemId": "frost_blade",
-    "gold": 20,
+    "gold": 170,
     "ingredients": [{"itemId": "longsword", "quantity": 1}, {"itemId": "moonstone", "quantity": 2}]
   },
   {
     "id": "flaming_sword",
     "itemId": "flaming_sword",
-    "gold": 20,
+    "gold": 130,
     "ingredients": [{"itemId": "longsword", "quantity": 1}, {"itemId": "demon_blood", "quantity": 1}]
   },
   {
     "id": "holy_sword",
     "itemId": "holy_sword",
-    "gold": 20,
+    "gold": 150,
     "ingredients": [{"itemId": "longsword", "quantity": 1}, {"itemId": "starlight_dust", "quantity": 1}]
   },
   {
     "id": "lightning_staff",
     "itemId": "lightning_staff",
-    "gold": 50,
+    "gold": 370,
     "ingredients": [{"itemId": "arcane_staff", "quantity": 1}, {"itemId": "void_essence", "quantity": 1}]
   },
   {
     "id": "mithril_armor",
     "itemId": "mithril_armor",
-    "gold": 100,
+    "gold": 490,
     "ingredients": [{"itemId": "elven_chainmail", "quantity": 1}, {"itemId": "adamantine_ore", "quantity": 1}]
   },
   {
     "id": "dragon_scale_armor",
     "itemId": "dragon_scale_armor",
-    "gold": 100,
+    "gold": 650,
     "ingredients": [{"itemId": "scale_mail", "quantity": 1}, {"itemId": "dragon_tooth", "quantity": 3}]
   },
   {
     "id": "dragon_ring",
     "itemId": "dragon_ring",
-    "gold": 50,
+    "gold": 230,
     "ingredients": [{"itemId": "ring_of_strength", "quantity": 1}, {"itemId": "dragon_tooth", "quantity": 1}]
   },
   {
     "id": "phoenix_ring",
     "itemId": "phoenix_ring",
-    "gold": 50,
+    "gold": 215,
     "ingredients": [{"itemId": "ring_of_vitality", "quantity": 1}, {"itemId": "phoenix_feather", "quantity": 1}]
   },
   {
     "id": "dark_amulet",
     "itemId": "dark_amulet",
-    "gold": 50,
+    "gold": 115,
     "ingredients": [{"itemId": "arcane_amulet", "quantity": 1}, {"itemId": "void_essence", "quantity": 1}]
   },
   {
@@ -186,7 +186,7 @@
   {
     "id": "moon_crook",
     "itemId": "moon_crook",
-    "gold": 20,
+    "gold": 35,
     "ingredients": [
       { "itemId": "oak_crook", "quantity": 1 },
       { "itemId": "living_wood", "quantity": 2 },
@@ -196,55 +196,55 @@
   {
     "id": "crystal_wand",
     "itemId": "crystal_wand",
-    "gold": 10,
+    "gold": 20,
     "ingredients": [{"itemId": "arcane_wand", "quantity": 1}, {"itemId": "arcane_gear", "quantity": 2}]
   },
   {
     "id": "rune_robe",
     "itemId": "rune_robe",
-    "gold": 30,
+    "gold": 75,
     "ingredients": [{"itemId": "apprentice_robe", "quantity": 1}, {"itemId": "spider_silk", "quantity": 4}]
   },
   {
     "id": "blessed_vestments",
     "itemId": "blessed_vestments",
-    "gold": 30,
+    "gold": 75,
     "ingredients": [{"itemId": "apprentice_robe", "quantity": 1}, {"itemId": "moonstone", "quantity": 3}]
   },
   {
     "id": "starry_robe",
     "itemId": "starry_robe",
-    "gold": 50,
+    "gold": 95,
     "ingredients": [{"itemId": "apprentice_robe", "quantity": 1}, {"itemId": "starlight_dust", "quantity": 1}]
   },
   {
     "id": "troll_heart",
     "itemId": "troll_heart",
-    "gold": 20,
+    "gold": 165,
     "ingredients": [{"itemId": "amulet_of_vitality", "quantity": 1}, {"itemId": "troll_blood", "quantity": 1}]
   },
   {
     "id": "dragon_shield",
     "itemId": "dragon_shield",
-    "gold": 100,
+    "gold": 305,
     "ingredients": [{"itemId": "kite_shield", "quantity": 1}, {"itemId": "dragon_scale", "quantity": 1}]
   },
   {
     "id": "phoenix_bow",
     "itemId": "phoenix_bow",
-    "gold": 50,
+    "gold": 770,
     "ingredients": [{"itemId": "composite_bow", "quantity": 1}, {"itemId": "phoenix_feather", "quantity": 3}]
   },
   {
     "id": "dragon_claws",
     "itemId": "dragon_claws",
-    "gold": 80,
+    "gold": 360,
     "ingredients": [{"itemId": "iron_knuckles", "quantity": 1}, {"itemId": "dragon_tooth", "quantity": 3}]
   },
   {
     "id": "titan_hammer",
     "itemId": "titan_hammer",
-    "gold": 100,
+    "gold": 430,
     "ingredients": [
       { "itemId": "war_hammer", "quantity": 1 },
       { "itemId": "adamantine_ore", "quantity": 1 },
@@ -254,7 +254,7 @@
   {
     "id": "basilisk_leather",
     "itemId": "basilisk_leather",
-    "gold": 50,
+    "gold": 90,
     "ingredients": [{"itemId": "studded_leather", "quantity": 1}, {"itemId": "dragon_scale", "quantity": 1}]
   },
   {
@@ -305,7 +305,6 @@
   {
     "id": "reinforced_leather",
     "itemId": "reinforced_leather",
-    "gold": 5,
     "ingredients": [
       { "itemId": "leather_armor", "quantity": 1 },
       { "itemId": "wolf_pelt", "quantity": 2 }
@@ -322,7 +321,7 @@
   {
     "id": "ring_of_protection",
     "itemId": "ring_of_protection",
-    "gold": 5,
+    "gold": 10,
     "ingredients": [
       { "itemId": "beast_fang", "quantity": 1 },
       { "itemId": "bone_dust", "quantity": 1 }
@@ -340,7 +339,7 @@
   {
     "id": "wolfhide_coat",
     "itemId": "wolfhide_coat",
-    "gold": 20,
+    "gold": 115,
     "ingredients": [
       { "itemId": "studded_leather", "quantity": 1 },
       { "itemId": "wolf_pelt", "quantity": 4 }
@@ -349,7 +348,7 @@
   {
     "id": "knight_blade",
     "itemId": "knight_blade",
-    "gold": 80,
+    "gold": 420,
     "ingredients": [
       { "itemId": "longsword", "quantity": 1 },
       { "itemId": "iron_ingot", "quantity": 4 },
@@ -359,7 +358,7 @@
   {
     "id": "ranger_bow",
     "itemId": "ranger_bow",
-    "gold": 90,
+    "gold": 455,
     "ingredients": [
       { "itemId": "longbow", "quantity": 1 },
       { "itemId": "living_wood", "quantity": 2 },
@@ -369,7 +368,7 @@
   {
     "id": "thorn_sickle",
     "itemId": "thorn_sickle",
-    "gold": 80,
+    "gold": 435,
     "ingredients": [
       { "itemId": "living_wood", "quantity": 3 },
       { "itemId": "beast_fang", "quantity": 3 },
@@ -379,7 +378,7 @@
   {
     "id": "star_lantern",
     "itemId": "star_lantern",
-    "gold": 50,
+    "gold": 425,
     "ingredients": [
       { "itemId": "wild_wand", "quantity": 1 },
       { "itemId": "moonstone", "quantity": 2 },
@@ -389,7 +388,7 @@
   {
     "id": "battlemage_robe",
     "itemId": "battlemage_robe",
-    "gold": 20,
+    "gold": 235,
     "ingredients": [
       { "itemId": "rune_robe", "quantity": 1 },
       { "itemId": "spider_silk", "quantity": 2 },
@@ -399,7 +398,7 @@
   {
     "id": "hierophant_robe",
     "itemId": "hierophant_robe",
-    "gold": 20,
+    "gold": 235,
     "ingredients": [
       { "itemId": "blessed_vestments", "quantity": 1 },
       { "itemId": "spider_silk", "quantity": 2 },
@@ -409,11 +408,23 @@
   {
     "id": "virtuoso_coat",
     "itemId": "virtuoso_coat",
-    "gold": 20,
+    "gold": 235,
     "ingredients": [
       { "itemId": "starry_robe", "quantity": 1 },
       { "itemId": "spider_silk", "quantity": 2 },
       { "itemId": "moonstone", "quantity": 1 }
     ]
+  },
+  {
+    "id": "dawn_mace",
+    "itemId": "dawn_mace",
+    "gold": 780,
+    "ingredients": [{"itemId": "holy_mace"}, {"itemId": "unicorn_horn"}]
+  },
+  {
+    "id": "sovereign_scepter",
+    "itemId": "sovereign_scepter",
+    "gold": 370,
+    "ingredients": [{"itemId": "storm_scepter"}, {"itemId": "void_essence"}]
   }
 ]
