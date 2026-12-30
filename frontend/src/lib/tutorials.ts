@@ -204,7 +204,7 @@ const TUTORIALS = {
       { target: 'e-enemies', title: 'Enemigos', text: 'Marca los que ya has colocado. Puedes ponerles nombre y guardar el grupo para usarlo en cualquiera de tus campañas.' },
       { target: 'e-proposal', title: '¿No sabes qué poner?', text: 'Con los jugadores marcados, pide una propuesta a su medida. No se coloca nada hasta que la aceptas.' },
       { target: 'e-catalog', title: 'O elígelos tú', text: 'Abre el catálogo, busca por nombre o por categoría y añádelos: quedan ya marcados arriba para luchar.' },
-      { target: 'e-positions', title: 'El mapa', text: 'Es opcional. Genera uno según la zona y el sitio donde estéis, elige uno hecho o píntalo, y coloca a quien quieras. Si no lo haces, es llano y cada bando sale en un lado.' },
+      { target: 'e-positions', title: 'El mapa', text: 'Es opcional. Genera uno según la zona y el sitio donde estéis, elige uno hecho o píntalo, y coloca a quien quieras. Si no lo haces, es llano, o el de la escena si vienes de una aventura, y cada bando sale en un lado.' },
       { target: 'e-start', title: 'Mira la dificultad y empieza', text: 'La estimación sale encima de estos botones cuando hay jugadores y enemigos marcados.' },
     ],
   },

@@ -4,24 +4,26 @@ import { useState } from 'react';
 import { api } from '@/lib/api';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useOnce } from '@/hooks/useOnce';
-import { BattleMap, MapPlace, MapZone, isBare } from '@/lib/terrain';
+import { BattleMap, MapPlace, MapZone, SceneMap, isBare } from '@/lib/terrain';
 import { ErrorNotice } from '@/components/shared/Notices';
 
 interface MapGeneratorProps {
   rows: string[];
   onChange: (rows: string[], floor: string) => void;
+  /** El de la escena de una aventura: de entrada se propone su zona y su sitio */
+  sceneMap?: SceneMap;
   token: string;
 }
 
 const SELECT = 'mt-1 w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm text-parchment-100';
 
 /** Un mapa nuevo según dónde esté el grupo: la zona pone el terreno y el sitio, el tamaño y las paredes */
-export function MapGenerator({ rows, onChange, token }: MapGeneratorProps) {
+export function MapGenerator({ rows, onChange, sceneMap, token }: MapGeneratorProps) {
   const zones = useCatalog<MapZone>('zones');
   const places = useCatalog<MapPlace>('places');
   const maps = useCatalog<BattleMap>('maps');
-  const [zoneId, setZoneId] = useState('');
-  const [placeId, setPlaceId] = useState('');
+  const [zoneId, setZoneId] = useState(sceneMap?.zone ?? '');
+  const [placeId, setPlaceId] = useState(sceneMap?.place ?? '');
   const [made, setMade] = useState<{ rows: string[]; from: string } | null>(null); // el último generado
   const [error, setError] = useState<string | null>(null);
   const once = useOnce();
@@ -31,7 +33,7 @@ export function MapGenerator({ rows, onChange, token }: MapGeneratorProps) {
 
   const from = `${zone.id}/${place.id}`;
   const isShown = !!made && made.rows.join() === rows.join();
-  const isPainted = !isShown && !isBare(rows) && !maps.some((m) => m.rows.join() === rows.join());
+  const isPainted = !isShown && !isBare(rows) && ![...maps, ...(sceneMap ? [sceneMap] : [])].some((m) => m.rows.join() === rows.join());
 
   const generate = () => once(async () => {
     if (isPainted && !confirm('Perderás lo que has pintado en este mapa. ¿Generar otro?')) return;

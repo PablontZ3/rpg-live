@@ -96,6 +96,23 @@
             "giant_rat",
             "boar"
           ]
+        },
+        "map": {
+          "name": "El camino del río",
+          "description": "Un carro volcado, con sacos por el suelo, y el río al borde del sendero.",
+          "zone": "plains",
+          "place": "clearing",
+          "floor": "grass",
+          "rows": [
+            "...T........",
+            ".......T..T.",
+            "............",
+            ".....==.....",
+            ".....==...^.",
+            "..T.........",
+            "~~....~~~..~",
+            "~~~~~~~~~~~~"
+          ]
         }
       },
       {
@@ -150,6 +167,23 @@
             "skeleton",
             "ooze"
           ]
+        },
+        "map": {
+          "name": "La sala de moler",
+          "description": "La piedra de moler en medio, sacos y vigas. Por encima de los sacos se dispara.",
+          "zone": "plains",
+          "place": "house",
+          "floor": "wood",
+          "rows": [
+            "..........",
+            "..=....##.",
+            ".......##.",
+            "....==....",
+            "....==....",
+            ".##.......",
+            ".##....=..",
+            ".........."
+          ]
         }
       },
       {
@@ -200,6 +234,23 @@
           ],
           "leader": "goblin_shaman",
           "leaderName": "Ñasco, el chamán"
+        },
+        "map": {
+          "name": "El piso de la muela",
+          "description": "Pequeño y sin salida: la muela en el centro y cuatro trastos.",
+          "zone": "plains",
+          "place": "house",
+          "floor": "wood",
+          "rows": [
+            "........",
+            "..=..#..",
+            "........",
+            "...==...",
+            "...==...",
+            "........",
+            "..#..=..",
+            "........"
+          ]
         }
       },
       {
@@ -312,6 +363,25 @@
             "animated_armor",
             "kobold_slinger"
           ]
+        },
+        "map": {
+          "name": "La feria",
+          "description": "Casetas a los dos lados del paseo. Los mostradores no paran las flechas; las lonas, sí.",
+          "zone": "plains",
+          "place": "street",
+          "floor": "grass",
+          "rows": [
+            "............",
+            "..###..###..",
+            "..===..===..",
+            "............",
+            "............",
+            "............",
+            "............",
+            "..===..===..",
+            "..###..###..",
+            "............"
+          ]
         }
       },
       {
@@ -394,6 +464,25 @@
             "dark_acolyte",
             "skeleton"
           ]
+        },
+        "map": {
+          "name": "El laberinto de espejos",
+          "description": "Pasillos de cristal. Casi nadie tiene un tiro limpio.",
+          "zone": "plains",
+          "place": "dungeon",
+          "floor": "slabs",
+          "rows": [
+            "....#.......",
+            "....#..###..",
+            "............",
+            ".##....#..#.",
+            ".##....#..#.",
+            "....#.....#.",
+            "....#.......",
+            "..#...##....",
+            "..#...##..#.",
+            "............"
+          ]
         }
       },
       {
@@ -425,6 +514,25 @@
           ],
           "leader": "dark_shaman",
           "leaderName": "Don Reverso"
+        },
+        "map": {
+          "name": "La carpa grande",
+          "description": "El poste en medio de la pista y las gradas alrededor.",
+          "zone": "plains",
+          "place": "clearing",
+          "floor": "sand",
+          "rows": [
+            "............",
+            "..==....==..",
+            ".=........=.",
+            "............",
+            ".....##.....",
+            ".....##.....",
+            "............",
+            ".=........=.",
+            "..==....==..",
+            "............"
+          ]
         }
       },
       {
@@ -534,6 +642,23 @@
             "skeleton_archer",
             "zombie",
             "wraith"
+          ]
+        },
+        "map": {
+          "name": "La calle de Alcaraván",
+          "description": "Casas y callejones a los dos lados. En medio, dos trastos.",
+          "zone": "coast",
+          "place": "street",
+          "floor": "cobbles",
+          "rows": [
+            "###..####..#",
+            "###..####..#",
+            "............",
+            "......=.....",
+            "....=.......",
+            "............",
+            "#####..###..",
+            "#####..###.."
           ]
         }
       },
@@ -654,6 +779,25 @@
             "ooze",
             "giant_spider"
           ]
+        },
+        "map": {
+          "name": "El lago quieto",
+          "description": "La orilla y, en medio del agua, un bajío de piedra. En el agua se pelea mal.",
+          "zone": "swamp",
+          "place": "open_field",
+          "floor": "mud",
+          "rows": [
+            "....~~~~~~..",
+            "...~~~~~~~..",
+            "...~~~..~~~.",
+            "..~~~~..~~~.",
+            "...~~....~~.",
+            "...~~....~~.",
+            "..~~~~..~~~.",
+            "...~~~..~~..",
+            "...~~~~~~...",
+            "....~~~~...."
+          ]
         }
       },
       {
@@ -672,6 +816,25 @@
           ],
           "leader": "wraith",
           "leaderName": "El Barquero"
+        },
+        "map": {
+          "name": "El embarcadero",
+          "description": "El muelle cruza el agua de lado a lado. A los lados se puede vadear, pero en el agua se pelea mal.",
+          "zone": "coast",
+          "place": "clearing",
+          "floor": "mud",
+          "rows": [
+            "......~~~~~.",
+            ".#...~~~~~..",
+            "....~~~~~~..",
+            "....~~~~~...",
+            "............",
+            "............",
+            "....~~~~~...",
+            "...~~~~~~~..",
+            ".#..~~~~~...",
+            ".....~~~~~.."
+          ]
         }
       },
       {
@@ -795,6 +958,23 @@
             "dark_shaman",
             "orc_warrior"
           ]
+        },
+        "map": {
+          "name": "La plaza del valle seco",
+          "description": "El carro de la Compañía atravesado entre las casas.",
+          "zone": "desert",
+          "place": "street",
+          "floor": "sand",
+          "rows": [
+            "##..###...##",
+            "##..###...##",
+            "............",
+            ".......==...",
+            ".......==...",
+            "...^........",
+            "............",
+            "###..##..###"
+          ]
         }
       },
       {
@@ -883,6 +1063,25 @@
             "animated_armor",
             "stone_golem"
           ]
+        },
+        "map": {
+          "name": "Un rellano de la torre",
+          "description": "Jaulas de cobre por todas partes. Cortan el paso, pero se dispara por encima.",
+          "zone": "mountain",
+          "place": "dungeon",
+          "floor": "slabs",
+          "rows": [
+            "..........",
+            "..==..==..",
+            "..==..==..",
+            "..........",
+            "....##....",
+            "....##....",
+            "..........",
+            "..==..==..",
+            "..==..==..",
+            ".........."
+          ]
         }
       },
       {
@@ -922,6 +1121,25 @@
           ],
           "leader": "renegade_knight",
           "leaderName": "Vilma"
+        },
+        "map": {
+          "name": "Lo alto de la torre",
+          "description": "Una azotea con pararrayos y la máquina en medio.",
+          "zone": "mountain",
+          "place": "clearing",
+          "floor": "slabs",
+          "rows": [
+            "##......##",
+            "#........#",
+            "...#..#...",
+            "..........",
+            "....==....",
+            "....==....",
+            "..........",
+            "...#..#...",
+            "#........#",
+            "##......##"
+          ]
         }
       },
       {
@@ -1061,6 +1279,23 @@
             "stone_golem",
             "animated_armor"
           ]
+        },
+        "map": {
+          "name": "La avenida de las farolas",
+          "description": "Ancha y recta. Las farolas estorban, pero no tapan.",
+          "zone": "underground",
+          "place": "street",
+          "floor": "cobbles",
+          "rows": [
+            "##..##..##..",
+            "............",
+            "..=..=..=...",
+            "............",
+            "............",
+            "...=..=..=..",
+            "............",
+            "..##..##..##"
+          ]
         }
       },
       {
@@ -1134,6 +1369,25 @@
           ],
           "leader": "renegade_knight",
           "leaderName": "Ródano, el último Buitre"
+        },
+        "map": {
+          "name": "El salón de los Buitres",
+          "description": "Un salón en ruinas, con las mochilas en medio y muros a medio caer.",
+          "zone": "underground",
+          "place": "dungeon",
+          "floor": "slabs",
+          "rows": [
+            "............",
+            "..##....##..",
+            "..#......#..",
+            ".......^....",
+            "....==......",
+            ".....=......",
+            ".......^....",
+            "..#......#..",
+            "..##....##..",
+            "............"
+          ]
         }
       },
       {
@@ -1166,6 +1420,27 @@
           ],
           "leader": "arcane_sentinel",
           "leaderName": "El Guardián del Corazón"
+        },
+        "map": {
+          "name": "La sala del Corazón",
+          "description": "El Corazón tapa el centro y en las esquinas arden las forjas. La lava se puede rodear.",
+          "zone": "volcano",
+          "place": "cave",
+          "floor": "slabs",
+          "rows": [
+            "............",
+            ".!!......!!.",
+            ".!........!.",
+            "............",
+            ".....##.....",
+            "....####....",
+            "....####....",
+            ".....##.....",
+            "............",
+            ".!........!.",
+            ".!!......!!.",
+            "............"
+          ]
         }
       },
       {
@@ -1289,6 +1564,25 @@
             "arcane_sentinel",
             "royal_mummy"
           ]
+        },
+        "map": {
+          "name": "La sala de los silencios",
+          "description": "Hileras de estanterías que tapan la vista.",
+          "zone": "underground",
+          "place": "dungeon",
+          "floor": "wood",
+          "rows": [
+            "............",
+            "..###..###..",
+            "............",
+            "............",
+            ".##..###..#.",
+            "............",
+            "............",
+            "..###..###..",
+            "............",
+            "............"
+          ]
         }
       },
       {
@@ -1382,6 +1676,25 @@
             "royal_mummy",
             "war_mage"
           ]
+        },
+        "map": {
+          "name": "El pozo de tinta",
+          "description": "La tinta lo llena casi todo. Se puede vadear, pero dentro se pelea mal.",
+          "zone": "underground",
+          "place": "cave",
+          "floor": "stone",
+          "rows": [
+            "##........##",
+            "............",
+            "....~~~~....",
+            "...~~~~~~...",
+            "...~~~~~~...",
+            "...~~~~~~...",
+            "...~~~~~~...",
+            "....~~~~....",
+            "............",
+            "##........##"
+          ]
         }
       },
       {
@@ -1418,6 +1731,25 @@
           ],
           "leader": "echo_devourer",
           "leaderName": "El Lector"
+        },
+        "map": {
+          "name": "El fondo del pozo",
+          "description": "Charcos de tinta, pilas de libros y dos columnas.",
+          "zone": "underground",
+          "place": "cave",
+          "floor": "stone",
+          "rows": [
+            "..........",
+            ".~~...=...",
+            ".~~.......",
+            ".....##...",
+            ".=...##...",
+            "...##...=.",
+            "...##.....",
+            ".......~~.",
+            "...=...~~.",
+            ".........."
+          ]
         }
       },
       {
@@ -1547,6 +1879,25 @@
             "ice_elemental",
             "crystal_elemental"
           ]
+        },
+        "map": {
+          "name": "El paso de los gigantes",
+          "description": "Paredes de roca arriba y abajo, y restos de la muralla en medio.",
+          "zone": "mountain",
+          "place": "clearing",
+          "floor": "snow",
+          "rows": [
+            "^^^^....^^^^",
+            "^^........^^",
+            "............",
+            "......^^....",
+            "......^^....",
+            "...^........",
+            "............",
+            "........^...",
+            "^^........^^",
+            "^^^......^^^"
+          ]
         }
       },
       {
@@ -1590,6 +1941,25 @@
             "mandrake_matron",
             "elder_treant",
             "strangler_vine"
+          ]
+        },
+        "map": {
+          "name": "El claro del árbol viejo",
+          "description": "El árbol que no quiso irse, en medio de un claro casi vacío.",
+          "zone": "forest",
+          "place": "open_field",
+          "floor": "snow",
+          "rows": [
+            "T..........T",
+            "............",
+            "...^........",
+            "............",
+            ".....TT.....",
+            ".....TT.....",
+            "............",
+            "........^...",
+            "..^.........",
+            "...........T"
           ]
         }
       },
@@ -1647,6 +2017,25 @@
           ],
           "leader": "legendary_champion",
           "leaderName": "Sir Aldric"
+        },
+        "map": {
+          "name": "El puente de Sir Aldric",
+          "description": "Un puente ancho sobre el río helado. Por el agua se puede cruzar, pero se pelea mal.",
+          "zone": "mountain",
+          "place": "clearing",
+          "floor": "snow",
+          "rows": [
+            "....~~~~....",
+            "....~~~~....",
+            "...#~~~~#...",
+            "............",
+            "............",
+            "............",
+            "............",
+            "...#~~~~#...",
+            "....~~~~....",
+            "....~~~~...."
+          ]
         }
       },
       {
@@ -1662,6 +2051,25 @@
             "frost_giant"
           ],
           "leader": "witch_king"
+        },
+        "map": {
+          "name": "El salón del trono",
+          "description": "Dos filas de columnas y, al fondo, el trono de hielo.",
+          "zone": "mountain",
+          "place": "dungeon",
+          "floor": "snow",
+          "rows": [
+            "............",
+            "..#..#..#...",
+            "............",
+            "............",
+            "..........#.",
+            "..........#.",
+            "............",
+            "............",
+            "..#..#..#...",
+            "............"
+          ]
         }
       },
       {
@@ -1791,6 +2199,25 @@
             "crystal_elemental",
             "storm_elemental"
           ]
+        },
+        "map": {
+          "name": "La orilla del otro lado",
+          "description": "El mar arriba y rocas en la arena.",
+          "zone": "coast",
+          "place": "open_field",
+          "floor": "sand",
+          "rows": [
+            "~~~~~~~~~~~~",
+            "~~~..~~~~..~",
+            "............",
+            "...^........",
+            ".......^^...",
+            "..^.........",
+            "............",
+            ".....^...^..",
+            "............",
+            "............"
+          ]
         }
       },
       {
@@ -1899,6 +2326,25 @@
             "iron_golem",
             "infernal_executioner"
           ]
+        },
+        "map": {
+          "name": "La carpa apagada",
+          "description": "La taquilla y los bancos vacíos. Por encima de los bancos se dispara.",
+          "zone": "plains",
+          "place": "clearing",
+          "floor": "grass",
+          "rows": [
+            "............",
+            ".......####.",
+            ".......####.",
+            "............",
+            "..==........",
+            "......==....",
+            "..==........",
+            "......==....",
+            "............",
+            "............"
+          ]
         }
       },
       {
@@ -1915,6 +2361,27 @@
           ],
           "leader": "fallen_angel",
           "leaderName": "El último espejo"
+        },
+        "map": {
+          "name": "El último espejo",
+          "description": "El espejo, hecho agua, en el centro, y trozos de cristal alrededor. En el agua se pelea mal.",
+          "zone": "coast",
+          "place": "open_field",
+          "floor": "slabs",
+          "rows": [
+            "............",
+            "..#......#..",
+            "............",
+            ".....~~.....",
+            "...#~~~~#...",
+            "....~~~~....",
+            "....~~~~....",
+            "...#~~~~#...",
+            ".....~~.....",
+            "............",
+            "..#......#..",
+            "............"
+          ]
         }
       },
       {
@@ -2023,6 +2490,23 @@
           "text": "en el saco hay velas, un reloj parado y las monedas de tres velatorios.",
           "xpReward": 40,
           "goldReward": 15
+        },
+        "map": {
+          "name": "La sala del velatorio",
+          "description": "Pequeña: el ataúd en medio, sillas y el reloj de pared.",
+          "zone": "plains",
+          "place": "house",
+          "floor": "wood",
+          "rows": [
+            "........",
+            ".=....=.",
+            "........",
+            "...==...",
+            "...==...",
+            "........",
+            ".=....#.",
+            "........"
+          ]
         }
       },
       {
@@ -2121,6 +2605,23 @@
           ],
           "leader": "imp",
           "leaderName": "Don Ferreol, el cobrador"
+        },
+        "map": {
+          "name": "La sala del velatorio",
+          "description": "Pequeña: el ataúd en medio, sillas y el reloj de pared.",
+          "zone": "plains",
+          "place": "house",
+          "floor": "wood",
+          "rows": [
+            "........",
+            ".=....=.",
+            "........",
+            "...==...",
+            "...==...",
+            "........",
+            ".=....#.",
+            "........"
+          ]
         }
       },
       {
@@ -2196,6 +2697,25 @@
           "mode": "ffa",
           "allowItems": false,
           "xpPrize": 60
+        },
+        "map": {
+          "name": "La plaza del mercado",
+          "description": "Los puestos, apartados a las esquinas, y barriles en medio.",
+          "zone": "plains",
+          "place": "street",
+          "floor": "cobbles",
+          "rows": [
+            "..........",
+            ".==....==.",
+            "..........",
+            "....==....",
+            "..=....=..",
+            "..=....=..",
+            "....==....",
+            "..........",
+            ".==....==.",
+            ".........."
+          ]
         }
       },
       {
@@ -2273,6 +2793,25 @@
           "text": "el público tira a la arena monedas, flores y un zapato. El zapato no lo reclama nadie.",
           "xpReward": 100,
           "goldReward": 60
+        },
+        "map": {
+          "name": "La plaza, despejada",
+          "description": "Casi todo el sitio es para pelear. Quedan seis barriles.",
+          "zone": "plains",
+          "place": "street",
+          "floor": "cobbles",
+          "rows": [
+            "..........",
+            "..=....=..",
+            "..........",
+            "....=.....",
+            "..........",
+            "..........",
+            ".....=....",
+            "..........",
+            "..=....=..",
+            ".........."
+          ]
         }
       },
       {
@@ -2291,6 +2830,27 @@
           ],
           "leader": "renegade_knight",
           "leaderName": "Ser Ausencio"
+        },
+        "map": {
+          "name": "La plaza de Altarriba",
+          "description": "Casas en las esquinas y mesas volcadas en medio.",
+          "zone": "plains",
+          "place": "street",
+          "floor": "cobbles",
+          "rows": [
+            "............",
+            ".##......##.",
+            ".##......##.",
+            "............",
+            ".....==.....",
+            "...=........",
+            "........=...",
+            ".....==.....",
+            "............",
+            ".##......##.",
+            ".##......##.",
+            "............"
+          ]
         }
       },
       {

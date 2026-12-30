@@ -407,7 +407,7 @@ export const GUIDE: GuideChapter[] = [
         text: [
           'Si es tu primera vez, o no has tenido tiempo de inventar nada, elige una en el desplegable de «Aventura preparada», que ya sale con la de vuestro nivel, y pulsa «Dirigir esta». Cada escena trae el texto que lees a los jugadores, una nota solo para ti y los botones de lo que pasa en ella: contar, preguntar qué hacen, pedir una tirada, crear a quien aparece, dar la recompensa, abrir la tienda o preparar el combate.',
           'Ocho de ellas, de nivel 1 a 20, se pueden jugar seguidas: al acabar una, el grupo tiene nivel para la siguiente. Otras dos van sueltas: «El velatorio de Casilda», para uno o dos jugadores, y «El torneo de la espada prestada», donde pelean entre ellos.',
-          'Los enemigos se eligen según cuántos sois y vuestro nivel, así que la misma aventura vale para tres que para siete. «Preparar el combate» lo deja todo marcado y tú pulsas «Iniciar combate» cuando quieras.',
+          'Los enemigos se eligen según cuántos sois y vuestro nivel, así que la misma aventura vale para tres que para siete. «Preparar el combate» lo deja todo marcado, con el mapa de esa escena ya puesto, y tú pulsas «Iniciar combate» cuando quieras.',
           'Si sois uno o dos, las escenas de combate te ofrecen añadir compañeros hasta ser tres. Luchan solos, crecen con el grupo y salen ya marcados al preparar el combate. Quedan en «NPC», y ahí los puedes quitar.',
           'En una tirada sale marcado quien mejor la hace, o todos si les toca a todos, y puedes cambiarlo. Si es una trampa, un botón quita la vida a quienes fallan. Si el grupo pierde un combate, haz un descanso largo y prepáralo otra vez con menos dificultad, o cuenta qué pasa tras la derrota.',
           'Cuando preguntas qué hacen, sus votos salen en la misma escena y ahí pulsas lo que ocurre. Lo que deciden y lo que consiguen en las tiradas cambia las escenas siguientes: te lo dice una nota y el combate se prepara ya con ello. En la última puedes completar la misión y contar un resumen con lo que decidieron, lo que intentaron y los combates que ganaron.',
@@ -459,6 +459,7 @@ export const GUIDE: GuideChapter[] = [
           'Solo entran los marcados. Los que añades desde esa ventana quedan ya marcados; desmarca a los que guardes para luego.',
           'Si quieres, abre «Mapa y posiciones»: genera uno según dónde esté el grupo, elige uno hecho o píntalo tú, y coloca a quien quieras. Lo que no toques queda llano y repartido solo.',
           'Para generarlo, elige la zona (bosque, costa, volcán…), que pone el terreno, y el sitio (casa, calle, campo abierto…), que pone el tamaño y las paredes. «Otro mapa» saca uno distinto, y encima puedes pintar lo que quieras. «Suelo» cambia solo el dibujo: hierba, arena, madera…',
+          'En las aventuras preparadas, cada combate trae su mapa. Si pruebas otro, vuelves al suyo en el desplegable «Mapa»: es el primero, «el de la escena».',
           'Pulsa «Iniciar combate».',
         ],
       },

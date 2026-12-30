@@ -1,5 +1,7 @@
 import { MAX_LEVELS_ABOVE, DIFFICULTIES } from '../campaigns/encounter.rules';
 import { NPC_DAMAGE_PATTERN } from '../campaigns/dto/npc.dto';
+import { hasBottleneck } from '../combat/combat.mapgen';
+import { Ground, Terrain, rowsProblems, safeCells } from '../combat/combat.terrain';
 import { MAX_XP_AWARD, cumulativeXpForLevel, levelForXp } from '../combat/combat.formulas';
 
 /** Reglas puras de content/adventures.json: historias por escenas que el máster cuenta desde su panel */
@@ -66,6 +68,17 @@ export interface AdventureScene {
   shopId?: string;
   encounter?: { difficulty: string; enemies: string[]; leader?: string; leaderName?: string };
   duel?: { mode: string; allowItems: boolean; xpPrize: number }; // entre jugadores, nunca a muerte
+  map?: SceneMap; // dónde se pelea; sin él, en llano
+}
+
+/** El mapa de una escena, dibujado como los de maps.json: el grupo sale por la izquierda y los enemigos, por la derecha */
+export interface SceneMap {
+  name: string;
+  description: string;
+  zone: string; // con qué zona y sitio se genera otro parecido
+  place: string;
+  floor: string;
+  rows: string[];
 }
 
 interface Catalogs {
@@ -74,6 +87,10 @@ interface Catalogs {
   shops: { id: string }[];
   customization: { id: string; type: string }[];
   voices: { id: string }[];
+  terrain: Terrain[];
+  zones: { id: string }[];
+  places: { id: string }[];
+  floors: { id: string }[];
 }
 
 /** Experiencia que da a cada uno sin contar los combates, que pueden saltarse */
@@ -100,7 +117,7 @@ export function companionProblems(companions: { id: string; name?: string; descr
 }
 
 /** Errores típicos al editar adventures.json a mano */
-export function adventureProblems(adventures: Adventure[], { enemies, items, shops, customization, voices }: Catalogs): string[] {
+export function adventureProblems(adventures: Adventure[], { enemies, items, shops, customization, voices, terrain, zones, places, floors }: Catalogs): string[] {
   const enemyById = new Map(enemies.map((e) => [e.id, e]));
   const has = (list: { id: string }[], id: string) => list.some((x) => x.id === id);
 
@@ -121,7 +138,7 @@ export function adventureProblems(adventures: Adventure[], { enemies, items, sho
     ].map((problem) => `adventures.json, "${adventure.id}", personaje "${npc.id}": ${problem}`));
 
     return [...castProblems, ...adventure.scenes.flatMap((scene, i) => {
-      const { options, check, quest, reward, encounter, duel } = scene;
+      const { options, check, quest, reward, encounter, duel, map } = scene;
       const problems: string[] = [];
       if (!scene.title || !scene.text) problems.push('necesita `title` y `text`');
       if (options && (options.length < 2 || new Set(options.map((o) => o.label)).size < options.length || options.some((o) => !o.label || o.label.length > MAX_LABEL))) {
@@ -145,6 +162,14 @@ export function adventureProblems(adventures: Adventure[], { enemies, items, sho
       if (scene.shopId && !has(shops, scene.shopId)) problems.push(`no existe la tienda "${scene.shopId}"`);
       if (duel && (!PVP_MODES.includes(duel.mode) || typeof duel.allowItems !== 'boolean' || !(duel.xpPrize >= 0 && duel.xpPrize <= MAX_XP_AWARD))) problems.push(`\`duel\` necesita \`mode\` (${PVP_MODES.join(' o ')}), \`allowItems\` y \`xpPrize\``);
       if (duel && (adventure.players?.[0] ?? 1) < 2) problems.push('un `duel` necesita que `players` empiece en 2 o más');
+      if (map) {
+        if (!encounter && !duel) problems.push('un `map` necesita un combate');
+        if (!map.name || !map.description) problems.push('`map` necesita `name` y `description`');
+        for (const [field, list] of [['zone', zones], ['place', places], ['floor', floors]] as const) if (!has(list, map[field])) problems.push(`no existe "${map[field]}" para el \`${field}\` del mapa`);
+        const wrong = rowsProblems(map.rows, terrain);
+        problems.push(...wrong.map((problem) => `mapa: ${problem}`));
+        if (wrong.length === 0 && hasBottleneck(safeCells(new Ground(map.rows, terrain)).safe)) problems.push('mapa: hay un paso de una sola casilla, y alguien caído ahí lo cerraría');
+      }
       if (encounter) {
         const all = [...(encounter.enemies ?? []), ...(encounter.leader ? [encounter.leader] : [])];
         for (const id of all) if (!((enemyById.get(id)?.xpReward ?? 0) > 0)) problems.push(`no existe el enemigo "${id}", o es una invocación`);

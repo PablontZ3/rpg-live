@@ -144,15 +144,17 @@ export function terrainKindProblems(kinds: Terrain[]): string[] {
 
 /** Errores de maps.json: además del formato, que se pueda ir a todas partes sin pisar lo que hace daño y que quepa la gente */
 export function mapProblems(maps: { id: string; name: string; rows: string[] }[], kinds: Terrain[]): string[] {
-  return maps.flatMap(({ id, name, rows }) => {
-    const wrong = terrainProblem(rows, kinds);
-    if (wrong) return [`maps.json, "${id}": ${wrong}`];
-    const { safe, reached } = safeCells(new Ground(rows, kinds));
-    const enough = (rows.length * rows[0].length) / 2;
-    return [
-      ...(name ? [] : ['le falta `name`']),
-      ...(safe.length >= enough ? [] : [`solo tiene ${safe.length} casillas donde estar a salvo: hacen falta ${enough}`]),
-      ...(reached.length === safe.length ? [] : ['hay casillas a las que no se llega sin cruzar algo que hace daño']),
-    ].map((problem) => `maps.json, "${id}": ${problem}`);
-  });
+  return maps.flatMap(({ id, name, rows }) => [...(name ? [] : ['le falta `name`']), ...rowsProblems(rows, kinds)].map((problem) => `maps.json, "${id}": ${problem}`));
+}
+
+/** Lo mismo, para las filas de un mapa cualquiera */
+export function rowsProblems(rows: string[], kinds: Terrain[]): string[] {
+  const wrong = terrainProblem(rows, kinds);
+  if (wrong) return [wrong];
+  const { safe, reached } = safeCells(new Ground(rows, kinds));
+  const enough = (rows.length * rows[0].length) / 2;
+  return [
+    ...(safe.length >= enough ? [] : [`solo tiene ${safe.length} casillas donde estar a salvo: hacen falta ${enough}`]),
+    ...(reached.length === safe.length ? [] : ['hay casillas a las que no se llega sin cruzar algo que hace daño']),
+  ];
 }

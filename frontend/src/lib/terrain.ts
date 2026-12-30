@@ -25,6 +25,12 @@ export interface BattleMap {
   rows: string[];
 }
 
+/** El de una escena de backend/content/adventures.json, con la zona y el sitio para generar otro parecido */
+export interface SceneMap extends Omit<BattleMap, 'id'> {
+  zone: string;
+  place: string;
+}
+
 /** Una región de backend/content/zones.json: qué terreno hay por allí */
 export interface MapZone {
   id: string;

@@ -37,8 +37,8 @@ interface AdventurePanelProps {
   onResolve: (eventId: string, option: string) => void;
   onRequestCheck: (check: CheckRequest) => boolean;
   onAdjustHp: (characterId: string, delta: number) => void;
-  onEnemiesPlaced: (enemyInstanceIds: string[], initiative?: SceneChange['initiative']) => void;
-  onDuel: (rules: NonNullable<AdventureScene['duel']>) => void; // abrir el encuentro entre jugadores con esas reglas
+  onEnemiesPlaced: (enemyInstanceIds: string[], initiative: SceneChange['initiative'], map: AdventureScene['map']) => void;
+  onDuel: (rules: NonNullable<AdventureScene['duel']>, map: AdventureScene['map']) => void; // abrir el encuentro entre jugadores con esas reglas
   onChanged: () => void;
 }
 
@@ -159,10 +159,10 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
     if (boss) await api.renameEnemy(campaignId, boss, leaderName, token);
     markDone('encounter');
     update((now) => now && { ...now, placed: { scene: index, enemyInstanceIds } });
-    onEnemiesPlaced(enemyInstanceIds, [...changes].reverse().find((c) => c.initiative)?.initiative);
+    onEnemiesPlaced(enemyInstanceIds, [...changes].reverse().find((c) => c.initiative)?.initiative, scene.map);
   });
 
-  const { options, check, quest, reward, shopId, encounter, duel } = scene;
+  const { options, check, quest, reward, shopId, encounter, duel, map } = scene;
   const cast = (scene.cast ?? []).flatMap((id) => adventure.cast?.find((npc) => npc.id === id) ?? []);
   const rolling = check ? (chosenRollers ? characters.filter((c) => chosenRollers.includes(c.id)) : usualRollers(check, characters)) : [];
   const isRolling = (id: string) => rolling.some((c) => c.id === id);
@@ -180,6 +180,8 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
   const button = (step: string, label: string, onClick: () => void, disabled = false) => (
     <button onClick={onClick} disabled={busy || disabled} className="btn-secondary text-sm disabled:opacity-40">{isDone(step) && <span aria-label="hecho">✓ </span>}{label}</button>
   );
+
+  const mapLine = map && <p className="text-parchment-500">Mapa: {map.name}. <span className="text-parchment-700">{map.description} Sale ya puesto, y puedes cambiarlo antes de empezar.</span></p>;
 
   return (
     <div className="space-y-4">
@@ -311,6 +313,7 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
             <p className="text-parchment-500 flex flex-wrap gap-x-3 gap-y-1">Combate:
               {foes.map((id) => <span key={id} className="text-parchment-700"><EnemyIcon enemyId={id} className="inline w-4 h-4 mr-1 align-text-bottom" />{localizeName(enemyTemplates, id)}</span>)}
             </p>
+            {mapLine}
             <p className="text-xs text-parchment-700">Se elige cuántos y cuáles según quién esté en pie. Después puedes cambiarlo antes de empezar.</p>
             <p className="text-xs text-parchment-700">Entre un combate y otro, dales un descanso en «Grupo». Si pierden, haz un descanso largo y prepáralo otra vez con menos dificultad, o sigue la historia desde la derrota.</p>
             {characters.length < FULL_PARTY && !isForFew && <p className="text-xs text-parchment-700">Sois pocos para lo que viene. Los compañeros luchan solos, suben de fuerza con el grupo y salen ya marcados al preparar el combate.</p>}
@@ -333,7 +336,8 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
         {duel && (
           <li className="space-y-1">
             <p className="text-parchment-500">Combate entre jugadores: {duel.mode === 'ffa' ? 'todos contra todos' : 'por equipos'}. <span className="text-parchment-700">No es a muerte: al acabar, cada uno recupera la vida y el recurso con que entró.</span></p>
-            {button('duel', 'Preparar el duelo', () => { markDone('duel'); onDuel(duel); }, !canFight || characters.filter((c) => c.currentHp > 0).length < 2)}
+            {mapLine}
+            {button('duel', 'Preparar el duelo', () => { markDone('duel'); onDuel(duel, map); }, !canFight || characters.filter((c) => c.currentHp > 0).length < 2)}
             {characters.length < 2 && <p className="text-xs text-parchment-700">Hacen falta al menos dos personajes.</p>}
           </li>
         )}

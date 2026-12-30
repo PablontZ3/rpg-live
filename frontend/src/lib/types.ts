@@ -1,6 +1,8 @@
 // Tipos compartidos entre las 3 interfaces del cliente.
 // Reflejan (de forma simplificada) los modelos del backend/prisma/schema.prisma.
 
+import type { SceneMap } from './terrain';
+
 export type Role = 'PLAYER' | 'MASTER' | 'SCREEN';
 
 export interface AuthPayload {
@@ -408,6 +410,7 @@ export interface AdventureScene {
   shopId?: string;
   encounter?: { difficulty: string; enemies: string[]; leader?: string; leaderName?: string };
   duel?: Pick<PvpRules, 'mode' | 'allowItems' | 'xpPrize'>;
+  map?: SceneMap; // dónde se pelea; sin él, en llano
 }
 
 export interface Adventure {

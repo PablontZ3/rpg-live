@@ -35,7 +35,7 @@ import { slotName } from '@/lib/equipment';
 import { BEHAVIORS } from '@/lib/behaviors';
 import { deathSaveText, describePvp, guardianOf, isOffline, isPartySide, isStanding, participantEntity, participantName, wayOutText } from '@/lib/combat';
 import { cellKey, freeCells, reachableCells } from '@/lib/grid';
-import { BARE_MAP, paint } from '@/lib/terrain';
+import { BARE_MAP, SceneMap, paint } from '@/lib/terrain';
 import { useGround } from '@/hooks/useGround';
 import { TerrainPicker } from './terrain-picker';
 import { decodeUserId } from '@/lib/token';
@@ -117,6 +117,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [placedEnemies, setPlacedEnemies] = useState<string[] | null>(null); // los que acaba de colocar una aventura
   const [duel, setDuel] = useState<AdventureScene['duel']>(); // las reglas del duelo de una aventura
   const [advantage, setAdvantage] = useState<SceneChange['initiative']>(); // y quién sale con ventaja
+  const [sceneMap, setSceneMap] = useState<SceneMap>(); // y dónde se pelea
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [tab, setTab] = useState<MasterTab>('historia');
   const [showNarrativeModal, setShowNarrativeModal] = useState(false);
@@ -415,8 +416,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             onNarrate={(event) => raiseEvent({ campaignId: campaign.id, ...event })}
             onRequestCheck={(check) => sendCheck('request_check', check)}
             onAdjustHp={dmAdjustCharacterHp}
-            onDuel={(rules) => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setDuel(rules); setShowEncounterModal(true); }}
-            onEnemiesPlaced={(ids, initiative) => { clearCombatError(); setDuel(undefined); setPlacedEnemies(ids); setAdvantage(initiative); setShowEncounterModal(true); }}
+            onDuel={(rules, map) => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setDuel(rules); setSceneMap(map); setShowEncounterModal(true); }}
+            onEnemiesPlaced={(ids, initiative, map) => { clearCombatError(); setDuel(undefined); setPlacedEnemies(ids); setAdvantage(initiative); setSceneMap(map); setShowEncounterModal(true); }}
             onChanged={() => { refresh(token); notifyCampaignChanged(); }}
           />
         </fieldset>
@@ -452,7 +453,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       </section>
       <section data-tour="m-encounter" className={`panel p-4 ${combatState ? 'hidden' : inTab('combate')}`}>
         <h2 className="text-parchment-300 mb-3">Encuentro</h2>
-        <button onClick={() => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setDuel(undefined); setShowEncounterModal(true); }} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
+        <button onClick={() => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setDuel(undefined); setSceneMap(undefined); setShowEncounterModal(true); }} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
           {combatState ? 'Ya hay un combate en curso' : finished ? 'Reabre la campaña para combatir' : stopped ? 'Reanuda la partida para combatir' : 'Nuevo encuentro'}
         </button>
       </section>
@@ -555,6 +556,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           placedEnemies={placedEnemies}
           duel={duel}
           advantage={advantage}
+          sceneMap={sceneMap}
           startError={combatError}
           starting={acting}
           onClearStartError={clearCombatError}
@@ -678,7 +680,7 @@ function KickedPlayers({ players = [], onReadmit }: { players?: { userId: string
 
 const INITIATIVE_ADVANTAGE = 10;
 
-function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, placedEnemies, duel, advantage, startError, starting, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
+function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, placedEnemies, duel, advantage, sceneMap, startError, starting, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
   useTutorial('master-encuentro');
   const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
   const standing = playerCharacters.filter((c: any) => c.currentHp > 0).map((c: any) => c.id);
@@ -700,8 +702,8 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const [added, setAdded] = useState<string | null>(null);
   const [showPositioning, setShowPositioning] = useState(false);
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
-  const [terrain, setTerrain] = useState(BARE_MAP);
-  const [floor, setFloor] = useState('');
+  const [terrain, setTerrain] = useState<string[]>(sceneMap?.rows ?? BARE_MAP);
+  const [floor, setFloor] = useState<string>(sceneMap?.floor ?? '');
   const ground = useGround(terrain);
   // Quien estaba donde ahora hay un muro, o fuera del mapa nuevo, vuelve a colocarse solo
   useEffect(() => {
@@ -853,6 +855,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           >
             {showPositioning ? '▼' : '▶'} Mapa y posiciones (opcional)
           </button>
+          {sceneMap && !showPositioning && terrain === sceneMap.rows && <p className="text-xs text-parchment-500">Ya está puesto el de la escena: {sceneMap.name}. Ábrelo para verlo o cambiarlo.</p>}
 
           {showPositioning && ready && (
             <TacticalGrid
@@ -865,6 +868,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
               onTerrainChange={setTerrain}
               floor={floor}
               onFloorChange={setFloor}
+              sceneMap={sceneMap}
               token={token}
             />
           )}
