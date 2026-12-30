@@ -36,7 +36,7 @@
     "name": "Herrería",
     "description": "Calor de fragua y golpes de martillo. Armas y armaduras corrientes, bien hechas.",
     "categories": ["Armas", "Armaduras"],
-    "maxPrice": 150
+    "maxPrice": 200
   },
   {
     "id": "alchemist",

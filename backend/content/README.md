@@ -198,6 +198,8 @@ Los que apuntan a enemigos admiten `range` (casillas) y `targetCategories` (cate
 
 `price` es lo que cuesta en una tienda; sin él, ninguna lo vende. Al venderlo se cobra `sellPrice` o, si falta, la mitad de `price`. Sin ninguno de los dos, nadie lo compra (objetos de misión).
 
+Un jugador junta unos 12.000 de oro hasta el nivel 20, y el mejor equipo completo para su atributo cuesta entre 4.800 y 7.200. Para poner precio a un objeto, compáralo con los de su ranura: por encima de 110, el precio sube más deprisa que lo que da.
+
 ## Tiendas (`shops.json`)
 
 El máster abre una de estas cuando el grupo llega a un sitio con tienda. El surtido es ilimitado y toda tienda compra cualquier objeto con precio.
@@ -215,12 +217,12 @@ El máster abre una de estas cuando el grupo llega a un sitio con tienda. El sur
   "id": "frost_blade",
   "itemId": "frost_blade",
   "quantity": 1,
-  "gold": 20,
+  "gold": 170,
   "ingredients": [{ "itemId": "longsword" }, { "itemId": "moonstone", "quantity": 2 }]
 }
 ```
 
-`itemId` es lo que se fabrica; `quantity` es 1 si falta, y `gold` es opcional. Cualquier objeto sirve de ingrediente. El backend avisa al arrancar si lo fabricado se vende por más de lo que cuesta hacerlo.
+`itemId` es lo que se fabrica; `quantity` es 1 si falta, y `gold` es opcional. Cualquier objeto sirve de ingrediente. El backend avisa al arrancar si lo fabricado se vende por más de lo que cuesta hacerlo. En el equipo caro, `gold` está puesto para que comprar todos los ingredientes ahorre alrededor del 20 % frente a la tienda.
 
 ## Botín (`loot.json`)
 
@@ -298,7 +300,7 @@ Cómo suena un NPC o un enemigo cuando se lee en voz alta lo que el máster escr
 
 ## Equipo inicial (`classes.json`)
 
-`startingItems` (`[{ "itemId", "quantity" }]`) y `startingGold`. Lo equipable va puesto en su ranura si está libre; el resto, a la mochila. Solo afecta a los personajes nuevos.
+`startingItems` (`[{ "itemId", "quantity" }]`) y `startingGold`. Lo equipable va puesto en su ranura si está libre; el resto, a la mochila. Solo afecta a los personajes nuevos. Todas las clases llevan una poción de vida, y equipo y oro suman unos 190.
 
 ## Trasfondos (`backgrounds.json`)
 

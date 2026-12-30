@@ -41,7 +41,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `skills.json` | 301 | 205 de las clases (166 mejorables y 39 únicas) y 96 solo de enemigos |
 | `status_effects.json` | 43 | Estados alterados |
 | `shops.json` | 8 | Tiendas que abre el máster |
-| `recipes.json` | 61 | Recetas de fabricación |
+| `recipes.json` | 63 | Recetas de fabricación |
 | `loot.json` | 42 | Botín: 9 categorías y 33 enemigos con ficha propia |
 | `adventures.json` | 10 | Aventuras preparadas para el máster, de seis escenas cada una: ocho que se encadenan y dos sueltas |
 | `companions.json` | 3 | Compañeros para los grupos de uno o dos en las aventuras |

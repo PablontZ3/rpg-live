@@ -32,7 +32,7 @@ de combate.
 - **107 enemigos**, cada uno con su nivel y su icono, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
 - **282 objetos** en 7 categorías: 99 armas, 47 armaduras, 61 accesorios, 34 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros
 - **301 habilidades**: 205 de las clases y 96 solo de enemigos
-- **43 estados alterados**, **8 tiendas** y **61 recetas**
+- **43 estados alterados**, **8 tiendas** y **63 recetas**
 - **10 aventuras preparadas**, de seis escenas, una para uno o dos jugadores y otra con duelos entre ellos, para dirigir sin escribir nada, con compañeros para quien juega a solas o en pareja
 
 **Núcleo de combate** (`combat/`): El motor está dividido en servicios especializados:
@@ -259,7 +259,7 @@ Para añadir contenido nuevo, edita el JSON correspondiente en `backend/content/
   "id": "dragon_scale_armor",
   "name": "Armadura de Escamas de Dragón",
   "category": "Armaduras",
-  "price": 700,
+  "price": 2100,
   "description": "Escamas auténticas de wyrm. Ligera como cuero, dura como acero.",
   "equipable": {
     "slot": "armor",
