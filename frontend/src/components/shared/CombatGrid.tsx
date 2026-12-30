@@ -28,11 +28,13 @@ interface CombatGridProps {
   changes?: { beat: number; hp: Record<string, number> };
   /** Casillas que alcanza un área y quién recibe el golpe dentro de ella */
   area?: { cells: Set<string>; struck: Set<string> };
+  /** Casillas que hay que mirar: las que acaban de cambiar */
+  marked?: Set<string>;
   width?: number;
   height?: number;
 }
 
-export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, onPaint, objectives, changes, area, ground, width = 10, height = 10 }: CombatGridProps) {
+export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, onPaint, objectives, changes, area, marked, ground, width = 10, height = 10 }: CombatGridProps) {
   const own = participants.find((p) => p.id === ownParticipantId);
   const shortNames = mapNames(participants.map(participantName));
   const cells = Array.from({ length: width * height });
@@ -99,7 +101,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                   : inArea
                   ? 'border-ember-600 bg-ember-600/30'
                   : 'border-stone-800 bg-stone-900'
-              } ${onPaint ? 'cursor-crosshair select-none hover:border-gold-500' : ''} ${isStruck ? 'ring-2 ring-gold-500 !bg-ember-600/50' : ''}`}
+              } ${onPaint ? 'cursor-crosshair select-none hover:border-gold-500' : ''} ${marked?.has(cellKey(x, y)) ? 'ring-2 ring-gold-500' : ''} ${isStruck ? 'ring-2 ring-gold-500 !bg-ember-600/50' : ''}`}
               title={
                 participant
                   ? `${name} (${entity?.currentHp} HP) en (${x}, ${y})`

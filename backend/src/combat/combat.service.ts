@@ -78,8 +78,8 @@ export class CombatService {
     return this.movement.relocate(combatId, participantId, toX, toY);
   }
 
-  setTerrain(combatId: string, rows: unknown) {
-    return this.movement.setTerrain(combatId, rows);
+  setTerrain(combatId: string, rows: unknown, event: unknown) {
+    return this.movement.setTerrain(combatId, rows, event);
   }
 
   enemyLeaves(participantId: string, how: WayOut) {

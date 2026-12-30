@@ -358,13 +358,13 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
   }
 
-  /** El máster cambia el terreno del mapa en mitad del combate */
+  /** Ocurre algo que cambia el terreno en mitad del combate (se hunde un puente). `event` es lo que leen los jugadores */
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('dm_set_terrain')
-  async dmSetTerrain(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; terrain: string[] | null }) {
+  async dmSetTerrain(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; terrain: string[] | null; event: string }) {
     return this.run(client, 'dm_set_terrain', async () => {
       const { id, code } = await this.access.assertCombatMaster(body.combatId, client.data.user.sub);
-      await this.lock.campaign(id, async () => this.broadcastNotice(code, body.combatId, await this.combat.setTerrain(body.combatId, body.terrain)));
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, body.combatId, await this.combat.setTerrain(body.combatId, body.terrain, body.event)));
     });
   }
 

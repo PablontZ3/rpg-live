@@ -215,7 +215,7 @@ const TUTORIALS = {
       { target: 'm-combat', title: 'El combate avanza solo', text: 'Cada jugador juega su turno y los enemigos actúan por su cuenta. Tú solo juegas los NPC que lleves.' },
       { target: 'combat-now', title: 'Lo que acaba de pasar', text: 'Los turnos de los enemigos salen aquí de uno en uno, al ritmo que elijas. «Saltar» los enseña todos ya. Más abajo, el registro lo guarda todo por rondas.' },
       { target: 'c-map', title: 'El mapa', text: 'Aquí lo abres y lo cierras. En el turno de un NPC tuyo, toca una casilla para moverlo.' },
-      { target: 'c-terrain', title: 'Cambiar el terreno', text: 'Se abre una puerta, cae un muro, sube la lava: píntalo y pulsa «Aplicar terreno».' },
+      { target: 'c-terrain', title: 'Un suceso en el mapa', text: 'El mapa se prepara antes de empezar. Si en plena pelea se hunde un puente o sube la lava, escribe qué ocurre y pinta el cambio: a los jugadores les sale un aviso.' },
       { target: 'c-relocate', title: 'Cambiar a alguien de sitio', text: 'Con el mapa abierto, elige aquí a quien sea y toca una casilla libre. Vale en cualquier turno y no provoca ataques.' },
       { target: 'c-participants', title: 'Corrige lo que haga falta', text: 'Escribe una cantidad para dañar o curar a cualquiera. En «Estados» pones o quitas veneno, aturdimiento y demás. Un enemigo también puede rendirse o huir.' },
       { target: 'c-objective', title: 'Objetivos', text: 'Además de pelear, pueden tener que golpear una campana o cerrar un portal. Cada intento gasta la acción principal.' },

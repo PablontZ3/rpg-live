@@ -20,6 +20,7 @@ import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { AbsentNotice } from '@/components/shared/AbsentNotice';
 import { CharacterSwitchNotice } from '@/components/shared/CharacterSwitchNotice';
+import { TerrainChangeNotice } from './terrain-change-notice';
 import { ChatPanel } from '@/components/shared/ChatPanel';
 import { MasterTyping } from '@/components/shared/MasterTyping';
 import { HealingPanel } from './healing-panel';
@@ -553,6 +554,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
           <div className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'lg:col-start-2' : ''}`}>
             {myParticipant && <TutorialOffer id={screen} />}
+            {myParticipant && <TerrainChangeNotice key={combatState.id} combatState={combatState} />}
             {combatError && (
               <button onClick={clearCombatError} className="block w-full text-left text-sm text-ember-400 bg-ember-600/10 border border-ember-600 rounded-sm px-3 py-2">
                 {combatError} (toca para cerrar)

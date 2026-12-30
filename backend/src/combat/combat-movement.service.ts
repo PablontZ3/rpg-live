@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { Cell, Obstacles, Path, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, isOccupied, manhattan, pathTo } from './combat.grid';
+import { requireText } from '../common/validators/text';
 import { isBare, terrainProblem } from './combat.terrain';
 import type { CombatOutcome } from './combat-lifecycle.service';
 import { participantHp, sameSide, sideOf } from './combat.sides';
@@ -12,6 +13,8 @@ import { sortByInitiative } from './combat.formulas';
 import { Combatant, Field, findCombatant, groundOf, loadField } from './combat.field';
 import { OpportunityAttackEvent } from './events/opportunity-attack.event';
 import { TerrainHarm, TerrainHarmEvent } from './events/terrain-harm.event';
+
+const MAX_TERRAIN_EVENT = 200;
 
 interface ParticipantPosition {
   posX: number | null;
@@ -238,17 +241,19 @@ export class CombatMovementService {
   }
 
   /** El máster cambia el terreno en mitad del combate: se abre una puerta, se inunda la sala... `null` lo quita todo */
-  async setTerrain(combatId: string, rows: unknown): Promise<string> {
+  async setTerrain(combatId: string, rows: unknown, event: unknown): Promise<string> {
+    const what = requireText(event, 'Lo que ocurre', MAX_TERRAIN_EVENT);
     const problem = rows === null ? null : terrainProblem(rows, this.content.findAll('terrain'));
     if (problem) throw new BadRequestException(problem);
-    const terrain = rows as string[] | null;
+    const terrain = rows && !isBare(rows as string[]) ? (rows as string[]) : null;
     const field = await loadField(this.prisma, combatId);
     if (field.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    if (JSON.stringify(terrain) === JSON.stringify(field.terrain ?? null)) throw new BadRequestException('El terreno es el mismo que había.');
     const ground = groundOf(this.content, { terrain });
     const buried = field.participants.find((p) => this.cellOf(p) && !(p.enemy && participantHp(p) <= 0) && ground.blocks(this.cellOf(p)!));
     if (buried) throw new BadRequestException(`No se puede poner un obstáculo encima de ${this.nameOf(buried)}.`);
-    await this.prisma.combat.update({ where: { id: combatId }, data: { terrain: terrain && !isBare(terrain) ? terrain : Prisma.DbNull } });
-    return 'El máster cambia el terreno del mapa.';
+    await this.prisma.combat.update({ where: { id: combatId }, data: { terrain: terrain ?? Prisma.DbNull } });
+    return `${/[.!?…]$/.test(what) ? what : `${what}.`} El terreno cambia.`;
   }
 
   /**

@@ -51,7 +51,7 @@ de combate.
 - Movimiento manual por clic en el mapa (solo durante tu turno)
 - Ataques de oportunidad cuando te alejas de enemigos adyacentes (distancia Manhattan ≤1)
 - Diálogo de confirmación antes de provocar ataques de oportunidad
-- Terreno: muros y rocas que cortan el paso y los disparos, agua que frena y estorba, y lava que quema. El máster elige un mapa hecho o pinta las casillas, también en mitad del combate, y los enemigos rodean lo peligroso
+- Terreno: muros y rocas que cortan el paso y los disparos, agua que frena y estorba, y lava que quema. El máster elige un mapa hecho o pinta las casillas antes de empezar; en combate solo cambia por un suceso, con aviso a los jugadores. Y los enemigos rodean lo peligroso
 - Las distancias se cuentan en horizontal y vertical (en diagonal son 2), y no se atraviesa a quien está en pie
 - Posicionamiento pre-combate opcional (master puede colocar personajes, NPC y enemigos antes de iniciar)
 

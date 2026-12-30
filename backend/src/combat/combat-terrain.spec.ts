@@ -85,11 +85,19 @@ describe('el terreno en un combate', () => {
   it('el máster empuja a la lava, no dentro de un muro, y no entierra a nadie al pintar', async () => {
     const { game, combatId, me, foe, foeHp } = await fight(map('..!#......'), cell(0, 0), cell(9, 9), 'goblin', 1);
     await expect(game.movement.relocate(combatId, foe().id, 3, 0)).rejects.toThrow('obstáculo');
-    await expect(game.movement.setTerrain(combatId, map('#.........'))).rejects.toThrow('Lumbre');
-    await expect(game.movement.setTerrain(combatId, ['x'])).rejects.toThrow('filas');
+    await expect(game.movement.setTerrain(combatId, map('#.........'), 'Cae el techo')).rejects.toThrow('Lumbre');
+    await expect(game.movement.setTerrain(combatId, ['x'], 'Cae el techo')).rejects.toThrow('filas');
+    await expect(game.movement.setTerrain(combatId, map('..~#......'), ' ')).rejects.toThrow('Lo que ocurre');
+    await expect(game.movement.setTerrain(combatId, map('..!#......'), 'Nada')).rejects.toThrow('el mismo');
     expect(me().posX).toBe(0);
     const { message, combatEnded } = await game.movement.relocate(combatId, foe().id, 2, 0);
     expect([foeHp(), combatEnded]).toEqual([0, 'victory']);
     expect(message).toContain('al pisar lava y cae');
+  });
+
+  it('un suceso cambia el terreno y dice qué ha pasado', async () => {
+    const { game, combatId } = await fight(map('..!.......'), cell(0, 0), cell(9, 9));
+    expect(await game.movement.setTerrain(combatId, map('..#.......'), 'Se derrumba la torre')).toBe('Se derrumba la torre. El terreno cambia.');
+    expect(await game.movement.setTerrain(combatId, null, '¡Todo desaparece!')).toBe('¡Todo desaparece! El terreno cambia.');
   });
 });

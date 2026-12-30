@@ -497,7 +497,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             statusTemplates={statusTemplates}
             onSetStatus={dmSetStatus}
             onRelocate={dmMove}
-            onSetTerrain={(rows: string[]) => dmSetTerrain(combatState.id, isBare(rows) ? null : rows)}
+            onSetTerrain={(rows: string[], event: string) => dmSetTerrain(combatState.id, isBare(rows) ? null : rows, event)}
             onEndTurn={() => endTurn(combatState)}
             onFinish={() => confirm('¿Finalizar el combate ahora? Termina sin vencedor y nadie gana experiencia.') && forceEndCombat(combatState.id)}
             onNpcAttack={(actorParticipantId: string, targetParticipantId: string) => {
@@ -1621,13 +1621,14 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onCance
   );
 }
 
-function MapTab({ combatState, changes, mover, acting, onCellClick, onRelocate, onSetTerrain }: { acting: boolean; onSetTerrain: (rows: string[]) => void; onRelocate: (participantId: string, x: number, y: number) => void; combatState: CombatState; changes?: { beat: number; hp: Record<string, number> }; mover: CombatParticipant | null; onCellClick?: (x: number, y: number) => void }) {
+function MapTab({ combatState, changes, mover, acting, onCellClick, onRelocate, onSetTerrain }: { acting: boolean; onSetTerrain: (rows: string[], event: string) => void; onRelocate: (participantId: string, x: number, y: number) => void; combatState: CombatState; changes?: { beat: number; hp: Record<string, number> }; mover: CombatParticipant | null; onCellClick?: (x: number, y: number) => void }) {
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const [relocating, setRelocating] = useState(''); // a quién va a colocar el máster en otra casilla
   const onMap = combatState.participants.filter((p) => p.posX !== null);
   const moved = onMap.find((p) => p.id === relocating);
   const [draft, setDraft] = useState<string[] | null>(null); // el terreno que está cambiando, sin aplicar
   const [brush, setBrush] = useState<string | null>(null);
+  const [event, setEvent] = useState(''); // qué ocurre para que cambie
   const current = combatState.terrain ?? BARE_MAP;
   const ground = useGround(draft ?? combatState.terrain);
   const currentKey = current.join();
@@ -1652,7 +1653,7 @@ function MapTab({ combatState, changes, mover, acting, onCellClick, onRelocate, 
           <span className="text-gold-500">{participantName(currentParticipant)}</span>
         </p>
         {draft
-          ? <p className="text-xs text-arcane-400">{brush ? 'Toca las casillas que quieras pintar. ' : 'Elige un mapa o con qué pintar. '}Los jugadores no lo ven hasta que lo apliques</p>
+          ? <p className="text-xs text-arcane-400">{brush ? 'Toca las casillas que quieras pintar. ' : 'Elige un mapa o con qué pintar. '}Los jugadores no lo ven hasta que ocurra</p>
           : moved
           ? <p className="text-xs text-arcane-400">Toca la casilla donde quieres poner a {participantName(moved)}</p>
           : onCellClick && <p className="text-xs text-arcane-400">Toca una casilla iluminada para mover a {participantName(mover)}</p>}
@@ -1672,14 +1673,18 @@ function MapTab({ combatState, changes, mover, acting, onCellClick, onRelocate, 
       <div data-tour="c-terrain" className="text-center">
         {draft ? (
           <div className="border border-stone-700 rounded-sm p-2 space-y-2 text-left">
+            <label className="block text-xs text-parchment-500">
+              Qué ocurre (lo leerán los jugadores)
+              <input value={event} onChange={(e) => setEvent(e.target.value)} maxLength={200} placeholder="Se hunde el puente, el volcán suelta lava…" className="mt-1 w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm text-parchment-100" />
+            </label>
             <TerrainPicker rows={draft} onChange={setDraft} brush={brush} onBrush={setBrush} />
             <div className="flex gap-2">
-              <button disabled={acting} onClick={() => (draft.join() === currentKey ? setDraft(null) : onSetTerrain(draft))} className="btn-primary text-xs disabled:opacity-40">Aplicar terreno</button>
+              <button disabled={acting || !event.trim() || draft.join() === currentKey} onClick={() => onSetTerrain(draft, event)} className="btn-primary text-xs disabled:opacity-40">Que ocurra</button>
               <button onClick={() => setDraft(null)} className="btn-secondary text-xs">Cancelar</button>
             </div>
           </div>
         ) : (
-          <button onClick={() => { setRelocating(''); setBrush(null); setDraft(current); }} className="btn-secondary text-xs">Cambiar el terreno</button>
+          <button onClick={() => { setRelocating(''); setBrush(null); setEvent(''); setDraft(current); }} className="btn-secondary text-xs">Suceso que cambia el terreno</button>
         )}
       </div>
 
