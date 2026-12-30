@@ -22,6 +22,7 @@ export interface StartCombatDto {
   initialPositions?: Record<string, { x: number; y: number }>; // id → posición
   pvp?: PvpSetup;
   terrain?: string[]; // filas de un mapa, como en content/maps.json
+  floor?: string; // id de content/floors.json: solo cambia el dibujo
 }
 
 /** Sin la descripción: son notas del máster y este estado lo reciben todos */
@@ -69,6 +70,7 @@ export class CombatLifecycleService {
     const { pvp } = dto;
     const wrongTerrain = dto.terrain && terrainProblem(dto.terrain, this.content.findAll('terrain'));
     if (wrongTerrain) throw new BadRequestException(wrongTerrain);
+    if (dto.floor) this.content.findById('floors', dto.floor); // que exista
     const terrain = dto.terrain ? storedTerrain(dto.terrain) : null;
     const ground = groundOf(this.content, { terrain });
     if (pvp) {
@@ -126,7 +128,7 @@ export class CombatLifecycleService {
 
     // Todo de una vez: un combate a medias dejaría la partida bloqueada
     const combat = await this.prisma.combat.create({
-      data: { campaignId: dto.campaignId, status: 'ACTIVE', ...(pvp ? { pvp: { ...pvpRules(pvp) } } : {}), ...(terrain ? { terrain } : {}), participants: { createMany: { data: participantsData } } },
+      data: { campaignId: dto.campaignId, status: 'ACTIVE', ...(pvp ? { pvp: { ...pvpRules(pvp) } } : {}), ...(terrain ? { terrain } : {}), floor: dto.floor || null, participants: { createMany: { data: participantsData } } },
     });
     await this.prisma.campaign.update({ where: { id: dto.campaignId }, data: { status: 'COMBAT' } });
 

@@ -9,7 +9,7 @@ import { CombatState } from '@/lib/types';
 
 /** Un suceso ha cambiado el mapa en plena pelea: qué ha pasado y dónde, para que nadie se lo encuentre por sorpresa */
 export function TerrainChangeNotice({ combatState }: { combatState: CombatState }) {
-  const ground = useGround(combatState.terrain);
+  const ground = useGround(combatState.terrain, combatState.floor);
   const rows = combatState.terrain ?? BARE_MAP;
   const seen = useRef(rows); // lo último que dio por visto
   const [text, setText] = useState<string | null>(null);

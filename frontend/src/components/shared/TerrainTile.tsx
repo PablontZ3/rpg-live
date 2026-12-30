@@ -1,4 +1,4 @@
-import { Ground, Terrain, describeTerrain } from '@/lib/terrain';
+import { Floor, Ground, Terrain, describeTerrain } from '@/lib/terrain';
 
 /** Los dibujos de cada terreno. Uno nuevo de terrain.json sin dibujo sale con un color y su inicial */
 const DRAWINGS: Record<string, JSX.Element> = {
@@ -57,6 +57,38 @@ export function TerrainTile({ terrain, className = 'absolute inset-0 w-full h-fu
     <svg viewBox="0 0 20 20" preserveAspectRatio="none" aria-hidden className={className}>
       {DRAWINGS[terrain.id] ?? <><rect width="20" height="20" fill="#4a4337" /><text x="10" y="14" textAnchor="middle" fontSize="11" fill="#d8c9a3">{terrain.name[0]}</text></>}
     </svg>
+  );
+}
+
+/** Los dibujos del suelo, con dos colores que pone floors.json. Flojos, para que se lea lo que va encima */
+const PATTERNS: Record<string, JSX.Element> = {
+  tufts: <path d="M3 7 l1 -3 l1 3 M4 7 v-2 M13 15 l1 -3 l1 3 M14 15 v-2 M14 5 l.8 -2 l.8 2 M5 17 l.8 -2 l.8 2" />,
+  dots: <path d="M4 4 h.1 M11 6.5 h.1 M16 3 h.1 M7 12 h.1 M15 13 h.1 M3 17 h.1 M11 17.5 h.1" strokeWidth="1.5" />,
+  cracks: <path d="M0 6 L5 8 L8 5 M13 0 L12 5 L16 8 M4 20 L6 15 L11 14 M15 18 L20 15" />,
+  bricks: <path d="M0 0.5 H20 M0 7 H20 M0 13.5 H20 M6 0.5 V7 M14 0.5 V7 M2 7 V13.5 M10 7 V13.5 M18 7 V13.5 M6 13.5 V20 M14 13.5 V20" />,
+  slabs: <path d="M0.5 0.5 H19.5 V19.5 H0.5 Z M10 0.5 V19.5 M0.5 10 H10" />,
+  planks: <path d="M0 0.5 H20 M0 5.5 H20 M0 10.5 H20 M0 15.5 H20 M7 0.5 V5.5 M15 5.5 V10.5 M4 10.5 V15.5 M12 15.5 V20" />,
+};
+
+/** El suelo de una casilla. `turned` le da la vuelta, para que no se note tanto la repetición */
+export function FloorTile({ floor, turned = false, className = 'absolute inset-0 w-full h-full' }: { floor: Floor; turned?: boolean; className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" preserveAspectRatio="none" aria-hidden className={className}>
+      <rect width="20" height="20" fill={floor.color} />
+      <g fill="none" stroke={floor.accent} strokeWidth="0.9" strokeLinecap="round" transform={turned ? 'matrix(-1 0 0 1 20 0)' : undefined}>{PATTERNS[floor.pattern]}</g>
+    </svg>
+  );
+}
+
+/** Lo que hay detrás de quien esté en la casilla: el suelo y, encima, el terreno */
+export function CellBackground({ ground, x, y }: { ground: Ground; x: number; y: number }) {
+  const terrain = ground.at({ x, y });
+  const layer = 'absolute inset-0 -z-20 w-full h-full';
+  return (
+    <>
+      {ground.floor && <FloorTile floor={ground.floor} turned={(x * 7 + y * 3) % 5 < 2} className={layer} />}
+      {terrain && <TerrainTile terrain={terrain} className={layer} />}
+    </>
   );
 }
 

@@ -17,6 +17,12 @@ describe('mapas generados', () => {
     expect(mapgenProblems(zones, places, kinds)).toEqual([]);
   });
 
+  it('cada suelo existe, y siempre hay uno', () => {
+    const floors = read('floors.json').map((f: any) => f.id);
+    for (const { floor } of [...zones, ...read('maps.json')]) expect(floors).toContain(floor);
+    for (const { floor } of places) if (floor) expect(floors).toContain(floor);
+  });
+
   it('avisa de lo que está mal escrito', () => {
     const wrong = { ...place('house'), width: 40, zoneShare: 3, features: [{ terrain: 'nada', shape: 'scatter' as const }] };
     expect(mapgenProblems([], [wrong], kinds)).toHaveLength(4);

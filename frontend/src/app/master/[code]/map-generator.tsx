@@ -9,7 +9,7 @@ import { ErrorNotice } from '@/components/shared/Notices';
 
 interface MapGeneratorProps {
   rows: string[];
-  onChange: (rows: string[]) => void;
+  onChange: (rows: string[], floor: string) => void;
   token: string;
 }
 
@@ -39,7 +39,7 @@ export function MapGenerator({ rows, onChange, token }: MapGeneratorProps) {
     try {
       const map = await api.generateMap(zone.id, place.id, crypto.getRandomValues(new Uint32Array(2)).join('-'), token);
       setMade({ rows: map.rows, from });
-      onChange(map.rows);
+      onChange(map.rows, map.floor ?? '');
     } catch (err: any) {
       setError(err.message);
     }

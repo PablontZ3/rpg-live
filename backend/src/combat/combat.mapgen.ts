@@ -30,6 +30,8 @@ export interface Zone {
   id: string;
   name: string;
   description: string;
+  /** Id de content/floors.json: con qué suelo se pinta. El del sitio gana al de la zona */
+  floor?: string;
   features: MapFeature[];
 }
 

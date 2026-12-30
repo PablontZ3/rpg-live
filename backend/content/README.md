@@ -23,6 +23,7 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `voices.json` | [Voces](#voces-voicesjson) |
 | `terrain.json` | [Terreno](#terreno-terrainjson) |
 | `maps.json` | [Mapas](#mapas-mapsjson) |
+| `floors.json` | [Suelos](#suelos-floorsjson) |
 | `zones.json`, `places.json` | [Mapas generados](#mapas-generados-zonesjson-y-placesjson) |
 
 Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría, Carisma y Velocidad). Todo personaje parte de 10 en cada uno.
@@ -324,6 +325,10 @@ Uno nuevo funciona sin tocar código, pero en pantalla sale con un color y su in
 ```json
 { "id": "river_bridge", "name": "Río con puente", "description": "…", "rows": ["....~~....", "..."] }
 ```
+
+## Suelos (`floors.json`)
+
+Con qué se pinta el suelo del mapa. Solo es dibujo. `color` es el fondo y `accent`, el de las marcas; que sean apagados, porque encima van nombres. `pattern` es el dibujo: `tufts`, `dots`, `cracks`, `bricks`, `slabs` o `planks`. Los mapas, las zonas y los sitios eligen el suyo con `floor`; en uno generado, el del sitio gana al de la zona.
 
 ## Mapas generados (`zones.json` y `places.json`)
 

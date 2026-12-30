@@ -458,7 +458,7 @@ export const GUIDE: GuideChapter[] = [
           'Pon enemigos: del catálogo, de un encuentro guardado o de una propuesta a la medida del grupo.',
           'Solo entran los marcados. Los que añades desde esa ventana quedan ya marcados; desmarca a los que guardes para luego.',
           'Si quieres, abre «Mapa y posiciones»: genera uno según dónde esté el grupo, elige uno hecho o píntalo tú, y coloca a quien quieras. Lo que no toques queda llano y repartido solo.',
-          'Para generarlo, elige la zona (bosque, costa, volcán…), que pone el terreno, y el sitio (casa, calle, campo abierto…), que pone el tamaño y las paredes. «Otro mapa» saca uno distinto, y encima puedes pintar lo que quieras.',
+          'Para generarlo, elige la zona (bosque, costa, volcán…), que pone el terreno, y el sitio (casa, calle, campo abierto…), que pone el tamaño y las paredes. «Otro mapa» saca uno distinto, y encima puedes pintar lo que quieras. «Suelo» cambia solo el dibujo: hierba, arena, madera…',
           'Pulsa «Iniciar combate».',
         ],
       },

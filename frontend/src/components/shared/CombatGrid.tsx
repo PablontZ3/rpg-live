@@ -8,7 +8,7 @@ import { ParticipantIcon } from './ParticipantIcon';
 import { teamStyle } from '@/lib/teams';
 import { cellKey } from '@/lib/grid';
 import { Ground, describeTerrain } from '@/lib/terrain';
-import { TerrainLegend, TerrainTile } from './TerrainTile';
+import { CellBackground, TerrainLegend } from './TerrainTile';
 import { paintWith } from '@/lib/paint';
 import { CombatObjective } from '@/lib/types';
 
@@ -109,8 +109,8 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
               }
             >
               {/* Detrás de lo demás, y encima el color que tendría la casilla: que se vea quién hay y adónde se llega */}
-              {terrain && <TerrainTile terrain={terrain} className="absolute inset-0 -z-20 w-full h-full" />}
-              {terrain && <span aria-hidden className={`absolute inset-0 -z-10 ${participant ? 'bg-stone-950/60' : inArea ? 'bg-ember-600/40' : isClickable ? 'bg-arcane-400/40 hover:bg-arcane-400/60' : ''}`} />}
+              {ground && <CellBackground ground={ground} x={x} y={y} />}
+              {(terrain || ground?.floor) && <span aria-hidden className={`absolute inset-0 -z-10 ${participant ? 'bg-stone-950/60' : inArea ? 'bg-ember-600/40' : isClickable ? 'bg-arcane-400/40 hover:bg-arcane-400/60' : ''}`} />}
               {!!change && <span key={changes!.beat} aria-hidden className={`absolute inset-0 z-20 flex items-center justify-center font-bold text-sm sm:text-lg text-parchment-100 pointer-events-none opacity-0 animate-hit ${change < 0 ? 'bg-ember-500/80' : 'bg-arcane-500/80'}`}>{change < 0 ? `−${-change}` : `+${change}`}</span>}
               {objective && <span aria-label={`Objetivo: ${objective.name}`} className={`text-gold-500 leading-none ${participant ? 'absolute top-0 left-0 z-10 p-px text-[10px] bg-stone-950/80' : 'text-lg sm:text-2xl'}`}>⚑</span>}
               {participant && (

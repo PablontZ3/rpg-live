@@ -560,8 +560,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           onClearStartError={clearCombatError}
           onClose={() => setShowEncounterModal(false)}
           onCampaignChanged={() => { refresh(token); notifyCampaignChanged(); }}
-          onStart={(characterIds: string[], enemyInstanceIds: string[], npcIds: string[], initiativeModifiers: Record<string, number>, initialPositions: Record<string, { x: number; y: number }>, terrain: string[], pvp?: PvpChoice) => {
-            startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, npcIds, initiativeModifiers, initialPositions, terrain, pvp });
+          onStart={(characterIds: string[], enemyInstanceIds: string[], npcIds: string[], initiativeModifiers: Record<string, number>, initialPositions: Record<string, { x: number; y: number }>, terrain: string[], floor: string, pvp?: PvpChoice) => {
+            startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, npcIds, initiativeModifiers, initialPositions, terrain, floor: floor || undefined, pvp });
           }}
         />
       )}
@@ -701,6 +701,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const [showPositioning, setShowPositioning] = useState(false);
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
   const [terrain, setTerrain] = useState(BARE_MAP);
+  const [floor, setFloor] = useState('');
   const ground = useGround(terrain);
   // Quien estaba donde ahora hay un muro, o fuera del mapa nuevo, vuelve a colocarse solo
   useEffect(() => {
@@ -721,12 +722,12 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const ready = isPvp ? !pvpProblem : selectedChars.length > 0 && selectedEnemies.length > 0;
 
   function start() {
-    if (isPvp) onStart(fighterIds, [], [], modifiers, positions, terrain, { ...pvp, teams: teamsFor(pvp, fighterIds) });
-    else onStart(selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, terrain);
+    if (isPvp) onStart(fighterIds, [], [], modifiers, positions, terrain, floor, { ...pvp, teams: teamsFor(pvp, fighterIds) });
+    else onStart(selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, terrain, floor);
   }
 
   // Lo que ya venía marcado de una aventura no se ha puesto a mano: se vuelve a preparar con un botón
-  const chosen = JSON.stringify([selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, terrain, isPvp, pvp]);
+  const chosen = JSON.stringify([selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, terrain, floor, isPvp, pvp]);
   const [chosenAtFirst] = useState(chosen);
   const close = () => canDiscard(chosen !== chosenAtFirst) && onClose();
 
@@ -862,6 +863,8 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
               onPositionChange={setPositions}
               terrain={terrain}
               onTerrainChange={setTerrain}
+              floor={floor}
+              onFloorChange={setFloor}
               token={token}
             />
           )}
@@ -1632,7 +1635,7 @@ function MapTab({ combatState, changes, mover, acting, onCellClick, onRelocate, 
   const [brush, setBrush] = useState<string | null>(null);
   const [event, setEvent] = useState(''); // qué ocurre para que cambie
   const current = combatState.terrain ?? BARE_MAP;
-  const ground = useGround(draft ?? combatState.terrain);
+  const ground = useGround(draft ?? combatState.terrain, combatState.floor);
   const currentKey = current.join();
   useEffect(() => setDraft(null), [currentKey]); // aplicado
   const reachable = moved ? freeCells(combatState.participants, ground) : mover ? reachableCells(combatState.participants, mover, ground) : undefined;

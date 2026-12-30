@@ -954,7 +954,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
     api.getContent('status_effects').then(setStatusTemplates as any).catch(() => {});
   }, []);
 
-  const ground = useGround(combatState?.terrain);
+  const ground = useGround(combatState?.terrain, combatState?.floor);
   const [friendlyFire, setFriendlyFire] = useState<FriendlyFire | null>(null);
   const [areaPreview, setAreaPreview] = useState<{ skillId: string; targetId: string } | null>(null);
   // Si acaba el turno con la confirmación abierta, ya no hay nada que confirmar
@@ -1153,7 +1153,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
 
 function MapTab({ isMyTurn, combatState, characterId, presence, masterId, acting, changes, moveParticipant }: { isMyTurn: boolean; combatState: CombatState; characterId: string; presence: { id: string }[]; masterId: string; acting: boolean; changes?: { beat: number; hp: Record<string, number> }; moveParticipant: (payload: { combatId: string; participantId: string; toX: number; toY: number }) => void }) {
   const [movingTo, setMovingTo] = useState<{ x: number; y: number } | null>(null);
-  const ground = useGround(combatState.terrain);
+  const ground = useGround(combatState.terrain, combatState.floor);
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const myParticipant = combatState.participants.find((p: any) => p.character?.id === characterId);
 

@@ -48,6 +48,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `voices.json` | 10 | Voces con las que se lee a los NPC y a los enemigos |
 | `terrain.json` | 6 | Lo que puede haber en una casilla del mapa: muro, roca, árbol, mueble, agua y lava |
 | `maps.json` | 8 | Mapas de combate ya hechos |
+| `floors.json` | 10 | Suelos con los que se pinta el mapa: solo dibujo |
 | `zones.json` | 8 | Zonas para generar mapas: qué terreno hay en cada una |
 | `places.json` | 6 | Tipos de sitio para generar mapas: casa, calle, campo abierto… |
 
@@ -131,6 +132,7 @@ El combate se desarrolla en un mapa de cuadrícula:
   - Los muros cortan el paso, los disparos y las áreas con radio (no las de `area: "all"`). Se busca siempre el camino que menos quema de los que llegan
   - A un jugador no se le lleva nunca por la lava al atacar, y si toca una casilla que la cruza se le pregunta. La IA solo la cruza si no hay otro camino, y sale del agua y de la lava antes de atacar si puede
   - El daño pasa por `combat-attack.service.ts:handleTerrainHarm` (evento interno `combat.terrainHarm`), que resuelve caídas y final del combate
+- **Suelo** (`Combat.floor`, id de `floors.json`; `null` = liso): solo es dibujo. Lo pone la zona o el sitio al generar, y el máster lo cambia en `TerrainPicker`. Lo dibuja `CellBackground`
 - **Mapas generados** (`combat.mapgen.ts`, `GET /encounters/map`; en pantalla, `map-generator.tsx`): la zona (`zones.json`) pone el terreno y el sitio (`places.json`), el tamaño, las paredes y cuánto entra de la zona
   - La misma semilla da siempre el mismo mapa. Hoy es al azar; cuando el grupo tenga una posición en el mundo, la zona, el sitio y la semilla saldrán de ella. Cambiar el generador o esos JSON cambia los mapas de cada semilla
   - Nunca deja un paso de una sola casilla (`hasBottleneck`): un personaje caído ahí separaría a los que quedan y el combate no acabaría. `npm test` lo comprueba con todas las combinaciones

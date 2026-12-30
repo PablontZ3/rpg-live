@@ -26,6 +26,10 @@ export class StartCombatDto {
   terrain?: string[]; // lo que hay en cada casilla; lo comprueba combat.terrain.ts:terrainProblem
 
   @IsOptional()
+  @IsString()
+  floor?: string; // con qué suelo se pinta el mapa: content/floors.json
+
+  @IsOptional()
   pvp?: PvpSetup; // combate entre jugadores, sin enemigos ni NPC; lo comprueba combat.pvp.ts:pvpProblem
 }
 

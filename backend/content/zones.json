@@ -2,6 +2,7 @@
   {
     "id": "forest",
     "name": "Bosque",
+    "floor": "leaves",
     "description": "Árboles por todas partes, alguna roca y, a veces, un arroyo.",
     "features": [
       { "terrain": "water", "shape": "river", "size": [1, 1], "chance": 0.3 },
@@ -12,6 +13,7 @@
   {
     "id": "plains",
     "name": "Pradera",
+    "floor": "grass",
     "description": "Hierba y poco más: algún árbol, alguna roca y, a veces, un río.",
     "features": [
       { "terrain": "water", "shape": "river", "size": [1, 2], "chance": 0.25 },
@@ -22,6 +24,7 @@
   {
     "id": "coast",
     "name": "Costa",
+    "floor": "sand",
     "description": "El mar a un lado y rocas en la arena.",
     "features": [
       { "terrain": "water", "shape": "shore", "size": [2, 3] },
@@ -31,6 +34,7 @@
   {
     "id": "swamp",
     "name": "Pantano",
+    "floor": "mud",
     "description": "Charcas entre árboles. Hay poca tierra firme.",
     "features": [
       { "terrain": "water", "shape": "patch", "amount": 0.28, "size": [4, 9] },
@@ -40,6 +44,7 @@
   {
     "id": "mountain",
     "name": "Montaña",
+    "floor": "stone",
     "description": "Peñascos grandes que cortan el paso y los disparos.",
     "features": [
       { "terrain": "rock", "shape": "patch", "amount": 0.2, "size": [2, 5] },
@@ -49,6 +54,7 @@
   {
     "id": "desert",
     "name": "Desierto",
+    "floor": "sand",
     "description": "Arena abierta con pocas rocas y, con suerte, un oasis.",
     "features": [
       { "terrain": "water", "shape": "patch", "amount": 0.05, "size": [5, 8], "chance": 0.25 },
@@ -58,6 +64,7 @@
   {
     "id": "volcano",
     "name": "Volcán",
+    "floor": "ash",
     "description": "Charcos de lava entre rocas y, a veces, un río de lava con dos pasos.",
     "features": [
       { "terrain": "lava", "shape": "river", "size": [1, 2], "chance": 0.35 },
@@ -68,6 +75,7 @@
   {
     "id": "underground",
     "name": "Subterráneo",
+    "floor": "stone",
     "description": "Bajo tierra: columnas de roca y agua estancada.",
     "features": [
       { "terrain": "rock", "shape": "patch", "amount": 0.1, "size": [1, 3] },

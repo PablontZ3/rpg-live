@@ -30,8 +30,9 @@ export class EncountersService {
     return saved.map(({ id, name, enemies }) => ({ id, name, enemies: enemies as unknown as SavedEnemy[] }));
   }
 
-  map({ zone, place, seed }: GenerateMapDto): { rows: string[] } {
-    return { rows: generateMap(this.content.findById('zones', zone), this.content.findById('places', place), seed, this.content.findAll('terrain')) };
+  map(dto: GenerateMapDto): { rows: string[]; floor: string | null } {
+    const [zone, place] = [this.content.findById('zones', dto.zone), this.content.findById('places', dto.place)];
+    return { rows: generateMap(zone, place, dto.seed, this.content.findAll('terrain')), floor: place.floor ?? zone.floor ?? null };
   }
 
   /** Con el nombre de uno que ya existe, lo sustituye */

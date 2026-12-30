@@ -1,7 +1,7 @@
 'use client';
 
 import { useCatalog } from '@/hooks/useCatalog';
-import { BARE_MAP, BattleMap, FLOOR, Terrain, bareMap, sameSize } from '@/lib/terrain';
+import { BARE_MAP, BattleMap, FLOOR, Floor, Terrain, bareMap, sameSize } from '@/lib/terrain';
 import { TerrainTile } from '@/components/shared/TerrainTile';
 
 interface TerrainPickerProps {
@@ -12,12 +12,16 @@ interface TerrainPickerProps {
   onBrush: (symbol: string | null) => void;
   /** Antes de empezar vale un mapa de cualquier tamaño; en mitad del combate, solo del que hay */
   resizable?: boolean;
+  /** Elegir también el suelo, que solo es dibujo */
+  floor?: string;
+  onFloor?: (floor: string) => void;
 }
 
 /** Elegir un mapa hecho y con qué pintar encima. Las casillas las toca quien lo usa, en su mapa */
-export function TerrainPicker({ rows, onChange, brush, onBrush, resizable = false }: TerrainPickerProps) {
+export function TerrainPicker({ rows, onChange, brush, onBrush, resizable = false, floor = '', onFloor }: TerrainPickerProps) {
   const kinds = useCatalog<Terrain>('terrain');
   const maps = useCatalog<BattleMap>('maps').filter((m) => resizable || sameSize(m.rows, rows));
+  const floors = useCatalog<Floor>('floors');
   const bare = resizable ? BARE_MAP : bareMap(rows[0].length, rows.length);
   const chosen = maps.find((m) => m.rows.join() === rows.join());
   const painted = !chosen && rows.join() !== bare.join();
@@ -29,7 +33,11 @@ export function TerrainPicker({ rows, onChange, brush, onBrush, resizable = fals
         Mapa
         <select
           value={chosen?.id ?? (painted ? 'painted' : '')}
-          onChange={(e) => onChange(maps.find((m) => m.id === e.target.value)?.rows ?? bare)}
+          onChange={(e) => {
+            const map = maps.find((m) => m.id === e.target.value);
+            onChange(map?.rows ?? bare);
+            if (map) onFloor?.(map.floor ?? '');
+          }}
           className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-parchment-100"
         >
           <option value="">Llano, sin nada</option>
@@ -37,6 +45,15 @@ export function TerrainPicker({ rows, onChange, brush, onBrush, resizable = fals
           {maps.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
         </select>
       </label>
+      {onFloor && (
+        <label className="flex flex-wrap items-center gap-2 text-sm text-parchment-500">
+          Suelo
+          <select value={floor} onChange={(e) => onFloor(e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-parchment-100">
+            <option value="">Liso</option>
+            {floors.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </select>
+        </label>
+      )}
       {chosen && <p className="text-xs text-parchment-700">{chosen.description}</p>}
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Pintar terreno">
         <span className="text-xs text-parchment-500">Pintar:</span>

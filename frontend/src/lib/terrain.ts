@@ -21,6 +21,7 @@ export interface BattleMap {
   id: string;
   name: string;
   description: string;
+  floor?: string;
   rows: string[];
 }
 
@@ -36,6 +37,15 @@ export interface MapPlace extends MapZone {
   width: number;
   height: number;
   zoneShare: number;
+}
+
+/** Con qué se pinta el suelo (backend/content/floors.json). Solo es dibujo: no cambia ninguna regla */
+export interface Floor {
+  id: string;
+  name: string;
+  color: string;
+  accent: string;
+  pattern: string;
 }
 
 interface Cell { x: number; y: number }
@@ -58,7 +68,7 @@ export class Ground {
   readonly width: number;
   readonly height: number;
 
-  constructor(private readonly rows: string[] | null, kinds: Terrain[]) {
+  constructor(private readonly rows: string[] | null, kinds: Terrain[], readonly floor?: Floor) {
     this.kinds = new Map(rows ? kinds.map((k) => [k.symbol, k]) : []);
     this.width = rows?.[0]?.length ?? MAP_SIZE;
     this.height = rows?.length ?? MAP_SIZE;

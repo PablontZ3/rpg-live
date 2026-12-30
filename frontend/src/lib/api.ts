@@ -300,7 +300,7 @@ export const api = {
   proposeEncounter: (data: { campaignId: string; characterIds: string[]; difficulty: string; category?: string; enemyIds?: string[]; leaderId?: string }, token: string) =>
     request('/encounters/propose', { method: 'POST', body: JSON.stringify(data) }, token),
   /** Con la misma semilla sale siempre el mismo mapa */
-  generateMap: (zone: string, place: string, seed: string, token: string): Promise<{ rows: string[] }> =>
+  generateMap: (zone: string, place: string, seed: string, token: string): Promise<{ rows: string[]; floor: string | null }> =>
     request(`/encounters/map?${new URLSearchParams({ zone, place, seed })}`, {}, token),
   placeEnemies: (campaignId: string, enemyIds: string[], token: string) =>
     request('/encounters/place', { method: 'POST', body: JSON.stringify({ campaignId, enemyIds }) }, token),

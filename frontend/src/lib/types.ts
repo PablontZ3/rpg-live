@@ -297,6 +297,8 @@ export interface CombatState {
   objectives?: CombatObjective[] | null;
   /** Lo que hay en cada casilla (lib/terrain.ts); null = suelo llano */
   terrain?: string[] | null;
+  /** Con qué suelo se pinta (id de floors.json) */
+  floor?: string | null;
   // Lo último que ha pasado; lib/combatLog.ts lo convierte en frases
   lastAction?: any;
   turnLog?: any[];
