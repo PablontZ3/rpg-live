@@ -1,0 +1,85 @@
+[
+  {
+    "id": "forest",
+    "name": "Bosque",
+    "floor": "leaves",
+    "description": "Árboles por todas partes, alguna roca y, a veces, un arroyo.",
+    "features": [
+      { "terrain": "water", "shape": "river", "size": [1, 1], "chance": 0.3 },
+      { "terrain": "tree", "shape": "scatter", "amount": 0.16 },
+      { "terrain": "rock", "shape": "scatter", "amount": 0.03 }
+    ]
+  },
+  {
+    "id": "plains",
+    "name": "Pradera",
+    "floor": "grass",
+    "description": "Hierba y poco más: algún árbol, alguna roca y, a veces, un río.",
+    "features": [
+      { "terrain": "water", "shape": "river", "size": [1, 2], "chance": 0.25 },
+      { "terrain": "tree", "shape": "scatter", "amount": 0.03 },
+      { "terrain": "rock", "shape": "scatter", "amount": 0.03 }
+    ]
+  },
+  {
+    "id": "coast",
+    "name": "Costa",
+    "floor": "sand",
+    "description": "El mar a un lado y rocas en la arena.",
+    "features": [
+      { "terrain": "water", "shape": "shore", "size": [2, 3] },
+      { "terrain": "rock", "shape": "patch", "amount": 0.07, "size": [1, 2] }
+    ]
+  },
+  {
+    "id": "swamp",
+    "name": "Pantano",
+    "floor": "mud",
+    "description": "Charcas entre árboles. Hay poca tierra firme.",
+    "features": [
+      { "terrain": "water", "shape": "patch", "amount": 0.28, "size": [4, 9] },
+      { "terrain": "tree", "shape": "scatter", "amount": 0.07 }
+    ]
+  },
+  {
+    "id": "mountain",
+    "name": "Montaña",
+    "floor": "stone",
+    "description": "Peñascos grandes que cortan el paso y los disparos.",
+    "features": [
+      { "terrain": "rock", "shape": "patch", "amount": 0.2, "size": [2, 5] },
+      { "terrain": "tree", "shape": "scatter", "amount": 0.02 }
+    ]
+  },
+  {
+    "id": "desert",
+    "name": "Desierto",
+    "floor": "sand",
+    "description": "Arena abierta con pocas rocas y, con suerte, un oasis.",
+    "features": [
+      { "terrain": "water", "shape": "patch", "amount": 0.05, "size": [5, 8], "chance": 0.25 },
+      { "terrain": "rock", "shape": "patch", "amount": 0.05, "size": [1, 3] }
+    ]
+  },
+  {
+    "id": "volcano",
+    "name": "Volcán",
+    "floor": "ash",
+    "description": "Charcos de lava entre rocas y, a veces, un río de lava con dos pasos.",
+    "features": [
+      { "terrain": "lava", "shape": "river", "size": [1, 2], "chance": 0.35 },
+      { "terrain": "lava", "shape": "patch", "amount": 0.1, "size": [3, 6] },
+      { "terrain": "rock", "shape": "scatter", "amount": 0.06 }
+    ]
+  },
+  {
+    "id": "underground",
+    "name": "Subterráneo",
+    "floor": "stone",
+    "description": "Bajo tierra: columnas de roca y agua estancada.",
+    "features": [
+      { "terrain": "rock", "shape": "patch", "amount": 0.1, "size": [1, 3] },
+      { "terrain": "water", "shape": "patch", "amount": 0.08, "size": [3, 6] }
+    ]
+  }
+]

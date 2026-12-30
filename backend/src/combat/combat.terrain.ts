@@ -4,7 +4,7 @@
  * content/terrain.json y los mapas hechos, en content/maps.json.
  * Réplica en frontend/src/lib/terrain.ts: si cambia uno, cambia el otro.
  */
-import { Cell, MAP_SIZE, isInsideMap } from './combat.grid';
+import { Cell, MAP_SIZE, MAX_MAP_SIZE, MIN_MAP_SIZE, allCells, isInsideMap } from './combat.grid';
 
 export interface Terrain {
   id: string;
@@ -29,10 +29,15 @@ export const FLOOR = '.';
 
 export class Ground {
   private readonly kinds: Map<string, Terrain>;
+  /** Cuántas casillas mide el mapa */
+  readonly width: number;
+  readonly height: number;
 
   /** `ignores`: los terrenos que no afectan a quien se mueve (vuela, vive en la lava). No le dejan atravesar muros */
   constructor(private readonly rows: string[] | null, kinds: Terrain[], private readonly ignores: string[] = []) {
-    this.kinds = new Map(rows ? kinds.map((k) => [k.symbol, k]) : []);
+    this.kinds = new Map(rows && !isBare(rows) ? kinds.map((k) => [k.symbol, k]) : []);
+    this.width = rows?.[0]?.length ?? MAP_SIZE;
+    this.height = rows?.length ?? MAP_SIZE;
   }
 
   /** `false` en los combates sin terreno: ahí todo es como si no existiera */
@@ -94,16 +99,37 @@ export class Ground {
 
 /** Qué está mal en un terreno pintado por el máster, o null */
 export function terrainProblem(rows: unknown, kinds: Terrain[]): string | null {
-  if (!Array.isArray(rows) || rows.length !== MAP_SIZE || rows.some((r) => typeof r !== 'string' || r.length !== MAP_SIZE)) {
-    return `El terreno del mapa debe tener ${MAP_SIZE} filas de ${MAP_SIZE} casillas.`;
+  const fits = (length: number) => length >= MIN_MAP_SIZE && length <= MAX_MAP_SIZE;
+  if (!Array.isArray(rows) || !fits(rows.length) || rows.some((r) => typeof r !== 'string' || !fits(r.length) || r.length !== rows[0].length)) {
+    return `El terreno del mapa debe tener entre ${MIN_MAP_SIZE} y ${MAX_MAP_SIZE} filas, todas igual de largas y de entre ${MIN_MAP_SIZE} y ${MAX_MAP_SIZE} casillas.`;
   }
   const known = new Set([FLOOR, ...kinds.map((k) => k.symbol)]);
   if ((rows as string[]).some((row) => [...row].some((symbol) => !known.has(symbol)))) return 'El mapa tiene un terreno que no existe.';
   return null;
 }
 
-/** Un mapa sin nada pintado es un combate sin terreno */
+/** Sin nada pintado */
 export const isBare = (rows: string[]) => rows.every((row) => [...row].every((symbol) => symbol === FLOOR));
+
+/** Lo que se guarda en el combate: `null` si es el mapa de siempre, llano y de diez por diez */
+export const storedTerrain = (rows: string[]) => (isBare(rows) && rows.length === MAP_SIZE && rows[0].length === MAP_SIZE ? null : rows);
+
+/** Las casillas donde se está a salvo, y a cuáles de ellas se llega desde la primera sin cruzar algo que hace daño */
+export function safeCells(ground: Ground): { safe: Cell[]; reached: Cell[] } {
+  const isSafe = (c: Cell) => !ground.blocks(c) && !ground.harm(c);
+  const safe = allCells(ground).filter(isSafe);
+  const reached = safe.slice(0, 1);
+  const seen = new Set(reached.map((c) => `${c.x},${c.y}`));
+  for (const { x, y } of reached) {
+    for (const next of [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }]) {
+      const key = `${next.x},${next.y}`;
+      if (!isInsideMap(next, ground) || seen.has(key) || !isSafe(next)) continue;
+      seen.add(key);
+      reached.push(next);
+    }
+  }
+  return { safe, reached };
+}
 
 /** Errores típicos al editar terrain.json a mano */
 export function terrainKindProblems(kinds: Terrain[]): string[] {
@@ -118,26 +144,14 @@ export function terrainKindProblems(kinds: Terrain[]): string[] {
 
 /** Errores de maps.json: además del formato, que se pueda ir a todas partes sin pisar lo que hace daño y que quepa la gente */
 export function mapProblems(maps: { id: string; name: string; rows: string[] }[], kinds: Terrain[]): string[] {
-  const MIN_SAFE = 50;
   return maps.flatMap(({ id, name, rows }) => {
     const wrong = terrainProblem(rows, kinds);
     if (wrong) return [`maps.json, "${id}": ${wrong}`];
-    const ground = new Ground(rows, kinds);
-    const cells = Array.from({ length: MAP_SIZE ** 2 }, (_, i) => ({ x: i % MAP_SIZE, y: Math.floor(i / MAP_SIZE) }));
-    const safe = cells.filter((c) => !ground.blocks(c) && !ground.harm(c));
-    const reached = safe.slice(0, 1);
-    const seen = new Set(reached.map((c) => `${c.x},${c.y}`));
-    for (const { x, y } of reached) {
-      for (const next of [{ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 }]) {
-        const key = `${next.x},${next.y}`;
-        if (!isInsideMap(next) || seen.has(key) || ground.blocks(next) || ground.harm(next)) continue;
-        seen.add(key);
-        reached.push(next);
-      }
-    }
+    const { safe, reached } = safeCells(new Ground(rows, kinds));
+    const enough = (rows.length * rows[0].length) / 2;
     return [
       ...(name ? [] : ['le falta `name`']),
-      ...(safe.length >= MIN_SAFE ? [] : [`solo tiene ${safe.length} casillas donde estar a salvo: hacen falta ${MIN_SAFE}`]),
+      ...(safe.length >= enough ? [] : [`solo tiene ${safe.length} casillas donde estar a salvo: hacen falta ${enough}`]),
       ...(reached.length === safe.length ? [] : ['hay casillas a las que no se llega sin cruzar algo que hace daño']),
     ].map((problem) => `maps.json, "${id}": ${problem}`);
   });

@@ -202,7 +202,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Muros, agua y lava',
         text: [
-          'El máster puede poner terreno en el mapa. Debajo sale lo que hace cada casilla, y en «Terreno», entre los catálogos de esta guía, está todo.',
+          'El mapa no siempre mide lo mismo: una casa es pequeña y un campo abierto, grande. El máster puede ponerle terreno. Debajo sale lo que hace cada casilla, y en «Terreno», entre los catálogos de esta guía, está todo.',
           'Un muro o una roca cortan el paso y también los disparos: si hay uno en medio, al atacar te acercas hasta tener tiro. En el agua se avanza despacio y se ataca peor. La lava quita vida al pisarla y si empiezas tu turno en ella.',
           'Al atacar nunca te llevamos por la lava. Si tocas una casilla a la que solo llegas pisándola, te lo preguntamos antes. Los enemigos también la rodean, menos los que viven en ella o vuelan.',
           'El mapa no cambia durante la pelea, salvo que ocurra algo en la historia. Si pasa, te sale un aviso con lo que ha cambiado.',
@@ -457,7 +457,8 @@ export const GUIDE: GuideChapter[] = [
           'Pulsa «Nuevo encuentro» y marca qué jugadores luchan, o «Marcar a todos». Quien esté a 0 de vida no puede entrar.',
           'Pon enemigos: del catálogo, de un encuentro guardado o de una propuesta a la medida del grupo.',
           'Solo entran los marcados. Los que añades desde esa ventana quedan ya marcados; desmarca a los que guardes para luego.',
-          'Si quieres, abre «Mapa y posiciones»: elige un mapa hecho o pinta muros, agua o lava, y coloca a quien quieras. Lo que no toques queda en campo abierto y repartido solo.',
+          'Si quieres, abre «Mapa y posiciones»: genera uno según dónde esté el grupo, elige uno hecho o píntalo tú, y coloca a quien quieras. Lo que no toques queda llano y repartido solo.',
+          'Para generarlo, elige la zona (bosque, costa, volcán…), que pone el terreno, y el sitio (casa, calle, campo abierto…), que pone el tamaño y las paredes. «Otro mapa» saca uno distinto, y encima puedes pintar lo que quieras. «Suelo» cambia solo el dibujo: hierba, arena, madera…',
           'Pulsa «Iniciar combate».',
         ],
       },

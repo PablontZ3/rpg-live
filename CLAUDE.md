@@ -46,8 +46,11 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `adventures.json` | 10 | Aventuras preparadas para el máster, de seis escenas cada una: ocho que se encadenan y dos sueltas |
 | `companions.json` | 3 | Compañeros para los grupos de uno o dos en las aventuras |
 | `voices.json` | 10 | Voces con las que se lee a los NPC y a los enemigos |
-| `terrain.json` | 4 | Lo que puede haber en una casilla del mapa: muro, roca, agua y lava |
+| `terrain.json` | 6 | Lo que puede haber en una casilla del mapa: muro, roca, árbol, mueble, agua y lava |
 | `maps.json` | 8 | Mapas de combate ya hechos |
+| `floors.json` | 10 | Suelos con los que se pinta el mapa: solo dibujo |
+| `zones.json` | 8 | Zonas para generar mapas: qué terreno hay en cada una |
+| `places.json` | 6 | Tipos de sitio para generar mapas: casa, calle, campo abierto… |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
 
@@ -119,16 +122,20 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Para medir el equilibrio**, `npm run balance` juega miles de combates con el motor real en memoria. Junta muchos cambios antes de medir; no lo ejecutes por cada uno
 - **La XP es acumulativa de verdad** (nunca se resetea a 0 al subir de nivel): `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`.
 
-## Sistema de combate táctico (mapa 10×10)
+## Sistema de combate táctico
 
 El combate se desarrolla en un mapa de cuadrícula:
-- **Tamaño fijo**: 10×10 celdas, con distancia Manhattan (en diagonal son 2). `Campaign.mapWidth`/`mapHeight` solo los usa la Pantalla General, obsoleta
-- **Posicionamiento inicial**: El master puede colocar personajes y enemigos antes de iniciar combate (opcional, si no se usa hay auto-posicionamiento: personajes a la izquierda x=0-2, enemigos a la derecha x=7-9)
+- **Tamaño**: 10×10 celdas sin terreno; con él, lo que midan sus filas, de 6 a 16 por lado (`Ground.width` y `height`: no escribas un 10). No cambia en mitad del combate. Distancia Manhattan (en diagonal son 2). `Campaign.mapWidth`/`mapHeight` solo los usa la Pantalla General, obsoleta
+- **Posicionamiento inicial**: El master puede colocar personajes y enemigos antes de iniciar combate (opcional, si no se usa hay auto-posicionamiento: personajes en las tres columnas de la izquierda, enemigos en las tres de la derecha)
 - **Schema**: `CombatParticipant.posX` y `CombatParticipant.posY` (Int?) son la ÚNICA posición en combate; las de `Character`, `EnemyInstance` y `NpcInstance` no intervienen (la geometría pura está en `combat.grid.ts`)
-- **Terreno** (`Combat.terrain`: 10 filas de 10 símbolos, `null` = llano; qué hace cada uno está en `terrain.json`): lo elige o lo pinta el máster (`TerrainPicker`) al preparar el combate. En mitad de él solo cambia por un suceso de la historia (`dm_set_terrain`, con `event` obligatorio: qué ocurre), y a cada jugador que lucha le sale `TerrainChangeNotice` con las casillas que cambian. Reglas en `combat.terrain.ts:Ground`, que se crea con `groundOf` y lleva dentro lo que ese combatiente ignora (`ignoresTerrain` en `enemies.json`). `frontend/src/lib/terrain.ts` la replica: si cambia una, cambia la otra
+- **Terreno** (`Combat.terrain`: filas de símbolos, `null` = llano de 10×10; qué hace cada uno está en `terrain.json`): lo elige o lo pinta el máster (`TerrainPicker`) al preparar el combate. En mitad de él solo cambia por un suceso de la historia (`dm_set_terrain`, con `event` obligatorio: qué ocurre), y a cada jugador que lucha le sale `TerrainChangeNotice` con las casillas que cambian. Reglas en `combat.terrain.ts:Ground`, que se crea con `groundOf` y lleva dentro lo que ese combatiente ignora (`ignoresTerrain` en `enemies.json`). `frontend/src/lib/terrain.ts` la replica: si cambia una, cambia la otra
   - Los muros cortan el paso, los disparos y las áreas con radio (no las de `area: "all"`). Se busca siempre el camino que menos quema de los que llegan
   - A un jugador no se le lleva nunca por la lava al atacar, y si toca una casilla que la cruza se le pregunta. La IA solo la cruza si no hay otro camino, y sale del agua y de la lava antes de atacar si puede
   - El daño pasa por `combat-attack.service.ts:handleTerrainHarm` (evento interno `combat.terrainHarm`), que resuelve caídas y final del combate
+- **Suelo** (`Combat.floor`, id de `floors.json`; `null` = liso): solo es dibujo. Lo pone la zona o el sitio al generar, y el máster lo cambia en `TerrainPicker`. Lo dibuja `CellBackground`
+- **Mapas generados** (`combat.mapgen.ts`, `GET /encounters/map`; en pantalla, `map-generator.tsx`): la zona (`zones.json`) pone el terreno y el sitio (`places.json`), el tamaño, las paredes y cuánto entra de la zona
+  - La misma semilla da siempre el mismo mapa. Hoy es al azar; cuando el grupo tenga una posición en el mundo, la zona, el sitio y la semilla saldrán de ella. Cambiar el generador o esos JSON cambia los mapas de cada semilla
+  - Nunca deja un paso de una sola casilla (`hasBottleneck`): un personaje caído ahí separaría a los que quedan y el combate no acabaría. `npm test` lo comprueba con todas las combinaciones
 - **Movimiento manual**: Click en celda vacía durante tu turno (valida distancia vs `movementLeft`)
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
 - **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con el dibujo de cada uno (`ParticipantIcon`) y, en la esquina, el símbolo de su bando: ◆ NPC y criaturas aliadas, ▲ enemigos, nada en los personajes. Los caídos salen en gris con ✕. Como solo caben unas letras, `lib/combat.ts:mapNames` quita lo que comparten dos nombres («Eco de Lúcia» y «Eco de Kesh»)

@@ -23,6 +23,8 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `voices.json` | [Voces](#voces-voicesjson) |
 | `terrain.json` | [Terreno](#terreno-terrainjson) |
 | `maps.json` | [Mapas](#mapas-mapsjson) |
+| `floors.json` | [Suelos](#suelos-floorsjson) |
+| `zones.json`, `places.json` | [Mapas generados](#mapas-generados-zonesjson-y-placesjson) |
 
 Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría, Carisma y Velocidad). Todo personaje parte de 10 en cada uno.
 
@@ -318,11 +320,35 @@ Uno nuevo funciona sin tocar código, pero en pantalla sale con un color y su in
 
 ## Mapas (`maps.json`)
 
-`rows` son diez filas de diez símbolos; la primera es la de arriba. Si nadie los coloca, los personajes salen a la izquierda (columnas 0 a 2) y los enemigos a la derecha (7 a 9): deja sitio ahí y un camino sin lava entre los dos lados. `npm test` lo comprueba.
+`rows` son las filas del mapa, de 6 a 16, todas igual de largas y de 6 a 16 símbolos; la primera es la de arriba. Si nadie los coloca, los personajes salen en las tres columnas de la izquierda y los enemigos en las tres de la derecha: deja sitio ahí y un camino sin lava entre los dos lados. `npm test` lo comprueba.
 
 ```json
 { "id": "river_bridge", "name": "Río con puente", "description": "…", "rows": ["....~~....", "..."] }
 ```
+
+## Suelos (`floors.json`)
+
+Con qué se pinta el suelo del mapa. Solo es dibujo. `color` es el fondo y `accent`, el de las marcas; que sean apagados, porque encima van nombres. `pattern` es el dibujo: `tufts`, `dots`, `cracks`, `bricks`, `slabs` o `planks`. Los mapas, las zonas y los sitios eligen el suyo con `floor`; en uno generado, el del sitio gana al de la zona.
+
+## Mapas generados (`zones.json` y `places.json`)
+
+El máster elige una zona y un sitio, y sale un mapa al azar. La zona pone el terreno que hay por allí; el sitio, el tamaño, las paredes y cuánto se nota la zona. Los dos llevan `name`, `description` y `features`, que se colocan en orden: primero las del sitio y luego las de la zona.
+
+| Campo de `places.json` | Qué hace |
+| --- | --- |
+| `width`, `height` | Casillas que mide, de 6 a 16 |
+| `zoneShare` | De 0 (dentro no se nota la zona) a 1 |
+
+| Campo de cada `features` | Qué hace |
+| --- | --- |
+| `terrain` | Id de `terrain.json` |
+| `shape` | `scatter` (casillas sueltas), `patch` (manchas), `river` (de arriba abajo, con dos pasos), `shore` (el borde de arriba o el de abajo), `rooms` (paredes con puertas), `sides` (casas y callejones arriba y abajo) o `ring` (todo el borde) |
+| `amount` | En `scatter` y `patch`, qué parte del mapa ocupa, de 0 a 1 |
+| `size` | `[mínimo, máximo]`: casillas de cada mancha, ancho del río o la orilla, o fondo de las casas |
+| `rooms` | Cuántas salas |
+| `chance` | Con qué probabilidad sale, de 0 a 1 (siempre si falta) |
+
+El generador descarta cada casilla que partiría el mapa, lo llenaría demasiado o dejaría un paso de una sola, así que puede salir algo menos de lo pedido.
 
 ## Equipo inicial (`classes.json`)
 

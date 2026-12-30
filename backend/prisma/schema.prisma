@@ -343,7 +343,8 @@ model Combat {
 
   objectives Json? // lo que hay que conseguir en mitad del combate (combat.objectives.ts:Objective[])
   pvp        Json? // reglas de un combate entre jugadores (combat.pvp.ts:PvpRules); null = contra enemigos
-  terrain    Json? // lo que hay en cada casilla: diez filas como las de content/maps.json (combat.terrain.ts); null = suelo llano
+  terrain    Json? // lo que hay en cada casilla: filas como las de content/maps.json, que dicen también lo que mide el mapa (combat.terrain.ts); null = suelo llano de 10×10
+  floor      String? // con qué suelo se pinta (content/floors.json): solo es dibujo; null = el de siempre
 
   participants CombatParticipant[]
   log          CombatLogEntry[]

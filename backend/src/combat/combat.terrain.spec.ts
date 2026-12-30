@@ -21,6 +21,7 @@ describe('contenido', () => {
 
   it.each([
     ['le faltan filas', ['..........']],
+    ['es demasiado grande', Array(17).fill('.'.repeat(17))],
     ['una fila es corta', [...Array(9).fill('..........'), '...']],
     ['hay un símbolo desconocido', [...Array(9).fill('..........'), '....?.....']],
     ['no es un mapa', 'nada'],

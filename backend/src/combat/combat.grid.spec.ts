@@ -66,7 +66,7 @@ describe('placeCombatants', () => {
     const cells = placeCombatants(chars, enemies, { c3: { x: 8, y: 0 }, e0: { x: 0, y: 0 }, e1: { x: 0, y: 0 }, c1: { x: 40, y: 2 } });
     expect(cells.c3).toEqual({ x: 8, y: 0 });
     expect(cells.e0).toEqual({ x: 0, y: 0 });
-    expect(Object.values(cells).every(isInsideMap)).toBe(true);
+    expect(Object.values(cells).every((c) => isInsideMap(c))).toBe(true);
     expect(new Set(Object.values(cells).map((c) => `${c.x},${c.y}`)).size).toBe(49);
   });
 });

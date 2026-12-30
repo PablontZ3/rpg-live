@@ -1,3 +1,4 @@
+import { MAX_MAP_SIZE } from '../combat.grid';
 import { PvpSetup } from '../combat.pvp';
 import { IsIn, IsInt, IsOptional, IsString, IsUUID, Min, Max } from 'class-validator';
 
@@ -23,6 +24,10 @@ export class StartCombatDto {
 
   @IsOptional()
   terrain?: string[]; // lo que hay en cada casilla; lo comprueba combat.terrain.ts:terrainProblem
+
+  @IsOptional()
+  @IsString()
+  floor?: string; // con qué suelo se pinta el mapa: content/floors.json
 
   @IsOptional()
   pvp?: PvpSetup; // combate entre jugadores, sin enemigos ni NPC; lo comprueba combat.pvp.ts:pvpProblem
@@ -51,12 +56,12 @@ export class MoveDto {
 
   @IsInt()
   @Min(0)
-  @Max(9)
+  @Max(MAX_MAP_SIZE - 1) // lo que mide este mapa lo comprueba el servicio
   toX: number;
 
   @IsInt()
   @Min(0)
-  @Max(9)
+  @Max(MAX_MAP_SIZE - 1) // lo que mide este mapa lo comprueba el servicio
   toY: number;
 }
 

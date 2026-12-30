@@ -8,7 +8,7 @@ import { ParticipantIcon } from './ParticipantIcon';
 import { teamStyle } from '@/lib/teams';
 import { cellKey } from '@/lib/grid';
 import { Ground, describeTerrain } from '@/lib/terrain';
-import { TerrainLegend, TerrainTile } from './TerrainTile';
+import { CellBackground, TerrainLegend } from './TerrainTile';
 import { paintWith } from '@/lib/paint';
 import { CombatObjective } from '@/lib/types';
 
@@ -30,11 +30,11 @@ interface CombatGridProps {
   area?: { cells: Set<string>; struck: Set<string> };
   /** Casillas que hay que mirar: las que acaban de cambiar */
   marked?: Set<string>;
-  width?: number;
-  height?: number;
 }
 
-export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, onPaint, objectives, changes, area, marked, ground, width = 10, height = 10 }: CombatGridProps) {
+export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, onPaint, objectives, changes, area, marked, ground }: CombatGridProps) {
+  const { width, height } = ground ?? { width: 10, height: 10 };
+  const isWide = width > 10; // en el móvil, las casillas quedan pequeñas para el nombre: se deja solo el dibujo
   const own = participants.find((p) => p.id === ownParticipantId);
   const shortNames = mapNames(participants.map(participantName));
   const cells = Array.from({ length: width * height });
@@ -51,7 +51,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
         className="grid gap-0.5 sm:gap-1 bg-stone-950 p-1 sm:p-2 rounded-sm border border-stone-700 mx-auto"
         style={{
           gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))`,
-          maxWidth: '500px',
+          maxWidth: `${Math.max(500, width * 42)}px`,
           aspectRatio: `${width} / ${height}`
         }}
       >
@@ -101,7 +101,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                   : inArea
                   ? 'border-ember-600 bg-ember-600/30'
                   : 'border-stone-800 bg-stone-900'
-              } ${onPaint ? 'cursor-crosshair select-none hover:border-gold-500' : ''} ${marked?.has(cellKey(x, y)) ? 'ring-2 ring-gold-500' : ''} ${isStruck ? 'ring-2 ring-gold-500 !bg-ember-600/50' : ''}`}
+              } ${onPaint ? 'cursor-crosshair select-none hover:border-gold-500' : ''} ${marked?.has(cellKey(x, y)) ? 'ring-2 ring-gold-500' : ''} ${isWide && participant && participant.id === ownParticipantId ? 'max-sm:ring-1 max-sm:ring-parchment-100' : ''} ${isStruck ? 'ring-2 ring-gold-500 !bg-ember-600/50' : ''}`}
               title={
                 participant
                   ? `${name} (${entity?.currentHp} HP) en (${x}, ${y})`
@@ -109,8 +109,8 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
               }
             >
               {/* Detrás de lo demás, y encima el color que tendría la casilla: que se vea quién hay y adónde se llega */}
-              {terrain && <TerrainTile terrain={terrain} className="absolute inset-0 -z-20 w-full h-full" />}
-              {terrain && <span aria-hidden className={`absolute inset-0 -z-10 ${participant ? 'bg-stone-950/60' : inArea ? 'bg-ember-600/40' : isClickable ? 'bg-arcane-400/40 hover:bg-arcane-400/60' : ''}`} />}
+              {ground && <CellBackground ground={ground} x={x} y={y} />}
+              {(terrain || ground?.floor) && <span aria-hidden className={`absolute inset-0 -z-10 ${participant ? 'bg-stone-950/60' : inArea ? 'bg-ember-600/40' : isClickable ? 'bg-arcane-400/40 hover:bg-arcane-400/60' : ''}`} />}
               {!!change && <span key={changes!.beat} aria-hidden className={`absolute inset-0 z-20 flex items-center justify-center font-bold text-sm sm:text-lg text-parchment-100 pointer-events-none opacity-0 animate-hit ${change < 0 ? 'bg-ember-500/80' : 'bg-arcane-500/80'}`}>{change < 0 ? `−${-change}` : `+${change}`}</span>}
               {objective && <span aria-label={`Objetivo: ${objective.name}`} className={`text-gold-500 leading-none ${participant ? 'absolute top-0 left-0 z-10 p-px text-[10px] bg-stone-950/80' : 'text-lg sm:text-2xl'}`}>⚑</span>}
               {participant && (
@@ -119,11 +119,11 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                     isDead ? 'text-parchment-700' : team ? team.text : isFriendly ? 'text-arcane-400' : isNpc ? 'text-parchment-300' : 'text-ember-400'
                   }`}
                 >
-                  <ParticipantIcon participant={participant} className={`block mx-auto w-[62%] aspect-square ${isDead ? 'grayscale opacity-30' : ''}`} />
+                  <ParticipantIcon participant={participant} className={`block mx-auto ${isWide ? 'w-[85%] sm:w-[62%]' : 'w-[62%]'} aspect-square ${isDead ? 'grayscale opacity-30' : ''}`} />
                   {isDead && <span className="absolute inset-0 flex items-center justify-center pb-2 text-lg sm:text-2xl text-parchment-500">✕</span>}
                   {/* El símbolo del bando, para no depender solo del color */}
                   {!isCharacter && !isDead && <span className="absolute top-0 right-0 text-[8px] sm:text-[10px] leading-none p-px bg-stone-950/80 rounded-bl-sm">{participant.isAlly || isNpc ? '◆' : '▲'}{number}</span>}
-                  <span className={`block truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
+                  <span className={`${isWide ? 'hidden sm:block' : 'block'} truncate text-[9px] ${participant.id === ownParticipantId ? 'underline' : ''}`}>
                     {shortNames[participants.indexOf(participant)]}
                   </span>
                 </div>

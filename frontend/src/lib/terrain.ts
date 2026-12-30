@@ -21,14 +21,41 @@ export interface BattleMap {
   id: string;
   name: string;
   description: string;
+  floor?: string;
   rows: string[];
+}
+
+/** Una región de backend/content/zones.json: qué terreno hay por allí */
+export interface MapZone {
+  id: string;
+  name: string;
+  description: string;
+}
+
+/** Un tipo de sitio de backend/content/places.json: cuánto mide el mapa y cuánto se nota la zona */
+export interface MapPlace extends MapZone {
+  width: number;
+  height: number;
+  zoneShare: number;
+}
+
+/** Con qué se pinta el suelo (backend/content/floors.json). Solo es dibujo: no cambia ninguna regla */
+export interface Floor {
+  id: string;
+  name: string;
+  color: string;
+  accent: string;
+  pattern: string;
 }
 
 interface Cell { x: number; y: number }
 
 export const FLOOR = '.';
-export const BARE_MAP: string[] = Array(MAP_SIZE).fill(FLOOR.repeat(MAP_SIZE));
-export const isBare = (rows: string[]) => rows.every((row) => row === BARE_MAP[0]);
+export const bareMap = (width: number, height: number): string[] => Array(height).fill(FLOOR.repeat(width));
+/** El de siempre, cuando nadie elige otro */
+export const BARE_MAP = bareMap(MAP_SIZE, MAP_SIZE);
+export const isBare = (rows: string[]) => rows.every((row) => [...row].every((symbol) => symbol === FLOOR));
+export const sameSize = (a: string[], b: string[]) => a.length === b.length && a[0].length === b[0].length;
 
 /** El mismo mapa con otra cosa en esa casilla */
 export function paint(rows: string[], x: number, y: number, symbol: string): string[] {
@@ -37,9 +64,19 @@ export function paint(rows: string[], x: number, y: number, symbol: string): str
 
 export class Ground {
   private readonly kinds: Map<string, Terrain>;
+  /** Cuántas casillas mide el mapa */
+  readonly width: number;
+  readonly height: number;
 
-  constructor(private readonly rows: string[] | null, kinds: Terrain[]) {
+  constructor(private readonly rows: string[] | null, kinds: Terrain[], readonly floor?: Floor) {
     this.kinds = new Map(rows ? kinds.map((k) => [k.symbol, k]) : []);
+    this.width = rows?.[0]?.length ?? MAP_SIZE;
+    this.height = rows?.length ?? MAP_SIZE;
+  }
+
+  /** Si esa casilla está dentro del mapa */
+  has({ x, y }: Cell): boolean {
+    return x >= 0 && y >= 0 && x < this.width && y < this.height;
   }
 
   at(cell: Cell): Terrain | undefined {

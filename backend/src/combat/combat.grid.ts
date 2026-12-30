@@ -3,7 +3,18 @@
  */
 import type { Ground } from './combat.terrain';
 
+/** Lo que mide de ancho y de alto un mapa sin terreno. Los que lo llevan miden lo que midan sus filas */
 export const MAP_SIZE = 10;
+/** Con menos no cabe la gente, y con más las casillas no se pueden tocar en un móvil */
+export const MIN_MAP_SIZE = 6;
+export const MAX_MAP_SIZE = 16;
+
+export interface MapSize {
+  width: number;
+  height: number;
+}
+
+const DEFAULT_SIZE: MapSize = { width: MAP_SIZE, height: MAP_SIZE };
 
 export interface Cell {
   x: number;
@@ -14,15 +25,20 @@ export function manhattan(a: Cell, b: Cell): number {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
 }
 
-export function isInsideMap(cell: Cell): boolean {
-  return [cell.x, cell.y].every((n) => Number.isInteger(n) && n >= 0 && n < MAP_SIZE);
+export function isInsideMap({ x, y }: Cell, { width, height }: MapSize = DEFAULT_SIZE): boolean {
+  return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && y >= 0 && x < width && y < height;
+}
+
+/** Todas las casillas, de izquierda a derecha y de arriba abajo */
+export function allCells({ width, height }: MapSize = DEFAULT_SIZE): Cell[] {
+  return Array.from({ length: width * height }, (_, i) => ({ x: i % width, y: Math.floor(i / width) }));
 }
 
 export function isOccupied(cell: Cell, occupied: Cell[]): boolean {
   return occupied.some((o) => o.x === cell.x && o.y === cell.y);
 }
 
-const keyOf = (cell: Cell) => cell.y * MAP_SIZE + cell.x;
+const keyOf = (cell: Cell) => cell.y * MAX_MAP_SIZE + cell.x;
 
 /** Quién y qué estorba: a los que están en pie no se les atraviesa; sobre un personaje o NPC caído se pasa, pero no se acaba */
 export interface Obstacles {
@@ -70,7 +86,7 @@ function routesFrom(from: Cell, { standing, ground }: Obstacles): Route[] {
       routes.push(route);
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const cell = { x: route.cell.x + dx, y: route.cell.y + dy };
-        if (!isInsideMap(cell) || closed.has(keyOf(cell)) || ground?.blocks(cell)) continue;
+        if (!isInsideMap(cell, ground) || closed.has(keyOf(cell)) || ground?.blocks(cell)) continue;
         const next = { cell, steps: steps + (ground?.cost(cell) ?? 1), harms: route.harms + (ground?.harm(cell) ? 1 : 0), previous: route };
         if (next.harms < (fewestHarms.get(keyOf(cell)) ?? Infinity)) (queue[next.steps] ??= []).push(next);
       }
@@ -162,7 +178,7 @@ export function cellToShoot(from: Cell, target: Cell, range: number, threats: Ce
 
 /** Todas las casillas, y de ellas las libres donde alguien puede aparecer: sin muros y, si hay otras, sin lava */
 function openCells(occupied: Cell[], ground?: Ground): Cell[] {
-  const cells = Array.from({ length: MAP_SIZE ** 2 }, (_, i) => ({ x: i % MAP_SIZE, y: Math.floor(i / MAP_SIZE) }))
+  const cells = allCells(ground)
     .filter((cell) => !isOccupied(cell, occupied) && !ground?.blocks(cell));
   const safe = cells.filter((cell) => !ground?.harm(cell));
   return safe.length > 0 ? safe : cells;
@@ -204,18 +220,19 @@ export function placeTeams(teams: string[][], manual: Record<string, Cell>, grou
   };
   for (const id of teams.flat()) {
     const cell = manual[id];
-    if (cell && isInsideMap(cell) && !isOccupied(cell, taken) && !ground?.blocks(cell)) place(id, cell);
+    if (cell && isInsideMap(cell, ground) && !isOccupied(cell, taken) && !ground?.blocks(cell)) place(id, cell);
   }
 
   // El borde, casilla a casilla en el sentido del reloj desde el centro de la izquierda
-  const last = MAP_SIZE - 1;
-  const corners = [{ x: 0, y: last }, { x: 0, y: 0 }, { x: last, y: 0 }, { x: last, y: last }];
+  const { width, height } = ground ?? DEFAULT_SIZE;
+  const [right, bottom] = [width - 1, height - 1];
+  const corners = [{ x: 0, y: bottom }, { x: 0, y: 0 }, { x: right, y: 0 }, { x: right, y: bottom }];
   const border = corners.flatMap((from, side) => {
     const to = corners[(side + 1) % 4];
-    return Array.from({ length: last }, (_, i) => ({ x: from.x + Math.sign(to.x - from.x) * i, y: from.y + Math.sign(to.y - from.y) * i }));
+    return Array.from({ length: Math.abs(to.x - from.x) + Math.abs(to.y - from.y) }, (_, i) => ({ x: from.x + Math.sign(to.x - from.x) * i, y: from.y + Math.sign(to.y - from.y) * i }));
   });
   teams.forEach((team, i) => {
-    const anchor = border[(Math.floor(MAP_SIZE / 2) + Math.round((i * border.length) / teams.length)) % border.length];
+    const anchor = border[(Math.floor(height / 2) + Math.round((i * border.length) / teams.length)) % border.length];
     for (const id of team) {
       if (result[id]) continue;
       const cell = nearestFreeCell(anchor, taken, ground);
@@ -228,7 +245,7 @@ export function placeTeams(teams: string[][], manual: Record<string, Cell>, grou
 
 /**
  * Coloca a los combatientes: respeta las posiciones manuales válidas y reparte
- * al resto en casillas libres (personajes en x=0-2, enemigos en x=7-9).
+ * al resto en casillas libres (personajes en las tres columnas de la izquierda, enemigos en las tres de la derecha).
  */
 export function placeCombatants(
   characterIds: string[],
@@ -239,6 +256,7 @@ export function placeCombatants(
 ): Record<string, Cell> {
   const result: Record<string, Cell> = {};
   const taken: Cell[] = [];
+  const { width, height } = ground ?? DEFAULT_SIZE;
   const place = (id: string, cell: Cell) => {
     result[id] = { x: cell.x, y: cell.y };
     taken.push(cell);
@@ -246,7 +264,7 @@ export function placeCombatants(
 
   for (const id of [...characterIds, ...enemyIds]) {
     const cell = manual[id];
-    if (cell && isInsideMap(cell) && !isOccupied(cell, taken) && !ground?.blocks(cell)) place(id, cell);
+    if (cell && isInsideMap(cell, ground) && !isOccupied(cell, taken) && !ground?.blocks(cell)) place(id, cell);
   }
 
   const autoPlace = (ids: string[], firstColumn: number) => {
@@ -255,10 +273,10 @@ export function placeCombatants(
     const zone: Cell[] = [];
     const rest: Cell[] = [];
     for (let i = 0; i < 3; i++) {
-      for (let y = 0; y < MAP_SIZE; y++) zone.push({ x: firstColumn + ((offset + y + i) % 3), y });
+      for (let y = 0; y < height; y++) zone.push({ x: firstColumn + ((offset + y + i) % 3), y });
     }
-    for (let x = 0; x < MAP_SIZE; x++) {
-      for (let y = 0; y < MAP_SIZE; y++) rest.push({ x, y });
+    for (let x = 0; x < width; x++) {
+      for (let y = 0; y < height; y++) rest.push({ x, y });
     }
     const dry = (cell: Cell) => !ground?.harm(cell) && !ground?.hampers(cell);
     const safe = (cell: Cell) => !ground?.harm(cell);
@@ -271,7 +289,7 @@ export function placeCombatants(
     }
   };
   autoPlace(characterIds, 0);
-  autoPlace(enemyIds, 7);
+  autoPlace(enemyIds, width - 3);
 
   return result;
 }

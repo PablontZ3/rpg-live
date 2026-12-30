@@ -1,4 +1,4 @@
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsOptional, IsString } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsOptional, IsString, MaxLength } from 'class-validator';
 import { IsName } from '../../common/validators/text';
 import { DIFFICULTIES, Difficulty } from '../encounter.rules';
 
@@ -16,6 +16,19 @@ export class SaveEncounterDto {
   @ArrayMaxSize(MAX_ENCOUNTER_ENEMIES, { message: `Un encuentro no puede tener más de ${MAX_ENCOUNTER_ENEMIES} enemigos.` })
   @IsString({ each: true })
   enemyInstanceIds: string[];
+}
+
+/** Un mapa de pelea para ese lugar. Con la misma semilla sale siempre el mismo */
+export class GenerateMapDto {
+  @IsString()
+  zone: string;
+
+  @IsString()
+  place: string;
+
+  @IsString()
+  @MaxLength(100)
+  seed: string;
 }
 
 export class LoadEncounterDto {

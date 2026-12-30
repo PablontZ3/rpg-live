@@ -32,7 +32,7 @@ const DEFAULTS: Record<string, Row> = {
   inventoryItem: { quantity: 1, equippedSlot: null, definition: null },
   enemyInstance: { isAlive: true },
   statusEffectInstance: { magnitude: 0 },
-  combat: { round: 1, turnIndex: 0, turnStarted: false, pvp: null, terrain: null, outcome: null, summary: null },
+  combat: { round: 1, turnIndex: 0, turnStarted: false, pvp: null, terrain: null, floor: null, outcome: null, summary: null },
   combatParticipant: {
     characterId: null, enemyId: null, npcId: null, movementLeft: 0, usedMainAction: false, usedSecondaryAction: false,
     team: null, isAlly: false, isSummon: false, summonTurnsLeft: null, posX: null, posY: null, maxHp: null, leftAs: null, damageSinceTurn: 0,

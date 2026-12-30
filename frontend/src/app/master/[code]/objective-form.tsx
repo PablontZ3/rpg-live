@@ -5,10 +5,10 @@ import { STAT_LABELS } from '@/lib/itemStats';
 import { CombatObjective } from '@/lib/types';
 
 const FIELD = 'bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm';
-const COLUMNS = Array.from({ length: 10 }, (_, i) => i);
+const upTo = (length: number) => Array.from({ length }, (_, i) => i);
 
 /** Algo que conseguir en este combate. Los límites los pone backend/src/combat/combat.objectives.ts */
-export function ObjectiveForm({ onAdd }: { onAdd: (objective: Omit<CombatObjective, 'id' | 'done'>) => void }) {
+export function ObjectiveForm({ onAdd, rows }: { onAdd: (objective: Omit<CombatObjective, 'id' | 'done'>) => void; rows: string[] }) {
   const [name, setName] = useState('');
   const [needed, setNeeded] = useState('1');
   const [stat, setStat] = useState('');
@@ -45,12 +45,12 @@ export function ObjectiveForm({ onAdd }: { onAdd: (objective: Omit<CombatObjecti
           <label className="flex items-center gap-2">Dónde
             <select aria-label="Columna" value={column} onChange={(e) => setColumn(e.target.value)} className={FIELD}>
               <option value="">En cualquier sitio</option>
-              {COLUMNS.map((n) => <option key={n} value={n}>Columna {n}</option>)}
+              {upTo(rows[0].length).map((n) => <option key={n} value={n}>Columna {n}</option>)}
             </select>
           </label>
           {column !== '' && (
             <select aria-label="Fila" value={row} onChange={(e) => setRow(e.target.value)} className={FIELD}>
-              {COLUMNS.map((n) => <option key={n} value={n}>Fila {n}</option>)}
+              {upTo(rows.length).map((n) => <option key={n} value={n}>Fila {n}</option>)}
             </select>
           )}
         </div>

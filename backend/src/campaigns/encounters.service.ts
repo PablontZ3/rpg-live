@@ -3,7 +3,8 @@ import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { AccessService } from '../access/access.service';
 import { GameLockService } from '../realtime/game-lock.service';
-import { PlaceEnemiesDto, ProposeEncounterDto, SaveEncounterDto } from './dto/encounter.dto';
+import { GenerateMapDto, PlaceEnemiesDto, ProposeEncounterDto, SaveEncounterDto } from './dto/encounter.dto';
+import { generateMap } from '../combat/combat.mapgen';
 import { proposeEnemies } from './encounter.rules';
 import { isNumbered, nextEnemyName } from './enemy-names';
 
@@ -27,6 +28,11 @@ export class EncountersService {
   async list(masterId: string) {
     const saved = await this.prisma.savedEncounter.findMany({ where: { masterId }, orderBy: { name: 'asc' } });
     return saved.map(({ id, name, enemies }) => ({ id, name, enemies: enemies as unknown as SavedEnemy[] }));
+  }
+
+  map(dto: GenerateMapDto): { rows: string[]; floor: string | null } {
+    const [zone, place] = [this.content.findById('zones', dto.zone), this.content.findById('places', dto.place)];
+    return { rows: generateMap(zone, place, dto.seed, this.content.findAll('terrain')), floor: place.floor ?? zone.floor ?? null };
   }
 
   /** Con el nombre de uno que ya existe, lo sustituye */

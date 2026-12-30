@@ -95,6 +95,25 @@ describe('el terreno en un combate', () => {
     expect(message).toContain('al pisar lava y cae');
   });
 
+  it('un mapa grande se anda entero, y en mitad del combate no cambia de tamaño', async () => {
+    const field = (symbol = '.') => [...Array(11).fill('.'.repeat(14)), `${'.'.repeat(13)}${symbol}`];
+    const { game, combatId, me } = await fight(field(), cell(9, 9), cell(0, 0));
+    expect(game.db.rows('combat')[0].terrain).toEqual(field());
+    expect(await game.movement.manualMove(combatId, me().id, 11, 11)).toMatchObject({ posX: 11, posY: 11 });
+    await expect(game.movement.manualMove(combatId, me().id, 11, 12)).rejects.toThrow('14×12');
+    await expect(game.movement.relocate(combatId, me().id, 14, 0)).rejects.toThrow('14×12');
+    await expect(game.movement.setTerrain(combatId, map(), 'Encoge')).rejects.toThrow('tamaño');
+    await game.movement.setTerrain(combatId, field('~'), 'Llueve');
+    await game.movement.setTerrain(combatId, null, 'Escampa');
+    expect(game.db.rows('combat')[0].terrain).toEqual(field());
+  });
+
+  it('en un mapa pequeño nadie sale de él', async () => {
+    const { game, combatId, me } = await fight(Array(8).fill('........'), cell(0, 0), cell(7, 7));
+    await expect(game.movement.manualMove(combatId, me().id, 8, 0)).rejects.toThrow('8×8');
+    await expect(game.movement.relocate(combatId, me().id, 0, 8)).rejects.toThrow('8×8');
+  });
+
   it('un suceso cambia el terreno y dice qué ha pasado', async () => {
     const { game, combatId } = await fight(map('..!.......'), cell(0, 0), cell(9, 9));
     expect(await game.movement.setTerrain(combatId, map('..#.......'), 'Se derrumba la torre')).toBe('Se derrumba la torre. El terreno cambia.');

@@ -5,9 +5,10 @@ import { mapNames } from '@/lib/combat';
 import { useGround } from '@/hooks/useGround';
 import { paintWith } from '@/lib/paint';
 import { paint } from '@/lib/terrain';
-import { TerrainLegend, TerrainTile } from '@/components/shared/TerrainTile';
+import { CellBackground, TerrainLegend } from '@/components/shared/TerrainTile';
 import { PortraitIcon } from '@/components/shared/CharacterPortrait';
 import { EnemyIcon, NpcIcon } from '@/components/shared/ParticipantIcon';
+import { MapGenerator } from './map-generator';
 import { TerrainPicker } from './terrain-picker';
 
 type ParticipantType = 'character' | 'npc' | 'enemy';
@@ -29,14 +30,15 @@ interface TacticalGridProps {
   onPositionChange: (positions: Record<string, { x: number; y: number }>) => void;
   terrain: string[];
   onTerrainChange: (change: (rows: string[]) => string[]) => void;
+  /** Id del suelo con el que se pinta; '' = el de siempre */
+  floor: string;
+  onFloorChange: (floor: string) => void;
+  token: string;
 }
 
-const MAP_WIDTH = 10;
-const MAP_HEIGHT = 10;
-
-export function TacticalGrid({ characters, npcs = [], enemies, positions, onPositionChange, terrain, onTerrainChange }: TacticalGridProps) {
+export function TacticalGrid({ characters, npcs = [], enemies, positions, onPositionChange, terrain, onTerrainChange, floor, onFloorChange, token }: TacticalGridProps) {
   const [brush, setBrush] = useState<string | null>(null);
-  const ground = useGround(terrain);
+  const ground = useGround(terrain, floor);
   const [dragging, setDragging] = useState<{ id: string; name: string; type: ParticipantType } | null>(null);
 
   const allParticipants = [
@@ -84,15 +86,16 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
 
   return (
     <div className="space-y-3">
-      <TerrainPicker rows={terrain} onChange={(rows) => onTerrainChange(() => rows)} brush={brush} onBrush={(symbol) => { setBrush(symbol); setDragging(null); }} />
+      <MapGenerator rows={terrain} onChange={(rows, floor) => { onTerrainChange(() => rows); onFloorChange(floor); setBrush(null); }} token={token} />
+      <TerrainPicker resizable floor={floor} onFloor={onFloorChange} rows={terrain} onChange={(rows) => onTerrainChange(() => rows)} brush={brush} onBrush={(symbol) => { setBrush(symbol); setDragging(null); }} />
       <p className="text-xs text-parchment-500">
         {brush ? 'Toca las casillas que quieras pintar o, con el ratón, arrastra por ellas. ' : ''}Arrastra personajes, NPC y enemigos al mapa, o toca uno y luego la casilla. Lo que no coloques se posicionará automáticamente.
       </p>
 
-      <div className="grid grid-cols-10 gap-0.5 bg-stone-950 p-2 rounded-sm border border-stone-700" style={{ aspectRatio: '1' }}>
-        {Array.from({ length: MAP_WIDTH * MAP_HEIGHT }).map((_, idx) => {
-          const x = idx % MAP_WIDTH;
-          const y = Math.floor(idx / MAP_WIDTH);
+      <div className="grid gap-0.5 bg-stone-950 p-1 sm:p-2 rounded-sm border border-stone-700" style={{ gridTemplateColumns: `repeat(${ground.width}, minmax(0, 1fr))`, aspectRatio: `${ground.width} / ${ground.height}` }}>
+        {Array.from({ length: ground.width * ground.height }).map((_, idx) => {
+          const x = idx % ground.width;
+          const y = Math.floor(idx / ground.width);
           const participant = getParticipantAt(x, y);
           const kind = ground.at({ x, y });
 
@@ -108,8 +111,8 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
               {...(brush && paintWith(() => onTerrainChange((rows) => paint(rows, x, y, brush))))}
               title={participant ? participant.name : `${kind ? `${kind.name} ` : ''}(${x}, ${y})`}
             >
-              {kind && <TerrainTile terrain={kind} className="absolute inset-0 -z-20 w-full h-full" />}
-              {kind && participant && <span aria-hidden className="absolute inset-0 -z-10 bg-stone-950/60" />}
+              <CellBackground ground={ground} x={x} y={y} />
+              {(kind || ground.floor) && participant && <span aria-hidden className="absolute inset-0 -z-10 bg-stone-950/60" />}
               {participant && (
                 <span
                   className={`absolute inset-0 flex flex-col items-center justify-center text-center leading-none p-0.5 ${

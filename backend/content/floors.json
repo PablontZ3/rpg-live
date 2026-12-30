@@ -1,0 +1,12 @@
+[
+  { "id": "grass", "name": "Hierba", "color": "#2c3d20", "accent": "#486231", "pattern": "tufts" },
+  { "id": "leaves", "name": "Hojarasca", "color": "#2b2d18", "accent": "#5a4a22", "pattern": "tufts" },
+  { "id": "sand", "name": "Arena", "color": "#5a4b2f", "accent": "#77643f", "pattern": "dots" },
+  { "id": "mud", "name": "Barro", "color": "#33291c", "accent": "#4b3e2a", "pattern": "dots" },
+  { "id": "snow", "name": "Nieve", "color": "#59646c", "accent": "#76838c", "pattern": "dots" },
+  { "id": "stone", "name": "Roca", "color": "#34332f", "accent": "#4b4943", "pattern": "cracks" },
+  { "id": "ash", "name": "Ceniza", "color": "#26201f", "accent": "#50302a", "pattern": "cracks" },
+  { "id": "cobbles", "name": "Adoquines", "color": "#35332f", "accent": "#504c45", "pattern": "bricks" },
+  { "id": "slabs", "name": "Losas", "color": "#2f3135", "accent": "#474a50", "pattern": "slabs" },
+  { "id": "wood", "name": "Madera", "color": "#3d2a1a", "accent": "#573d26", "pattern": "planks" }
+]

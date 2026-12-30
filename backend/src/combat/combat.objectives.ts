@@ -4,7 +4,7 @@
  * y cada intento es la acción principal de quien lo hace.
  */
 import { MainStatKey, statAbbr } from './combat.formulas';
-import { MAP_SIZE, manhattan } from './combat.grid';
+import { MapSize, isInsideMap, manhattan } from './combat.grid';
 import { CHECK_STATS, MAX_DIFFICULTY } from '../dice/check.rules';
 
 export const MAX_OBJECTIVES = 5;
@@ -35,12 +35,12 @@ export interface ObjectiveSetup {
 const isBetween = (n: unknown, min: number, max: number): n is number => Number.isInteger(n) && (n as number) >= min && (n as number) <= max;
 
 /** Qué está mal en lo que pide el máster, o null */
-export function objectiveProblem({ stat, difficulty, needed, posX, posY }: ObjectiveSetup): string | null {
+export function objectiveProblem({ stat, difficulty, needed, posX, posY }: ObjectiveSetup, map?: MapSize): string | null {
   if (!isBetween(needed, 1, MAX_TIMES)) return `Las veces van de 1 a ${MAX_TIMES}.`;
   if (stat != null && !CHECK_STATS.includes(stat as MainStatKey)) return 'Ese atributo no existe.';
   if (stat != null && !isBetween(difficulty, 1, MAX_DIFFICULTY)) return `La dificultad va de 1 a ${MAX_DIFFICULTY}.`;
   const placed = posX != null || posY != null;
-  if (placed && !(isBetween(posX, 0, MAP_SIZE - 1) && isBetween(posY, 0, MAP_SIZE - 1))) return 'Esa casilla no está en el mapa.';
+  if (placed && !isInsideMap({ x: posX as number, y: posY as number }, map)) return 'Esa casilla no está en el mapa.';
   return null;
 }
 
