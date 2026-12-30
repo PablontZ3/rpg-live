@@ -9,7 +9,7 @@
     { "itemId": "spider_silk", "chance": 0.1 },
     { "itemId": "bandages", "chance": 0.1 }
   ] },
-  { "id": "beasts", "category": "Bestias", "goldPerXp": 0, "items": [
+  { "id": "beasts", "category": "Bestias", "goldPerXp": 0.15, "items": [
     { "itemId": "beast_fang", "chance": 0.4 },
     { "itemId": "wolf_pelt", "chance": 0.3 },
     { "itemId": "healing_herb", "chance": 0.1 },
@@ -28,7 +28,7 @@
     { "itemId": "fire_oil", "chance": 0.1 },
     { "itemId": "moonstone", "chance": 0.12 }
   ] },
-  { "id": "elementals", "category": "Elementales", "goldPerXp": 0, "items": [
+  { "id": "elementals", "category": "Elementales", "goldPerXp": 0.15, "items": [
     { "itemId": "starlight_dust", "chance": 0.15 },
     { "itemId": "elemental_core", "chance": 0.18 },
     { "itemId": "moonstone", "chance": 0.15 },
@@ -74,7 +74,7 @@
     { "itemId": "dragon_tooth", "chance": 1, "quantity": 2 },
     { "itemId": "dragon_helm", "chance": 0.3 }
   ] },
-  { "id": "plants", "category": "Plantas", "goldPerXp": 0, "items": [
+  { "id": "plants", "category": "Plantas", "goldPerXp": 0.15, "items": [
     { "itemId": "healing_herb", "chance": 0.6, "quantity": 2 },
     { "itemId": "living_wood", "chance": 0.35 },
     { "itemId": "antidote", "chance": 0.12 },

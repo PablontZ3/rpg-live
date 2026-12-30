@@ -22,7 +22,7 @@
     "name": "Pillo Callejero",
     "description": "La ciudad te crio a base de hambre y tejados. Sabes cuándo correr, por dónde, y qué tirar al suelo para que no te sigan.",
     "flavor": "Nadie mira a un niño que no pide nada.",
-    "statModifiers": { "dex": 1, "spd": 1 },
+    "statModifiers": { "dex": 2 },
     "items": [{"itemId": "smoke_bomb"}],
     "gold": 10
   },
@@ -78,7 +78,7 @@
     "name": "Ermitaño",
     "description": "Te fuiste a vivir donde no llegaban los caminos. Aprendiste de hierbas, de silencio y de ti.",
     "flavor": "El silencio también contesta, si le das tiempo.",
-    "statModifiers": { "con": 1, "wis": 1 },
+    "statModifiers": { "wis": 2 },
     "items": [{"itemId": "health_potion"}, {"itemId": "mana_potion"}, {"itemId": "antidote"}]
   },
   {
