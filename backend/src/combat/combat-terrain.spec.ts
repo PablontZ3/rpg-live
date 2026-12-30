@@ -119,4 +119,20 @@ describe('el terreno en un combate', () => {
     expect(await game.movement.setTerrain(combatId, map('..#.......'), 'Se derrumba la torre')).toBe('Se derrumba la torre. El terreno cambia.');
     expect(await game.movement.setTerrain(combatId, null, '¡Todo desaparece!')).toBe('¡Todo desaparece! El terreno cambia.');
   });
+
+  it('sin terreno, un enemigo tampoco pierde el turno yendo a por alguien rodeado por los suyos', async () => {
+    const game: Game = createGame(content);
+    const hero = async (name: string, classId: string) =>
+      (await game.characters.create('player', { name, classId, raceId: 'human', backgroundId: content.findAll('backgrounds')[0].id } as any)).id;
+    const [mage, front, side] = [await hero('Maga', 'mage'), await hero('Delante', 'warrior'), await hero('Al lado', 'warrior')];
+    // La araña prefiere a quien lleva menos armadura, que está en la esquina con los otros dos delante
+    game.db.insert('enemyInstance', { id: 'foe', enemyId: 'giant_spider', displayName: 'Araña', currentHp: 50, isAlive: true, campaignId: 'campaign' });
+    const combat = await game.lifecycle.startCombat({
+      campaignId: 'campaign', characterIds: [mage, front, side], enemyInstanceIds: ['foe'],
+      initialPositions: { [mage]: cell(0, 0), [front]: cell(1, 0), [side]: cell(0, 1), foe: cell(3, 0) }, initiativeModifiers: { [mage]: 100, [front]: -100, [side]: -100 },
+    });
+    await game.turns.playUntilCharacterTurn(combat.id);
+    const { turnLog } = await game.turns.endTurn(combat.id);
+    expect(['Delante', 'Al lado']).toContain(turnLog[0].targetName);
+  });
 });
