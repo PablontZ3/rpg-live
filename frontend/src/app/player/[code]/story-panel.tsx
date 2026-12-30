@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useVoice } from '@/hooks/useVoice';
+import { canInstall, useVoice } from '@/hooks/useVoice';
+import { VoiceControls } from '@/components/shared/VoiceButton';
 import { OlderButton } from '@/components/shared/OlderButton';
 import { isPendingDecision, optionLabel, votersOf } from '@/lib/votes';
 import { CampaignMember, GameEvent } from '@/lib/types';
@@ -19,7 +20,7 @@ interface StoryPanelProps {
 /** Lo que narra el máster: el último evento siempre a la vista y los anteriores plegados. */
 export function StoryPanel({ events, members, userId, className = '', onVote, onLoadOlder }: StoryPanelProps) {
   const [showAll, setShowAll] = useState(false);
-  const { on, speaking, toggle, sample, hush } = useVoice();
+  const { on, engine, speaking, paused, toggle, sample, showSettings } = useVoice();
   if (events.length === 0) return null;
   const visible = showAll ? events : events.slice(0, 1);
 
@@ -35,10 +36,10 @@ export function StoryPanel({ events, members, userId, className = '', onVote, on
             {showAll ? '▼ Ver solo lo último' : onLoadOlder ? '▶ Ver toda la historia' : `▶ Ver lo anterior (${events.length - 1})`}
           </button>
         )}
-        {speaking
-          ? <button onClick={hush} className="hover:text-parchment-300">⏹ Callar</button>
-          : <button onClick={() => sample({ text: events[0].text })} className="hover:text-parchment-300">🔊 Escuchar lo último</button>}
-        {!on && <button onClick={toggle} className="hover:text-parchment-300">Leérmelo siempre</button>}
+        <VoiceControls className="hover:text-parchment-300" />
+        {!speaking && !paused && <button onClick={() => sample({ text: events[0].text })} className="hover:text-parchment-300">🔊 Escuchar lo último</button>}
+        {!on && <button onClick={toggle} className="text-gold-500 hover:text-parchment-300">Leérmelo siempre</button>}
+        {on && engine === 'device' && canInstall() && <button onClick={() => showSettings(true)} className="hover:text-parchment-300">¿Quieres una mejora en la voz?</button>}
       </div>
     </section>
   );

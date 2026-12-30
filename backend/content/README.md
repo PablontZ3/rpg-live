@@ -293,7 +293,7 @@ Cómo suena un NPC o un enemigo cuando se lee en voz alta lo que el máster escr
 | Campo | Qué hace |
 | --- | --- |
 | `name` | Lo que elige el máster en el NPC |
-| `gender` | `female` o `male`: qué voz del aparato se busca |
+| `gender` | `female` o `male`: qué voz del dispositivo se busca |
 | `pitch`, `rate` | Tono y velocidad, de 0.5 a 2; 1 es lo normal, y con menos suena más grave o más lento |
 | `neural` | Cuáles de la voz descargable valen: 0 a 4 son de mujer y 5 a 9, de hombre. Con varias, cada nombre conserva siempre la misma |
 | `enemyCategories` | Los enemigos de esas categorías hablan con esta |

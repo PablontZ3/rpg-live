@@ -336,9 +336,9 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'La voz del máster',
         text: [
-          'Con el botón «Voz», arriba, se lee en voz alta lo que cuenta el máster y lo que dice por sus personajes, cada uno con su voz. Lo que te escribe en privado no se lee. Cada uno la enciende en su aparato, y «Callar» la para.',
-          'Usa la voz que trae tu aparato, y puedes elegir cuál, la velocidad y el volumen. En ordenador, las de Microsoft Edge suelen sonar más naturales que las de Chrome.',
-          'Si te suena robótica, ahí mismo puedes descargar otra una sola vez. Es grande, mejor con wifi, y en un móvil o un ordenador con poca potencia puede ir a tirones: entonces usa la del aparato.',
+          'Con el botón «Voz», arriba, se lee en voz alta lo que cuenta el máster y lo que dice por sus personajes, cada uno con su voz. Lo que te escribe en privado no se lee. Lo que hablan los jugadores y las tiradas tampoco. Cada uno la enciende en su dispositivo. Mientras lee puedes pausar, saltar al mensaje siguiente o callarla, y «Escuchar lo último» lo repite.',
+          'Usa la voz que trae tu dispositivo, y puedes elegir cuál, la velocidad y el volumen. En ordenador, las de Microsoft Edge suelen sonar más naturales que las de Chrome.',
+          'Si te suena robótica, toca «¿Quieres una mejora en la voz?» y descarga otra una sola vez, sin instalar nada. Es grande, mejor con wifi, y en un móvil o un ordenador con poca potencia puede ir a tirones: entonces usa la del dispositivo.',
         ],
       },
       {
@@ -402,7 +402,7 @@ export const GUIDE: GuideChapter[] = [
           'Si sois uno o dos, las escenas de combate te ofrecen añadir compañeros hasta ser tres. Luchan solos, crecen con el grupo y salen ya marcados al preparar el combate. Quedan en «NPC», y ahí los puedes quitar.',
           'En una tirada sale marcado quien mejor la hace, o todos si les toca a todos, y puedes cambiarlo. Si es una trampa, un botón quita la vida a quienes fallan. Si el grupo pierde un combate, haz un descanso largo y prepáralo otra vez con menos dificultad, o cuenta qué pasa tras la derrota.',
           'Cuando preguntas qué hacen, sus votos salen en la misma escena y ahí pulsas lo que ocurre. Lo que deciden y lo que consiguen en las tiradas cambia las escenas siguientes: te lo dice una nota y el combate se prepara ya con ello. En la última puedes completar la misión y contar un resumen con lo que decidieron, lo que intentaron y los combates que ganaron.',
-          'Nada es obligatorio: sáltate escenas, repítelas o inventa por el medio. Por dónde vas se guarda en la campaña, así que puedes seguir desde otro aparato. Al dejarla te pregunta si quitas también a sus personajes.',
+          'Nada es obligatorio: sáltate escenas, repítelas o inventa por el medio. Por dónde vas se guarda en la campaña, así que puedes seguir desde otro dispositivo. Al dejarla te pregunta si quitas también a sus personajes.',
         ],
       },
       {

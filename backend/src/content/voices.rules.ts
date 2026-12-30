@@ -6,7 +6,7 @@
 export interface Voice {
   id: string;
   name: string;
-  gender: 'female' | 'male'; // qué voz del aparato se busca
+  gender: 'female' | 'male'; // qué voz del dispositivo se busca
   pitch: number; // 1 = la suya; menos, más grave
   rate: number; // 1 = la suya; menos, más lenta
   neural: number[]; // cuáles valen de la voz descargable

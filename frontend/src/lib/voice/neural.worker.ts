@@ -88,7 +88,7 @@ async function fetchFile(file: VoiceFile): Promise<Uint8Array> {
 
 const keyOf = (file: VoiceFile) => `/voz/${file.sha256}`;
 
-/** Lo baja si no está ya en este aparato. Solo se guarda lo que coincide con su huella */
+/** Lo baja si no está ya en este dispositivo. Solo se guarda lo que coincide con su huella */
 async function ensure(cache: Cache, file: VoiceFile) {
   if (await cache.match(keyOf(file))) return count(file.size);
   const bytes = await fetchFile(file);
@@ -122,7 +122,7 @@ async function start() {
   letters = new Int32Array(await open(cache, 'letters'));
   styles = await open(cache, 'styles');
 
-  // Cuánto tarda este aparato decide cuánto se afina: que la voz no se quede esperando a la frase siguiente
+  // Cuánto tarda este dispositivo decide cuánto se afina: que la voz no se quede esperando a la frase siguiente
   await synthesize('Hola.', 0, 1); // la primera siempre es más lenta
   const from = performance.now();
   const sample = await synthesize('Las antorchas se apagan una a una.', 0, 1);

@@ -11,7 +11,7 @@ import { hashOf } from '@/lib/voice/tones';
 interface Settings {
   on: boolean;
   engine: 'device' | 'neural';
-  /** La voz del aparato que hace de narrador (`voiceURI`); sin nada, la mejor que haya */
+  /** La voz del dispositivo que hace de narrador (`voiceURI`); sin nada, la mejor que haya */
   deviceVoice: string | null;
   /** La de la voz descargable (`NEURAL_NAMES`) */
   neuralVoice: number;
@@ -23,11 +23,16 @@ type Download = 'none' | 'downloading' | 'loading' | 'ready' | 'failed';
 
 interface VoiceState extends Settings {
   speaking: boolean;
+  /** La ventana de ajustes, que se abre desde la cabecera o desde la historia */
+  settingsOpen: boolean;
+  showSettings: (settingsOpen: boolean) => void;
+  /** Parado a medias: lo que llegue espera */
+  paused: boolean;
   download: Download;
   /** De 0 a 1 */
   progress: number;
   problem: string | null;
-  /** Este aparato tarda más en preparar la voz que en decirla */
+  /** Este dispositivo tarda más en preparar la voz que en decirla */
   slow: boolean;
   /** Lee lo guardado y, si toca, prepara la voz descargada */
   load: () => void;
@@ -37,7 +42,12 @@ interface VoiceState extends Settings {
   say: (spoken: Spoken) => void;
   /** Lo lee ya, aunque la voz esté apagada: para probar cómo suena */
   sample: (spoken: Spoken) => void;
+  /** Para del todo y olvida lo que quedaba */
   hush: () => void;
+  pause: () => void;
+  resume: () => void;
+  /** Pasa al mensaje siguiente */
+  skip: () => void;
   install: () => void;
   uninstall: () => Promise<void>;
 }
@@ -54,7 +64,10 @@ export const canInstall = () => typeof window !== 'undefined' && window.isSecure
 
 let neural: NeuralVoice | null = null;
 let audio: AudioContext | null = null;
-let waiting: Spoken[] = [];
+/** Una frase, y de qué mensaje es: se saltan de mensaje en mensaje */
+type Piece = Spoken & { message: number };
+let waiting: Piece[] = [];
+let lastMessage = 0;
 let reading: AbortController | null = null;
 
 function remembered(): Settings {
@@ -95,7 +108,7 @@ export const useVoice = create<VoiceState>((set, get) => {
     });
   }
 
-  /** Deja lista una frase; lo que devuelve la hace sonar. Mientras la voz descargada no esté, lee la del aparato */
+  /** Deja lista una frase; lo que devuelve la hace sonar. Mientras la voz descargada no esté, lee la del dispositivo */
   function prepare(spoken: Spoken, signal: AbortSignal): () => Promise<void> {
     const { engine, download, deviceVoice, neuralVoice, rate, volume } = get();
     const onDevice = () => (hasDeviceVoice() ? speakOnDevice(spoken, deviceVoice, { rate, volume }, signal) : Promise.resolve());
@@ -114,27 +127,42 @@ export const useVoice = create<VoiceState>((set, get) => {
     };
   }
 
+  /** Lee por orden lo que espera. La frase que suena sigue la primera hasta que acaba: así, tras una pausa, se repite entera */
   async function read() {
-    if (reading) return;
+    if (reading || get().paused) return;
     const controller = new AbortController();
     reading = controller;
     set({ speaking: true });
-    let next: (() => Promise<void>) | null = null;
-    while (!controller.signal.aborted && (next || waiting.length > 0)) {
-      const now = next ?? prepare(waiting.shift()!, controller.signal);
-      const following = waiting.shift();
-      next = following ? prepare(following, controller.signal) : null; // se prepara mientras suena la anterior
+    const ready = new Map<Piece, () => Promise<void>>();
+    const prepared = (piece: Piece) => {
+      if (!ready.has(piece)) ready.set(piece, prepare(piece, controller.signal));
+      return ready.get(piece)!;
+    };
+    while (waiting.length > 0) {
+      const piece = waiting[0];
+      const now = prepared(piece);
+      if (waiting[1]) prepared(waiting[1]); // se prepara mientras suena la anterior
       await now();
+      if (controller.signal.aborted) return;
+      ready.delete(piece);
+      waiting.shift();
     }
-    if (reading === controller) {
-      reading = null;
-      set({ speaking: false });
-    }
+    reading = null;
+    set({ speaking: false });
+  }
+
+  /** Corta lo que suena, sin olvidar lo que espera */
+  function interrupt() {
+    reading?.abort();
+    reading = null;
+    set({ speaking: false });
   }
 
   function enqueue({ text, ...who }: Spoken) {
-    waiting = [...waiting, ...pieces(text).map((piece) => ({ text: piece, ...who }))].slice(-MAX_WAITING);
-    if (waiting.length > 0) void read();
+    const message = ++lastMessage;
+    const [now, ...rest] = [...waiting, ...pieces(text).map((piece) => ({ text: piece, ...who, message }))];
+    waiting = now ? [now, ...rest.slice(-MAX_WAITING)] : [];
+    if (now) void read();
   }
 
   /** Los navegadores no dejan sonar nada hasta que se toca la página: hay que llamarlo desde un toque */
@@ -149,6 +177,9 @@ export const useVoice = create<VoiceState>((set, get) => {
   return {
     ...DEFAULTS,
     speaking: false,
+    paused: false,
+    settingsOpen: false,
+    showSettings: (settingsOpen) => set({ settingsOpen }),
     download: 'none',
     progress: 0,
     problem: null,
@@ -169,7 +200,7 @@ export const useVoice = create<VoiceState>((set, get) => {
       if (get().engine !== 'neural') return;
       if (localStorage.getItem(STARTING_KEY)) {
         localStorage.removeItem(STARTING_KEY);
-        set({ engine: 'device', download: 'failed', problem: 'La última vez, este aparato no pudo con la voz descargada: seguramente le falta memoria. Se usa la suya.' });
+        set({ engine: 'device', download: 'failed', problem: 'La última vez, este dispositivo no pudo con la voz descargada: seguramente le falta memoria. Se usa la suya.' });
         save();
       } else if (get().on) startNeural();
     },
@@ -194,9 +225,22 @@ export const useVoice = create<VoiceState>((set, get) => {
     },
     hush: () => {
       waiting = [];
-      reading?.abort();
-      reading = null;
-      set({ speaking: false });
+      set({ paused: false });
+      interrupt();
+    },
+    pause: () => {
+      set({ paused: true });
+      interrupt();
+    },
+    resume: () => {
+      set({ paused: false });
+      void read();
+    },
+    skip: () => {
+      const message = waiting[0]?.message;
+      waiting = waiting.filter((piece) => piece.message !== message);
+      interrupt();
+      void read();
     },
     install: () => {
       unlock();
@@ -216,7 +260,7 @@ export const useVoice = create<VoiceState>((set, get) => {
   };
 });
 
-/** Si la voz ya está bajada en este aparato, aunque no se esté usando */
+/** Si la voz ya está bajada en este dispositivo, aunque no se esté usando */
 export async function isInstalled(): Promise<boolean> {
   if (!canInstall()) return false;
   const saved = await (await caches.open(CACHE)).keys();

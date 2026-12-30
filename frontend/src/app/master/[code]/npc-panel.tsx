@@ -151,7 +151,7 @@ function NpcForm({ campaignId, npc, token, onClose, onSaved }: { campaignId: str
           </select>
         </label>
         <button type="button" onClick={() => sample({ text: `Soy ${name.trim() || 'un desconocido'}. ¿Qué os trae por aquí?`, name: name.trim(), tone: toneFor(tones, voiceId, name.trim()) })} className="btn-secondary text-xs px-2 py-1">🔊 Escuchar</button>
-        <p className="basis-full text-xs text-parchment-700">Así lo oyen los jugadores con la voz encendida cuando escribes con su nombre en el chat. En cada aparato suena algo distinto.</p>
+        <p className="basis-full text-xs text-parchment-700">Así lo oyen los jugadores con la voz encendida cuando escribes con su nombre en el chat. En cada dispositivo suena algo distinto.</p>
       </div>
       <label className="flex items-center gap-2 text-sm text-parchment-500">
         <input type="checkbox" checked={fights} onChange={(e) => setFights(e.target.checked)} />

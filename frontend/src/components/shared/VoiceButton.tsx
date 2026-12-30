@@ -1,31 +1,52 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { canInstall, isInstalled, useVoice } from '@/hooks/useVoice';
 import { deviceVoices, narratorVoice } from '@/lib/voice/device';
-import { NEURAL_NAMES, TOTAL_BYTES } from '@/lib/voice/files';
+import { NEURAL_NAMES } from '@/lib/voice/files';
 
 const STYLE = 'text-xs text-parchment-700 hover:text-gold-500 hover:border-gold-500 transition-colors px-3 py-1 border border-stone-700 rounded-sm whitespace-nowrap';
 const SELECT = 'w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-2 text-sm';
-const MEGABYTES = Math.round(TOTAL_BYTES / 1_000_000 / 10) * 10;
+/** Lo que baja de verdad, comprimido; guardado ocupa unos 160 */
+const MEGABYTES = 140;
 const SAMPLE = 'La puerta cede con un crujido, y un aire helado os apaga la antorcha.';
 
-/** Que se lea en voz alta lo que cuenta el máster: encenderlo y elegir cómo suena, cada uno en su aparato */
+/** Que se lea en voz alta lo que cuenta el máster: encenderlo y elegir cómo suena, cada uno en su dispositivo */
 export function VoiceButton() {
-  const { on, speaking, hush } = useVoice();
-  const [open, setOpen] = useState(false);
+  const { on, showSettings } = useVoice();
   return (
     <>
-      <button type="button" data-tour="voice" onClick={() => setOpen(true)} title="Escuchar lo que cuenta el máster" className={STYLE}>
+      <button type="button" data-tour="voice" onClick={() => showSettings(true)} title="Escuchar lo que cuenta el máster" className={STYLE}>
         {on ? '🔊 Voz activada' : '🔈 Voz'}
       </button>
-      {speaking && <button type="button" onClick={hush} className={STYLE}>⏹ Callar</button>}
-      {open && <VoiceDialog onClose={() => setOpen(false)} />}
+      <VoiceControls className={STYLE} />
+      <VoiceSettings />
     </>
   );
 }
 
-/** Las voces del aparato llegan un momento después de pedirlas */
+/** Mientras se lee: parar un momento, pasar al mensaje siguiente o callar del todo */
+export function VoiceControls({ className }: { className: string }) {
+  const { speaking, paused, pause, resume, skip, hush } = useVoice();
+  if (!speaking && !paused) return null;
+  return (
+    <>
+      {paused
+        ? <button type="button" onClick={resume} className={className}>▶ Seguir</button>
+        : <button type="button" onClick={pause} className={className}>⏸ Pausar</button>}
+      {!paused && <button type="button" onClick={skip} className={className}>⏭ Saltar</button>}
+      <button type="button" onClick={hush} className={className}>⏹ Callar</button>
+    </>
+  );
+}
+
+function VoiceSettings() {
+  const { settingsOpen, showSettings } = useVoice();
+  const close = useCallback(() => showSettings(false), [showSettings]);
+  return settingsOpen ? <VoiceDialog onClose={close} /> : null;
+}
+
+/** Las voces del dispositivo llegan un momento después de pedirlas */
 function useDeviceVoices() {
   const [voices, setVoices] = useState(deviceVoices);
   useEffect(() => {
@@ -59,7 +80,7 @@ function VoiceDialog({ onClose }: { onClose: () => void }) {
       <div className="panel w-full max-w-md max-h-full overflow-y-auto p-5 space-y-4 text-sm text-parchment-300">
         <div className="space-y-1">
           <h3 id="voice-title" className="text-lg text-gold-500">Voz del máster</h3>
-          <p>Lee en voz alta lo que cuenta el máster y lo que dicen sus personajes, cada uno con su voz. Lo privado no se lee. Solo suena en este aparato.</p>
+          <p>Lee en voz alta lo que cuenta el máster y lo que dicen sus personajes, cada uno con su voz. Lo privado no se lee. Solo suena en este dispositivo.</p>
         </div>
 
         <button autoFocus type="button" onClick={voice.toggle} aria-pressed={voice.on} className={`w-full ${voice.on ? 'btn-secondary' : 'btn-primary'}`}>
@@ -72,7 +93,7 @@ function VoiceDialog({ onClose }: { onClose: () => void }) {
           <legend className="text-parchment-500 mb-2">Cuál se usa</legend>
           <label className="flex gap-2 items-start">
             <input type="radio" name="voice-engine" checked={!neural} onChange={() => voice.change({ engine: 'device' })} className="mt-1" />
-            <span>La de este aparato <span className="block text-xs text-parchment-700">Empieza al momento y no descarga nada. En ordenador, las de Microsoft Edge suenan más naturales que las de Chrome.</span></span>
+            <span>La de este dispositivo <span className="block text-xs text-parchment-700">Empieza al momento y no descarga nada. En ordenador, las de Microsoft Edge suenan más naturales que las de Chrome.</span></span>
           </label>
           {!neural && voices.length > 0 && (
             <select aria-label="Voz del narrador" value={narratorVoice(voices, voice.deviceVoice)?.voiceURI} onChange={(e) => voice.change({ deviceVoice: e.target.value })} className={SELECT}>
@@ -84,18 +105,24 @@ function VoiceDialog({ onClose }: { onClose: () => void }) {
           {canInstall() ? (
             <label className="flex gap-2 items-start">
               <input type="radio" name="voice-engine" checked={neural} disabled={!installed && !neural} onChange={() => { voice.change({ engine: 'neural' }); voice.install(); }} className="mt-1" />
-              <span>La descargable, menos robótica <span className="block text-xs text-parchment-700">Son unos {MEGABYTES} MB, una sola vez: mejor con wifi. Funciona dentro del navegador y necesita un aparato con algo de potencia; en muchos móviles irá mejor la suya.</span></span>
+              <span>La descargable, menos robótica <span className="block text-xs text-parchment-700">Son unos {MEGABYTES} MB, una sola vez: mejor con wifi. Funciona dentro del navegador y necesita un dispositivo con algo de potencia; en muchos móviles irá mejor la suya.</span></span>
             </label>
           ) : <p className="text-xs text-parchment-700">La voz descargable solo funciona en la web publicada, con https.</p>}
-          {canInstall() && !installed && !busy && <button type="button" onClick={voice.install} className="btn-secondary w-full">Descargar la voz ({MEGABYTES} MB)</button>}
+          {canInstall() && !installed && !busy && (
+            <div className="border border-gold-600 rounded-sm p-3 space-y-2">
+              <p className="text-gold-500">¿Quieres una mejora en la voz?</p>
+              <button type="button" onClick={voice.install} className="btn-secondary w-full">Descargar la voz ({MEGABYTES} MB)</button>
+              <p className="text-xs text-parchment-700">No tienes que instalar nada: se queda en este navegador, y luego la puedes borrar.</p>
+            </div>
+          )}
           {busy && (
             <div role="status" className="space-y-1">
               <p>{voice.download === 'loading' ? 'Preparando la voz…' : `${installed ? 'Abriendo' : 'Descargando'} la voz… ${Math.floor(voice.progress * 100)} %`}</p>
               <div className="h-2 bg-stone-800 rounded-sm overflow-hidden"><div className="h-full bg-gold-500" style={{ width: `${voice.progress * 100}%` }} /></div>
-              <p className="text-xs text-parchment-700">Mientras tanto se usa la del aparato. Puedes cerrar esto y seguir jugando.</p>
+              <p className="text-xs text-parchment-700">Mientras tanto se usa la del dispositivo. Puedes cerrar esto y seguir jugando.</p>
             </div>
           )}
-          {neural && voice.download === 'ready' && voice.slow && <p className="text-xs text-gold-500">Este aparato la prepara despacio: habrá pausas entre las frases.</p>}
+          {neural && voice.download === 'ready' && voice.slow && <p className="text-xs text-gold-500">Este dispositivo la prepara despacio: habrá pausas entre las frases.</p>}
           {neural && (
             <select aria-label="Voz del narrador" value={voice.neuralVoice} onChange={(e) => voice.change({ neuralVoice: Number(e.target.value) })} className={SELECT}>
               {NEURAL_NAMES.map((name, i) => <option key={name} value={i}>{name}</option>)}

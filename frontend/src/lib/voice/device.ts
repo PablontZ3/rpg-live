@@ -26,7 +26,7 @@ function quality({ name, lang }: SpeechSynthesisVoice): number {
 
 export const hasDeviceVoice = () => typeof window !== 'undefined' && 'speechSynthesis' in window;
 
-/** Las voces en español de este aparato, la mejor primero */
+/** Las voces en español de este dispositivo, la mejor primero */
 export function deviceVoices(): SpeechSynthesisVoice[] {
   if (!hasDeviceVoice()) return [];
   return speechSynthesis.getVoices().filter((v) => /^es([-_]|$)/i.test(v.lang)).sort((a, b) => quality(b) - quality(a));
