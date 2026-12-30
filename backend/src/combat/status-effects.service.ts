@@ -42,9 +42,11 @@ export class StatusEffectsService {
    * - Descuenta duración; los que llegan a 0 siguen activos hasta que acabe
    *   este turno (ver `expire`), así una duración de N son N turnos completos
    *
+   * - Y el terreno que quema, si empieza el turno encima (`terrain`)
+   *
    * `playedByAi`: un encantado que juega la IA no pierde el turno, ataca a los suyos.
    */
-  async processTurnStart(owner: StatusOwner, vitals: { hp: number; maxHp: number; regeneration?: number }, playedByAi: boolean, statuses: StatusEffectInstance[]): Promise<ProcessTurnStartResult> {
+  async processTurnStart(owner: StatusOwner, vitals: { hp: number; maxHp: number; regeneration?: number; terrain?: { name: string; amount: number } }, playedByAi: boolean, statuses: StatusEffectInstance[]): Promise<ProcessTurnStartResult> {
     const activeEffects = statuses.filter((s) => s.remainingTurns > 0);
 
     const ticks: StatusEffectTick[] = [];
@@ -81,6 +83,13 @@ export class StatusEffectsService {
         where: { id: instance.id },
         data: { remainingTurns: { decrement: 1 } },
       });
+    }
+
+    if (vitals.terrain && currentHp > 0) {
+      const { name, amount } = vitals.terrain;
+      const hpBefore = currentHp;
+      currentHp = Math.max(0, currentHp - (await absorbWithShields(this.prisma, owner, damageTaken(amount, traits))));
+      ticks.push({ effectName: name, type: 'damage_per_turn', value: amount, hpBefore, hpAfter: currentHp });
     }
 
     const regenerated = currentHp > 0 ? Math.min(vitals.maxHp - currentHp, vitals.regeneration ?? 0) : 0;

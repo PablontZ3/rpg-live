@@ -51,6 +51,7 @@ de combate.
 - Movimiento manual por clic en el mapa (solo durante tu turno)
 - Ataques de oportunidad cuando te alejas de enemigos adyacentes (distancia Manhattan ≤1)
 - Diálogo de confirmación antes de provocar ataques de oportunidad
+- Terreno: muros y rocas que cortan el paso y los disparos, agua que frena y estorba, y lava que quema. El máster elige un mapa hecho o pinta las casillas, también en mitad del combate, y los enemigos rodean lo peligroso
 - Las distancias se cuentan en horizontal y vertical (en diagonal son 2), y no se atraviesa a quien está en pie
 - Posicionamiento pre-combate opcional (master puede colocar personajes, NPC y enemigos antes de iniciar)
 
@@ -138,7 +139,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Puede poner nombre propio a un enemigo, quitarlos todos y guardar un grupo para usarlo en cualquiera de sus campañas
    - Selecciona jugadores, enemigos y, si quiere, NPC aliados, o elige un [combate entre jugadores](#combates-entre-jugadores)
    - Ve la dificultad estimada para los jugadores marcados, y puede pedir que le propongan enemigos a su medida
-   - (Opcional) Coloca en el mapa a todos los participantes antes de empezar
+   - (Opcional) Elige o pinta el mapa y coloca en él a los participantes antes de empezar
    - Confirma → se calcula iniciativa y se difunde el estado a todas las interfaces
 5. Durante combate:
    - Jugadores actúan en su turno: atacar o usar una habilidad, moverse por el mapa y, como acción secundaria, usar un objeto o cambiar de equipo

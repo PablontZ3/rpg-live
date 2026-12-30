@@ -200,6 +200,14 @@ export const GUIDE: GuideChapter[] = [
         ],
       },
       {
+        title: 'Muros, agua y lava',
+        text: [
+          'El máster puede poner terreno en el mapa. Debajo sale lo que hace cada casilla, y en «Terreno», entre los catálogos de esta guía, está todo.',
+          'Un muro o una roca cortan el paso y también los disparos: si hay uno en medio, al atacar te acercas hasta tener tiro. En el agua se avanza despacio y se ataca peor. La lava quita vida al pisarla y si empiezas tu turno en ella.',
+          'Al atacar nunca te llevamos por la lava. Si tocas una casilla a la que solo llegas pisándola, te lo preguntamos antes. Los enemigos también la rodean, menos los que viven en ella o vuelan.',
+        ],
+      },
+      {
         title: 'Ataques de oportunidad',
         text: ['Si te alejas de un enemigo que tienes al lado, te ataca gratis. Antes de moverte te lo preguntamos. A los enemigos les pasa lo mismo al alejarse de ti.'],
       },
@@ -251,7 +259,7 @@ export const GUIDE: GuideChapter[] = [
         title: 'Habilidades de área',
         text: [
           'Golpean al objetivo que eliges y a los enemigos que tenga cerca. «Área 1» llega a los que están pegados a él, sin contar las diagonales; «área 2», a los que están a dos casillas, diagonales incluidas. «A todos» alcanza a todos los enemigos.',
-          'El botón dice a quién más dará, y al pulsarlo ves en el mapa las casillas que alcanza, con «Usar» y «Cancelar». Se tira aparte contra cada uno.',
+          'El botón dice a quién más dará, y al pulsarlo ves en el mapa las casillas que alcanza, con «Usar» y «Cancelar». Se tira aparte contra cada uno. Un muro protege a quien está detrás, salvo de las que golpean «a todos».',
         ],
       },
       {
@@ -448,7 +456,7 @@ export const GUIDE: GuideChapter[] = [
           'Pulsa «Nuevo encuentro» y marca qué jugadores luchan, o «Marcar a todos». Quien esté a 0 de vida no puede entrar.',
           'Pon enemigos: del catálogo, de un encuentro guardado o de una propuesta a la medida del grupo.',
           'Solo entran los marcados. Los que añades desde esa ventana quedan ya marcados; desmarca a los que guardes para luego.',
-          'Si quieres, colócalos a todos en el mapa. Si no, se reparten solos.',
+          'Si quieres, abre «Mapa y posiciones»: elige un mapa hecho o pinta muros, agua o lava, y coloca a quien quieras. Lo que no toques queda en campo abierto y repartido solo.',
           'Pulsa «Iniciar combate».',
         ],
       },
@@ -465,7 +473,8 @@ export const GUIDE: GuideChapter[] = [
         list: [
           'Los enemigos juegan solos. Cada uno tiene su forma de luchar.',
           'Puedes dañar, curar y poner o quitar estados a cualquiera.',
-          'Debajo del mapa, «Cambiar de sitio a» pone a cualquiera en la casilla que toques, sea de quien sea el turno: un empujón, una caída, una puerta. No gasta movimiento ni provoca ataques.',
+          'Debajo del mapa, «Cambiar de sitio a» pone a cualquiera en la casilla que toques, sea de quien sea el turno: un empujón, una caída, una puerta. No gasta movimiento ni provoca ataques, pero la lava quema igual.',
+          '«Cambiar el terreno», también debajo del mapa, sirve para abrir una puerta, derrumbar un muro o que suba el agua. Los jugadores lo ven al pulsar «Aplicar terreno».',
           '«Se rinde» y «Huye» sacan a un enemigo del combate. Cuenta como vencido y da su experiencia; si huye, se lleva su botín. Sigue vivo en la campaña y no se puede deshacer.',
           '«Añadir un objetivo» pone algo que conseguir: cuántas veces, con qué tirada y junto a qué casilla. Cumplirlo no acaba el combate; si quieres que acabe, haz que los enemigos huyan.',
           'Si alguien llega tarde, sale un botón para meterlo.',

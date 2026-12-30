@@ -7,6 +7,9 @@ import { mapNames, participantEntity, participantName, sameSide } from '@/lib/co
 import { ParticipantIcon } from './ParticipantIcon';
 import { teamStyle } from '@/lib/teams';
 import { cellKey } from '@/lib/grid';
+import { Ground, describeTerrain } from '@/lib/terrain';
+import { TerrainLegend, TerrainTile } from './TerrainTile';
+import { paintWith } from '@/lib/paint';
 import { CombatObjective } from '@/lib/types';
 
 interface CombatGridProps {
@@ -14,8 +17,12 @@ interface CombatGridProps {
   currentTurnParticipantId?: string;
   ownParticipantId?: string;
   /** Hasta dónde se llega: solo esas casillas se iluminan y se pueden tocar */
-  reachable?: Set<string>;
+  reachable?: { has: (cell: string) => boolean };
+  /** Muros, agua, lava... (`useGround`) */
+  ground?: Ground;
   onCellClick?: (x: number, y: number) => void;
+  /** El máster está pintando el terreno: se puede tocar cualquier casilla o arrastrar por ellas */
+  onPaint?: (x: number, y: number) => void;
   objectives?: CombatObjective[] | null;
   /** Lo que acaba de cambiar la vida de cada uno: sale un momento sobre su casilla */
   changes?: { beat: number; hp: Record<string, number> };
@@ -25,7 +32,7 @@ interface CombatGridProps {
   height?: number;
 }
 
-export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, objectives, changes, area, width = 10, height = 10 }: CombatGridProps) {
+export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, onPaint, objectives, changes, area, ground, width = 10, height = 10 }: CombatGridProps) {
   const own = participants.find((p) => p.id === ownParticipantId);
   const shortNames = mapNames(participants.map(participantName));
   const cells = Array.from({ length: width * height });
@@ -66,13 +73,15 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
           const isClickable = !!onCellClick && !participant && !!reachable?.has(cellKey(x, y));
 
           const inArea = !!area?.cells.has(cellKey(x, y));
+          const terrain = ground?.at({ x, y });
           const isStruck = !!participant && !!area?.struck.has(participant.id);
 
           return (
             <div
               key={idx}
               onClick={isClickable ? () => onCellClick(x, y) : undefined}
-              className={`relative aspect-square min-w-0 overflow-hidden rounded-sm flex flex-col items-center justify-center text-xs font-mono border ${
+              {...(onPaint && paintWith(() => onPaint(x, y)))}
+              className={`relative isolate aspect-square min-w-0 overflow-hidden rounded-sm flex flex-col items-center justify-center text-xs font-mono border ${
                 isCurrentTurn
                   ? 'border-gold-500 bg-gold-900/30'
                   : isDead
@@ -90,13 +99,16 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                   : inArea
                   ? 'border-ember-600 bg-ember-600/30'
                   : 'border-stone-800 bg-stone-900'
-              } ${isStruck ? 'ring-2 ring-gold-500 !bg-ember-600/50' : ''}`}
+              } ${onPaint ? 'cursor-crosshair select-none hover:border-gold-500' : ''} ${isStruck ? 'ring-2 ring-gold-500 !bg-ember-600/50' : ''}`}
               title={
                 participant
                   ? `${name} (${entity?.currentHp} HP) en (${x}, ${y})`
-                  : `${objective ? `${objective.name} · ` : ''}(${x}, ${y})`
+                  : `${objective ? `${objective.name} · ` : ''}${terrain ? `${terrain.name}: ${describeTerrain(terrain).join('; ')} · ` : ''}(${x}, ${y})`
               }
             >
+              {/* Detrás de lo demás, y encima el color que tendría la casilla: que se vea quién hay y adónde se llega */}
+              {terrain && <TerrainTile terrain={terrain} className="absolute inset-0 -z-20 w-full h-full" />}
+              {terrain && <span aria-hidden className={`absolute inset-0 -z-10 ${participant ? 'bg-stone-950/60' : inArea ? 'bg-ember-600/40' : isClickable ? 'bg-arcane-400/40 hover:bg-arcane-400/60' : ''}`} />}
               {!!change && <span key={changes!.beat} aria-hidden className={`absolute inset-0 z-20 flex items-center justify-center font-bold text-sm sm:text-lg text-parchment-100 pointer-events-none opacity-0 animate-hit ${change < 0 ? 'bg-ember-500/80' : 'bg-arcane-500/80'}`}>{change < 0 ? `−${-change}` : `+${change}`}</span>}
               {objective && <span aria-label={`Objetivo: ${objective.name}`} className={`text-gold-500 leading-none ${participant ? 'absolute top-0 left-0 z-10 p-px text-[10px] bg-stone-950/80' : 'text-lg sm:text-2xl'}`}>⚑</span>}
               {participant && (
@@ -118,6 +130,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
           );
         })}
       </div>
+      {ground && <div className="mt-2"><TerrainLegend ground={ground} /></div>}
       <p className="text-xs text-parchment-500 text-center mt-2">Las casillas se cuentan en horizontal y vertical: en diagonal son 2, tanto para moverse como para atacar y para las áreas.</p>
     </div>
   );

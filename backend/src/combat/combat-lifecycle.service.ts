@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
+import { groundOf } from './combat.field';
+import { isBare, terrainProblem } from './combat.terrain';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CharactersService, XpGrant } from '../characters/characters.service';
@@ -19,6 +21,7 @@ export interface StartCombatDto {
   initiativeModifiers?: Record<string, number>;
   initialPositions?: Record<string, { x: number; y: number }>; // id → posición
   pvp?: PvpSetup;
+  terrain?: string[]; // filas de un mapa, como en content/maps.json
 }
 
 /** Sin la descripción: son notas del máster y este estado lo reciben todos */
@@ -64,6 +67,10 @@ export class CombatLifecycleService {
     const positions = dto.initialPositions ?? {};
 
     const { pvp } = dto;
+    const wrongTerrain = dto.terrain && terrainProblem(dto.terrain, this.content.findAll('terrain'));
+    if (wrongTerrain) throw new BadRequestException(wrongTerrain);
+    const terrain = dto.terrain && !isBare(dto.terrain) ? dto.terrain : null;
+    const ground = groundOf(this.content, { terrain });
     if (pvp) {
       const problem = enemies.length + npcs.length > 0 ? 'En un combate entre jugadores no entran enemigos ni NPC.' : pvpProblem(pvp, characters.map((c) => c.id));
       if (problem) throw new BadRequestException(problem);
@@ -78,8 +85,8 @@ export class CombatLifecycleService {
     // Si no hay posiciones manuales, asignar automáticamente
     const teamOf = pvp ? assignTeams(pvp, characters.map((c) => c.id)) : null;
     const autoPositions = teamOf
-      ? placeTeams([...new Set(Object.values(teamOf))].sort((a, b) => a - b).map((team) => Object.keys(teamOf).filter((id) => teamOf[id] === team)), positions)
-      : placeCombatants([...characters, ...npcs].map((ally) => ally.id), enemies.map((e) => e.id), positions);
+      ? placeTeams([...new Set(Object.values(teamOf))].sort((a, b) => a - b).map((team) => Object.keys(teamOf).filter((id) => teamOf[id] === team)), positions, ground)
+      : placeCombatants([...characters, ...npcs].map((ally) => ally.id), enemies.map((e) => e.id), positions, Math.random, ground);
 
     const participantsData = [
       ...await Promise.all(characters.map(async (c) => {
@@ -119,7 +126,7 @@ export class CombatLifecycleService {
 
     // Todo de una vez: un combate a medias dejaría la partida bloqueada
     const combat = await this.prisma.combat.create({
-      data: { campaignId: dto.campaignId, status: 'ACTIVE', ...(pvp ? { pvp: { ...pvpRules(pvp) } } : {}), participants: { createMany: { data: participantsData } } },
+      data: { campaignId: dto.campaignId, status: 'ACTIVE', ...(pvp ? { pvp: { ...pvpRules(pvp) } } : {}), ...(terrain ? { terrain } : {}), participants: { createMany: { data: participantsData } } },
     });
     await this.prisma.campaign.update({ where: { id: dto.campaignId }, data: { status: 'COMBAT' } });
 
@@ -138,7 +145,7 @@ export class CombatLifecycleService {
 
     const placed = combat.participants.filter((p) => p.posX !== null && p.posY !== null);
     const near = placed.find((p) => p.character) ?? placed[0];
-    const cell = near ? nearestFreeCell({ x: near.posX!, y: near.posY! }, placed.map((p) => ({ x: p.posX!, y: p.posY! }))) : null;
+    const cell = near ? nearestFreeCell({ x: near.posX!, y: near.posY! }, placed.map((p) => ({ x: p.posX!, y: p.posY! })), groundOf(this.content, combat)) : null;
     const { spd } = await this.characters.getEffectiveStats(characterId);
     await this.prisma.combatParticipant.create({
       data: {

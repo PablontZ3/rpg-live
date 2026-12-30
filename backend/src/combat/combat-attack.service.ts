@@ -3,9 +3,10 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { CharactersService } from '../characters/characters.service';
-import { CombatMovementService } from './combat-movement.service';
+import { AutoMove, CombatMovementService } from './combat-movement.service';
 import { CombatLifecycleService, CombatOutcome, NPC_IN_COMBAT } from './combat-lifecycle.service';
 import { OpportunityAttackEvent } from './events/opportunity-attack.event';
+import { TerrainHarm, TerrainHarmEvent } from './events/terrain-harm.event';
 import {
   CoreStats,
   CRIT_DAMAGE_MULTIPLIER,
@@ -25,10 +26,10 @@ import {
   weaponAttackStat,
 } from './combat.formulas';
 import { SkillEffect, applySkillRank, dealsDamage, isSpell, skillEffects, skillRange, skillRequiredLevel, skillTarget } from './combat.skills';
-import { StatusApplication, StatusTraits, addStats, combineStatuses, damageTaken } from './combat.status';
+import { StatusApplication, StatusTraits, addStats, combineStatuses, damageTaken, perTurnAmount } from './combat.status';
 import { endsAtFirstBlood } from './combat.pvp';
 import { NPC_STATS, canStrike, combatOutcome, isFoe, isPartySide, sameSide } from './combat.sides';
-import { COMBATANT, Combatant, Field, findCombatant, inReadingOrder, loadField } from './combat.field';
+import { COMBATANT, Combatant, Field, findCombatant, groundOf, inReadingOrder, loadField } from './combat.field';
 import { nextEnemyName } from '../campaigns/enemy-names';
 import { nearestFreeCell } from './combat.grid';
 import { StatusOwner, absorbWithShields, applyStatusEffect, clearStatusEffects } from './status-effects.util';
@@ -61,6 +62,8 @@ export interface ParticipantSnapshot {
   lifeSteal: number;
   posX: number | null;
   posY: number | null;
+  /** El terreno que pisa y le hace atacar con desventaja (`standOn`) */
+  hamperedBy?: string;
 }
 
 export interface UseSkillDto {
@@ -113,6 +116,16 @@ export class CombatAttackService {
       // Si falla el ataque, log pero no propagar el error
       console.error(`Error en ataque de oportunidad:`, error.message);
     }
+  }
+
+  /** Alguien ha pisado lava o algo parecido. El combate puede acabar ahí mismo */
+  @OnEvent('combat.terrainHarm')
+  async handleTerrainHarm({ combatId, participantId, terrainId }: TerrainHarmEvent): Promise<TerrainHarm> {
+    const terrain = this.content.findById('terrain', terrainId);
+    const target = await this.snapshot(participantId);
+    const notes: string[] = [];
+    const lost = await this.dealFlatDamage(target, perTurnAmount(terrain.damage, target.maxHp), notes);
+    return { lost, hpAfter: target.hp, notes, combatEnded: lost > 0 ? await this.lifecycle.checkAndFinishCombat(combatId) : null };
   }
 
   /** Con qué atributo acierta y suma daño una habilidad `stat`: el suyo o, si no lo dice, el de la clase que la usa */
@@ -229,13 +242,31 @@ export class CombatAttackService {
 
   /** Todos los combatientes. Los que intervienen en una acción salen siempre de la misma lista, para que compartan la vida actual */
   snapshotsOf(field: Field) {
-    const all = inReadingOrder(field).map((p) => this.snapshotOf(p));
+    const all = inReadingOrder(field).map((p) => this.standOn(field, this.snapshotOf(p)));
     const find = (id: string) => {
       const found = all.find((s) => s.participantId === id);
       if (!found) throw new NotFoundException('Participante no encontrado en este combate.');
       return found;
     };
     return { all, find };
+  }
+
+  /** Pone al día dónde está y lo que le estorba el terreno: se llama otra vez si se mueve antes de atacar */
+  private standOn(field: Field, snapshot: ParticipantSnapshot): ParticipantSnapshot {
+    const p = findCombatant(field, snapshot.participantId);
+    const { posX, posY } = p;
+    const hamperedBy = posX === null || posY === null ? undefined : groundOf(this.content, field, p).hampers({ x: posX, y: posY })?.name;
+    return Object.assign(snapshot, { posX, posY, hamperedBy });
+  }
+
+  /** Ya se ha acercado: dónde está ahora y cómo ha llegado. Devuelve la frase si se ha quedado por el camino */
+  private arrive(field: Field, actor: ParticipantSnapshot, { harm }: AutoMove, effects: string[]): string | null {
+    this.standOn(field, actor);
+    if (!harm) return null;
+    actor.hp = harm.hpAfter;
+    if (harm.hpAfter <= 0 || harm.combatEnded) return harm.notes.map((note) => `${note}.`).join(' ');
+    effects.push(...harm.notes);
+    return null;
   }
 
   async consumeMainAction(actorParticipantId: string) {
@@ -267,9 +298,10 @@ export class CombatAttackService {
     this.assertHealsSomeone(actor, aimed, skill, others);
 
     const movement = onSelf
-      ? { inRange: true, moved: 0, distanceRemaining: 0 }
+      ? { inRange: true, moved: 0, distanceRemaining: 0, harm: null }
       : await this.movement.moveIntoRange(field, dto.actorParticipantId, dto.targetParticipantId, skillRange(skill, actor.weaponRange));
     const effects: string[] = [];
+    const cutShort = this.arrive(field, actor, movement, effects);
     // Un área alcanza igual a los dos: contra ella no vale ponerse delante
     const target = movement.inRange && dealsDamage(skill) && !skill.area ? this.interceptedBy(field, actor, aimed, others, effects) : aimed;
     const base = {
@@ -284,6 +316,7 @@ export class CombatAttackService {
       effects,
       combatEnded: null as CombatOutcome,
     };
+    if (cutShort) return { ...base, message: cutShort, combatEnded: movement.harm!.combatEnded };
     if (!movement.inRange) {
       return { ...base, outOfRange: true, distanceRemaining: movement.distanceRemaining };
     }
@@ -292,7 +325,7 @@ export class CombatAttackService {
     await this.consumeMainAction(dto.actorParticipantId);
 
     const outcome = dealsDamage(skill)
-      ? await this.resolveDamageSkill(actor, target, skill, others, base.effects)
+      ? await this.resolveDamageSkill(field, actor, target, skill, others, base.effects)
       : { hit: false, struck: [] as ParticipantSnapshot[] };
 
     const hpBefore = target.hp;
@@ -343,12 +376,12 @@ export class CombatAttackService {
     throw new BadRequestException(`${another ? 'Todos tienen ya' : only === actor ? 'Ya tienes' : `${only.name} ya tiene`} toda la vida: "${skill.name}" no serviría de nada. No has gastado el turno.`);
   }
 
-  /** Golpea al objetivo y a los enemigos que pille el área (los aliados solo reciben si son el objetivo); con un hechizo repetido, dos veces */
-  private async resolveDamageSkill(actor: ParticipantSnapshot, target: ParticipantSnapshot, skill: any, others: ParticipantSnapshot[], notes: string[]) {
+  /** Golpea al objetivo y a los enemigos que pille el área sin un muro en medio (los aliados solo reciben si son el objetivo); con un hechizo repetido, dos veces */
+  private async resolveDamageSkill(field: Field, actor: ParticipantSnapshot, target: ParticipantSnapshot, skill: any, others: ParticipantSnapshot[], notes: string[]) {
     const secondary = skill.area
       ? others.filter(
           (o) =>
-            o !== target && o.hp > 0 && isFoe(actor, o) && (skill.area === 'all' || this.movement.distanceBetween(target, o) <= skill.area),
+            o !== target && o.hp > 0 && isFoe(actor, o) && (skill.area === 'all' || (this.movement.distanceBetween(target, o) <= skill.area && this.movement.sees(field, target, o))),
         )
       : [];
 
@@ -464,7 +497,7 @@ export class CombatAttackService {
   private overcomesResistance(actor: ParticipantSnapshot, recipient: ParticipantSnapshot, skill: any): boolean {
     const stat = CombatAttackService.spellStat(skill, actor);
     const bonus = (skill.accuracyBonus ?? 0) + actor.classAccuracyBonus + actor.traits.accuracy;
-    return rollAttack(abilityModifier(actor.stats[stat]), bonus, magicalDefense(recipient.stats, recipient.equipment, recipient.traits.magicArmor)).hit;
+    return rollAttack(abilityModifier(actor.stats[stat]), bonus, magicalDefense(recipient.stats, recipient.equipment, recipient.traits.magicArmor), Math.random, !!actor.hamperedBy).hit;
   }
 
   /** Crea criaturas de enemies.json en el bando de quien las invoca; actúan las últimas de cada ronda */
@@ -481,7 +514,7 @@ export class CombatAttackService {
 
     let created = 0;
     for (let i = 0; i < (effect.count ?? 1); i++) {
-      const cell = origin.posX === null || origin.posY === null ? null : nearestFreeCell({ x: origin.posX, y: origin.posY }, occupied);
+      const cell = origin.posX === null || origin.posY === null ? null : nearestFreeCell({ x: origin.posX, y: origin.posY }, occupied, groundOf(this.content, combat));
       if (cell) occupied.push(cell);
       else if (origin.posX !== null) break; // mapa lleno
       // Por debajo de toda iniciativa: así no se desplaza `turnIndex`
@@ -524,13 +557,14 @@ export class CombatAttackService {
       damageSource === 'weapon' ? weaponAttackStat(actor.weaponDamage) : CombatAttackService.spellStat(skill, actor);
     const attackerModifier = abilityModifier(actor.stats[attackStatKey]);
     const bonus = (actor.classAccuracyBonus ?? 0) + (skill?.accuracyBonus ?? 0) + actor.traits.accuracy;
-    const attack = rollAttack(attackerModifier, bonus, targetArmor);
+    const attack = rollAttack(attackerModifier, bonus, targetArmor, Math.random, !!actor.hamperedBy);
     const roll = {
       attackRoll: attack.roll,
       attackTotal: attack.total,
       attackerModifier,
       attackStatAbbr: statAbbr(attackStatKey),
       targetArmor,
+      ...(attack.discarded === undefined ? {} : { disadvantage: { from: actor.hamperedBy, discarded: attack.discarded } }),
       defenseType: (isMagic ? 'magical' : 'physical') as DefenseType, // qué defensa es `targetArmor`, para nombrarla en el registro
     };
 
@@ -723,6 +757,9 @@ export class CombatAttackService {
     if (!canStrike(actor, target)) throw new BadRequestException(`No puedes atacar a ${actor.participantId === target.participantId ? 'tu propio personaje' : target.name}.`);
 
     const movement = await this.movement.moveIntoRange(field, dto.actorParticipantId, dto.targetParticipantId, actor.weaponRange);
+    const effects: string[] = [];
+    const cutShort = this.arrive(field, actor, movement, effects);
+    if (cutShort) return { hit: false, isBasicAttack: true, moved: movement.moved, actor, target, damage: 0, message: cutShort, combatEnded: movement.harm!.combatEnded };
     if (!movement.inRange) {
       return {
         hit: false,
@@ -739,7 +776,6 @@ export class CombatAttackService {
 
     await this.consumeMainAction(dto.actorParticipantId);
 
-    const effects: string[] = [];
     const struck = this.interceptedBy(field, actor, target, all, effects);
     const result = await this.strike(actor, struck, null, effects);
     return {

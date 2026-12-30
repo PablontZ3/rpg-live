@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { NpcIcon, ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
 import { useCatalog } from '@/hooks/useCatalog';
+import { useGround } from '@/hooks/useGround';
 import { useOnce } from '@/hooks/useOnce';
 import { useVoice } from '@/hooks/useVoice';
 import { Tone, toneFor } from '@/lib/voice/tones';
@@ -208,6 +209,7 @@ interface NpcTurnControlsProps {
 
 /** Turno de un NPC que lleva el máster: atacar desde aquí y moverse haciendo clic en el mapa. */
 export function NpcTurnControls({ combatState, participant, onAttack, onGuard, onEndTurn }: NpcTurnControlsProps) {
+  const ground = useGround(combatState.terrain);
   const [targetId, setTargetId] = useState('');
   const [friendlyFire, setFriendlyFire] = useState<FriendlyFire | null>(null);
   const targets = sortTargets(participant, combatState.participants).filter(isStanding);
@@ -225,7 +227,7 @@ export function NpcTurnControls({ combatState, participant, onAttack, onGuard, o
       <p className="text-xs text-parchment-500">
         {participant.usedMainAction ? 'Ya no puede atacar en este turno.' : 'Elige a quién ataca; se acerca solo si puede llegar.'} Movimiento: {participant.movementLeft}. Para moverlo, abre el mapa y haz clic en una casilla.
       </p>
-      {targets.length > 0 && <TargetSelect actor={participant} targets={targets} value={target?.id ?? ''} onChange={setTargetId} />}
+      {targets.length > 0 && <TargetSelect actor={participant} targets={targets} value={target?.id ?? ''} ground={ground} onChange={setTargetId} />}
       <div className="flex gap-2 flex-wrap">
         {target && (
           <button disabled={participant.usedMainAction} onClick={() => attack(target)} className="btn-secondary text-xs disabled:opacity-40">

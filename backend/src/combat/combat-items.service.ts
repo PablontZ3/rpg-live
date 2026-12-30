@@ -7,6 +7,7 @@ import { resolveItemDefinition } from '../characters/equipment.util';
 import { UsableEffect } from '../common/interfaces/item-definition.interface';
 import { CombatAttackService } from './combat-attack.service';
 import { CombatLifecycleService, CombatOutcome } from './combat-lifecycle.service';
+import { groundOf } from './combat.field';
 import { cellFarthestFrom, manhattan } from './combat.grid';
 import { PvpRules } from './combat.pvp';
 import { itemStatus, itemTarget, needsCombat, usableProblem } from './combat.items';
@@ -165,7 +166,7 @@ export class CombatItemsService {
         const others = combat!.participants.filter((p) => p.id !== self!.id && p.posX !== null && p.posY !== null);
         const cellOf = (p: Participant) => ({ x: p.posX!, y: p.posY! });
         const threats = others.filter((p) => this.isRival(self!, p) && participantHp(p) > 0).map(cellOf);
-        const cell = cellFarthestFrom(threats, others.map(cellOf));
+        const cell = cellFarthestFrom(threats, others.map(cellOf), groundOf(this.content, combat!));
         if (!cell) throw new BadRequestException('No hay ninguna casilla libre a la que escapar.');
         return {
           message: `aparece en (${cell.x}, ${cell.y}), lejos de los enemigos.`,
@@ -204,9 +205,11 @@ export class CombatItemsService {
     const alive = combat!.participants.filter((p) => this.isRival(self!, p) && participantHp(p) > 0);
     const affected = (p: Participant) =>
       !targetCategories || (!!p.enemy && targetCategories.includes(this.content.findById('enemies', p.enemy.enemyId).category));
-    const inRange = (p: Participant) =>
-      range === undefined || [p.posX, p.posY, self!.posX, self!.posY].includes(null) ||
-      manhattan({ x: p.posX!, y: p.posY! }, { x: self!.posX!, y: self!.posY! }) <= range;
+    const placed = (p: Participant) => range !== undefined && ![p.posX, p.posY, self!.posX, self!.posY].includes(null);
+    const cellOf = (p: Participant) => ({ x: p.posX!, y: p.posY! });
+    const isNear = (p: Participant) => !placed(p) || manhattan(cellOf(p), cellOf(self!)) <= range!;
+    const isSeen = (p: Participant) => !placed(p) || groundOf(this.content, combat!).sees(cellOf(self!), cellOf(p));
+    const inRange = (p: Participant) => isNear(p) && isSeen(p);
 
     if (itemTarget(usable) === 'enemies_in_range') {
       const targets = alive.filter((p) => affected(p) && inRange(p));
@@ -217,6 +220,7 @@ export class CombatItemsService {
     const target = alive.find((p) => targetId && (p.enemyId === targetId || p.characterId === targetId));
     if (!target) throw new BadRequestException('Elige un enemigo en pie.');
     if (!affected(target)) throw new BadRequestException(`"${itemName}" solo afecta a: ${targetCategories!.join(', ')}.`);
+    if (isNear(target) && !isSeen(target)) throw new BadRequestException('Hay un muro en medio: desde aquí no le das.');
     if (!inRange(target)) throw new BadRequestException(`Ese enemigo está demasiado lejos (alcance ${range}).`);
     return [target];
   }

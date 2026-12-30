@@ -216,6 +216,8 @@ export interface AttackRollResult {
   hit: boolean;
   isNatural20: boolean; // pega siempre, y además es crítico automático
   isNatural1: boolean; // falla siempre
+  /** Con desventaja, la tirada que no ha valido */
+  discarded?: number;
 }
 
 /**
@@ -225,15 +227,18 @@ export interface AttackRollResult {
  * quien llama a esta función, ver combat.service.ts) + un bono fijo de
  * clase/habilidad, comparado contra la Armadura (física o mágica) del
  * objetivo. Un 20 natural impacta siempre y es crítico automático; un 1
- * natural falla siempre, sin importar cuánto sume el resto.
+ * natural falla siempre, sin importar cuánto sume el resto. Con desventaja se
+ * tira dos veces y vale la peor.
  */
-export function rollAttack(attackerModifier: number, classBonus: number, targetArmor: number, rng: Rng = Math.random): AttackRollResult {
-  const roll = rollDie(20, rng);
+export function rollAttack(attackerModifier: number, classBonus: number, targetArmor: number, rng: Rng = Math.random, disadvantage = false): AttackRollResult {
+  const first = rollDie(20, rng);
+  const second = disadvantage ? rollDie(20, rng) : first;
+  const roll = Math.min(first, second);
   const total = roll + attackerModifier + classBonus;
   const isNatural20 = roll === 20;
   const isNatural1 = roll === 1;
   const hit = isNatural20 || (!isNatural1 && total >= targetArmor);
-  return { roll, attackerModifier, classBonus, total, targetArmor, hit, isNatural20, isNatural1 };
+  return { roll, attackerModifier, classBonus, total, targetArmor, hit, isNatural20, isNatural1, ...(disadvantage ? { discarded: Math.max(first, second) } : {}) };
 }
 
 /** Determina si un ataque es crítico (además del crítico automático por 20 natural) */

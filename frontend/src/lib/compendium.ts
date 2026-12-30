@@ -1,4 +1,5 @@
 import { BEHAVIORS } from './behaviors';
+import { describeTerrain } from './terrain';
 import { sellPrice } from './economy';
 import { slotName } from './equipment';
 import { groupItems, itemGroup } from './itemGroups';
@@ -11,10 +12,10 @@ import { describeStatus, isHelpful } from './statusText';
  * Los catálogos de la guía: clases, razas, enemigos, objetos... Todo sale de los
  * JSON de backend/content, así que lo que se añada allí aparece aquí solo.
  */
-export const COMPENDIUM_FILES = ['classes', 'races', 'backgrounds', 'skills', 'enemies', 'items', 'recipes', 'status_effects', 'shops', 'loot'] as const;
+export const COMPENDIUM_FILES = ['classes', 'races', 'backgrounds', 'skills', 'enemies', 'items', 'recipes', 'status_effects', 'shops', 'loot', 'terrain'] as const;
 export type CompendiumData = Record<(typeof COMPENDIUM_FILES)[number], any[]>;
 
-export type CatalogId = 'clases' | 'razas' | 'trasfondos' | 'habilidades' | 'enemigos' | 'todos-los-objetos' | 'recetas' | 'estados';
+export type CatalogId = 'clases' | 'razas' | 'trasfondos' | 'habilidades' | 'enemigos' | 'todos-los-objetos' | 'recetas' | 'estados' | 'terreno';
 
 export const CATALOGS: { id: CatalogId; title: string; intro: string }[] = [
   { id: 'clases', title: 'Clases', intro: 'Lo que más cambia cómo se juega un personaje. Toca una para ver su vida, con qué empieza y qué aprende en cada nivel.' },
@@ -25,6 +26,7 @@ export const CATALOGS: { id: CatalogId; title: string; intro: string }[] = [
   { id: 'todos-los-objetos', title: 'Todos los objetos', intro: 'Qué hace cada uno, cuánto vale y de dónde se saca. Van por el sitio donde se llevan.' },
   { id: 'recetas', title: 'Recetas', intro: 'Todo lo que se puede fabricar y con qué. En la partida, la pestaña «Fabricar» te dice cuáles puedes hacer ya.' },
   { id: 'estados', title: 'Estados', intro: 'Lo que le pasa a alguien durante unos turnos. Los turnos dependen de la habilidad o del objeto que lo pone.' },
+  { id: 'terreno', title: 'Terreno', intro: 'Lo que puede haber en las casillas del mapa de combate. El máster elige un mapa hecho o las pinta.' },
 ];
 
 export interface EntryRef {
@@ -168,6 +170,7 @@ export function buildCompendium(data: CompendiumData): Entry[] {
         facts: facts(
           { label: 'Cómo pelea', text: BEHAVIORS[e.behavior]?.how },
           { label: 'Alcance', text: (e.range ?? 1) > 1 ? `Ataca a ${e.range} casillas` : 'Tiene que estar a tu lado para pegar' },
+          !!e.ignoresTerrain && { label: 'Terreno', text: `No le afecta: ${e.ignoresTerrain.map((id: string) => (find('terrain', id)?.name ?? id).toLowerCase()).join(', ')}` },
           ...(ally ? numbers : []),
         ),
         secrets: ally ? undefined : numbers,
@@ -231,7 +234,18 @@ export function buildCompendium(data: CompendiumData): Entry[] {
       };
     });
 
-  return [...classes, ...races, ...backgrounds, ...skills, ...enemies, ...items, ...recipes, ...statuses];
+  // --- Terreno ---------------------------------------------------------------
+  const immune = (id: string) => data.enemies.filter((e) => e.ignoresTerrain?.includes(id)).sort(byName);
+  const terrain = data.terrain.map((t): Entry => ({
+    chapter: 'terreno', id: t.id, name: t.name, description: t.description,
+    summary: describeTerrain(t).join(' · '),
+    facts: facts(
+      { label: 'Qué hace', lines: describeTerrain(t) },
+      { label: 'No afecta a', refs: immune(t.id).map((e) => ref('enemigos', 'enemies', e.id)) },
+    ),
+  }));
+
+  return [...classes, ...races, ...backgrounds, ...skills, ...enemies, ...items, ...recipes, ...statuses, ...terrain];
 }
 
 /** Las entradas de un catálogo, por secciones y en su orden */

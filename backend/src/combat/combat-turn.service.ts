@@ -5,14 +5,14 @@ import { StatusEffectsService, StatusEffectTick } from './status-effects.service
 import { EnemyAiService, EnemyTurnSummary } from './enemy-ai.service';
 import { endsAtFirstBlood } from './combat.pvp';
 import { NPC_STATS, combatOutcome, participantHp } from './combat.sides';
-import { Combatant, Field, loadField } from './combat.field';
+import { Combatant, Field, groundOf, loadField } from './combat.field';
 import { sortByInitiative } from './combat.formulas';
 import { StatusOwner } from './status-effects.util';
 import { CharactersService } from '../characters/characters.service';
 import { ContentService } from '../content/content.service';
 import { RoomService } from '../realtime/room.service';
 import { canStillSave, describeDeathSave, rollDeathSave, standUpHp } from './combat.death';
-import { combineStatuses, turnMovement } from './combat.status';
+import { combineStatuses, perTurnAmount, turnMovement } from './combat.status';
 
 /** Lo que hace falta para saber de quién es el turno, venga de donde venga lo leído */
 type Turns = Field | CombatState;
@@ -131,7 +131,8 @@ export class CombatTurnService {
   }
 
   /** Repone sus acciones y aplica sus estados. `canPlay` es false si pierde el turno */
-  private async beginTurn({ id: combatId, pvp, participants }: Field, current: Combatant, playedByAi: boolean) {
+  private async beginTurn(field: Field, current: Combatant, playedByAi: boolean) {
+    const { id: combatId, pvp, participants } = field;
     const equipped = current.character && this.characters.equippedEffects(current.character); // la velocidad y la regeneración, con el equipo puesto
     await this.startTurn(current, participants, equipped?.stats.spd);
     let hp = participantHp(current);
@@ -140,7 +141,7 @@ export class CombatTurnService {
     if (hp > 0) {
       const status = await this.statusEffects.processTurnStart(
         this.ownerOf(current),
-        { hp, maxHp: this.maxHpOf(current), regeneration: equipped?.regeneration },
+        { hp, maxHp: this.maxHpOf(current), regeneration: equipped?.regeneration, terrain: this.burningUnder(field, current) },
         playedByAi,
         this.statusesOf(current),
       );
@@ -158,6 +159,12 @@ export class CombatTurnService {
     }
     await this.prisma.combat.update({ where: { id: combatId }, data: { turnStarted: true } });
     return { hp, canPlay, ticks };
+  }
+
+  /** El terreno que hace daño a quien empieza el turno encima, y cuánto */
+  private burningUnder(field: Field, p: Combatant): { name: string; amount: number } | undefined {
+    const terrain = p.posX === null || p.posY === null ? undefined : groundOf(this.content, field, p).harm({ x: p.posX, y: p.posY });
+    return terrain && { name: terrain.name, amount: perTurnAmount(terrain.damage!, this.maxHpOf(p)) };
   }
 
   /** Un caído tira para levantarse. Entre jugadores no: su combate se decide por quién cae */

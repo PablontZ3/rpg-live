@@ -5,6 +5,7 @@ import { applySkillRank, dealsDamage, isSpell, skillEffects, skillRequiredLevel,
 import { perTurnAmount } from '../../src/combat/combat.status';
 import { sameSide } from '../../src/combat/combat.sides';
 import { cellToward } from '../../src/combat/combat.grid';
+import { groundOf } from '../../src/combat/combat.field';
 import { Game } from './game';
 
 type Fighter = ParticipantSnapshot & { maxHp: number; statuses: Set<string> };
@@ -42,6 +43,8 @@ export async function playTurn(game: Game, combatId: string, stats: (id: string)
   const state = await game.lifecycle.getCombatState(combatId);
   const me = state.participants[state.turnIndex];
   const character = me.character!;
+  const ground = groundOf(game.content, state);
+  const cellOf = (f: ParticipantSnapshot) => ({ x: f.posX!, y: f.posY! });
   const field: Fighter[] = [];
   for (const p of state.participants) {
     const snapshot = await game.attack.snapshot(p.id);
@@ -72,7 +75,7 @@ export async function playTurn(game: Game, combatId: string, stats: (id: string)
     for (const target of targets) {
       let value = 0;
       if (dealsDamage(skill)) {
-        const near = skill.area ? foes.filter((f) => f !== target && (skill.area === 'all' || game.movement.distanceBetween(target, f) <= skill.area)) : [];
+        const near = skill.area ? foes.filter((f) => f !== target && (skill.area === 'all' || (game.movement.distanceBetween(target, f) <= skill.area && ground.sees(cellOf(target), cellOf(f))))) : [];
         for (const victim of [target, ...near]) value += worthOfHit(self, victim, skill);
       }
       for (const effect of skillEffects(skill)) value += worthOfEffect(game, effect, self, target, allies, foes, skill);
@@ -91,7 +94,7 @@ export async function playTurn(game: Game, combatId: string, stats: (id: string)
   const foe = [...foes].sort((a, b) => game.movement.distanceBetween(self, a) - game.movement.distanceBetween(self, b))[0];
   const cells = (standing: boolean) => field.filter((f) => f !== self && (f.hp > 0) === standing && f.posX !== null).map((f) => ({ x: f.posX!, y: f.posY! }));
   const current = (await game.lifecycle.getCombatState(combatId)).participants.find((p) => p.id === me.id)!;
-  const step = cellToward({ x: self.posX!, y: self.posY! }, { x: foe.posX!, y: foe.posY! }, self.weaponRange, current.movementLeft, { standing: cells(true), fallen: cells(false) });
+  const step = cellToward({ x: self.posX!, y: self.posY! }, { x: foe.posX!, y: foe.posY! }, self.weaponRange, current.movementLeft, { standing: cells(true), fallen: cells(false), ground });
   if (step.steps === 0) return;
   try {
     await game.movement.manualMove(combatId, me.id, step.cell.x, step.cell.y);

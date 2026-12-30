@@ -1,7 +1,9 @@
-import { cellFarthestFrom, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, manhattan, placeCombatants, stepsBetween } from './combat.grid';
+import { Cell, cellFarthestFrom, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, manhattan, nearestFreeCell, pathTo, placeCombatants } from './combat.grid';
+import { Ground, Terrain } from './combat.terrain';
 
 const free = { standing: [], fallen: [] };
 const at = (x: number, y: number) => ({ x, y });
+const stepsBetween = (from: Cell, to: Cell, standing: Cell[]) => pathTo(from, to, { standing, fallen: [] })?.steps ?? null;
 
 describe('caminos por el mapa', () => {
   const wall = Array.from({ length: 9 }, (_, y) => at(4, y)); // solo deja paso por abajo
@@ -14,8 +16,8 @@ describe('caminos por el mapa', () => {
   });
 
   it('recorre lo justo para llegar a alcance', () => {
-    expect(cellInRange(at(1, 1), at(1, 2), 1, free)).toEqual({ cell: at(1, 1), steps: 0 });
-    expect(cellInRange(at(0, 0), at(5, 0), 3, { standing: [at(5, 0)], fallen: [] })).toEqual({ cell: at(2, 0), steps: 2 });
+    expect(cellInRange(at(1, 1), at(1, 2), 1, free)).toMatchObject({ cell: at(1, 1), steps: 0 });
+    expect(cellInRange(at(0, 0), at(5, 0), 3, { standing: [at(5, 0)], fallen: [] })).toMatchObject({ cell: at(2, 0), steps: 2 });
   });
 
   it('pasa sobre un caído, pero no acaba encima', () => {
@@ -35,7 +37,7 @@ describe('caminos por el mapa', () => {
 
   it('huye a donde la amenaza queda más lejos, sin atravesar a nadie', () => {
     expect(cellToFlee(at(1, 0), [at(0, 0)], 3, { standing: [at(0, 0)], fallen: [] }).steps).toBe(3);
-    expect(cellToFlee(at(0, 0), [at(1, 0)], 5, { standing: [at(1, 0), at(0, 1)], fallen: [] })).toEqual({ cell: at(0, 0), steps: 0 });
+    expect(cellToFlee(at(0, 0), [at(1, 0)], 5, { standing: [at(1, 0), at(0, 1)], fallen: [] })).toMatchObject({ cell: at(0, 0), steps: 0 });
   });
 });
 
@@ -53,7 +55,7 @@ describe('cellToShoot', () => {
 
   it('no se queda en una casilla ocupada', () => {
     const spot = cellToShoot(at(1, 0), at(0, 0), 2, [at(0, 0)], 1, { standing: [at(2, 0)], fallen: [at(1, 1)] })!;
-    expect(spot).toEqual({ cell: at(1, 0), steps: 0 });
+    expect(spot).toMatchObject({ cell: at(1, 0), steps: 0 });
   });
 });
 
@@ -77,5 +79,64 @@ describe('cellFarthestFrom', () => {
   it('elige otra si esa casilla está ocupada', () => {
     const cell = cellFarthestFrom([{ x: 0, y: 0 }], [{ x: 0, y: 0 }, { x: 9, y: 9 }])!;
     expect(manhattan(cell, { x: 0, y: 0 })).toBe(17);
+  });
+});
+
+describe('caminos con terreno', () => {
+  const kinds: Terrain[] = [
+    { id: 'wall', symbol: '#', name: 'Muro', blocksMovement: true, blocksSight: true },
+    { id: 'water', symbol: '~', name: 'Agua', moveCost: 2, disadvantage: true },
+    { id: 'lava', symbol: '!', name: 'Lava', damage: { value: 3 } },
+  ];
+  /** Las primeras filas; el resto, suelo */
+  const on = (rows: string[], ignores: string[] = []) => ({ standing: [], fallen: [], ground: new Ground(Array.from({ length: 10 }, (_, y) => (rows[y] ?? '').padEnd(10, '.')), kinds, ignores) });
+
+  it('rodea los muros y paga el agua doble', () => {
+    expect(pathTo(at(0, 0), at(2, 0), on(['.#', '.#']))!.steps).toBe(6);
+    expect(pathTo(at(0, 0), at(2, 0), on(['.~', '.~', '.~']))!.steps).toBe(3);
+    expect(pathTo(at(0, 0), at(2, 0), on(['.~'], ['water']))!.steps).toBe(2);
+    expect(pathTo(at(0, 0), at(1, 0), on(['.#']))).toBeNull();
+  });
+
+  it('esquiva la lava si le llega el movimiento, y si no, la cruza', () => {
+    const lava = on(['.!', '.!']);
+    expect(pathTo(at(0, 0), at(2, 0), lava, 6)).toMatchObject({ steps: 6, harms: 0 });
+    expect(pathTo(at(0, 0), at(2, 0), lava, 5)).toMatchObject({ steps: 2, harms: 1 });
+    expect(pathTo(at(0, 0), at(2, 0), lava, 1)).toMatchObject({ steps: 2 }); // no llega: lo que le costaría como poco
+  });
+
+  it('para disparar busca una casilla con el tiro limpio', () => {
+    const wall = on(['..#']);
+    expect(cellInRange(at(0, 0), at(4, 0), 6, wall)!.cell).not.toEqual(at(0, 0));
+    expect(cellInRange(at(0, 0), at(4, 0), 6, wall)!.steps).toBeLessThanOrEqual(2);
+  });
+
+  it('ataca desde tierra firme si le llega el movimiento', () => {
+    const river = { ...on(['..~.', '..~.']), standing: [at(3, 0)] };
+    expect(cellInRange(at(0, 0), at(3, 0), 1, river, { movement: 6 })!.cell).toEqual(at(3, 1));
+    expect(cellInRange(at(0, 0), at(3, 0), 1, river, { movement: 3 })!.cell).toEqual(at(2, 0));
+  });
+
+  it('la IA rodea la lava aunque tarde más, y no se para en ella salvo que no haya otra', () => {
+    const partial = on(Array(9).fill('...!'));
+    expect(cellToward(at(2, 0), at(5, 0), 1, 4, partial)).toMatchObject({ steps: 4, harms: 0 });
+    const across = on(Array(10).fill('..!!'));
+    expect(cellToward(at(0, 0), at(6, 0), 1, 3, across).cell).toEqual(at(1, 0)); // espera en la orilla
+    expect(cellToward(at(1, 0), at(6, 0), 1, 1, across).cell).toEqual(at(2, 0)); // no hay otra
+    expect(cellToward(at(1, 0), at(6, 0), 1, 4, across)).toMatchObject({ cell: at(5, 0), harms: 2 });
+  });
+
+  it('quien huye o guarda la distancia no se mete en la lava, y si está en ella, sale', () => {
+    const lava = on(['.!!!!!!!!!', '!!!!!!!!!!']);
+    expect(cellToFlee(at(0, 0), [at(0, 5)], 5, lava).cell).toEqual(at(0, 0));
+    expect(cellToFlee(at(0, 0), [at(5, 0)], 1, on(['!'])).cell).not.toEqual(at(0, 0));
+  });
+
+  it('nadie aparece dentro de un muro ni en la lava, ni al otro lado', () => {
+    const { ground } = on(Array(10).fill('.#.'));
+    expect(nearestFreeCell(at(0, 0), [at(0, 0)], ground)).toEqual(at(0, 1));
+    const cells = Object.values(placeCombatants(['a', 'b', 'c'], ['x', 'y'], { a: at(1, 0) }, () => 0.5, on(Array(10).fill('!#.!!..~#!')).ground));
+    expect(cells.every((c) => ['.', '~'].includes('!#.!!..~#!'[c.x]))).toBe(true);
+    expect(cells[0].x).toBe(2); // donde la puso el máster hay un muro
   });
 });

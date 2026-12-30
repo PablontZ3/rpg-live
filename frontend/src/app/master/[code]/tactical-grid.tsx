@@ -2,8 +2,13 @@
 
 import { useState } from 'react';
 import { mapNames } from '@/lib/combat';
+import { useGround } from '@/hooks/useGround';
+import { paintWith } from '@/lib/paint';
+import { paint } from '@/lib/terrain';
+import { TerrainLegend, TerrainTile } from '@/components/shared/TerrainTile';
 import { PortraitIcon } from '@/components/shared/CharacterPortrait';
 import { EnemyIcon, NpcIcon } from '@/components/shared/ParticipantIcon';
+import { TerrainPicker } from './terrain-picker';
 
 type ParticipantType = 'character' | 'npc' | 'enemy';
 
@@ -22,12 +27,16 @@ interface TacticalGridProps {
   enemies: any[];
   positions: Record<string, { x: number; y: number }>;
   onPositionChange: (positions: Record<string, { x: number; y: number }>) => void;
+  terrain: string[];
+  onTerrainChange: (change: (rows: string[]) => string[]) => void;
 }
 
 const MAP_WIDTH = 10;
 const MAP_HEIGHT = 10;
 
-export function TacticalGrid({ characters, npcs = [], enemies, positions, onPositionChange }: TacticalGridProps) {
+export function TacticalGrid({ characters, npcs = [], enemies, positions, onPositionChange, terrain, onTerrainChange }: TacticalGridProps) {
+  const [brush, setBrush] = useState<string | null>(null);
+  const ground = useGround(terrain);
   const [dragging, setDragging] = useState<{ id: string; name: string; type: ParticipantType } | null>(null);
 
   const allParticipants = [
@@ -39,11 +48,12 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
   const shortNames = mapNames(allParticipants.map((p) => p.name));
 
   function handleDragStart(participant: { id: string; name: string; type: ParticipantType }) {
+    setBrush(null);
     setDragging(participant);
   }
 
   function handleDrop(x: number, y: number) {
-    if (!dragging) return;
+    if (!dragging || ground.blocks({ x, y })) return;
 
     // Verificar que la celda no esté ocupada
     const occupied = Object.entries(positions).find(([id, pos]) => pos.x === x && pos.y === y && id !== dragging.id);
@@ -74,8 +84,9 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
 
   return (
     <div className="space-y-3">
+      <TerrainPicker rows={terrain} onChange={(rows) => onTerrainChange(() => rows)} brush={brush} onBrush={(symbol) => { setBrush(symbol); setDragging(null); }} />
       <p className="text-xs text-parchment-500">
-        Arrastra personajes, NPC y enemigos al mapa, o toca uno y luego la casilla. Lo que no coloques se posicionará automáticamente.
+        {brush ? 'Toca las casillas que quieras pintar o, con el ratón, arrastra por ellas. ' : ''}Arrastra personajes, NPC y enemigos al mapa, o toca uno y luego la casilla. Lo que no coloques se posicionará automáticamente.
       </p>
 
       <div className="grid grid-cols-10 gap-0.5 bg-stone-950 p-2 rounded-sm border border-stone-700" style={{ aspectRatio: '1' }}>
@@ -83,18 +94,22 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
           const x = idx % MAP_WIDTH;
           const y = Math.floor(idx / MAP_WIDTH);
           const participant = getParticipantAt(x, y);
+          const kind = ground.at({ x, y });
 
           return (
             <div
               key={idx}
-              className={`relative flex items-center justify-center text-[10px] font-mono border border-stone-800 ${
+              className={`relative isolate flex items-center justify-center text-[10px] font-mono border border-stone-800 ${
                 participant ? CELL_STYLE[participant.type] : 'bg-stone-900 hover:bg-stone-800'
-              }`}
+              } ${brush ? 'cursor-crosshair select-none hover:border-gold-500' : ''}`}
               onDrop={() => handleDrop(x, y)}
               onDragOver={handleDragOver}
               onClick={() => handleDrop(x, y)}
-              title={participant ? participant.name : `(${x}, ${y})`}
+              {...(brush && paintWith(() => onTerrainChange((rows) => paint(rows, x, y, brush))))}
+              title={participant ? participant.name : `${kind ? `${kind.name} ` : ''}(${x}, ${y})`}
             >
+              {kind && <TerrainTile terrain={kind} className="absolute inset-0 -z-20 w-full h-full" />}
+              {kind && participant && <span aria-hidden className="absolute inset-0 -z-10 bg-stone-950/60" />}
               {participant && (
                 <span
                   className={`absolute inset-0 flex flex-col items-center justify-center text-center leading-none p-0.5 ${
@@ -111,6 +126,8 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
         })}
       </div>
 
+      <TerrainLegend ground={ground} />
+
       <div className="flex flex-wrap gap-2">
         {allParticipants.map((p) => {
           const placed = positions[p.id];
@@ -119,7 +136,7 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
               key={p.id}
               draggable
               onDragStart={() => handleDragStart(p)}
-              onClick={() => setDragging(dragging?.id === p.id ? null : p)}
+              onClick={() => { setBrush(null); setDragging(dragging?.id === p.id ? null : p); }}
               className={`px-2 py-1 rounded-sm border text-xs cursor-move ${dragging?.id === p.id ? 'ring-1 ring-gold-500' : ''} ${
                 placed ? TOKEN_STYLE[p.type].placed : TOKEN_STYLE[p.type].free
               }`}
