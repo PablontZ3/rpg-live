@@ -10,7 +10,7 @@ import { useQuantity } from '@/components/shared/QuantityInput';
 import { useAction } from '@/hooks/useAction';
 import { useCatalog } from '@/hooks/useCatalog';
 import { api } from '@/lib/api';
-import { itemDefinition, sellPrice } from '@/lib/economy';
+import { itemDefinition, sellPrice, shopOffers } from '@/lib/economy';
 import { ItemComparison, compareWithWorn, isPureGain, weaponWarning } from '@/lib/itemComparison';
 import { SHORT_LIST, groupItems } from '@/lib/itemGroups';
 import { matches } from '@/lib/search';
@@ -39,10 +39,9 @@ export function ShopPanel({ shop, campaignId, character, itemTemplates, token, o
   }, []);
   useEffect(() => { setQuery(''); setOnlyBetter(false); }, [shop.id]);
 
-  const stock = itemTemplates.filter((t) => shop.itemIds.includes(t.id));
+  const stock = shopOffers(shop, itemTemplates);
   const offers = stock
-    .map((def) => ({ def, comparison: compareWithWorn(def, character.inventory ?? [], itemTemplates), warning: weaponWarning(def, character, klass) }))
-    .sort((a, b) => a.def.price - b.def.price);
+    .map((def) => ({ def, comparison: compareWithWorn(def, character.inventory ?? [], itemTemplates), warning: weaponWarning(def, character, klass) }));
   const isBetter = ({ comparison, warning }: (typeof offers)[number]) => !!comparison && !warning && isPureGain(comparison);
   const visible = offers.filter((o) => matches(query, o.def.name, o.def.description) && (!onlyBetter || isBetter(o)));
 
@@ -68,6 +67,7 @@ export function ShopPanel({ shop, campaignId, character, itemTemplates, token, o
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-56">
           <h2 className="text-xl text-gold-500">{shop.name}</h2>
+          {shop.kind && <p className="text-xs text-parchment-700">{shop.kind}</p>}
           {shop.description && <p className="text-sm italic text-parchment-500">{shop.description}</p>}
         </div>
         <p className="font-mono text-gold-500 border border-gold-600 rounded-sm px-3 py-1">Tienes {character.gold} oro</p>
@@ -84,6 +84,7 @@ export function ShopPanel({ shop, campaignId, character, itemTemplates, token, o
 
       {mode === 'buy' && (
         <>
+          {shop.localIds.length > 0 && <p className="text-sm text-parchment-500">Lo marcado «de aquí» se hace en la región y sale más barato que en otras partes.</p>}
           {stock.some((def) => def.equipable) && (
             <label className="flex items-center gap-2 text-sm text-parchment-500">
               <input type="checkbox" checked={onlyBetter} onChange={(e) => setOnlyBetter(e.target.checked)} />
@@ -157,7 +158,7 @@ function TradeRow({ def, itemTemplates, statusTemplates, unitPrice, gold = Infin
   return (
     <li className="border border-stone-700 rounded-sm p-3 flex flex-col gap-1">
       <button type="button" onClick={() => setShowMore(!showMore)} aria-expanded={showMore} className="flex justify-between gap-3 text-left">
-        <span className="text-parchment-100">{def.name}{owned && owned > 1 ? ` ×${owned}` : ''} <span aria-hidden className="text-xs text-parchment-700">{showMore ? '▼' : '▶'}</span></span>
+        <span className="text-parchment-100">{def.name}{owned && owned > 1 ? ` ×${owned}` : ''}{def.isLocal && <span className="text-xs text-gold-500"> · de aquí</span>} <span aria-hidden className="text-xs text-parchment-700">{showMore ? '▼' : '▶'}</span></span>
         <span className="font-mono text-sm text-gold-500 whitespace-nowrap">{unitPrice} oro</span>
       </button>
       <ItemStatsLine def={def} statusTemplates={statusTemplates} />

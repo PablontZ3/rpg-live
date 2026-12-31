@@ -190,7 +190,13 @@ export class PositionService {
       const { from } = await this.whereabouts(campaignId);
       // Cambiar solo de altura no deja el viaje: pueden estar en una cueva del camino
       const stays = !!at && !!from && at.x === from.x && at.y === from.y;
-      await this.prisma.campaign.update({ where: { id: campaignId }, data: { ...(at ? storedPosition(at) : { worldX: null, worldY: null, worldZ: 0 }), ...(stays ? {} : { journey: Prisma.DbNull }) } });
+      // La tienda de una ciudad se queda en ella; una suelta puede ser la de la historia
+      const { openShopId } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { openShopId: true } });
+      const leavesShop = !stays && this.content.findAll('sites').some((site) => site.id === openShopId);
+      await this.prisma.campaign.update({
+        where: { id: campaignId },
+        data: { ...(at ? storedPosition(at) : { worldX: null, worldY: null, worldZ: 0 }), ...(stays ? {} : { journey: Prisma.DbNull }), ...(leavesShop ? { openShopId: null } : {}) },
+      });
       this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
       return { message: tell(position?.text ?? ''), position };
     });

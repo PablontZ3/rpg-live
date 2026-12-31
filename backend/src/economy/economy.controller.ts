@@ -18,10 +18,20 @@ export class EconomyController {
     private readonly lock: GameLockService,
   ) {}
 
-  /** Todas las tiendas con lo que vende cada una */
-  @Get('shops')
-  shops() {
-    return this.economy.shops();
+  /** Las tiendas que el máster puede abrir donde está el grupo, con lo que vende allí cada una */
+  @UseGuards(AuthGuard('jwt'), DmGuard)
+  @Get('campaigns/:id/shops')
+  async shops(@Req() req, @Param('id') id: string) {
+    await this.access.assertMaster({ id }, req.user.sub);
+    return this.economy.shops(id);
+  }
+
+  /** La que está abierta, o null */
+  @UseGuards(AuthGuard('jwt'))
+  @Get('campaigns/:id/shop')
+  async openShop(@Req() req, @Param('id') id: string) {
+    await this.access.assertMember({ id }, req.user.sub);
+    return { shop: await this.economy.openShop(id) };
   }
 
   // El máster abre una tienda para el grupo, o la cierra con `shopId: null`

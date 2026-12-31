@@ -16,7 +16,8 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `enemies.json` | [Enemigos](#enemigos-enemiesjson) |
 | `icons.json` | [Iconos](#iconos-iconsjson) |
 | `items.json` | [Objetos](#objetos-itemsjson) |
-| `shops.json` | [Tiendas](#tiendas-shopsjson) |
+| `shops.json` y `markets.json` | [Tiendas](#tiendas-shopsjson-y-marketsjson) |
+| `sites.json` | [Sitios de las ciudades](#sitios-de-las-ciudades-sitesjson) |
 | `recipes.json` | [Recetas](#recetas-recipesjson) |
 | `loot.json` | [Botín](#botín-lootjson) |
 | `adventures.json` | [Aventuras](#aventuras-adventuresjson) |
@@ -211,15 +212,26 @@ Los que apuntan a enemigos admiten `range` (casillas) y `targetCategories` (cate
 
 Un jugador junta unos 12.000 de oro hasta el nivel 20, y el mejor equipo completo para su atributo cuesta entre 4.800 y 7.200. Para poner precio a un objeto, compáralo con los de su ranura: por encima de 110, el precio sube más deprisa que lo que da.
 
-## Tiendas (`shops.json`)
+## Tiendas (`shops.json` y `markets.json`)
 
-El máster abre una de estas cuando el grupo llega a un sitio con tienda. El surtido es ilimitado y toda tienda compra cualquier objeto con precio.
+El máster abre una de estas cuando el grupo llega a un sitio con tienda. De cada objeto hay unidades de sobra, y toda tienda compra cualquier objeto con precio.
 
 | Campo | Qué hace |
 | --- | --- |
 | `items` | Ids sueltos de `items.json` |
 | `categories` | Todo lo que tenga precio de esas categorías |
 | `maxPrice` | Tope de precio para lo que entra por `categories` |
+| `always` | De todo eso, lo que no falta en ningún lugar |
+| `share` | Qué parte de lo demás tiene en cada lugar, de 0 a 1. Cuál le toca sale del lugar: en el mismo, siempre lo mismo |
+| `localUpTo` | Vende también lo típico de la región que cueste hasta eso, sea del tipo que sea |
+
+Si el grupo no está en el mapa del mundo, cada tienda vende todo lo suyo.
+
+`markets.json` dice qué cambia en cada territorio, que da el `id`: `description`, `local` (lo típico: no falta en las tiendas de su tipo, se salta `maxPrice` y cuesta un 20 % menos) y `refused` (lo que allí no se vende). Cada cosa de `local` tiene que venderse en alguna tienda de sus ciudades: lo comprueba `npm test`.
+
+## Sitios de las ciudades (`sites.json`)
+
+Lo que hay dentro de cada ciudad y cada pueblo: `place` (id de `world.json`), `kind` (qué es, tal y como se lee), `name` y `text`. Con `shop`, el id de una tienda, se puede comprar en él; en un lugar no puede haber dos de la misma. Con `hidden` solo lo ve el máster en pantalla, aunque el archivo es público. Los textos no nombran a quien gobierna: puede cambiar en cada rama del mundo.
 
 ## Recetas (`recipes.json`)
 

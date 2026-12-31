@@ -32,6 +32,8 @@ import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
 import { ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
 import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPortrait';
 import { ChronicleTab } from './chronicle-tab';
+import { useOpenShop } from '@/hooks/useOpenShop';
+import { PlaceSites } from '@/components/shared/PlaceSites';
 import { ShopPanel } from './shop-panel';
 import { CraftingPanel } from './crafting-panel';
 import { PartyPanel } from './party-panel';
@@ -67,7 +69,7 @@ import { GuardControls } from '@/components/shared/GuardControls';
 import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFireDialog';
 import { LoadingText } from '@/components/shared/Working';
 import { StatusList } from '@/components/shared/StatusList';
-import { Character, CombatParticipant, CombatState, Shop } from '@/lib/types';
+import { Character, CombatParticipant, CombatState } from '@/lib/types';
 import { usePlaces } from '@/hooks/usePlaces';
 import { whereText } from '@/lib/world';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
@@ -379,13 +381,10 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   const liveMp = myParticipant?.character?.currentMp ?? character.currentMp;
 
   // Lo que el máster tiene abierto ahora; en combate no se comercia ni se fabrica
-  const [shops, setShops] = useState<Shop[]>([]);
-  useEffect(() => {
-    api.getShops().then(setShops).catch((error) => console.error('No se pudieron cargar las tiendas:', error));
-  }, []);
+  const openShop = useOpenShop(campaign, token);
   const places = usePlaces(tab === 'mundo' ? campaign.id : undefined, token, campaign.placesKey);
   const canTrade = !combatState && (campaign.status === 'EXPLORATION' || fightElsewhere);
-  const shop = canTrade ? shops.find((s) => s.id === campaign.openShopId) : undefined;
+  const shop = canTrade ? openShop : undefined;
   const tabs: Tab[] = [
     // En combate, el mapa va primero: en el móvil la última pestaña queda fuera de la pantalla
     ...((combatState ? ['mapa', 'habilidades', 'personaje', 'inventario'] : ['personaje', 'inventario', 'habilidades']) as Tab[]),
@@ -646,6 +645,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           <div className="space-y-3">
             {campaign.position && <p className="text-parchment-300">Estáis <strong className="text-gold-500 font-normal">{whereText(campaign.position)}</strong>. <span className="text-parchment-500">Es el {campaign.date}.</span></p>}
             {campaign.position?.about && <p className="text-sm text-parchment-500">{campaign.position.about}</p>}
+            {campaign.position?.placeId && <PlaceSites placeId={campaign.position.placeId} title="Qué hay aquí" />}
             {campaign.position && <WorldMap position={campaign.position} places={places} />}
             {campaign.position && <p className="text-xs text-parchment-700">Toca un lugar para saber qué hay.</p>}
             <ChronicleTab campaignId={campaign.id} asks={`${campaign.chronicleSize} ${campaign.branchId} ${campaign.position?.text}`} token={token} />

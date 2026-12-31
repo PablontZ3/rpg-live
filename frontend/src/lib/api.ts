@@ -1,5 +1,5 @@
 import { OwnPlace } from './world';
-import { Account, AdventureProgress, CharacterStyle, AuthPayload, ChatMessage, Chronicle, DeedClash, DeedDraft, DiceRollResult, GameEvent, Journey, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState, Whereabouts, WorldPosition, WorldTree } from './types';
+import { Account, AdventureProgress, CharacterStyle, AuthPayload, ChatMessage, Chronicle, DeedClash, DeedDraft, DiceRollResult, GameEvent, Journey, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, ShopsHere, StartingState, Whereabouts, WorldPosition, WorldTree } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -218,7 +218,8 @@ export const api = {
     request(`/characters/${characterId}/inventory/${inventoryItemId}/discard`, { method: 'POST', body: JSON.stringify({ quantity }) }, token),
 
   // --- Tienda, intercambio y fabricación (con el personaje que se lleva en la campaña) ---
-  getShops: () => request<Shop[]>('/shops', {}, undefined, true),
+  getShops: (campaignId: string, token: string) => request<ShopsHere>(`/campaigns/${campaignId}/shops`, {}, token),
+  getOpenShop: (campaignId: string, token: string) => request<{ shop: Shop | null }>(`/campaigns/${campaignId}/shop`, {}, token),
   setShop: (campaignId: string, shopId: string | null, token: string) =>
     request(`/campaigns/${campaignId}/shop`, { method: 'PUT', body: JSON.stringify({ shopId }) }, token),
   buyItem: (campaignId: string, data: { itemId: string; quantity: number }, token: string) =>

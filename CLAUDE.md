@@ -43,6 +43,8 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `skills.json` | 303 | 205 de las clases (166 mejorables y 39 únicas) y 98 solo de enemigos |
 | `status_effects.json` | 43 | Estados alterados |
 | `shops.json` | 8 | Tiendas que abre el máster |
+| `markets.json` | 27 | Qué se vende más barato y qué no se vende en cada territorio |
+| `sites.json` | 419 | Los sitios de dentro de las ciudades y los pueblos: posadas, templos, tiendas… |
 | `recipes.json` | 69 | Recetas de fabricación |
 | `loot.json` | 50 | Botín: 10 categorías y 40 enemigos con ficha propia |
 | `adventures.json` | 10 | Aventuras preparadas para el máster, de seis escenas cada una: ocho que se encadenan y dos sueltas |
@@ -168,9 +170,10 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `content/world.json` y el dibujo (`frontend/src/assets/velmara.webp`, sin nombres ni caminos: los pone la web encima) salen del mismo generador, que no está en el repositorio. Si cambia uno, cambian los dos. **El repositorio es público: lo que la biblia del mundo marca como secreto no se escribe en ningún archivo de aquí**
 - Una unidad es un día a caballo; `x` crece hacia el este e `y`, hacia el sur. La altura (`z`) va aparte: 0, -1 bajo tierra y 1 en un piso alto
 - Reglas puras en `world/world.rules.ts` (`World`): qué hay en cada punto (`describe`), con qué zona y sitio se pelea ahí, y el viaje más corto por caminos, campo a través y en barco (`journey`). A menos de 0,6 de un lugar se está justo en él (`settle`), para que al volver sea el mismo punto
-- **Los pueblos** y demás sitios pequeños son los `places` con `text`. De ellos no sale ninguna ruta: se llega como a un punto cualquiera (`World.journey`), y por eso no alargan los viajes ni cambian los días entre ciudades
+- **Los pueblos** y demás sitios pequeños son los `places` que no son `capital` ni `city`. De ellos no sale ninguna ruta: se llega como a un punto cualquiera (`World.journey`), y por eso no alargan los viajes ni cambian los días entre ciudades
+- **Qué hay dentro de cada lugar** (`sites.json`, `world/sites.rules.ts`): en pantalla, `PlaceSites`, al que el máster le pone los botones de contar y abrir la tienda. Ni los sitios ni las descripciones nombran a quien gobierna, porque cambia en cada rama. Los lugares de los másteres no tienen sitios
 - **Lugares de los másteres** (`CampaignPlace`, `campaigns/places.service.ts`): los ve solo su campaña o, si juega en el mundo público y su máster lo comparte, las de su rama (`CampaignPlace.branches`, que `split` y `settle` llevan igual que `Deed.branches`). Con lugares compartidos no se cambia de mundo ni de rama. Cualquier cosa de una campaña que mire el mapa usa `PlacesService.worldOf` (o `seenBy`), nunca `WorldService.world`. Van en `GameLockService.chronicle`. La web los pide con `usePlaces` al cambiar `campaign.placesKey`, y `useWorld` los junta con el catálogo. A otras partidas no se les dice de quién son
-- `Campaign.worldX`, `worldY` y `worldZ` (`null` = sin colocar) solo los cambia `campaigns/position.service.ts`: colocar, viajar o quitar del mapa, solo el máster, nunca en combate ni con la campaña terminada. Viajar se narra y cierra la tienda abierta; colocar, no. Es una sola posición para todo el grupo, también con dos escenas. A la web le llega como `campaign.position`, ya con su texto
+- `Campaign.worldX`, `worldY` y `worldZ` (`null` = sin colocar) solo los cambia `campaigns/position.service.ts`: colocar, viajar o quitar del mapa, solo el máster, nunca en combate ni con la campaña terminada. Viajar se narra y cierra la tienda abierta; colocar, no, salvo que la tienda sea de la ciudad que dejan. Es una sola posición para todo el grupo, también con dos escenas. A la web le llega como `campaign.position`, ya con su texto
 - **Viajar gasta días** (`Campaign.days`) y, si el máster lo marca, descansan (`rests`) y puede salirles algo al paso (`encounters`). Qué día y qué suceso lo deciden las reglas puras de `world/travel.rules.ts`; el grupo se para ahí, y lo que falta queda en `Campaign.journey`, que solo recibe el máster. Colocar al grupo en otro punto lo borra; cambiar de altura, no. En pantalla, `journey-box.tsx`
 - **El calendario** (`calendar.json`, `world/calendar.rules.ts`): los días pasan solo por `TimeService.pass` (viajes y descansos largos, que duran los días que elija el máster), que además los apunta en `DayPassed` con su momento de verdad, porque de ahí salen las noticias. A la web le llega ya escrito, como `campaign.date`
 - **El mapa de pelea de cada punto** (`GET /campaigns/:id/battlefield`): el del último combate que hubo ahí (`Combat.worldX…`, `mapZone`, `mapPlace`, `terrain`) o, si no hubo, uno generado que en ese punto sale siempre igual. `EncounterModal` lo pone de entrada; el de la escena de una aventura va por delante
@@ -376,6 +379,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `PointHistory` — En qué se gastaron los puntos de cada nivel
   - `Fold` y `SearchBox` — Sección plegable y buscador, para que una lista larga no llene la pantalla. Los objetos se agrupan con `lib/itemGroups.ts` y se busca con `lib/search.ts`
   - `ItemStatsLine` — Efectos reales de un objeto (`lib/itemStats.ts`)
+  - `PlaceSites` — Los sitios de una ciudad o un pueblo
   - `CraftingUse` — Para qué recetas sirve un objeto
   - `ItemComparisonLine` — Qué cambia frente a lo que se lleva puesto (`lib/itemComparison.ts`)
   - `Notices`, `AbsentNotice`, `OfflineTurnNotice`, `CharacterSwitchNotice` — Avisos
@@ -467,7 +471,8 @@ Hay **9 slots**:
 ## Economía: tienda, intercambio y fabricación
 
 - `backend/src/economy/`: reglas puras en `economy.rules.ts`, operaciones en `economy.service.ts`. Precios, tiendas, recetas y equipo inicial salen de `items.json`, `shops.json`, `recipes.json` y `classes.json` (formato en `backend/content/README.md`)
-- `Campaign.openShopId` es la tienda que el máster tiene abierta (`PUT /campaigns/:id/shop`; `null` = ninguna)
+- `Campaign.openShopId` es la tienda que el máster tiene abierta (`PUT /campaigns/:id/shop`; `null` = ninguna): un id de `shops.json` o, si es de una ciudad, de `sites.json`. Al abrir una suelta donde la ciudad ya tiene una de esas, se abre la suya (`setShop`)
+- **El surtido y los precios dependen del lugar** (`economy.rules.ts:shopStock`, con `ShopSpot`): sale del id del lugar, así que en el mismo es siempre igual. Lo típico del territorio (`markets.json`) no falta y cuesta un 20 % menos. Sin el grupo en el mapa, la tienda vende todo al precio normal. La web nunca lo calcula: usa `prices` de `GET /campaigns/:id/shops` (máster) y `/shop` (la abierta), con `shopOffers`
 - Comprar, vender, dar (objetos u oro) y fabricar usan siempre el personaje con el que el usuario juega en esa campaña, y solo en `EXPLORATION`. Tirar vale para el dueño y para su máster
 - **Todo lo que cambie el oro o mueva objetos** va en una transacción con `lockCharacters`, `addItem` y `takeFromStack` (`characters/inventory.util.ts`): así dos peticiones a la vez no gastan el mismo oro ni duplican objetos
 - **Objetos inventados**: el máster da uno con nombre propio (`InventoryItem.itemId` `null` y `definition`), que puede copiar los efectos de otro del catálogo (`characters/invented-item.rules.ts`). Lee siempre los objetos con `resolveItemDefinition` o, en la web, `itemDefinition`

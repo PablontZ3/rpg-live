@@ -11,8 +11,8 @@ class QuantityDto {
 }
 
 export class SetShopDto {
-  // null = cerrar
-  @IsOptional() @IsString() @IsValidContentId('shops')
+  // De shops.json o, si es un sitio de una ciudad, de sites.json. null = cerrar
+  @IsOptional() @IsString()
   shopId?: string | null;
 }
 

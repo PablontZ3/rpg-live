@@ -58,6 +58,15 @@ describe('la posición del grupo', () => {
     expect(campaign.openShopId).toBeNull();
   });
 
+  it('la tienda de una ciudad se cierra si los colocan en otro sitio', async () => {
+    const { service, campaign } = setUp(place('valtor'));
+    campaign.openShopId = 'valtor__la_novena_legion';
+    await service.place('c', 'm', { x: 43, y: 66, z: 1 });
+    expect(campaign.openShopId).toBe('valtor__la_novena_legion');
+    await service.place('c', 'm', { ...place('arcos'), z: 0 });
+    expect(campaign.openShopId).toBeNull();
+  });
+
   it('puede quedarse a medio camino', async () => {
     const { service, told } = setUp(place('valtor'));
     await service.travel('c', 'm', { ...place('arcos'), onFoot: true, days: 6 });

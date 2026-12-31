@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Fold } from '@/components/shared/Fold';
+import { PlaceSites } from '@/components/shared/PlaceSites';
 import { SearchBox } from '@/components/shared/SearchBox';
 import { WorldMap } from '@/components/shared/WorldMap';
 import { useAction } from '@/hooks/useAction';
@@ -18,6 +19,7 @@ interface WorldPanelProps {
   campaignId: string;
   position: Whereabouts | null;
   date: string;
+  openShopId: string | null;
   journey: OpenJourney | null;
   characters: Character[];
   events: GameEvent[];
@@ -39,7 +41,7 @@ const FOUND = 6;
 const choice = (on: boolean) => `px-3 py-2 rounded-sm border text-sm disabled:opacity-40 ${on ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-600 text-parchment-300 hover:border-stone-500'}`;
 
 /** El mapa del mundo del máster: dónde está el grupo, adónde va y cuánto tarda */
-export function WorldPanel({ campaignId, position, date, journey: open, characters, events, checks, blocked, places, isShared, finished, token, onNarrate, onRequestCheck, onEnemiesPlaced, onChanged }: WorldPanelProps) {
+export function WorldPanel({ campaignId, position, date, openShopId, journey: open, characters, events, checks, blocked, places, isShared, finished, token, onNarrate, onRequestCheck, onEnemiesPlaced, onChanged }: WorldPanelProps) {
   const world = useWorld(places);
   const [draft, setDraft] = useState<PlaceDraft | null>(null);
   const [query, setQuery] = useState('');
@@ -100,11 +102,36 @@ export function WorldPanel({ campaignId, position, date, journey: open, characte
     });
   }
 
+  /** Para que lo lean los jugadores. Lo último que se ha contado queda marcado */
+  const tell = (text: string) => {
+    const isTold = events[0]?.text === text;
+    return <button type="button" disabled={!!blocked || isTold} onClick={() => onNarrate(text)} className="btn-secondary px-3 py-1 text-xs disabled:opacity-40">{isTold ? '✓ Contado' : 'Contar a los jugadores'}</button>;
+  };
+
   return (
     <div className="space-y-3">
       <p className="text-sm text-parchment-300">
         {position ? <>El grupo está <strong className="text-gold-500 font-normal">{whereText(position)}</strong>.</> : 'El grupo aún no está en el mapa. Busca un lugar o toca un punto, y colócalo.'} <span className="text-parchment-500">Es el {date}.</span>
       </p>
+      {position?.about && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="flex-1 min-w-[14rem] text-sm text-parchment-500">{position.about}</p>
+          {tell(`${world?.places.find((p) => p.id === position.placeId)?.name ?? position.text}. ${position.about}`)}
+        </div>
+      )}
+      {position?.placeId && (
+        <PlaceSites
+          key={position.placeId} placeId={position.placeId} title="Qué hay aquí" isMaster
+          actions={(site) => (
+            <>
+              {tell(`${site.name}. ${site.text}`)}
+              {site.shop && (site.id === openShopId
+                ? <span className="self-center text-xs text-gold-500">Tienda abierta</span>
+                : <button type="button" disabled={busy || !!blocked} onClick={() => run(() => api.setShop(campaignId, site.id, token).then(() => ({ message: `${site.name}: tienda abierta.` })))} className="btn-secondary px-3 py-1 text-xs disabled:opacity-40">Abrir su tienda</button>)}
+            </>
+          )}
+        />
+      )}
       {blocked && <p className="text-sm text-parchment-500">{blocked}</p>}
       {notice}
       {open && position && (
@@ -144,6 +171,7 @@ export function WorldPanel({ campaignId, position, date, journey: open, characte
             </div>
             <button type="button" onClick={() => look(null)} aria-label="Quitar la marca" className="text-xl leading-none text-parchment-700 hover:text-parchment-300">×</button>
           </div>
+          {seen.target.placeId && !isHere && <PlaceSites key={seen.target.placeId} placeId={seen.target.placeId} title="Qué hay ahí" isMaster />}
           {isHere && <p className="text-sm text-parchment-500">El grupo ya está ahí.</p>}
           {position && !isHere && (
             <>

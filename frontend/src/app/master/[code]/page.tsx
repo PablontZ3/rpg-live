@@ -489,6 +489,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             onNarrate={(text) => raiseEvent({ campaignId: campaign.id, type: 'NARRATION', text })}
             onRequestCheck={(check) => sendCheck('request_check', check)}
             onEnemiesPlaced={(ids) => { refresh(token); openEncounter(ids); }}
+            openShopId={campaign.openShopId}
             blocked={finished ? 'Reabre la campaña para mover al grupo.' : combatState ? 'En mitad de un combate no se puede mover al grupo por el mundo.' : null}
             places={places}
             isShared={campaign.sharedWorld}
@@ -606,7 +607,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       <section data-tour="m-shop" className={`panel p-4 ${inTab('grupo')}`}>
         <h2 className="text-parchment-300 mb-3">Tienda</h2>
         <fieldset disabled={finished} className="contents">
-          <ShopControl campaignId={campaign.id} openShopId={campaign.openShopId} itemTemplates={itemTemplates} token={token} onChanged={() => refresh(token)} />
+          <ShopControl campaignId={campaign.id} openShopId={campaign.openShopId} position={campaign.position} itemTemplates={itemTemplates} token={token} onChanged={() => refresh(token)} />
         </fieldset>
       </section>
       </div>

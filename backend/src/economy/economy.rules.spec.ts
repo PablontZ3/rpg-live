@@ -4,7 +4,7 @@ import { startingInventory } from '../characters/inventory.util';
 import { CatalogItem, economyProblems, sellPrice, shopStock } from './economy.rules';
 
 const load = (file: string) => JSON.parse(readFileSync(join(__dirname, '../../content', `${file}.json`), 'utf-8'));
-const content = () => ({ items: load('items'), shops: load('shops'), recipes: load('recipes'), classes: load('classes') });
+const content = () => ({ items: load('items'), shops: load('shops'), markets: load('markets'), recipes: load('recipes'), classes: load('classes') });
 
 describe('precios', () => {
   it('una tienda paga la mitad, salvo que el objeto diga otra cosa', () => {
@@ -34,6 +34,40 @@ describe('surtido de una tienda', () => {
 
   it('los objetos sueltos se saltan el tope', () => {
     expect(ids({ categories: ['Armas'], maxPrice: 100, items: ['mandoble', 'pocion', 'llave'] })).toEqual(['daga', 'mandoble', 'pocion']);
+  });
+});
+
+describe('surtido según el lugar', () => {
+  const { items, shops, markets } = content();
+  const shop = (id: string) => shops.find((s: any) => s.id === id);
+  const market = (id: string) => markets.find((m: any) => m.id === id);
+  const stock = (id: string, seed: string, territory?: string) => shopStock(shop(id), items as CatalogItem[], { seed, market: territory && market(territory) });
+  const ids = (list: CatalogItem[]) => list.map((i) => i.id);
+
+  it('en un sitio es siempre el mismo, y en otro, distinto', () => {
+    expect(ids(stock('blacksmith', 'valtor', 'valtoria'))).toEqual(ids(stock('blacksmith', 'valtor', 'valtoria')));
+    expect(ids(stock('blacksmith', 'valtor', 'valtoria'))).not.toEqual(ids(stock('blacksmith', 'arcos', 'valtoria')));
+  });
+
+  it('lo básico no falta en ninguna parte', () => {
+    for (const s of shops) for (const seed of ['valtor', 'arcos', 'nacar', '12.5,40']) expect(ids(stock(s.id, seed))).toEqual(expect.arrayContaining(s.always));
+  });
+
+  it('lo típico de la región sale más barato, y lo que rechazan no se vende', () => {
+    const inKeldra = stock('royal_armory', 'vidrioazul', 'keldra').find((i) => i.id === 'blue_glass_armor');
+    expect(inKeldra).toMatchObject({ isLocal: true, price: 1520 });
+    expect(ids(stock('royal_armory', 'forjaroja', 'brescaria'))).toContain('rescoldo_blade');
+    for (const id of ['tresaguas', 'raizvieja', 'x', 'y', 'z']) expect(ids(stock('royal_armory', id, 'liervana'))).not.toContain('rescoldo_blade');
+  });
+
+  it('cada cosa típica se vende en alguna tienda de las ciudades de su territorio', () => {
+    const sites = load('sites');
+    const [world] = load('world');
+    for (const m of markets) {
+      const here = new Set(world.places.filter((p: any) => p.territory === m.id).map((p: any) => p.id));
+      const sold = new Set(sites.filter((s: any) => s.shop && here.has(s.place)).flatMap((s: any) => ids(stock(s.shop, s.place, m.id))));
+      expect([m.id, m.local.filter((id: string) => !sold.has(id))]).toEqual([m.id, []]);
+    }
   });
 });
 
@@ -83,6 +117,7 @@ describe('contenido de content/', () => {
     const problems = economyProblems({
       items: [...items, { id: 'ganga', name: 'Ganga', price: 1, sellPrice: 5 }, { id: 'daga', name: 'Daga', equipable: { onWeaponHit: { statusId: 'poisoned', duration: 2 } } } as any],
       shops: [{ id: 't', name: 'T', items: ['rusty_key', 'nada'], categories: ['Nada'] }],
+      markets: [],
       recipes: [{ id: 'r', itemId: 'crown_jewel', ingredients: [{ itemId: 'moonstone' }] }],
       classes,
     });

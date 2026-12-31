@@ -476,12 +476,25 @@ export interface ItemTemplate {
   statModifiers?: Partial<CoreStats>;
 }
 
-/** Tienda de content/shops.json, con lo que vende ya resuelto por el servidor */
+/** Una tienda, suelta o de una ciudad, con lo que vende donde está el grupo ya resuelto por el servidor */
 export interface Shop {
   id: string;
   name: string;
   description?: string;
-  itemIds: string[];
+  /** Qué tipo de tienda es, si tiene nombre propio */
+  kind: string | null;
+  /** Lo que vende y a cuánto, por id de objeto */
+  prices: Record<string, number>;
+  /** De eso, lo que se hace en la región: sale más barato */
+  localIds: string[];
+}
+
+/** Las tiendas que puede abrir el máster: las del lugar en el que están y las demás */
+export interface ShopsHere {
+  place: string | null;
+  market: string | null;
+  here: Shop[];
+  others: Shop[];
 }
 
 export interface Recipe {
