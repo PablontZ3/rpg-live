@@ -3,7 +3,7 @@ import { join } from 'path';
 import { DIFFICULTIES, difficultyOf, habitatOf, habitatProblems, partyBudget, proposeEnemies, proposeFrom } from './encounter.rules';
 
 const enemies = JSON.parse(readFileSync(join(__dirname, '../../content/enemies.json'), 'utf8'));
-const adventures = JSON.parse(readFileSync(join(__dirname, '../../content/adventures.json'), 'utf8'));
+const adventures = JSON.parse(readFileSync(join(__dirname, '../../content/adventures.json'), 'utf8')).filter((a: any) => !a.after); // las continuaciones tienen los mismos combates
 const xp = (ids: string[]) => ids.reduce((sum, id) => sum + enemies.find((e: any) => e.id === id).xpReward, 0);
 
 describe('dificultad de un encuentro', () => {

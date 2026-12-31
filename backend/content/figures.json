@@ -27,5 +27,15 @@
   {"id": "reader", "name": "el Lector", "kind": "person", "territory": "valtoria", "place": "valtor"},
   {"id": "witch_king", "name": "el Rey Brujo", "kind": "person", "territory": "harvenia", "place": "puenteviejo"},
   {"id": "don_ferreol", "name": "don Ferreol, el cobrador", "kind": "person", "territory": "valtoria", "place": "valseca"},
-  {"id": "ser_ausencio", "name": "ser Ausencio", "kind": "person", "territory": "altarriba", "place": "altarriba"}
+  {"id": "ser_ausencio", "name": "ser Ausencio", "kind": "person", "territory": "altarriba", "place": "altarriba"},
+  {"id": "zarza", "name": "Zarza, la que vende milagros", "kind": "person", "territory": "valtoria", "place": "vadohondo"},
+  {"id": "dona_enves", "name": "doña Envés, la de la feria", "kind": "person", "territory": "valtoria", "place": "arcos"},
+  {"id": "elias", "name": "Elías, el mozo de la barca", "kind": "person", "territory": "valtoria", "place": "alcaravan"},
+  {"id": "don_cosme", "name": "don Cosme, el socio de la Compañía del Rayo", "kind": "person", "territory": "qasira", "place": "sietesombras"},
+  {"id": "baltasar", "name": "Baltasar, el caravanero", "kind": "person", "territory": "qasira", "place": "la_ciudad_paciente"},
+  {"id": "misprint", "name": "la Errata", "kind": "person", "territory": "valtoria", "place": "valtor"},
+  {"id": "edric", "name": "Edric, el copero del Rey Brujo", "kind": "person", "territory": "harvenia", "place": "puenteviejo"},
+  {"id": "maybe", "name": "el Quizá", "kind": "person", "territory": "valtoria", "place": "puertoclaro"},
+  {"id": "debt_apprentice", "name": "la aprendiza del cobrador", "kind": "person", "territory": "valtoria", "place": "valseca"},
+  {"id": "fermin", "name": "Fermín el Breve", "kind": "person", "territory": "altarriba", "place": "altarriba"}
 ]

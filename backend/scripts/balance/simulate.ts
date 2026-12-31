@@ -43,7 +43,8 @@ function adventureEncounters(isBare: boolean): Encounter[] {
   const read = (file: string) => JSON.parse(readFileSync(join(__dirname, '../../content', file), 'utf-8'));
   const enemies: any[] = read('enemies.json');
   const find = (id: string) => enemies.find((e) => e.id === id);
-  return read('adventures.json').flatMap(({ name, levels: [level], players: range, scenes }: any) => {
+  const originals = read('adventures.json').filter((a: any) => !a.after); // las continuaciones tienen los mismos combates
+  return originals.flatMap(({ name, levels: [level], players: range, scenes }: any) => {
     const players = Math.min(4, range?.[1] ?? 4);
     return scenes.flatMap(({ encounter, map }: any, i: number) => (encounter ? [{
       name: `${level}: ${name}, escena ${i + 1}`, level, players, enemies: [], rows: isBare ? undefined : map?.rows,

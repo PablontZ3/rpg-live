@@ -1,4 +1,4 @@
-import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, Character, CoreStats, GameEvent, SceneChange, SceneResult } from './types';
+import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, Character, ChronicleEntry, CoreStats, GameEvent, SceneChange, SceneResult } from './types';
 import { optionLabel } from './votes';
 
 const EMPTY = { rev: 1, scene: 0, done: [], since: '', results: {} };
@@ -19,6 +19,22 @@ export function takeSavedInBrowser(campaignId: string): AdventureProgress | null
     return null;
   }
 }
+
+/** La hazaña que deja en la crónica al completar su misión */
+export const deedOf = (adventure: Adventure) => adventure.scenes.find((s) => s.quest?.deed)?.quest?.deed;
+
+/**
+ * Lo que dice la crónica si esa historia ya ha terminado en el mundo de la partida. `world` trae lo último que le ha
+ * pasado a cada uno: si después volvió, o en esta rama no ocurrió, no cuenta. Lo que otros hacen a la vez, tampoco.
+ */
+export function alreadyHappened(adventure: Adventure, world: ChronicleEntry[]): ChronicleEntry | undefined {
+  const deed = deedOf(adventure);
+  return world.find((e) => !e.isParallel && e.subjectId === deed?.subjectId && e.outcomeId === deed.outcome);
+}
+
+/** Si el grupo ha completado su misión en esta campaña */
+export const isFinished = (adventure: Adventure, quests: { title: string; completed: boolean }[]) =>
+  adventure.scenes.some((s) => s.quest && quests.some((q) => q.completed && q.title === s.quest!.title));
 
 const latest = <T extends { createdAt: string }>(list: T[]): T | undefined =>
   list.reduce<T | undefined>((last, item) => (!last || item.createdAt > last.createdAt ? item : last), undefined);

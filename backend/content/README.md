@@ -303,6 +303,18 @@ Un cambio dice qué pasa en esa escena o en una posterior por lo que decidieron 
 { "scene": 4, "note": "Llegan sin que los vean: el grupo sale con ventaja de iniciativa.", "initiative": "party" }
 ```
 
+### Continuaciones (`after`)
+
+Con `after` (el `id` de otra aventura), es lo que se juega en un mundo donde esa ya ocurrió. Solo se escribe la historia: `levels`, `at` y `players` son los de la original, y en cada escena, lo que falte de `shopId`, `quest`, `reward`, `encounter`, `duel` y `map`, también. No se heredan `hint`, `cast`, `options` ni `check`.
+
+- Tiene las mismas escenas y en el mismo orden, para que cada combate caiga en la suya
+- Necesita su propio `title` en `quest`, `text` en cada `reward`, `leaderName` donde lo hubiera, y un `deed` con otro `subjectId`
+- La original pudo acabar de varias formas y vivirla otro grupo: que el texto valga para todas y diga «alguien»
+
+```json
+{ "id": "singing_flour", "after": "mill_lights", "name": "La harina que canta", "scenes": [{ "title": "Zarza", "text": "…", "reward": { "text": "…" }, "encounter": { "leaderName": "Zarza, la de los milagros" } }] }
+```
+
 La experiencia de la misión y las recompensas debe dejar a un grupo del nivel mínimo con nivel para la aventura siguiente, aunque se salte los combates. `npm test` lo comprueba jugándolas seguidas.
 
 ## Compañeros (`companions.json`)

@@ -1,5 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
+import { withSequels } from '../content/adventures.rules';
 import { World, daysText, worldProblems } from './world.rules';
 
 const read = (file: string) => JSON.parse(readFileSync(join(__dirname, '../../content', file), 'utf-8'));
@@ -16,7 +17,7 @@ describe('el mundo', () => {
   });
 
   it('las aventuras ocurren en un punto que existe', () => {
-    for (const { id, at: spot } of read('adventures.json')) {
+    for (const { id, at: spot } of withSequels(read('adventures.json'))) {
       expect({ id, onLand: !!spot && !!world.territoryAt(spot) }).toEqual({ id, onLand: true });
     }
   });

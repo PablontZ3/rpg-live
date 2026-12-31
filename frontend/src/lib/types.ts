@@ -587,6 +587,7 @@ export interface Adventure {
   levels: [number, number];
   players?: [number, number]; // para cuántos es, si no vale para cualquiera
   at?: { x: number; y: number }; // dónde pasa, en el mapa del mundo
+  after?: string; // continúa esa otra: es para un mundo donde ya ocurrió
   cast?: AdventureNpc[];
   scenes: AdventureScene[];
 }

@@ -18,6 +18,7 @@ export interface Adventure {
   levels: [number, number];
   at?: { x: number; y: number }; // en qué punto del mundo ocurre (content/world.json)
   players?: [number, number]; // para cuántos es, si no vale para cualquiera. Va suelta: no cuenta en la cadena de aventuras seguidas
+  after?: string; // continúa esa otra: es lo que se juega en un mundo donde ya ocurrió
   cast?: AdventureNpc[];
   scenes: AdventureScene[];
 }
@@ -101,12 +102,50 @@ interface Catalogs {
   floors: { id: string }[];
 }
 
+const joined = <T extends object>(base: T | undefined, own: Partial<T> | undefined): T | undefined => (base || own ? ({ ...base, ...own } as T) : undefined);
+
+/**
+ * Una continuación (`after`) solo trae la historia: los niveles, el lugar, los combates, los mapas y lo que dan
+ * las misiones y recompensas son los de la original, escena por escena. Así no hay que equilibrarla aparte.
+ */
+export function withSequels(adventures: Adventure[]): Adventure[] {
+  return adventures.map((adventure) => {
+    const original = adventure.after ? adventures.find((a) => a.id === adventure.after && !a.after) : undefined;
+    if (!original) return adventure;
+    const { levels, at, players } = original;
+    const scenes = adventure.scenes?.map((own, i) => {
+      const { quest, reward, shopId, encounter, duel, map } = original.scenes[i] ?? {};
+      return JSON.parse(JSON.stringify({ // sin los campos que no tiene ninguna de las dos
+        shopId, ...own,
+        quest: joined(quest, own.quest), reward: joined(reward, own.reward), encounter: joined(encounter, own.encounter), duel: joined(duel, own.duel), map: joined(map, own.map),
+      })) as AdventureScene;
+    });
+    return { ...adventure, levels, at, ...(players ? { players } : {}), scenes };
+  });
+}
+
+/** Errores típicos al escribir una continuación. `adventures` va ya con lo heredado */
+function sequelProblems({ after, scenes }: Adventure, adventures: Adventure[]): string[] {
+  const original = adventures.find((a) => a.id === after);
+  if (!original || original.after) return [`\`after\` es el id de una aventura que no sea también una continuación, no "${after}"`];
+  if (scenes.length !== original.scenes.length) return [`necesita ${original.scenes.length} escenas, como «${original.name}»`];
+  return scenes.flatMap((scene, i) => {
+    const before = original.scenes[i];
+    return [
+      ...(scene.reward && scene.reward.text === before.reward?.text ? ['le falta el `text` de su `reward`'] : []),
+      ...(scene.quest && scene.quest.title === before.quest?.title ? ['le falta el `title` de su `quest`'] : []),
+      ...(scene.quest?.deed && scene.quest.deed.subjectId === before.quest?.deed?.subjectId ? ['su `deed` necesita otro `subjectId`: si no, en la crónica no se distinguen'] : []),
+      ...(scene.encounter?.leaderName && scene.encounter.leaderName === before.encounter?.leaderName ? ['le falta el `leaderName` de su `encounter`'] : []),
+    ].map((problem) => `escena ${i + 1}: ${problem}`);
+  });
+}
+
 /** Experiencia que da a cada uno sin contar los combates, que pueden saltarse */
 export const adventureXp = ({ scenes }: Adventure): number => scenes.reduce((sum, { quest, reward }) => sum + (quest?.xpReward ?? 0) + (reward?.xpReward ?? 0), 0);
 
-/** Jugadas seguidas (sin las sueltas), de menor a mayor nivel: con qué nivel llega a cada una quien empieza la primera con el mínimo */
+/** Jugadas seguidas (sin las sueltas ni las continuaciones), de menor a mayor nivel: con qué nivel llega a cada una quien empieza la primera con el mínimo */
 export function chainLevels(adventures: Adventure[]): { adventure: Adventure; arrives: number }[] {
-  const inOrder = adventures.filter((a) => !a.players).sort((a, b) => a.levels[0] - b.levels[0]);
+  const inOrder = adventures.filter((a) => !a.players && !a.after).sort((a, b) => a.levels[0] - b.levels[0]);
   let xp = cumulativeXpForLevel(inOrder[0]?.levels[0] ?? 1);
   return inOrder.map((adventure) => {
     const arrives = levelForXp(xp);
@@ -132,6 +171,8 @@ export function adventureProblems(adventures: Adventure[], { enemies, items, sho
   return adventures.flatMap((adventure) => {
     const [from, to] = adventure.levels ?? [];
     if (!adventure.name || !adventure.scenes?.length) return [`adventures.json, "${adventure.id}": necesita \`name\` y al menos una escena`];
+    const badSequel = adventure.after ? sequelProblems(adventure, adventures) : [];
+    if (badSequel.length > 0) return badSequel.map((problem) => `adventures.json, "${adventure.id}": ${problem}`);
     if (!(from >= 1 && to >= from && to <= 20)) return [`adventures.json, "${adventure.id}": \`levels\` son dos niveles entre 1 y 20, el menor primero`];
 
     const [fewest, most] = adventure.players ?? [1, 1];
