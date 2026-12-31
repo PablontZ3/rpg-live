@@ -40,6 +40,15 @@ describe('la posición del grupo', () => {
     expect(told).toEqual(['El grupo viaja 14 días a caballo y llega a Arcos (Valtoria).']);
   });
 
+  it('viajar deja atrás la tienda abierta; colocar, no', async () => {
+    const { service, campaign } = setUp(place('valtor'));
+    campaign.openShopId = 'blacksmith';
+    await service.place('c', 'm', { x: 43, y: 66, z: -1 });
+    expect(campaign.openShopId).toBe('blacksmith');
+    await service.travel('c', 'm', { ...place('arcos'), onFoot: false });
+    expect(campaign.openShopId).toBeNull();
+  });
+
   it('puede quedarse a medio camino', async () => {
     const { service, told } = setUp(place('valtor'));
     await service.travel('c', 'm', { ...place('arcos'), onFoot: true, days: 6 });
