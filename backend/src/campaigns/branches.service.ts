@@ -74,6 +74,7 @@ export class BranchesService {
     const id = randomUUID();
     await tx.branch.create({ data: { id, parentId, subjectId: subject.id, subjectName: subject.name } });
     await tx.deed.updateMany({ where: { shared: true, branches: { has: parentId }, id: { notIn: without } }, data: { branches: { push: id } } });
+    await tx.campaignPlace.updateMany({ where: { shared: true, branches: { has: parentId } }, data: { branches: { push: id } } });
     await tx.campaign.update({ where: { id: campaignId }, data: { branchId: id } });
     return id;
   }
@@ -99,6 +100,7 @@ export class BranchesService {
       const moved = deeds.filter((d) => d.branches.includes(from) && !d.branches.includes(into) && !isMoot(d.outcomeId));
       moved.forEach((d) => d.branches.push(into));
       await tx.deed.updateMany({ where: { id: { in: moved.map((d) => d.id) } }, data: { branches: { push: into } } });
+      await tx.campaignPlace.updateMany({ where: { shared: true, branches: { has: from }, NOT: { branches: { has: into } } }, data: { branches: { push: into } } });
       const campaigns = await tx.campaign.findMany({ where: { branchId: { in: [from, into] } }, select: { code: true } });
       await tx.campaign.updateMany({ where: { branchId: from }, data: { branchId: into } });
       await tx.branch.updateMany({ where: { parentId: from }, data: { parentId: into } });

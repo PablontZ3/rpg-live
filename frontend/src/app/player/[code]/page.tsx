@@ -68,6 +68,7 @@ import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFi
 import { LoadingText } from '@/components/shared/Working';
 import { StatusList } from '@/components/shared/StatusList';
 import { Character, CombatParticipant, CombatState, Shop } from '@/lib/types';
+import { usePlaces } from '@/hooks/usePlaces';
 import { whereText } from '@/lib/world';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
 
@@ -382,6 +383,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   useEffect(() => {
     api.getShops().then(setShops).catch((error) => console.error('No se pudieron cargar las tiendas:', error));
   }, []);
+  const places = usePlaces(tab === 'mundo' ? campaign.id : undefined, token, campaign.placesKey);
   const canTrade = !combatState && (campaign.status === 'EXPLORATION' || fightElsewhere);
   const shop = canTrade ? shops.find((s) => s.id === campaign.openShopId) : undefined;
   const tabs: Tab[] = [
@@ -643,7 +645,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         {tab === 'mundo' && (
           <div className="space-y-3">
             {campaign.position && <p className="text-parchment-300">Estáis <strong className="text-gold-500 font-normal">{whereText(campaign.position)}</strong>.</p>}
-            {campaign.position && <WorldMap position={campaign.position} />}
+            {campaign.position?.about && <p className="text-sm text-parchment-500">{campaign.position.about}</p>}
+            {campaign.position && <WorldMap position={campaign.position} places={places} />}
+            {campaign.position && <p className="text-xs text-parchment-700">Toca un lugar para saber qué hay.</p>}
             <ChronicleTab campaignId={campaign.id} asks={`${campaign.chronicleSize} ${campaign.branchId} ${campaign.position?.text}`} token={token} />
           </div>
         )}

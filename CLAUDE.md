@@ -53,7 +53,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `floors.json` | 10 | Suelos con los que se pinta el mapa: solo dibujo |
 | `zones.json` | 10 | Zonas para generar mapas: qué terreno hay en cada una |
 | `places.json` | 6 | Tipos de sitio para generar mapas: casa, calle, campo abierto… |
-| `world.json` | 1 | El mundo, Velmara: 27 territorios, 70 lugares, 91 rutas y de quién es cada casilla. Es generado: no se edita a mano |
+| `world.json` | 1 | El mundo, Velmara: 27 territorios, 175 lugares (105 son pueblos, aldeas, posadas, torres y ruinas), 91 rutas y de quién es cada casilla. Es generado: no se edita a mano |
 | `figures.json` | 29 | Personajes y grupos conocidos a los que les pueden pasar cosas en la crónica |
 | `outcomes.json` | 12 | Qué les puede pasar: muere, pierde su poder, vuelve… |
 
@@ -166,14 +166,16 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `content/world.json` y el dibujo (`frontend/src/assets/velmara.webp`, sin nombres ni caminos: los pone la web encima) salen del mismo generador, que no está en el repositorio. Si cambia uno, cambian los dos. **El repositorio es público: lo que la biblia del mundo marca como secreto no se escribe en ningún archivo de aquí**
 - Una unidad es un día a caballo; `x` crece hacia el este e `y`, hacia el sur. La altura (`z`) va aparte: 0, -1 bajo tierra y 1 en un piso alto
 - Reglas puras en `world/world.rules.ts` (`World`): qué hay en cada punto (`describe`), con qué zona y sitio se pelea ahí, y el viaje más corto por caminos, campo a través y en barco (`journey`). A menos de 0,6 de un lugar se está justo en él (`settle`), para que al volver sea el mismo punto
+- **Los pueblos** y demás sitios pequeños son los `places` con `text`. De ellos no sale ninguna ruta: se llega como a un punto cualquiera (`World.journey`), y por eso no alargan los viajes ni cambian los días entre ciudades
+- **Lugares de los másteres** (`CampaignPlace`, `campaigns/places.service.ts`): los ve solo su campaña o, si juega en el mundo público y su máster lo comparte, las de su rama (`CampaignPlace.branches`, que `split` y `settle` llevan igual que `Deed.branches`). Con lugares compartidos no se cambia de mundo ni de rama. Cualquier cosa de una campaña que mire el mapa usa `PlacesService.worldOf` (o `seenBy`), nunca `WorldService.world`. Van en `GameLockService.chronicle`. La web los pide con `usePlaces` al cambiar `campaign.placesKey`, y `useWorld` los junta con el catálogo. A otras partidas no se les dice de quién son
 - `Campaign.worldX`, `worldY` y `worldZ` (`null` = sin colocar) solo los cambia `campaigns/position.service.ts`: colocar, viajar o quitar del mapa, solo el máster, nunca en combate ni con la campaña terminada. Viajar se narra y cierra la tienda abierta; colocar, no. Es una sola posición para todo el grupo, también con dos escenas. A la web le llega como `campaign.position`, ya con su texto
 - **El mapa de pelea de cada punto** (`GET /campaigns/:id/battlefield`): el del último combate que hubo ahí (`Combat.worldX…`, `mapZone`, `mapPlace`, `terrain`) o, si no hubo, uno generado que en ese punto sale siempre igual. `EncounterModal` lo pone de entrada; el de la escena de una aventura va por delante
 - `at`, en las aventuras, es dónde pasan: `AdventurePlace` ofrece llevar allí al grupo
-- En pantalla, `WorldMap` (compartido; se mueve y se amplía, y enseña más nombres cuanto más cerca), `master/[code]/world-panel.tsx` y la pestaña Mundo del jugador, que no sale en combate
+- En pantalla, `WorldMap` (compartido; se mueve y se amplía, y enseña más nombres cuanto más cerca), `master/[code]/world-panel.tsx` (con `place-form.tsx`) y la pestaña Mundo del jugador, que no sale en combate
 
 ## La crónica: mundo público o privado
 
-- `Campaign.sharedWorld`: `true` = mundo público, compartido por todas las que lo son; `false` = uno solo para esa campaña. No tiene que ver con `visibility`, que es quién puede unirse. Se elige al crearla y no cambia si la crónica ya tiene algo (`assertCanChangeWorld`)
+- `Campaign.sharedWorld`: `true` = mundo público, compartido por todas las que lo son; `false` = uno solo para esa campaña. No tiene que ver con `visibility`, que es quién puede unirse. Se elige al crearla y no cambia si la crónica ya tiene algo (`changeWorld`)
 - **`Deed` es la ficha de una hazaña**: a quién (`subjectId`), qué (`outcomeId`), dónde y quién estuvo, como era ese día. Con el mismo `subjectId` se sabe si dos partidas chocan. Reglas puras en `world/chronicle.rules.ts`; lo demás, en `campaigns/chronicle.service.ts`
 - **Nada cambia una partida por sí solo**: cada hazaña la da por hecha su máster y cada noticia la cuenta el suyo (`tell`, que la guarda en `DeedNews`). Después de un desenlace con `ends`, solo vale otro con `restores`
 - La noticia corre 5 unidades del mapa por hora de verdad. A 30 o menos llega con nombres; más lejos, como un rumor que describe a los personajes. Sin saber la distancia, rumor inmediato

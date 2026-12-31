@@ -58,6 +58,7 @@ import { ItemReward, ItemRewards } from './item-rewards';
 import { LootPanel } from './loot-panel';
 import { PartyAward } from './party-award';
 import { AdventurePanel } from './adventure-panel';
+import { usePlaces } from '@/hooks/usePlaces';
 import { ChroniclePanel } from './chronicle-panel';
 import { InventedItem } from './invented-item';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
@@ -170,6 +171,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   }, [code, token, refresh]);
 
   const { chronicle, error: chronicleError, reload: reloadChronicle } = useChronicle(campaign?.id, token, `${campaign?.sharedWorld} ${campaign?.branchId} ${campaign?.chronicleSize} ${campaign?.position?.text} ${tab === 'mundo'}`);
+  const places = usePlaces(campaign?.id, token, `${campaign?.placesKey} ${tab === 'mundo'}`);
 
   // Al acabar un combate cambian la experiencia, los niveles y los enemigos en pie
   useEffect(() => {
@@ -470,6 +472,9 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             campaignId={campaign.id}
             position={campaign.position}
             blocked={finished ? 'Reabre la campaña para mover al grupo.' : combatState ? 'En mitad de un combate no se puede mover al grupo por el mundo.' : null}
+            places={places}
+            isShared={campaign.sharedWorld}
+            finished={finished}
             token={token}
             onChanged={() => refresh(token)}
           />
@@ -481,6 +486,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <ChroniclePanel
             campaignId={campaign.id}
             isShared={campaign.sharedWorld}
+            places={places}
             chronicle={chronicle}
             error={chronicleError}
             position={campaign.position}

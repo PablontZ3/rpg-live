@@ -123,7 +123,7 @@ const TUTORIALS = {
     chapter: 'historia',
     steps: [
       { target: 'world-map', title: 'Dónde estáis', text: 'La marca roja con la bandera es vuestro grupo. La mueve el máster cuando viajáis.' },
-      { target: 'world-map', title: 'Mira alrededor', text: 'Arrástralo para moverte y amplíalo con dos dedos, con la rueda o con los botones. De lejos se ven los reinos; de cerca, las ciudades, los pueblos y los caminos.' },
+      { target: 'world-map', title: 'Mira alrededor', text: 'Arrástralo para moverte y amplíalo con dos dedos, con la rueda o con los botones. De lejos se ven los reinos; de cerca, las ciudades, los pueblos y hasta las posadas. Toca un lugar para saber qué hay.' },
       { title: 'La crónica', text: 'Aquí se van guardando vuestras hazañas y las noticias de otros grupos que os cuente el máster. Si alguna te suena, a lo mejor fuiste tú.' },
     ],
   },
@@ -196,7 +196,7 @@ const TUTORIALS = {
       { target: 'm-narrative', title: 'Narrativa', text: 'Cuenta lo que ocurre o plantea una decisión con opciones. Los jugadores votan y tú decides. Mientras esté abierta, puedes añadirle opciones o cancelarla.' },
       { target: 'm-check', title: 'Pedir una tirada', text: '¿Consiguen abrir la puerta? Elige atributo, dificultad y quién tira. Puedes esconder la dificultad, o que solo vean la tirada quienes la hacen.' },
       { target: 'm-quests', title: 'Misiones', text: 'Apunta los objetivos y su recompensa. Se entrega al completarlas, a quien esté conectado.' },
-      { target: 'm-world', title: 'Mundo', text: 'Coloca al grupo en el mapa buscando una ciudad o tocando un punto. Después, elige adónde van: ves la ruta y los días, y puedes dejarlos a medio camino. Los jugadores ven dónde están.' },
+      { target: 'm-world', title: 'Mundo', text: 'Coloca al grupo en el mapa buscando una ciudad o tocando un punto. Después, elige adónde van: ves la ruta y los días, y puedes dejarlos a medio camino. También puedes poner lugares vuestros. Los jugadores ven dónde están.' },
       { target: 'm-chronicle', title: 'La crónica', text: 'Cuando el grupo cambie el mundo, como al derrocar a un rey, apúntalo aquí. En el mundo público lo oirán otras partidas, y tú eliges qué noticias suyas cuentas a tus jugadores. Si choca con lo que otra hace a la vez, el mundo se divide en dos ramas.' },
       { target: 'm-encounter', title: 'Encuentro', text: 'Prepara un combate: quién lucha, contra qué enemigos y dónde empieza cada uno. También combates entre jugadores.' },
       { target: 'm-combat', title: 'Combate activo', text: 'Mientras dura, ajustas la vida, pones estados, ves el mapa y llevas a tus NPC.' },

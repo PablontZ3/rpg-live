@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import background from '@/assets/velmara.webp';
 import { LoadingText } from './Working';
-import { useCatalog } from '@/hooks/useCatalog';
+import { useWorld } from '@/hooks/usePlaces';
 import { Whereabouts, WorldPosition } from '@/lib/types';
-import { Point, WorldData, WorldPlace } from '@/lib/world';
+import { OwnPlace, PLACE_KINDS, Point, WorldData, WorldPlace } from '@/lib/world';
 
 interface WorldMapProps {
   /** Dónde está el grupo: el mapa se abre centrado ahí */
@@ -16,7 +16,9 @@ interface WorldMapProps {
   route?: { path: [number, number, number][]; stop?: Point } | null;
   /** Dónde han luchado ya */
   battles?: WorldPosition[];
-  /** Se ha tocado un punto. Cerca de un lugar o de una pelea, vale justo ese */
+  /** Los que han puesto los másteres */
+  places?: OwnPlace[];
+  /** Se ha tocado un punto. Sin esto, tocar un lugar solo cuenta qué es. Cerca de un lugar o de una pelea, vale justo ese */
   onPick?: (at: Point) => void;
 }
 
@@ -25,6 +27,7 @@ const MAX_SCALE = 48;
 const GROUP_SCALE = 11; // al abrirlo donde está el grupo: se ven los nombres de alrededor
 const CITY_SCALE = 4;
 const VILLAGE_SCALE = 8;
+const SMALL_SCALE = 11; // aldeas, posadas, torres y ruinas
 const ROAD_SCALE = 3;
 const SEA_SCALE = 2; // en un móvil, con el mapa entero, los nombres del mar no caben
 /** Un dedo tapa bastante: a menos de esto de un lugar, es ese lugar */
@@ -33,22 +36,33 @@ const SNAP_PX = 18;
 const TAP_PX = 6;
 const STEP = 1.6; // lo que amplía cada toque de «+»
 
+const RANK: Record<WorldPlace['kind'], number> = { capital: 0, city: 1, village: 2, hamlet: 3, inn: 3, tower: 3, ruin: 3, site: 3 };
+/** Desde qué ampliación se ve. Los de un máster, un poco antes: los busca */
+const shownFrom = (place: WorldPlace | OwnPlace) => [0, CITY_SCALE, VILLAGE_SCALE, 'isOwn' in place ? VILLAGE_SCALE : SMALL_SCALE][RANK[place.kind]];
+/** El dibujo de cada uno, en píxeles. Los demás, un punto */
+const SHAPES: Partial<Record<WorldPlace['kind'], string>> = {
+  inn: 'M-4 4 V-1 L0 -5 L4 -1 V4 Z',
+  tower: 'M-2.5 5 V-3 H-3.5 V-6 H3.5 V-3 H2.5 V5 Z',
+  ruin: 'M-5 4 V-3 H-2 V1 H1 V-1 H4 V4 Z',
+  site: 'M0 -5 L4.5 0 L0 5 L-4.5 0 Z',
+};
+
 const clamp = (n: number, low: number, high: number) => Math.min(Math.max(n, low), high);
 
 interface View extends Point { scale: number }
 interface Label { key: string; x: number; y: number; text: string; size: number; kind: WorldPlace['kind'] | 'territory' }
 interface Box { left: number; right: number; top: number; bottom: number }
 
-/** Los nombres que caben sin pisarse. Van por orden de importancia, y eso depende de lo cerca que se mire */
-function visibleLabels(world: WorldData, scale: number): Label[] {
+/** Los nombres que caben sin pisarse; el de donde está el grupo va debajo, que la marca lo taparía. Van por orden de importancia, y eso depende de lo cerca que se mire */
+function visibleLabels(world: WorldData, scale: number, groupAt?: string | null): Label[] {
   const taken: Box[] = [];
   const fits = (box: Box) => taken.every((b) => box.left > b.right || box.right < b.left || box.top > b.bottom || box.bottom < b.top);
   const territories: Label[] = world.territories.map((t) => ({ key: t.id, x: t.label[0], y: t.label[1], text: t.name.toUpperCase(), size: scale < CITY_SCALE ? 10 : 13, kind: 'territory' }));
-  const kinds: WorldPlace['kind'][] = ['capital', ...(scale >= CITY_SCALE ? ['city' as const] : []), ...(scale >= VILLAGE_SCALE ? ['village' as const] : [])];
-  const places: Label[] = kinds.flatMap((kind) => world.places.filter((p) => p.kind === kind).map((p) => ({ key: p.id, x: p.x, y: p.y, text: p.name, size: kind === 'capital' ? 13 : 12, kind })));
-  return (scale < CITY_SCALE ? [...territories, ...places] : [...places, ...territories]).filter(({ x, y, text, size, kind }) => {
+  const places: Label[] = world.places.filter((p) => scale >= shownFrom(p)).sort((a, b) => RANK[a.kind] - RANK[b.kind])
+    .map((p) => ({ key: p.id, x: p.x, y: p.y, text: p.name, size: [13, 12, 12, 11][RANK[p.kind]], kind: p.kind }));
+  return (scale < CITY_SCALE ? [...territories, ...places] : [...places, ...territories]).filter(({ key, x, y, text, size, kind }) => {
     const width = text.length * size * (kind === 'territory' ? 0.85 : 0.74);
-    const [cx, cy] = [x * scale, y * scale + (kind === 'territory' ? 0 : -size)];
+    const [cx, cy] = [x * scale, y * scale + (kind === 'territory' ? 0 : key === groupAt ? size : -size)];
     const box = { left: cx - width / 2, right: cx + width / 2, top: cy - size * 0.7, bottom: cy + size * 0.7 };
     if (!fits(box)) return false;
     taken.push(box);
@@ -57,8 +71,9 @@ function visibleLabels(world: WorldData, scale: number): Label[] {
 }
 
 /** El mapa del mundo: se arrastra y se amplía con el ratón, los dedos o el teclado */
-export function WorldMap({ position, target, route, battles = [], onPick }: WorldMapProps) {
-  const [world] = useCatalog<WorldData>('world');
+export function WorldMap({ position, target, route, battles = [], places, onPick }: WorldMapProps) {
+  const world = useWorld(places);
+  const [tapped, setTapped] = useState<WorldPlace | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
   const [view, setView] = useState<View | null>(null);
@@ -173,12 +188,14 @@ export function WorldMap({ position, target, route, battles = [], onPick }: Worl
   }
 
   function onPointerUp(e: React.PointerEvent) {
-    if (!pointers.current.delete(e.pointerId) || travelled.current >= TAP_PX || !onPick || !world || !view || !size) return;
+    if (!pointers.current.delete(e.pointerId) || travelled.current >= TAP_PX || !world || !view || !size) return;
     const { left, top } = e.currentTarget.getBoundingClientRect();
     const at = { x: view.x + (e.clientX - left - size.width / 2) / view.scale, y: view.y + (e.clientY - top - size.height / 2) / view.scale };
     if (at.x < 0 || at.y < 0 || at.x > world.width || at.y > world.height) return;
-    const known = [...world.places.filter((p) => isShown(p.kind)), ...battles].map((p) => ({ x: p.x, y: p.y, gap: Math.hypot(p.x - at.x, p.y - at.y) * view.scale })).sort((a, b) => a.gap - b.gap)[0];
-    onPick(known && known.gap <= SNAP_PX ? { x: known.x, y: known.y } : at);
+    const near = <T extends Point>(points: T[]) => points.map((spot) => ({ spot, gap: Math.hypot(spot.x - at.x, spot.y - at.y) * view.scale })).filter(({ gap }) => gap <= SNAP_PX).sort((a, b) => a.gap - b.gap)[0]?.spot;
+    if (!onPick) return setTapped(near(world.places.filter(isShown)) ?? null);
+    const known = near<Point>([...world.places.filter(isShown), ...battles]);
+    onPick(known ? { x: known.x, y: known.y } : at);
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
@@ -193,9 +210,10 @@ export function WorldMap({ position, target, route, battles = [], onPick }: Worl
   // Los nombres se recalculan solo al cambiar bastante la ampliación, no en cada movimiento
   const scale = view?.scale ?? 1;
   const detail = 1.08 ** Math.round(Math.log(scale) / Math.log(1.08));
-  const labels = useMemo(() => (world ? visibleLabels(world, detail) : []), [world, detail]);
+  const labels = useMemo(() => (world ? visibleLabels(world, detail, position?.placeId) : []), [world, detail, position?.placeId]);
   const roads = useMemo(() => world?.routes.map((r) => ({ key: `${r.from}-${r.to}-${r.by}`, isSea: r.by === 'sea', points: r.path.map((p) => p.join()).join(' ') })) ?? [], [world]);
-  const isShown = (kind: WorldPlace['kind']) => kind === 'capital' || (kind === 'city' ? scale >= CITY_SCALE * 0.7 : scale >= VILLAGE_SCALE * 0.7);
+  const isShown = (place: WorldPlace) => scale >= shownFrom(place) * 0.7;
+  const territoryOf = (place: WorldPlace) => world?.territories.find((t) => t.id === place.territory)?.name;
 
   if (!world) return <div className="min-h-[46vh]"><LoadingText text="Cargando el mapa del mundo…" /></div>;
   const px = 1 / scale; // un píxel de pantalla, en unidades del mapa
@@ -226,9 +244,15 @@ export function WorldMap({ position, target, route, battles = [], onPick }: Worl
             {scale >= SEA_SCALE && scale < VILLAGE_SCALE && world.seas.map((s) => (
               <text key={s.name} x={s.x} y={s.y} fontSize={12 * px} textAnchor="middle" transform={`rotate(${s.angle} ${s.x} ${s.y})`} fill="#dcf3f1" opacity={0.75} fontStyle="italic" letterSpacing={px}>{s.name}</text>
             ))}
-            {world.places.filter((p) => isShown(p.kind)).map((p) => (
-              <circle key={p.id} cx={p.x} cy={p.y} r={{ capital: 4.5, city: 3.2, village: 2.4 }[p.kind] * px} fill={p.kind === 'capital' ? '#e0bb4a' : '#f3ead2'} stroke="#171512" strokeWidth={1.2 * px} />
-            ))}
+            {world.places.filter(isShown).map((p) => {
+              const look = { fill: p.kind === 'capital' ? '#e0bb4a' : 'isOwn' in p ? '#86cfcb' : '#f3ead2', stroke: '#171512', strokeWidth: 1.2 };
+              const shape = SHAPES[p.kind];
+              return (
+                <g key={p.id} transform={`translate(${p.x} ${p.y}) scale(${px})`}>
+                  {shape ? <path d={shape} {...look} /> : <circle r={[4.5, 3.2, 2.6, 2][RANK[p.kind]]} {...look} />}
+                </g>
+              );
+            })}
             {battles.filter(() => scale >= CITY_SCALE).map((b) => (
               <text key={`${b.x},${b.y},${b.z}`} x={b.x} y={b.y} dy={14 * px} fontSize={13 * px} textAnchor="middle" fill="#e0574a" stroke="#0f0e0c" strokeWidth={2.5 * px} paintOrder="stroke">⚔<title>Aquí ya habéis luchado</title></text>
             ))}
@@ -242,7 +266,7 @@ export function WorldMap({ position, target, route, battles = [], onPick }: Worl
             {labels.map(({ key, x, y, text, size: fontSize, kind }) => (
               <text
                 key={`${kind}-${key}`} x={x} y={y} dy={(kind === 'territory' ? fontSize * 0.35 : key === position?.placeId ? 18 : -8) * px} fontSize={fontSize * px} textAnchor="middle" paintOrder="stroke" stroke="#0f0e0c" strokeWidth={3 * px} strokeLinejoin="round"
-                fill={kind === 'territory' ? '#e4d4ab' : '#f3ead2'} fontWeight={kind === 'village' ? 400 : 700} letterSpacing={kind === 'territory' ? px : undefined} opacity={kind === 'territory' && scale >= CITY_SCALE ? 0.7 : 1}
+                fill={kind === 'territory' ? '#e4d4ab' : '#f3ead2'} fontWeight={kind === 'territory' || RANK[kind] < 2 ? 700 : 400} letterSpacing={kind === 'territory' ? px : undefined} opacity={kind === 'territory' && scale >= CITY_SCALE ? 0.7 : 1}
               >{text}</text>
             ))}
             {target && (
@@ -266,6 +290,11 @@ export function WorldMap({ position, target, route, battles = [], onPick }: Worl
         <button type="button" onClick={() => zoom(1 / STEP)} aria-label="Alejar" className={CONTROL}>−</button>
         {position && <button type="button" onClick={showGroup} aria-label="Ir a donde está el grupo" title="Ir a donde está el grupo" className={CONTROL}>⚑</button>}
       </div>
+      {tapped && (
+        <p role="status" className="mt-2 text-sm text-parchment-300">
+          <strong className="text-gold-500 font-normal">{tapped.name}</strong>, {PLACE_KINDS[tapped.kind]} de {territoryOf(tapped)}.{tapped.text && ` ${tapped.text}`}
+        </p>
+      )}
     </div>
   );
 }

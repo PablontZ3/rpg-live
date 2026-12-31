@@ -5,6 +5,8 @@ import { EncountersService } from './encounters.service';
 import { EncountersController } from './encounters.controller';
 import { ChronicleController } from './chronicle.controller';
 import { ChronicleService } from './chronicle.service';
+import { PlacesController } from './places.controller';
+import { PlacesService } from './places.service';
 import { BranchesController } from './branches.controller';
 import { BranchesService } from './branches.service';
 import { PlaySessionsService } from './play-sessions.service';
@@ -19,8 +21,8 @@ import { IsValidContentIdConstraint } from '../common/validators/is-valid-conten
 
 @Module({
   imports: [AuthModule, ContentModule, CharactersModule, WorldModule],
-  providers: [CampaignsService, EncountersService, PositionService, ChronicleService, BranchesService, PlaySessionsService, LobbyGateway, IsValidContentIdConstraint],
-  controllers: [CampaignsController, EncountersController, PositionController, ChronicleController, BranchesController],
+  providers: [CampaignsService, EncountersService, PlacesService, PositionService, ChronicleService, BranchesService, PlaySessionsService, LobbyGateway, IsValidContentIdConstraint],
+  controllers: [CampaignsController, EncountersController, PositionController, PlacesController, ChronicleController, BranchesController],
   exports: [CampaignsService],
 })
 export class CampaignsModule {}

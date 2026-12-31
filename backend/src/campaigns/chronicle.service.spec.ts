@@ -19,9 +19,11 @@ function setUp() {
   const news: any[] = [];
   const told: Record<string, string[]> = {};
   const branches: any[] = [];
+  const places: any[] = [];
   for (const id of Object.keys(campaigns)) Object.assign(campaigns[id], { id, code: id });
   const fits = (row: any, where: any): boolean => Object.entries(where).every(([key, value]: [string, any]) =>
     key === 'OR' ? value.some((w: any) => fits(row, w))
+    : key === 'NOT' ? !fits(row, value)
     : value?.has !== undefined ? row[key].includes(value.has)
     : value?.in ? value.in.includes(row[key])
     : value?.notIn ? !value.notIn.includes(row[key])
@@ -54,6 +56,7 @@ function setUp() {
       },
     },
     quest: { count: async () => 1 },
+    campaignPlace: { updateMany: async (args: any) => change(places, args) },
     deed: {
       findMany: async ({ where }: any) => newest().filter((d) => fits(d, where)).map((d) => ({ ...d, branches: [...d.branches] })),
       updateMany: async (args: any) => change(deeds, args),
@@ -77,14 +80,14 @@ function setUp() {
   };
   const lock: any = { chronicle: (_id: string, action: () => unknown) => action() };
   const worlds = new WorldService(content);
-  const service = new ChronicleService(prisma, content, worlds, access, lock, { emit: jest.fn() } as any, new BranchesService(prisma, content, worlds));
+  const service = new ChronicleService(prisma, content, { worldOf: async () => worlds.world } as any, access, lock, { emit: jest.fn() } as any, new BranchesService(prisma, content, worlds));
   const kill = (campaign: string, extra: object = {}) => service.record(campaign, `m${campaign}`, { text: 'El rey ha muerto en su trono', subjectId: 'figure:rodrik', outcomeId: 'dies', characterIds: [`c${campaign}`], ...extra });
   /** Lo que le hace una campaña a alguien; el rey Rodrik, si no se dice otro */
   const act = (campaign: string, outcomeId: string, extra: object = {}): Promise<any> => service.record(campaign, `m${campaign}`, { text: 'Algo grande ha pasado hoy', subjectId: 'figure:rodrik', outcomeId, characterIds: [], ...extra });
   /** Lo mismo, contestando a la pregunta si choca */
   const answer = async (campaign: string, clash: 'after' | 'instead', outcomeId: string, extra: object = {}) => act(campaign, outcomeId, { ...extra, clash, clashWith: (await act(campaign, outcomeId, extra)).clash.deedId });
   const playing = (...ids: string[]) => ids.forEach((id) => { campaigns[id].playingSince = new Date(Date.now() - HOUR); });
-  return { service, campaigns, deeds, branches, told, kill, act, answer, playing };
+  return { service, campaigns, deeds, branches, places, told, kill, act, answer, playing };
 }
 
 describe('la crónica entre campañas', () => {
@@ -212,6 +215,19 @@ describe('las ramas del mundo público', () => {
     expect(campaigns.b.branchId).toBe('main');
     expect(branches[0].mergedIntoId).toBe('main');
     expect((await service.read('a', 'ma')).master!.world.map((d) => d.subjectId)).toContain('place:arcos');
+  });
+
+  it('los lugares compartidos siguen en las dos al separarse, y al unirse se juntan', async () => {
+    const { campaigns, places, playing, act, answer } = setUp();
+    places.push({ id: 'viejo', shared: true, branches: ['main'] }, { id: 'suyo', shared: false, branches: [] });
+    playing('a', 'b');
+    await act('a', 'dies');
+    await answer('b', 'instead', 'saved');
+    const fresh = campaigns.b.branchId;
+    expect(places.map((p) => p.branches)).toEqual([['main', fresh], []]);
+    places.push({ id: 'nuevo', shared: true, branches: [fresh] });
+    await act('b', 'dies');
+    expect(places.map((p) => p.branches)).toEqual([['main', fresh], [], [fresh, 'main']]);
   });
 
   it('también se unen al retirar lo que las separaba', async () => {

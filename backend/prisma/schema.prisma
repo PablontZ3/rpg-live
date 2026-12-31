@@ -130,6 +130,7 @@ model Campaign {
   checks       AbilityCheck[]
   deeds        Deed[]
   news         DeedNews[]
+  places       CampaignPlace[]
 
   @@index([masterId])
   @@index([status])
@@ -540,6 +541,27 @@ model DeedNews {
 
   @@unique([campaignId, deedId])
   @@map("deed_news")
+}
+
+/// Un lugar que un máster ha puesto en el mapa del mundo (campaigns/places.service.ts). Los de siempre están en content/world.json
+model CampaignPlace {
+  id         String    @id @default(uuid())
+  campaignId String?
+  campaign   Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull) // null = se borró la campaña, y los demás lo siguen viendo
+  shared     Boolean // lo ven las demás partidas del mundo público
+  branches   String[] // en qué ramas del mundo público está; vacío si no se comparte
+  name       String
+  kind       String // PlaceKind (world/world.rules.ts)
+  text       String? // qué tiene de particular
+  territory  String // id de un territorio de content/world.json
+  worldX     Float
+  worldY     Float
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([campaignId])
+  @@index([shared])
+  @@map("campaign_places")
 }
 
 model Quest {
