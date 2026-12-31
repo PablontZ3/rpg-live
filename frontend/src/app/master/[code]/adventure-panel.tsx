@@ -204,7 +204,7 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
         <button onClick={() => goTo(index + 1)} disabled={index === adventure.scenes.length - 1} aria-label="Escena siguiente" className="btn-secondary text-sm disabled:opacity-40">→</button>
       </div>
 
-      {doneBefore && <p className="text-sm text-arcane-400">En el mundo público otro grupo ya cambió esta historia: {doneBefore.text} Puedes dirigirla igual, pero en la crónica ese final ya tiene dueño.</p>}
+      {doneBefore && <p className="text-sm text-arcane-400">En el mundo público otro grupo {doneBefore.isParallel ? 'está cambiando esta historia a la vez que vosotros' : 'ya cambió esta historia'}: {doneBefore.text} {doneBefore.isParallel ? 'Puedes dirigirla igual: si la vuestra acaba de otra forma, el mundo se divide en dos ramas.' : 'Puedes dirigirla igual, pero en la crónica ese final ya tiene dueño.'}</p>}
 
       {adventure.at && <AdventurePlace campaignId={campaignId} at={adventure.at} position={position} canMove={canFight} token={token} onChanged={onChanged} />}
 

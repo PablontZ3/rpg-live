@@ -20,11 +20,12 @@ import { CharacterTitle } from '@/components/shared/CharacterBio';
 import { LookFields, PersonalityFields } from '@/components/shared/StyleFields';
 import { OriginFields } from '@/components/shared/OriginFields';
 import { useFaiths, useOrigins } from '@/lib/origins';
+import { BranchTree } from '@/components/shared/BranchTree';
 import { AuthGate } from '@/components/shared/AuthGate';
 import { ErrorNotice } from '@/components/shared/Notices';
 import { HelpButtons, TutorialButton } from '@/components/help/HelpButtons';
 import { AccountModal } from './account-modal';
-import { Account } from '@/lib/types';
+import { Account, WorldTree } from '@/lib/types';
 import { useSession } from '@/hooks/useSession';
 import { createNamespaceSocket } from '@/lib/socket';
 import { LoadingText } from '@/components/shared/Working';
@@ -468,7 +469,7 @@ function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
 const SAVE_DELAY_MS = 700;
 
 const WORLDS = [
-  { shared: true, title: 'Mundo público', text: 'Lo importante que hagáis lo oirán las demás partidas, y os llegarán noticias de las suyas.' },
+  { shared: true, title: 'Mundo público', text: 'Lo compartís con todas las demás partidas. Lo importante que hagáis lo oirán en ellas, con vuestros personajes, y lo que hagan ellas cambia también vuestro mundo.' },
   { shared: false, title: 'Mundo privado', text: 'Un mundo de cero, solo para vosotros. Nada sale ni entra.' },
 ];
 
@@ -482,12 +483,17 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
     maxPlayers: initial?.maxPlayers ?? 6,
     visibility: initial?.visibility ?? 'PUBLIC',
     sharedWorld: initial?.sharedWorld ?? null, // al crear hay que elegirlo
+    branchId: initial?.branchId ?? 'main',
     password: '',
   });
   const [form, setForm] = useState<Record<string, any>>(saved.current);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState(0);
-  const { name, description, imageUrl, password, maxPlayers, visibility, sharedWorld } = form;
+  const { name, description, imageUrl, password, maxPlayers, visibility, sharedWorld, branchId } = form;
+  const [tree, setTree] = useState<WorldTree | null>(null);
+  useEffect(() => {
+    if (sharedWorld) api.getBranches(token).then(setTree, () => setError('No se han podido cargar las ramas del mundo público. Si guardas así, jugáis en la principal.'));
+  }, [sharedWorld, token]);
   const set = (key: string, value: string | boolean) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setError(null);
@@ -552,7 +558,7 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
     setError(null);
     if (sharedWorld === null) return setError('Elige en qué mundo se juega.');
     try {
-      const data: any = { name, description, imageUrl, maxPlayers: Number(maxPlayers), visibility, sharedWorld };
+      const data: any = { name, description, imageUrl, maxPlayers: Number(maxPlayers), visibility, sharedWorld, ...(sharedWorld ? { branchId } : {}) };
       if (password) data.password = password;
       const result: any = await api.createCampaign(data, token);
       // Si el usuario fue promocionado a MASTER, actualizar token automáticamente
@@ -576,7 +582,7 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
 
   return (
     <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
-      <div className="panel w-full max-w-lg p-8 space-y-4" onKeyDown={handleKeyDown}>
+      <div className="panel w-full max-w-lg max-h-full overflow-y-auto p-8 space-y-4" onKeyDown={handleKeyDown}>
         <h2 className="text-xl text-gold-500">{initial ? 'Editar campaña' : 'Nueva campaña'}</h2>
         <input placeholder="Nombre" value={name} onChange={(e) => set('name', e.target.value)} onBlur={saveOnBlur} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         <textarea placeholder="Descripción" value={description} onChange={(e) => set('description', e.target.value)} onBlur={saveOnBlur} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-20" />
@@ -598,6 +604,12 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
               </button>
             ))}
           </div>
+          {sharedWorld && tree && tree.branches.length > 1 && (
+            <div className="mt-3 space-y-2">
+              <p className="text-sm text-parchment-500">El mundo público se ha dividido: varias partidas hicieron a la vez cosas que no podían pasar juntas. Elige en qué rama jugáis.</p>
+              <BranchTree tree={tree} current={branchId} onPick={(id) => set('branchId', id)} />
+            </div>
+          )}
         </fieldset>
         <input type="password" placeholder={initial ? 'Nueva contraseña (vacío = no cambiarla)' : 'Contraseña (opcional)'} value={password} onChange={(e) => set('password', e.target.value)} onBlur={() => { if (initial) saveNow(true); }} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         {error && <p role="alert" className="text-ember-400 text-sm">{error}</p>}
