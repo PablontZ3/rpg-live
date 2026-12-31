@@ -400,7 +400,7 @@ export const GUIDE: GuideChapter[] = [
         list: [
           'En «Mundo», busca una ciudad por su nombre o toca un punto del mapa, y pulsa «Colocar aquí». Los jugadores verán dónde están en su pestaña «mundo».',
           'Se arrastra y se amplía con el ratón o con dos dedos. De lejos se ven los reinos; de cerca, las ciudades, los pueblos y los caminos.',
-          'Para viajar, elige el destino: ves la ruta y cuántos días tardan a caballo o a pie, con los barcos que haga falta coger. Con la barra los dejas a medio camino. El viaje sale en la narración.',
+          'Para viajar, elige el destino: ves la ruta y cuántos días tardan a caballo o a pie, con los barcos que haga falta coger. Con la barra los dejas a medio camino. El viaje sale en la narración y cierra la tienda que estuviera abierta.',
           '«Colocar ahí sin viajar» los pone en el sitio sin contarlo.',
           'Debajo eliges si están en la superficie, bajo tierra o en un piso alto. Cambia el mapa de sus peleas.',
           'Las espadas ⚔ marcan dónde han luchado. Toca una para volver justo a ese punto.',
