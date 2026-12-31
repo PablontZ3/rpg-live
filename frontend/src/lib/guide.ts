@@ -70,16 +70,17 @@ export const GUIDE: GuideChapter[] = [
     audience: 'Si juegas',
     sections: [
       {
-        title: 'Los seis pasos',
+        title: 'Los siete pasos',
         list: [
           'Nombre.',
           'Raza: suma y a veces resta atributos.',
           'Clase: decide tu vida, tu recurso, tus habilidades y tu equipo inicial.',
           'Trasfondo: lo que hacías antes. Suma atributos y cambia parte del equipo o del oro.',
+          'Origen y fe: de qué territorio de Velmara viene y en qué cree. Puedes tocarlo en el mapa. Opcional, y solo es historia: no da ventajas.',
           'Aspecto: retrato, color, título y descripción. Opcional.',
           'Personalidad: hasta tres rasgos y tu historia. Opcional. Aquí ves también con qué empezarás.',
         ],
-        text: ['Si quieres comparar con calma, esta guía tiene un catálogo de clases, otro de razas y otro de trasfondos.'],
+        text: ['Si quieres comparar con calma, esta guía tiene catálogos de clases, razas, trasfondos, orígenes y creencias.'],
       },
       {
         title: 'Qué hace cada atributo',
@@ -95,7 +96,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Qué puedes cambiar después',
         text: [
-          'El nombre, el aspecto y la personalidad, siempre que quieras, con «Personalizar», en la lista de personajes del lobby. Dentro de una partida no se cambian. Algunos títulos se consiguen al subir de nivel. Nada de esto da ventaja.',
+          'El nombre, el origen, la fe, el aspecto y la personalidad, siempre que quieras, con «Personalizar», en la lista de personajes del lobby. Dentro de una partida no se cambian. Algunos títulos se consiguen al subir de nivel. Nada de esto da ventaja.',
           'La raza, la clase y el trasfondo no se cambian. Si te arrepientes, crea otro personaje: puedes tener varios.',
         ],
       },

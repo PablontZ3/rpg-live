@@ -18,6 +18,8 @@ import { CharacterEditModal } from '@/components/shared/CharacterEditModal';
 import { CharacterPortrait } from '@/components/shared/CharacterPortrait';
 import { CharacterTitle } from '@/components/shared/CharacterBio';
 import { LookFields, PersonalityFields } from '@/components/shared/StyleFields';
+import { OriginFields } from '@/components/shared/OriginFields';
+import { useFaiths, useOrigins } from '@/lib/origins';
 import { AuthGate } from '@/components/shared/AuthGate';
 import { ErrorNotice } from '@/components/shared/Notices';
 import { HelpButtons, TutorialButton } from '@/components/help/HelpButtons';
@@ -598,13 +600,15 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
 
 function CreateCharacterModal({ token, onClose, onCreated }: any) {
   useTutorial('crear-personaje');
-  const [step, setStep] = useState<'name' | 'race' | 'class' | 'background' | 'look' | 'personality'>('name');
+  const [step, setStep] = useState<'name' | 'race' | 'class' | 'background' | 'origin' | 'look' | 'personality'>('name');
   const [name, setName] = useState('');
   const [raceId, setRaceId] = useState('');
   const [classId, setClassId] = useState('');
   const [backgroundId, setBackgroundId] = useState('');
   const [start, setStart] = useState<StartingState | null>(null);
   const [style, setStyle] = useState(EMPTY_STYLE);
+  const origins = useOrigins();
+  const faiths = useFaiths();
   const [races, setRaces] = useState<any[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
@@ -692,9 +696,11 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
           <span>→</span>
           <span className={step === 'background' ? 'text-gold-500' : backgroundId ? 'text-arcane-500' : ''}>4. Trasfondo</span>
           <span>→</span>
-          <span className={step === 'look' ? 'text-gold-500' : step === 'personality' ? 'text-arcane-500' : ''}>5. Aspecto</span>
+          <span className={step === 'origin' ? 'text-gold-500' : style.originId || style.faithId ? 'text-arcane-500' : ''}>5. Origen y fe</span>
           <span>→</span>
-          <span className={step === 'personality' ? 'text-gold-500' : ''}>6. Personalidad</span>
+          <span className={step === 'look' ? 'text-gold-500' : step === 'personality' ? 'text-arcane-500' : ''}>6. Aspecto</span>
+          <span>→</span>
+          <span className={step === 'personality' ? 'text-gold-500' : ''}>7. Personalidad</span>
         </div>
 
         {step === 'name' && (
@@ -806,9 +812,20 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
             </div>
             <div className="flex gap-2">
               <button onClick={() => setStep('class')} className="btn-secondary flex-1">← Volver</button>
-              <button onClick={() => backgroundId && setStep('look')} disabled={!backgroundId} className="btn-primary flex-1 disabled:opacity-40">
-                Siguiente: Aspecto
+              <button onClick={() => backgroundId && setStep('origin')} disabled={!backgroundId} className="btn-primary flex-1 disabled:opacity-40">
+                Siguiente: Origen y fe
               </button>
+            </div>
+          </div>
+        )}
+
+        {step === 'origin' && (
+          <div className="space-y-4">
+            <p className="text-sm text-parchment-500">¿De dónde viene {name} y en qué cree? Es solo historia: no da ventajas, puedes dejarlo sin decidir y cambiarlo después.</p>
+            <OriginFields raceId={raceId} style={style} onChange={setStyle} />
+            <div className="flex gap-2">
+              <button onClick={() => setStep('background')} className="btn-secondary flex-1">← Volver</button>
+              <button onClick={() => setStep('look')} className="btn-primary flex-1">Siguiente: Aspecto</button>
             </div>
           </div>
         )}
@@ -818,7 +835,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
             <p className="text-sm text-parchment-500">¿Qué aspecto tiene {name}? Todo es opcional y podrás cambiarlo cuando quieras.</p>
             <LookFields character={{ name, classId, raceId, level: 1 }} style={style} onChange={setStyle} />
             <div className="flex gap-2">
-              <button onClick={() => setStep('background')} className="btn-secondary flex-1">← Volver</button>
+              <button onClick={() => setStep('origin')} className="btn-secondary flex-1">← Volver</button>
               <button onClick={() => setStep('personality')} className="btn-primary flex-1">Siguiente: Personalidad</button>
             </div>
           </div>
@@ -839,6 +856,10 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
                 <span className="text-parchment-300">{selectedClass?.name}</span>
                 <span className="text-parchment-500">Trasfondo:</span>
                 <span className="text-parchment-300">{selectedBackground?.name}</span>
+                <span className="text-parchment-500">Origen:</span>
+                <span className="text-parchment-300">{origins.find((o) => o.id === style.originId)?.name ?? 'Sin decidir'}</span>
+                <span className="text-parchment-500">Fe:</span>
+                <span className="text-parchment-300">{faiths.find((f) => f.id === style.faithId)?.name ?? 'Sin decidir'}</span>
               </div>
               {start && (
                 <div className="border-t border-stone-700 mt-3 pt-3">

@@ -34,12 +34,14 @@ export interface CoreStats {
   int: number; wis: number; cha: number; spd: number;
 }
 
-/** Aspecto y personalidad: solo narrativos (content/customization.json) */
+/** Origen y fe (content/origins.json y faiths.json), aspecto y personalidad (content/customization.json): solo narrativos */
 export interface CharacterStyle {
   portraitId: string | null;
   colorId: string | null;
   titleId: string | null;
   traitIds: string[];
+  originId: string | null;
+  faithId: string | null;
   appearance: string;
   backstory: string;
 }
@@ -55,6 +57,8 @@ export interface Character extends CoreStats {
   colorId: string | null;
   titleId: string | null;
   traitIds: string[];
+  originId: string | null; // null = sin decidir
+  faithId: string | null;
   backstory: string | null;
   level: number;
   experience: number;

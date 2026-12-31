@@ -4,13 +4,15 @@ import { IsName, MAX_TEXT } from '../../common/validators/text';
 import { MAX_TRAITS } from '../customization.rules';
 import { IsValidContentId } from '../../common/validators/is-valid-content-id.validator';
 
-/** Aspecto y personalidad, sin efecto en las reglas. Qué ids valen lo comprueba `CharactersService`; `null` quita lo elegido */
+/** Origen, fe, aspecto y personalidad, sin efecto en las reglas. Qué ids valen lo comprueba `CharactersService`; `null` quita lo elegido */
 export class CharacterStyleDto {
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) appearance?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) backstory?: string;
   @IsOptional() @IsString() portraitId?: string | null;
   @IsOptional() @IsString() colorId?: string | null;
   @IsOptional() @IsString() titleId?: string | null;
+  @IsOptional() @IsString() originId?: string | null; // content/origins.json
+  @IsOptional() @IsString() faithId?: string | null; // content/faiths.json
 
   @IsOptional()
   @IsArray()

@@ -3,6 +3,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { skillProblems } from '../combat/combat.skills';
 import { backgroundProblems } from '../characters/background.rules';
+import { originProblems } from '../characters/origin.rules';
 import { iconProblems } from './icons.rules';
 import { NPC_PORTRAIT, customizationProblems } from '../characters/customization.rules';
 import { economyProblems } from '../economy/economy.rules';
@@ -26,7 +27,7 @@ import { mapProblems, terrainKindProblems } from '../combat/combat.terrain';
  * clase/raza esparcidos), añadir contenido nuevo es solo editar el JSON.
  */
 
-export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons' | 'adventures' | 'companions' | 'voices' | 'terrain' | 'maps' | 'zones' | 'places' | 'floors' | 'world';
+export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons' | 'adventures' | 'companions' | 'voices' | 'terrain' | 'maps' | 'zones' | 'places' | 'floors' | 'world' | 'origins' | 'faiths';
 
 const FILES: Record<ContentType, string> = {
   races: 'races.json',
@@ -50,6 +51,8 @@ const FILES: Record<ContentType, string> = {
   places: 'places.json',
   floors: 'floors.json',
   world: 'world.json',
+  origins: 'origins.json',
+  faiths: 'faiths.json',
 };
 
 @Injectable()
@@ -77,6 +80,8 @@ export class ContentService implements OnModuleInit {
     places: new Map(),
     floors: new Map(),
     world: new Map(),
+    origins: new Map(),
+    faiths: new Map(),
   };
 
   onModuleInit() {
@@ -114,6 +119,8 @@ export class ContentService implements OnModuleInit {
         this.logger.warn(`customization.json, "${option.id}": ${problem}`);
       }
     }
+    const known = { territories: this.findAll('world').flatMap((w) => w.territories.map((t: any) => t.id)), races: [...this.indexes.races.keys()] };
+    for (const problem of originProblems(this.findAll('origins'), this.findAll('faiths'), known)) this.logger.warn(problem);
     for (const problem of iconProblems(this.findAll('icons'), this.findAll('enemies'))) this.logger.warn(problem);
     const economy = { items: this.findAll('items'), shops: this.findAll('shops'), recipes: this.findAll('recipes'), classes: this.findAll('classes') };
     for (const problem of economyProblems(economy)) this.logger.warn(problem);

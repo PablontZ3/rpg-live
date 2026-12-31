@@ -14,7 +14,7 @@ export interface CustomizationOption {
   description?: string;
 }
 
-export const EMPTY_STYLE: CharacterStyle = { portraitId: null, colorId: null, titleId: null, traitIds: [], appearance: '', backstory: '' };
+export const EMPTY_STYLE: CharacterStyle = { portraitId: null, colorId: null, titleId: null, traitIds: [], originId: null, faithId: null, appearance: '', backstory: '' };
 
 /** Réplica de backend/src/characters/customization.rules.ts:MAX_TRAITS */
 export const MAX_TRAITS = 3;
@@ -39,8 +39,8 @@ export const titleOf = (options: CustomizationOption[], character: Pick<Characte
   options.find((o) => o.type === 'title' && o.id === character.titleId)?.name;
 
 /** Lo elegido por un personaje, listo para editarlo */
-export function styleOf({ portraitId, colorId, titleId, traitIds, appearance, backstory }: Character): CharacterStyle {
-  return { portraitId, colorId, titleId, traitIds: traitIds ?? [], appearance: appearance ?? '', backstory: backstory ?? '' };
+export function styleOf({ portraitId, colorId, titleId, traitIds, originId, faithId, appearance, backstory }: Character): CharacterStyle {
+  return { portraitId, colorId, titleId, traitIds: traitIds ?? [], originId, faithId, appearance: appearance ?? '', backstory: backstory ?? '' };
 }
 
 /** Solo lo que ha cambiado: así una opción retirada del catálogo no impide guardar el resto */

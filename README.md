@@ -28,6 +28,7 @@ de combate.
 - **17 clases**: Guerrero, Paladín, Bárbaro, Mago, Brujo, Hechicero, Clérigo, Druida, Pícaro, Monje, Explorador, Bardo, Nigromante, Caballero Oscuro, Artífice, Chamán, Ilusionista
 - **16 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat, Aasimar, Firbolg, Tabaxi, Hombre Lagarto, Mestizo de Bestia
 - **24 trasfondos**, que suman atributos y cambian el equipo inicial
+- **31 orígenes y 24 creencias** del mundo de Velmara, solo como historia
 - **Personalización**: 77 retratos, 13 colores, 25 títulos (algunos se consiguen al subir de nivel) y 30 rasgos, sin efecto en las reglas
 - **117 enemigos**, cada uno con su nivel y su icono, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
 - **290 objetos** en 7 categorías: 102 armas, 50 armaduras, 61 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros
@@ -185,7 +186,7 @@ Gana el último en pie o el último equipo. No entran enemigos ni NPC.
 ## Detalles de uso
 
 - **Ayuda**: cada pantalla se explica sola la primera vez. «Tutorial» lo repite y «Guía» abre la guía completa, con buscador y catálogos de clases, razas, habilidades, enemigos, objetos, recetas y estados
-- **Crear personaje**: 6 pasos (nombre, raza, clase, trasfondo, aspecto y personalidad), con vuelta atrás
+- **Crear personaje**: 7 pasos (nombre, raza, clase, trasfondo, origen y fe, aspecto y personalidad), con vuelta atrás
 - **Auto-guardado**: personajes y campañas se guardan al pulsar **Enter** o al salir del campo. **Escape** descarta los cambios de un personaje
 - **Salir de una partida**: "← Lobby" no cierra la sesión; "Cerrar sesión" sí. La sesión caduca a los 7 días
 - **Curar fuera de combate**: en la pestaña de habilidades, con las que curan o reaniman

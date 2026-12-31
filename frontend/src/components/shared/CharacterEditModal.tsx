@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { LookFields, PersonalityFields } from './StyleFields';
+import { OriginFields } from './OriginFields';
 import { useOnce } from '@/hooks/useOnce';
 import { useUnsavedWarning } from '@/hooks/useUnsavedWarning';
 import { api } from '@/lib/api';
@@ -15,7 +16,7 @@ interface CharacterEditModalProps {
   onSaved: () => void;
 }
 
-/** Nombre, aspecto y personalidad. Cerrar guarda; "Cancelar" y Escape descartan */
+/** Nombre, aspecto, origen, fe y personalidad. Cerrar guarda; "Cancelar" y Escape descartan */
 export function CharacterEditModal({ character, token, onClose, onSaved }: CharacterEditModalProps) {
   // Lo que había al abrir: si el personaje se recarga mientras tanto, no se pisa lo que se está editando
   const [initial] = useState(() => styleOf(character));
@@ -66,6 +67,7 @@ export function CharacterEditModal({ character, token, onClose, onSaved }: Chara
           />
         </label>
         <LookFields character={{ ...character, name }} style={style} onChange={setStyle} />
+        <OriginFields raceId={character.raceId} style={style} onChange={setStyle} />
         <PersonalityFields style={style} onChange={setStyle} />
         {error && <p role="alert" className="text-ember-400 text-sm">{error}</p>}
         <div className="flex gap-2">

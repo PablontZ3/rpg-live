@@ -170,6 +170,9 @@ model Character {
   titleId    String?
   traitIds   String[] @default([])
   backstory  String?
+  // De dónde viene y en qué cree: solo historia (null = sin decidir, como los personajes anteriores)
+  originId   String? // referencia a content/origins.json
+  faithId    String? // referencia a content/faiths.json
 
   level      Int @default(1)
   experience Int @default(0)

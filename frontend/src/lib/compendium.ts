@@ -12,15 +12,17 @@ import { describeStatus, isHelpful } from './statusText';
  * Los catálogos de la guía: clases, razas, enemigos, objetos... Todo sale de los
  * JSON de backend/content, así que lo que se añada allí aparece aquí solo.
  */
-export const COMPENDIUM_FILES = ['classes', 'races', 'backgrounds', 'skills', 'enemies', 'items', 'recipes', 'status_effects', 'shops', 'loot', 'terrain'] as const;
+export const COMPENDIUM_FILES = ['classes', 'races', 'backgrounds', 'skills', 'enemies', 'items', 'recipes', 'status_effects', 'shops', 'loot', 'terrain', 'origins', 'faiths'] as const;
 export type CompendiumData = Record<(typeof COMPENDIUM_FILES)[number], any[]>;
 
-export type CatalogId = 'clases' | 'razas' | 'trasfondos' | 'habilidades' | 'enemigos' | 'todos-los-objetos' | 'recetas' | 'estados' | 'terreno';
+export type CatalogId = 'clases' | 'razas' | 'trasfondos' | 'origenes' | 'creencias' | 'habilidades' | 'enemigos' | 'todos-los-objetos' | 'recetas' | 'estados' | 'terreno';
 
 export const CATALOGS: { id: CatalogId; title: string; intro: string }[] = [
   { id: 'clases', title: 'Clases', intro: 'Lo que más cambia cómo se juega un personaje. Toca una para ver su vida, con qué empieza y qué aprende en cada nivel.' },
   { id: 'razas', title: 'Razas', intro: 'Suman y a veces restan atributos. Va mejor la que sube el atributo principal de tu clase.' },
   { id: 'trasfondos', title: 'Trasfondos', intro: 'Lo que hacía tu personaje antes. Suman atributos y cambian parte del equipo o del oro con que empieza.' },
+  { id: 'origenes', title: 'Orígenes', intro: 'De dónde puede venir tu personaje: los territorios de Velmara y quien no es de ninguno. Es solo historia, no da ventajas.' },
+  { id: 'creencias', title: 'Creencias', intro: 'En qué cree la gente de Velmara, contado como lo cuentan sus fieles. Es solo historia, no da ventajas.' },
   { id: 'habilidades', title: 'Habilidades', intro: 'Las de cada clase, en el orden en que se abren. Las cifras son las del primer rango y, si se puede mejorar, las del último.' },
   { id: 'enemigos', title: 'Enemigos', intro: 'Del más flojo al más duro de cada tipo. El nivel es el del grupo para el que están pensados.' },
   { id: 'todos-los-objetos', title: 'Todos los objetos', intro: 'Qué hace cada uno, cuánto vale y de dónde se saca. Van por el sitio donde se llevan.' },
@@ -145,6 +147,20 @@ export function buildCompendium(data: CompendiumData): Entry[] {
     ),
   }));
 
+  // --- Orígenes y creencias --------------------------------------------------
+  const origins = data.origins.map((o): Entry => ({
+    chapter: 'origenes', id: o.id, name: o.name, group: o.region, summary: o.description,
+    facts: facts(
+      { label: 'Tierra de', refs: (o.races ?? []).map((id: string) => ref('razas', 'races', id)) },
+      { label: 'Se suele creer en', refs: o.faiths.map((id: string) => ref('creencias', 'faiths', id)) },
+    ),
+  }));
+
+  const faiths = data.faiths.map((f): Entry => ({
+    chapter: 'creencias', id: f.id, name: f.name, group: f.region, summary: f.description,
+    facts: facts({ label: 'Donde más se ve', refs: data.origins.filter((o) => o.faiths.includes(f.id)).map((o) => ref('origenes', 'origins', o.id)) }),
+  }));
+
   // --- Enemigos --------------------------------------------------------------
   const lootOf = (e: any) => ({ ...data.loot.find((l) => l.category === e.category), ...data.loot.find((l) => l.enemyId === e.id) });
   // Lo que invoca un jugador es de los suyos: no destripa nada
@@ -245,7 +261,7 @@ export function buildCompendium(data: CompendiumData): Entry[] {
     ),
   }));
 
-  return [...classes, ...races, ...backgrounds, ...skills, ...enemies, ...items, ...recipes, ...statuses, ...terrain];
+  return [...classes, ...races, ...backgrounds, ...origins, ...faiths, ...skills, ...enemies, ...items, ...recipes, ...statuses, ...terrain];
 }
 
 /** Las entradas de un catálogo, por secciones y en su orden */
