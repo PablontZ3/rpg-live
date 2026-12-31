@@ -197,7 +197,7 @@ export function ChroniclePanel({ campaignId, isShared, places, chronicle, error,
         <Fold title="Ramas del mundo" count={tree.branches.length}>
           <div className="space-y-3">
             <p className="text-sm text-parchment-500">Si dos partidas hacen a la vez cosas que no pueden pasar juntas, el mundo se divide, y cada una sigue en su rama. Se unen solas cuando dejan de chocar.</p>
-            <BranchTree tree={tree} current={tree.branchId} />
+            <BranchTree tree={tree} current={tree.branchId} token={token} />
           </div>
         </Fold>
       )}

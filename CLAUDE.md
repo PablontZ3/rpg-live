@@ -192,7 +192,8 @@ El combate se desarrolla en un mapa de cuadrícula:
   - Al unirse, si una rama tenía el trono vacío y la otra no, la coronación que ya no cuenta pasa de `Deed.rulesId` a `Deed.ruledId`: así no vuelve a salir el gobernante de siempre
   - `Campaign.awaySince` es cuándo lo dejaron la última vez: de ahí sale «Mientras no jugabais» y lo que `deny` puede dejar fuera de su historia
   - Quién gobierna cada territorio sale de `rulerOf`: el último que subió al trono en esa rama (`Deed.rulesId`) o, si no, el de `figures.json` (`rules`). Un gobernante nuevo no sale en pantalla hasta que la noticia llega a donde está el grupo
-  - En pantalla, `BranchTree` (al crear la campaña y en la crónica del máster) y `RulerLine`
+  - `GET /chronicle/branches/:id` (`BranchesService.story`) cuenta una rama a quien va a elegirla: qué se decidió en ella y no en las demás (`decisionsOf`), sus últimas 100 hazañas y quién gobierna. La ve cualquiera con cuenta y sin esperar a que lleguen las noticias; nunca dice de qué partida ni de qué personajes es cada cosa
+  - En pantalla, `BranchTree` (al crear la campaña y en la crónica del máster), con `BranchStory` dentro de cada rama, y `RulerLine`
 - Todo cambio va en `GameLockService.chronicle`, que además pone en fila a las campañas del mundo público
 - `quest.deed`, en las aventuras, es la hazaña que se propone al completar esa misión
 - En pantalla, `master/[code]/chronicle-panel.tsx` y `player/[code]/chronicle-tab.tsx`, con `useChronicle`

@@ -45,6 +45,7 @@ function setUp() {
     branch: {
       create: async ({ data }: any) => { branches.push({ mergedIntoId: null, createdAt: new Date(), ...data }); },
       findMany: async ({ where }: any) => branches.filter((b) => fits(b, where)),
+      count: async ({ where }: any) => branches.filter((b) => fits(b, where)).length,
       update: async (args: any) => change(branches, args),
       updateMany: async (args: any) => change(branches, args),
       delete: async ({ where }: any) => { branches.splice(branches.findIndex((b) => fits(b, where)), 1); },
@@ -83,14 +84,15 @@ function setUp() {
   };
   const lock: any = { chronicle: (_id: string, action: () => unknown) => action() };
   const worlds = new WorldService(content);
-  const service = new ChronicleService(prisma, content, { worldOf: async () => worlds.world } as any, access, lock, { emit: jest.fn() } as any, new BranchesService(prisma, content, worlds));
+  const branching = new BranchesService(prisma, content, worlds);
+  const service = new ChronicleService(prisma, content, { worldOf: async () => worlds.world } as any, access, lock, { emit: jest.fn() } as any, branching);
   const kill = (campaign: string, extra: object = {}) => service.record(campaign, `m${campaign}`, { text: 'El rey ha muerto en su trono', subjectId: 'figure:rodrik', outcomeId: 'dies', characterIds: [`c${campaign}`], ...extra });
   /** Lo que le hace una campaña a alguien; el rey Rodrik, si no se dice otro */
   const act = (campaign: string, outcomeId: string, extra: object = {}): Promise<any> => service.record(campaign, `m${campaign}`, { text: 'Algo grande ha pasado hoy', subjectId: 'figure:rodrik', outcomeId, characterIds: [], ...extra });
   /** Lo mismo, contestando a la pregunta si choca */
   const answer = async (campaign: string, clash: 'after' | 'instead', outcomeId: string, extra: object = {}) => act(campaign, outcomeId, { ...extra, clash, clashWith: (await act(campaign, outcomeId, extra)).clash.deedId });
   const playing = (...ids: string[]) => ids.forEach((id) => { campaigns[id].playingSince = new Date(Date.now() - HOUR); });
-  return { service, days, campaigns, deeds, branches, places, told, kill, act, answer, playing };
+  return { service, branching, days, campaigns, deeds, branches, places, told, kill, act, answer, playing };
 }
 
 describe('la crónica entre campañas', () => {
@@ -218,6 +220,24 @@ describe('las ramas del mundo público', () => {
       ['Mundo original', []],
       ['La salvación del rey Rodrik el Joven', [{ subjectName: 'el rey Rodrik el Joven', here: 'se salva', there: 'muere' }]],
     ]);
+  });
+
+  it('la historia de cada rama dice qué se decidió, por dónde va y quién gobierna, sin decir quién fue', async () => {
+    const { branching, campaigns, playing, act, answer } = setUp();
+    playing('a', 'b');
+    await act('a', 'saved', { text: 'Valtor resiste', subjectId: 'place:valtor' });
+    await act('a', 'dies', { text: 'El rey cae en su trono', characterIds: ['ca'] });
+    await act('a', 'rises', { text: 'Marta se corona', subjectId: undefined, subjectName: 'Marta la Roja', subjectKind: 'person', rulesId: 'castrania' });
+    await answer('b', 'instead', 'saved', { text: 'El rey escapa vivo' });
+
+    const main = await branching.story('main');
+    expect(main.decisions).toEqual([{ about: 'el rey Rodrik el Joven', here: 'El rey cae en su trono.', others: [{ text: 'El rey escapa vivo.', branches: [campaigns.b.branchId] }] }]);
+    expect(main.story.map((d) => [d.text, d.isOnlyHere])).toEqual([['Valtor resiste.', false], ['El rey cae en su trono.', true], ['Marta se corona.', true]]);
+    expect(main.rulers.filter((r) => r.isNew)).toEqual([{ territory: 'Castrania', name: 'Marta la Roja', before: 'el rey Rodrik el Joven', isNew: true }]);
+    const other = await branching.story(campaigns.b.branchId);
+    expect(other.story.map((d) => d.text)).toEqual(['Valtor resiste.', 'El rey escapa vivo.']);
+    expect(other.rulers.filter((r) => r.isNew)).toEqual([]);
+    for (const secret of ['campaignId', 'ownerId', 'Héroe a']) expect(JSON.stringify([main, other])).not.toContain(secret);
   });
 
   it('se unen cuando dejan de chocar, y cada una recibe lo de la otra', async () => {
