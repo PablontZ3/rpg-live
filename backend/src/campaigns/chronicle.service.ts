@@ -65,8 +65,12 @@ export class ChronicleService {
     const settled = line.filter((deed) => !isParallel(deed, session) && isKnown(deed));
     const place = listener && map.placeAt(listener);
     const territory = place ? map.data.territories.find((t) => t.id === place.territory) : listener && map.territoryAt(listener);
+    if (masterId !== userId) {
+      // Un jugador no se entera por el mapa de lo que su máster aún no ha contado. Lo de antes de que existiera la partida ya lo sabe todo el mundo
+      const heard = settled.filter((deed) => deed.campaignId === campaignId || session.told.has(deed.id) || deed.createdAt < campaign.createdAt);
+      return { ...basic, ruler: territory && this.rulerIn(heard, territory.id, territory.name), master: null };
+    }
     const ruler = territory && this.rulerIn(settled, territory.id, territory.name);
-    if (masterId !== userId) return { ...basic, ruler, master: null };
 
     const members = await this.prisma.campaignMember.findMany({ where: { campaignId, kicked: false }, select: { userId: true } });
     const everything = line.slice(0, RECENT);
@@ -231,7 +235,7 @@ export class ChronicleService {
   // ---------------------------------------------------------------------
 
   private campaign(id: string) {
-    return this.prisma.campaign.findUniqueOrThrow({ where: { id }, select: { id: true, sharedWorld: true, branchId: true, playingSince: true, awaySince: true, masterLeftAt: true, days: true, worldX: true, worldY: true, worldZ: true } });
+    return this.prisma.campaign.findUniqueOrThrow({ where: { id }, select: { id: true, createdAt: true, sharedWorld: true, branchId: true, playingSince: true, awaySince: true, masterLeftAt: true, days: true, worldX: true, worldY: true, worldZ: true } });
   }
 
   /** El tiempo que ha pasado en esa partida: para ella, las noticias corren al paso de su calendario */

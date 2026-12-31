@@ -66,5 +66,31 @@
     "height": 10,
     "zoneShare": 0.6,
     "features": [{ "terrain": "rock", "shape": "ring" }]
+  },
+  {
+    "id": "deck",
+    "name": "Cubierta de un barco",
+    "floor": "wood",
+    "description": "Un barco con el mar a los dos lados y la carga por medio. De la zona no se nota nada.",
+    "width": 12,
+    "height": 8,
+    "zoneShare": 0,
+    "features": [
+      { "terrain": "water", "shape": "edges", "size": [1, 1] },
+      { "terrain": "furniture", "shape": "scatter", "amount": 0.07 }
+    ]
+  },
+  {
+    "id": "bridge",
+    "name": "Puente",
+    "floor": "slabs",
+    "description": "Ancho y largo, con el agua a los dos lados. Quien cae a ella se queda atrás.",
+    "width": 12,
+    "height": 8,
+    "zoneShare": 0,
+    "features": [
+      { "terrain": "water", "shape": "edges", "size": [2, 2] },
+      { "terrain": "rock", "shape": "scatter", "amount": 0.03 }
+    ]
   }
 ]

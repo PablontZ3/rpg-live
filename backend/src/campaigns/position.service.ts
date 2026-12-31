@@ -8,7 +8,7 @@ import { PrismaService } from '../prisma.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { Journey, Position, World, daysText, spokenDays } from '../world/world.rules';
 import { WorldService, readPosition, storedPosition } from '../world/world.service';
-import { OpenJourney, nextIncident, pickEvent } from '../world/travel.rules';
+import { OpenJourney, TravelEvent, nextIncident, pickEvent } from '../world/travel.rules';
 import { PlacesService } from './places.service';
 import { TimeService } from './time.service';
 import { BattlefieldDto, LookDto, PositionDto, TravelDto } from './dto/position.dto';
@@ -41,6 +41,9 @@ export function journeyText(journey: Journey, share: number, onFoot: boolean): s
   const parts = [...(land > 0.05 ? [`${daysText(land)} ${onFoot ? 'a pie' : 'a caballo'}`] : []), ...(sea > 0.05 ? [`${daysText(sea)} en barco`] : [])];
   return parts.join(' y ');
 }
+
+/** «Aún les quedan 9 días hasta Arcos.» */
+const stillLeft = ({ daysLeft }: OpenJourney, name?: string) => `Aún les ${daysLeft < 1.5 ? 'queda' : 'quedan'} ${daysText(daysLeft)} ${name ? `hasta ${name}` : 'de viaje'}.`;
 
 @Injectable()
 export class PositionService {
@@ -91,12 +94,12 @@ export class PositionService {
       if (journey.days < 0.05) throw new BadRequestException('El grupo ya está ahí.');
 
       const limit = Math.min(journey.days, days ?? journey.days);
-      const incident = encounters ? nextIncident(journey, limit) : null;
+      const seen = open && open.to.x === target.x && open.to.y === target.y ? open.seen : [];
+      const incident = encounters ? nextIncident(journey, limit, seen.length) : null;
       const spent = incident ? this.onTheWay(world, journey, incident.day, limit) : limit;
       const at = spent < journey.days ? world.settle({ ...world.along(journey, spent), z: 0 }) : target;
       const arrives = at.x === target.x && at.y === target.y;
       const position = world.describe(at);
-      const seen = open && open.to.x === target.x && open.to.y === target.y ? open.seen : [];
       const event = incident && pickEvent(this.content.findAll('travel_events'), incident.by, position.zone, seen);
       const left: OpenJourney | null = arrives && !event ? null : {
         to: { x: target.x, y: target.y }, name: world.describe(target).text, daysLeft: arrives ? 0 : Math.max(0, journey.days - spent),
@@ -105,7 +108,7 @@ export class PositionService {
 
       const slept = rests && spent >= 1 && party.length > 0 ? await this.time.rest(campaignId, party, 'long') : null;
       const rested = !slept || slept.rested === 0 ? '' : ' Duermen por el camino, y están descansados.';
-      const message = `El grupo viaja ${journeyText(journey, spent / journey.days, onFoot)} y ${arrives && position.placeId ? `llega a ${position.text}` : `se detiene ${position.placeId ? 'en ' : ''}${position.text}`}.${rested}`;
+      const message = `El grupo viaja ${journeyText(journey, spent / journey.days, onFoot)} y ${arrives && position.placeId ? `llega a ${position.text}` : `se detiene ${position.placeId ? 'en ' : ''}${position.text}`}.${left?.daysLeft ? ` ${stillLeft(left, world.placeAt(target)?.name)}` : ''}${rested}`;
       const [told] = await this.prisma.$transaction([
         this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: message } }),
         this.prisma.campaign.update({ where: { id: campaignId }, data: { ...storedPosition(at), openShopId: null, journey: asJson(left) } }),
@@ -141,27 +144,31 @@ export class PositionService {
 
   /**
    * El mapa de pelea de donde está el grupo: si ya han luchado ahí, tal y como
-   * quedó; si no, uno generado que en ese punto sale siempre igual.
+   * quedó; si no, uno generado que en ese punto sale siempre igual. Con un suceso
+   * del viaje sin resolver, el de donde ocurre: la cubierta del barco, el puente...
    */
   async battlefield(campaignId: string, masterId: string, dto: BattlefieldDto) {
     await this.access.assertMaster({ id: campaignId }, masterId);
-    const at = await this.current(campaignId);
+    const { from: at, open } = await this.whereabouts(campaignId);
     if (!at) throw new BadRequestException(NOT_PLACED);
+    const happening = (this.content.findAll('travel_events') as TravelEvent[]).find((e) => e.id === open?.eventId && e.site);
+    const wanted = { zone: dto.zone ?? happening?.site!.zone, place: dto.place ?? happening?.site!.place };
     // Sin elegir ni zona ni sitio vale el último mapa de ese punto, sea cual sea: es donde lucharon
     const last = await this.prisma.combat.findFirst({
-      where: { campaignId, ...storedPosition(at), mapZone: dto.zone ?? { not: null }, mapPlace: dto.place ?? { not: null }, terrain: { not: Prisma.DbNull } },
+      where: { campaignId, ...storedPosition(at), mapZone: wanted.zone ?? { not: null }, mapPlace: wanted.place ?? { not: null }, terrain: { not: Prisma.DbNull } },
       orderBy: { createdAt: 'desc' },
       select: { terrain: true, floor: true, mapZone: true, mapPlace: true },
     });
     const here = (await this.places.worldOf(campaignId)).describe(at);
-    const zone = this.content.findById('zones', last?.mapZone ?? dto.zone ?? here.zone);
-    const place = this.content.findById('places', last?.mapPlace ?? dto.place ?? here.site);
+    const zone = this.content.findById('zones', last?.mapZone ?? wanted.zone ?? here.zone);
+    const place = this.content.findById('places', last?.mapPlace ?? wanted.place ?? here.site);
     return {
       zone: zone.id as string,
       place: place.id as string,
       rows: last ? (last.terrain as string[]) : generateMap(zone, place, this.worlds.battleSeed(at), this.content.findAll('terrain')),
       floor: (last ? last.floor : place.floor ?? zone.floor ?? null) as string | null,
       isKnown: !!last,
+      event: happening?.name ?? null,
     };
   }
 

@@ -20,6 +20,7 @@ import { CharacterTitle } from '@/components/shared/CharacterBio';
 import { LookFields, PersonalityFields } from '@/components/shared/StyleFields';
 import { OriginFields } from '@/components/shared/OriginFields';
 import { useFaiths, useOrigins } from '@/lib/origins';
+import { BranchStory } from '@/components/shared/BranchStory';
 import { BranchTree } from '@/components/shared/BranchTree';
 import { AuthGate } from '@/components/shared/AuthGate';
 import { ErrorNotice } from '@/components/shared/Notices';
@@ -67,6 +68,7 @@ function UnifiedHub() {
   const [playedCampaigns, setPlayedCampaigns] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [publicCampaigns, setPublicCampaigns] = useState<any[]>([]);
+  const [worldTree, setWorldTree] = useState<WorldTree | null>(null);
   const [races, setRaces] = useState<any[]>([]);
   const [classes, setClasses] = useState<any[]>([]);
   const [backgrounds, setBackgrounds] = useState<any[]>([]);
@@ -101,6 +103,11 @@ function UnifiedHub() {
   useEffect(() => {
     if (token) refresh(token);
   }, [token, refresh]);
+
+  const hasShared = publicCampaigns.some((c) => c.sharedWorld);
+  useEffect(() => {
+    if (token && tab === 'unirse' && hasShared) api.getBranches(token).then(setWorldTree, () => {}); // sin él, solo falta la rama
+  }, [token, tab, hasShared, publicCampaigns]);
 
   // Conectar al namespace /lobby para escuchar actualizaciones de la lista de campañas
   useEffect(() => {
@@ -306,6 +313,7 @@ function UnifiedHub() {
                     {c._count?.members ?? 0}/{c.maxPlayers ?? '∞'} jugadores · Máster: {c.master?.displayName}
                   </p>
                   <p className="text-xs text-parchment-500 mb-3">{c.sharedWorld ? 'Mundo público: lo que haga vuestro grupo puede oírse en otras partidas.' : 'Mundo privado: lo que pase se queda en esta partida.'}</p>
+                  {c.sharedWorld && worldTree && <CampaignBranch branchId={c.branchId} tree={worldTree} token={token} />}
                   <button onClick={() => handleJoin(c.code)} disabled={!joinCharacterId} className="btn-secondary text-sm disabled:opacity-40">Unirse ({c.code})</button>
                 </div>
               ))}
@@ -316,6 +324,19 @@ function UnifiedHub() {
         </section>
       )}
     </main>
+  );
+}
+
+/** En qué rama del mundo público se juega, con su historia para leerla antes de entrar */
+function CampaignBranch({ branchId, tree, token }: { branchId: string; tree: WorldTree; token: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const name = tree.branches.find((b) => b.id === branchId)?.name;
+  if (!name) return null;
+  return (
+    <details onToggle={(e) => setIsOpen(e.currentTarget.open)} className="mb-3 text-sm">
+      <summary className="cursor-pointer text-arcane-400 hover:text-parchment-300">Rama: {name}<span className="block text-xs text-parchment-500">Toca para leer su historia</span></summary>
+      {isOpen && <div className="mt-2 border-l-2 border-stone-600 pl-3"><BranchStory branchId={branchId} tree={tree} token={token} /></div>}
+    </details>
   );
 }
 
