@@ -30,6 +30,7 @@ import { CreateQuestDto } from './dto/quest.dto';
 import { Spoils, describeSpoils, isEmpty } from '../economy/loot.rules';
 import { lockCharacters } from '../characters/inventory.util';
 import { readProgress } from './adventure.rules';
+import { WorldService } from '../world/world.service';
 import { withoutPassword } from './campaign.view';
 
 function randomCode(): string {
@@ -52,6 +53,7 @@ export class CampaignsService {
     private readonly access: AccessService,
     private readonly rooms: RoomService,
     private readonly lock: GameLockService,
+    private readonly worlds: WorldService,
   ) {}
 
   // ---------------------------------------------------------------------
@@ -583,7 +585,7 @@ export class CampaignsService {
       const { hp, mp } = this.characters.maxVitals(m.character);
       return { ...m, character: { ...m.character, maxHp: hp, maxMp: mp, modifiers: this.characters.modifiers(m.character) } };
     });
-    return { ...withoutPassword(campaign), members };
+    return { ...withoutPassword(campaign), position: this.worlds.whereabouts(campaign), members };
   }
 
   /**
@@ -603,7 +605,7 @@ export class CampaignsService {
     // La descripción de un NPC son notas del máster
     if (campaign.members.some((m) => m.userId === userId)) return { ...campaign, npcs: campaign.npcs.map((npc) => ({ ...npc, description: null })) };
     const wasKicked = (await this.prisma.campaignMember.count({ where: { campaignId: campaign.id, userId, kicked: true } })) > 0;
-    return { ...campaign, wasKicked, location: null, members: [], enemies: [], npcs: [], events: [], quests: [] };
+    return { ...campaign, wasKicked, location: null, position: null, members: [], enemies: [], npcs: [], events: [], quests: [] };
   }
 
   /**

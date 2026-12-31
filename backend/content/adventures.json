@@ -2,6 +2,7 @@
   {
     "id": "mill_lights",
     "name": "Las luces del molino",
+    "at": { "x": 50, "y": 74 },
     "levels": [
       1,
       3
@@ -276,6 +277,7 @@
   {
     "id": "mirror_fair",
     "name": "La feria de los espejos",
+    "at": { "x": 58, "y": 62 },
     "levels": [
       3,
       5
@@ -559,6 +561,7 @@
   {
     "id": "drowned_bell",
     "name": "La campana ahogada",
+    "at": { "x": 67, "y": 65 },
     "levels": [
       4,
       6
@@ -860,6 +863,7 @@
   {
     "id": "storm_harvest",
     "name": "La cosecha de tormentas",
+    "at": { "x": 70, "y": 111 },
     "levels": [
       7,
       9
@@ -1166,6 +1170,7 @@
   {
     "id": "patient_city",
     "name": "La ciudad paciente",
+    "at": { "x": 101, "y": 103 },
     "levels": [
       10,
       12
@@ -1481,6 +1486,7 @@
   {
     "id": "forgetful_library",
     "name": "La biblioteca que olvida",
+    "at": { "x": 43, "y": 66 },
     "levels": [
       13,
       15
@@ -1790,6 +1796,7 @@
   {
     "id": "winter_crown",
     "name": "La corona del invierno",
+    "at": { "x": 106, "y": 58 },
     "levels": [
       16,
       20
@@ -2109,6 +2116,7 @@
   {
     "id": "last_mirror",
     "name": "El último espejo",
+    "at": { "x": 27, "y": 61 },
     "levels": [
       18,
       20
@@ -2415,6 +2423,7 @@
   {
     "id": "casilda_wake",
     "name": "El velatorio de Casilda",
+    "at": { "x": 42, "y": 82 },
     "levels": [
       1,
       2
@@ -2648,6 +2657,7 @@
   {
     "id": "borrowed_sword",
     "name": "El torneo de la espada prestada",
+    "at": { "x": 55, "y": 84 },
     "levels": [
       6,
       9

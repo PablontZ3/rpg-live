@@ -21,7 +21,7 @@ function build(campaign: any, { fighting = 0, statusChanged = 1 } = {}) {
       if (fighting) throw new BadRequestException(message);
     }),
   };
-  const service = new CampaignsService(prisma as any, {} as any, {} as any, { emit: jest.fn() } as any, access as any, { admitUser: jest.fn() } as any, { campaign: (_id: string, action: () => unknown) => action() } as any);
+  const service = new CampaignsService(prisma as any, {} as any, {} as any, { emit: jest.fn() } as any, access as any, { admitUser: jest.fn() } as any, { campaign: (_id: string, action: () => unknown) => action() } as any, {} as any);
   return { service, prisma };
 }
 
@@ -37,6 +37,7 @@ describe('acciones repetidas o a la vez', () => {
     const service = new CampaignsService(
       prisma as any, {} as any, {} as any, { emit: jest.fn() } as any, {} as any, { admitUser: jest.fn() } as any,
       { campaign: (id: string, action: () => Promise<unknown>) => lock.run([id], action) } as any,
+      {} as any,
     );
     const results = await Promise.allSettled(['ana', 'beto', 'cloe'].map((id) => service.join('X-1', id, { characterId: id })));
     expect(results.map((r) => r.status)).toEqual(['fulfilled', 'rejected', 'rejected']);

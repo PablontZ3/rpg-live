@@ -1,6 +1,15 @@
 import { MAX_MAP_SIZE } from '../combat.grid';
 import { PvpSetup } from '../combat.pvp';
-import { IsIn, IsInt, IsOptional, IsString, IsUUID, Min, Max } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Min, Max, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+
+export class BattleSiteDto {
+  @IsString()
+  zone: string; // content/zones.json
+
+  @IsString()
+  place: string; // content/places.json
+}
 
 export class StartCombatDto {
   @IsUUID()
@@ -28,6 +37,11 @@ export class StartCombatDto {
   @IsOptional()
   @IsString()
   floor?: string; // con qué suelo se pinta el mapa: content/floors.json
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => BattleSiteDto)
+  site?: BattleSiteDto; // con qué zona y sitio se preparó, para que al volver ahí salga el mismo
 
   @IsOptional()
   pvp?: PvpSetup; // combate entre jugadores, sin enemigos ni NPC; lo comprueba combat.pvp.ts:pvpProblem

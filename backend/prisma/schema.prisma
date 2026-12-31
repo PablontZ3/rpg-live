@@ -98,6 +98,9 @@ model Campaign {
   currentTurn Int            @default(0)
   location    String? // "ubicación actual" que muestra la Pantalla General
   openShopId  String? // tienda abierta ahora, id de content/shops.json; null = ninguna
+  worldX      Float? // dónde está el grupo en el mapa del mundo (world/world.rules.ts); null = sin colocar
+  worldY      Float?
+  worldZ      Int      @default(0) // -1 bajo tierra, 0 en la superficie, 1 en un piso alto
   adventure   Json? // aventura preparada en marcha (campaigns/adventure.rules.ts); solo la ve el máster
 
   masterId String
@@ -344,6 +347,11 @@ model Combat {
   objectives Json? // lo que hay que conseguir en mitad del combate (combat.objectives.ts:Objective[])
   pvp        Json? // reglas de un combate entre jugadores (combat.pvp.ts:PvpRules); null = contra enemigos
   terrain    Json? // lo que hay en cada casilla: filas como las de content/maps.json, que dicen también lo que mide el mapa (combat.terrain.ts); null = suelo llano de 10×10
+  worldX     Float? // dónde estaba el grupo en el mapa del mundo; null = sin colocar
+  worldY     Float?
+  worldZ     Int          @default(0)
+  mapZone    String? // con qué zona y sitio se preparó el mapa: al volver al mismo punto se busca por ellos
+  mapPlace   String?
   floor      String? // con qué suelo se pinta (content/floors.json): solo es dibujo; null = el de siempre
 
   participants CombatParticipant[]
