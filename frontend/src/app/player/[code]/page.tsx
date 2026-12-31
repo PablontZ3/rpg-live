@@ -26,7 +26,7 @@ import { MasterTyping } from '@/components/shared/MasterTyping';
 import { HealingPanel } from './healing-panel';
 import { CheerControls } from '@/components/shared/CheerControls';
 import { CombatObjectives } from '@/components/shared/CombatObjectives';
-import { otherScene } from '@/lib/scenes';
+import { isInAudience, otherScene } from '@/lib/scenes';
 import { StoryPanel } from './story-panel';
 import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
 import { ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
@@ -44,7 +44,8 @@ import { BURDEN_TEXT, heavyWarning } from '@/lib/itemComparison';
 import { useCatalog } from '@/hooks/useCatalog';
 import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
-import { UnreadBadge } from '@/components/shared/UnreadBadge';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
+import { PointsBadge, UnreadBadge } from '@/components/shared/UnreadBadge';
 import { VoiceButton } from '@/components/shared/VoiceButton';
 import { TurnSoundButton } from '@/components/shared/TurnSoundButton';
 import { useAction } from '@/hooks/useAction';
@@ -355,6 +356,15 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   // Con el grupo separado, el combate de la otra escena no le afecta: es como si no lo hubiera
   const fightElsewhere = !!socket.combatState && isFightElsewhere(socket.combatState.participants, campaign.members, character.id);
   const combatState: CombatState | null = fightElsewhere ? null : socket.combatState;
+  // En un monitor, el chat va siempre a la derecha, salvo que se pliegue: entonces vuelve a ser una pestaña
+  const isWide = useMediaQuery('(min-width: 1280px)');
+  const [chatFolded, setChatFolded] = useState(() => localStorage.getItem(CHAT_FOLDED_KEY) === '1');
+  function foldChat(folded: boolean) {
+    setChatFolded(folded);
+    localStorage.setItem(CHAT_FOLDED_KEY, folded ? '1' : '0');
+    if (folded) openTab('chat');
+  }
+  const chatAside = isWide && !chatFolded;
   const tabBar = useRef<HTMLElement>(null);
   const tabContent = useRef<HTMLDivElement>(null);
   /** En el móvil las pestañas están abajo y su contenido puede quedar fuera de la vista: hay que llevar hasta él */
@@ -368,8 +378,8 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     if (bar && current) bar.scrollTo({ left: current.offsetLeft - (bar.clientWidth - current.offsetWidth) / 2, behavior: 'smooth' });
   }, [tab]);
   useEffect(() => {
-    if (tab === 'chat') markMessagesRead();
-  }, [tab, unreadMessages]);
+    if (tab === 'chat' || chatAside) markMessagesRead();
+  }, [tab, chatAside, unreadMessages]);
   const wasElsewhere = useRef(false);
   if (socket.combatState) wasElsewhere.current = fightElsewhere;
   const combatOutcome = wasElsewhere.current ? null : socket.combatOutcome;
@@ -386,7 +396,8 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   const openShop = useOpenShop(campaign, token);
   const places = usePlaces(tab === 'mundo' ? campaign.id : undefined, token, campaign.placesKey);
   const canTrade = !combatState && (campaign.status === 'EXPLORATION' || fightElsewhere);
-  const shop = canTrade ? openShop : undefined;
+  const shopElsewhere = !isInAudience(campaign.members, ownScene, campaign.shopAudience);
+  const shop = canTrade && !shopElsewhere ? openShop : undefined;
   const tabs: Tab[] = [
     // En combate, el mapa va primero: en el móvil la última pestaña queda fuera de la pantalla
     ...((combatState ? ['mapa', 'habilidades', 'personaje', 'inventario'] : ['personaje', 'inventario', 'habilidades']) as Tab[]),
@@ -395,7 +406,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     'nivel', 'misiones',
     // Peleando no: ya hay un mapa, y las pestañas no caben
     ...((campaign.position || campaign.chronicleSize > 0) && !combatState ? ['mundo' as const] : []),
-    'chat',
+    ...(chatAside ? [] : ['chat' as const]),
   ];
 
   // Si la pestaña abierta desaparece (acaba el combate, cierra la tienda), se vuelve a la ficha
@@ -403,7 +414,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   const [shopNotice, setShopNotice] = useState<string | null>(null);
   useEffect(() => {
     if (!tabGone) return;
-    if (tab === 'tienda') setShopNotice(combatState ? 'Empieza un combate: salís de la tienda.' : 'El máster ha cerrado la tienda.');
+    if (tab === 'tienda') setShopNotice(combatState ? 'Empieza un combate: salís de la tienda.' : openShop && shopElsewhere ? 'La tienda se queda en la otra escena.' : 'El máster ha cerrado la tienda.');
     setTab('personaje');
   }, [tabGone]);
   useAutoClear(shopNotice, () => setShopNotice(null));
@@ -502,8 +513,31 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     />
   );
 
+  const chat = (
+    <ChatPanel
+      messages={messages}
+      userId={decodeUserId(token)}
+      rolls={diceRolls}
+      channels={['GROUP', 'GLOBAL', 'COMBAT', 'MASTER_PRIVATE']}
+      error={chatError}
+      fill={chatAside}
+      onLoadOlder={socket.hasOlderMessages ? () => socket.loadOlderMessages(campaign.id) : undefined}
+      onSend={(channel, text) => sendMessage({ campaignId: campaign.id, channel, text, characterId: character.id })}
+      onRoll={(command) => rollDice(command, 'all')}
+    />
+  );
+
   return (
-    <main className="min-h-screen flex flex-col max-sm:pb-14">
+    <main className={`min-h-screen flex flex-col max-sm:pb-14 ${chatAside ? 'pr-80 2xl:pr-[26rem]' : ''}`}>
+      {chatAside && (
+        <aside aria-label="Chat" className="fixed inset-y-0 right-0 z-10 w-80 2xl:w-[26rem] flex flex-col p-4 bg-stone-900 border-l border-stone-700">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-lg text-gold-500">Chat</h2>
+            <button type="button" onClick={() => foldChat(true)} className="btn-secondary px-2 py-1 text-xs">Pasar a pestaña</button>
+          </div>
+          {chat}
+        </aside>
+      )}
       {combatState && myParticipant && (
         <div className={`sm:hidden mx-4 my-3 space-y-2 ${front}`}>
           <p role="status" className={`px-3 py-2 rounded-sm text-sm font-mono ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
@@ -512,7 +546,8 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           {lastEvent && <a href="#historia" className="block truncate text-xs text-gold-500">📜 {lastEvent.text}</a>}
         </div>
       )}
-      <header className="panel m-4 p-4 flex flex-wrap items-center justify-between gap-3">
+      {/* Luchando en el ordenador, en una sola fila y más bajo: lo que ocupe se lo quita al mapa */}
+      <header className={`panel m-4 p-4 flex flex-wrap items-center justify-between gap-3 ${myParticipant ? 'lg:flex-nowrap lg:my-3 lg:py-2' : ''}`}>
         <div className="flex items-center gap-3 min-w-0">
           <CharacterPortrait character={character} className="w-14 h-14" />
           <div className="min-w-0">
@@ -522,9 +557,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           </div>
         </div>
         {/* En el móvil, una sola fila que se desliza: en tres se llevaban un tercio de la pantalla */}
-        <div className="flex flex-wrap items-center gap-3 max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto">
+        <div className={`flex flex-wrap items-center gap-3 max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto ${myParticipant ? 'lg:flex-nowrap lg:gap-2 lg:whitespace-nowrap ' + (myTurn ? 'lg:shrink-0' : 'lg:min-w-0') : ''}`}>
           {combatState && (
-            <div className={`px-3 py-1 rounded-sm text-sm font-mono whitespace-nowrap ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
+            <div className={`px-3 py-1 rounded-sm text-sm font-mono whitespace-nowrap ${myTurn ? 'bg-ember-500 shrink-0' : 'lg:truncate bg-stone-800 text-parchment-500'}`}>
               {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round} · ${participantName(combatState.participants[combatState.turnIndex])}${isOffline(combatState.participants[combatState.turnIndex], presence, campaign.masterId) ? ' (sin conexión)' : ''}`}
             </div>
           )}
@@ -606,7 +641,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       {/* En el móvil, en una fila fija abajo que se desliza: arriba quedaban lejos del pulgar y ocupaban tres */}
       <nav ref={tabBar} data-tour="player-tabs" aria-label="Secciones" className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap max-sm:fixed max-sm:bottom-0 max-sm:inset-x-0 max-sm:z-30 max-sm:mx-0 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:bg-stone-950 max-sm:border-b-0 max-sm:border-t max-sm:pb-[env(safe-area-inset-bottom)]">
         {tabs.map((t) => (
-          <button key={t} aria-pressed={tab === t} onClick={() => openTab(t)} className={`px-3 sm:px-4 py-2 max-sm:py-3 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}{t === 'chat' && <UnreadBadge count={unreadMessages} />}</button>
+          <button key={t} aria-pressed={tab === t} onClick={() => openTab(t)} className={`px-3 sm:px-4 py-2 max-sm:py-3 capitalize whitespace-nowrap ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}>{t}{t === 'chat' && <UnreadBadge count={unreadMessages} />}{!combatState && t === 'nivel' && <PointsBadge count={character.unspentStatPoints} />}{!combatState && t === 'habilidades' && <PointsBadge count={character.skillPoints} />}</button>
         ))}
       </nav>
 
@@ -665,17 +700,11 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             <ChronicleTab campaignId={campaign.id} asks={`${campaign.chronicleSize} ${campaign.branchId} ${campaign.position?.text}`} token={token} />
           </div>
         )}
-        {tab === 'chat' && (
-          <ChatPanel
-            messages={messages}
-            userId={decodeUserId(token)}
-            rolls={diceRolls}
-            channels={['GROUP', 'GLOBAL', 'COMBAT', 'MASTER_PRIVATE']}
-            error={chatError}
-            onLoadOlder={socket.hasOlderMessages ? () => socket.loadOlderMessages(campaign.id) : undefined}
-            onSend={(channel, text) => sendMessage({ campaignId: campaign.id, channel, text, characterId: character.id })}
-            onRoll={(command) => rollDice(command, 'all')}
-          />
+        {tab === 'chat' && !chatAside && (
+          <>
+            {isWide && <button type="button" onClick={() => foldChat(false)} className="self-end mb-3 btn-secondary px-3 py-1 text-xs">Tenerlo siempre a la derecha</button>}
+            {chat}
+          </>
         )}
         {/* En pantallas anchas, el mapa a un lado y lo que pasa al otro: así se ven a la vez */}
         {tab === 'mapa' && combatState && (
@@ -685,6 +714,8 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     </main>
   );
 }
+
+const CHAT_FOLDED_KEY = 'rpg_chat_folded';
 
 /** En el móvil, por delante de lo que no lo lleve */
 const UP_FRONT = 'max-sm:-order-1';

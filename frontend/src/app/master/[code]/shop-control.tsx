@@ -2,6 +2,8 @@
 
 import { LoadingText } from '@/components/shared/Working';
 import { useEffect, useState } from 'react';
+import { AudienceSelect } from '@/components/shared/AudienceSelect';
+import { Audience } from '@/lib/scenes';
 import { useAction } from '@/hooks/useAction';
 import { api } from '@/lib/api';
 import { shopOffers } from '@/lib/economy';
@@ -10,6 +12,10 @@ import { ShopsHere, Whereabouts } from '@/lib/types';
 interface ShopControlProps {
   campaignId: string;
   openShopId: string | null;
+  /** Con el grupo separado, en qué escena está la que hay abierta; null = en las dos */
+  audience: 'main' | 'apart' | null;
+  /** Nombre de la otra escena, o null si el grupo está junto */
+  scene: string | null;
   position: Whereabouts | null;
   itemTemplates: any[];
   token: string;
@@ -17,10 +23,11 @@ interface ShopControlProps {
 }
 
 /** El grupo llega a un sitio con tienda: el máster la abre, y la cierra cuando se van */
-export function ShopControl({ campaignId, openShopId, position, itemTemplates, token, onChanged }: ShopControlProps) {
+export function ShopControl({ campaignId, openShopId, audience, scene, position, itemTemplates, token, onChanged }: ShopControlProps) {
   const [shops, setShops] = useState<ShopsHere | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [pickedId, setPickedId] = useState<string | null>(null); // null = la que esté abierta
+  const [nextAudience, setNextAudience] = useState<Audience>('main'); // para la que se vaya a abrir
   const { run, busy, notice } = useAction(onChanged);
   const spot = position && `${position.x},${position.y}`;
 
@@ -35,9 +42,10 @@ export function ShopControl({ campaignId, openShopId, position, itemTemplates, t
   if (loadError) return <p className="text-sm text-ember-400">{loadError}</p>;
   if (!shops) return <LoadingText text="Cargando tiendas…" className="text-sm" />;
 
-  const setShop = (shopId: string | null) => run(() => api.setShop(campaignId, shopId, token));
+  const setShop = (shopId: string | null, to?: Audience) => run(() => api.setShop(campaignId, shopId, token, to));
   const all = [...shops.here, ...shops.others];
   const open = all.find((s) => s.id === openShopId);
+  const openTo: Audience = audience ?? 'all';
   const picked = all.find((s) => s.id === pickedId) ?? open;
   const stock = picked ? shopOffers(picked, itemTemplates) : [];
   const options = (list: typeof all) => list.map((shop) => <option key={shop.id} value={shop.id}>{shop.name}{shop.kind && ` · ${shop.kind}`}{shop.id === openShopId && ' (abierta)'}</option>);
@@ -55,6 +63,12 @@ export function ShopControl({ campaignId, openShopId, position, itemTemplates, t
       {position
         ? shops.market && <p className="text-sm text-parchment-500">Lo típico de aquí, más barato: <span className="text-parchment-300">{shops.market}</span></p>
         : <p className="text-sm text-parchment-500">Coloca al grupo en «Mundo» y saldrán las tiendas de esa ciudad, con lo que se vende allí.</p>}
+      {scene && (
+        <label className="flex flex-wrap items-center gap-2 text-sm text-parchment-500">
+          La tienda le sale
+          <AudienceSelect scene={scene} value={open ? openTo : nextAudience} onChange={(to) => (open ? setShop(open.id, to) : setNextAudience(to))} />
+        </label>
+      )}
       {notice}
       <div className="flex flex-wrap gap-2">
         <select value={picked?.id ?? ''} onChange={(e) => setPickedId(e.target.value)} aria-label="Tienda" className="flex-1 min-w-[12rem] bg-stone-800 border border-stone-600 rounded-sm px-2 py-2 text-sm">
@@ -63,7 +77,7 @@ export function ShopControl({ campaignId, openShopId, position, itemTemplates, t
           {shops.here.length > 0 ? <optgroup label="Otras, si la historia las pide">{options(shops.others)}</optgroup> : options(shops.others)}
         </select>
         {picked && picked.id !== open?.id && (
-          <button onClick={() => setShop(picked.id)} disabled={busy} className="btn-primary text-sm disabled:opacity-40">{open ? 'Cambiar a esta' : 'Abrir tienda'}</button>
+          <button onClick={() => setShop(picked.id, scene ? (open ? openTo : nextAudience) : undefined)} disabled={busy} className="btn-primary text-sm disabled:opacity-40">{open ? 'Cambiar a esta' : 'Abrir tienda'}</button>
         )}
       </div>
       {picked && (

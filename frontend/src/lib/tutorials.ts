@@ -73,7 +73,7 @@ const TUTORIALS = {
     chapter: 'ficha',
     steps: [
       { target: 'vitals', title: 'Vida, recurso y experiencia', text: 'Si tu vida llega a 0, caes. El recurso (maná, furia, energía...) se gasta con las habilidades. Al llenar la experiencia, subes de nivel, pero eso no te cura.' },
-      { target: 'player-tabs', title: 'Todo está en estas pestañas', text: 'En el móvil están abajo y se deslizan. Cambian según lo que pase: en combate aparece «mapa», y si el máster abre una tienda, «tienda». La primera vez que entres en cada una te la explicaremos.' },
+      { target: 'player-tabs', title: 'Todo está en estas pestañas', text: 'En el móvil están abajo y se deslizan. Cambian según lo que pase: en combate aparece «mapa», y si el máster abre una tienda, «tienda». Un número al lado son puntos sin gastar. En un monitor, el chat está siempre a la derecha. La primera vez que entres en cada una te la explicaremos.' },
       { target: 'stats', title: 'Tus atributos', text: 'El número grande es tu puntuación y, en verde azulado, lo que suma tu equipo. «mod.» es lo que se añade de verdad a tus tiradas.' },
       { target: 'party', title: 'Tu grupo', text: 'Cuando haya compañeros, debajo de tus atributos verás su vida, su nivel y si están conectados.' },
       { target: 'turn-sound', title: 'Te avisamos cuando te toca', text: 'Suena, vibra en algunos móviles y cambia el título de la pestaña. Aquí lo silencias.' },

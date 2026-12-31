@@ -157,7 +157,8 @@ export const GUIDE: GuideChapter[] = [
           'Inventario: lo que llevas puesto y tu mochila.',
           'Habilidades: tu árbol y, en combate, tus ataques.',
           'Nivel: repartir puntos de atributo.',
-          'Misiones y chat.',
+          'Misiones y chat. En un monitor, el chat está siempre a la derecha; con «Pasar a pestaña» lo quitas de ahí.',
+          'Un número junto a «nivel» o «habilidades» son los puntos que te quedan por gastar.',
           'Mapa: solo en combate. En el ordenador lleva al lado los botones de atacar y terminar el turno, así que juegas el turno entero sin salir de ahí.',
           'Mundo: dónde estáis, qué hay en esa ciudad, vuestras hazañas y las noticias que os han contado. Sale cuando hay algo de eso.',
           'Fabricar: cuando no hay combate. Tienda: solo si el máster ha abierto una.',
@@ -367,7 +368,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Si el grupo se separa',
-        text: ['El máster puede llevar dos escenas a la vez. Mientras dura, el canal del grupo y parte de la narración llegan solo a quienes están contigo. Si los otros luchan, tú puedes comprar, fabricar o curarte, pero solo puedes dar cosas o curar a quien esté contigo. Al reuniros, cada uno conserva lo que vivió.'],
+        text: ['El máster puede llevar dos escenas a la vez. Mientras dura, el canal del grupo y parte de la narración llegan solo a quienes están contigo. Si los otros luchan, tú puedes comprar, fabricar o curarte, pero solo puedes dar cosas o curar a quien esté contigo. Si hay una tienda, está en una de las dos escenas o en las dos, según diga el máster. Al reuniros, cada uno conserva lo que vivió.'],
       },
       {
         title: 'Chat y dados',
@@ -499,7 +500,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Separar al grupo',
-        text: ['En «Grupo», «Separar al grupo» manda a algunos a otro sitio. Desde entonces, al narrar o escribir al grupo eliges a qué escena. Solo puede haber un combate a la vez. «Reunir al grupo» los junta de nuevo.'],
+        text: ['En «Grupo», «Separar al grupo» manda a algunos a otro sitio. Desde entonces, al narrar o escribir al grupo eliges a qué escena. Una tienda queda en la escena principal; en «Tienda» la pasas a la otra o a las dos. Solo puede haber un combate a la vez. «Reunir al grupo» los junta de nuevo.'],
       },
       {
         title: 'Pausar y terminar',

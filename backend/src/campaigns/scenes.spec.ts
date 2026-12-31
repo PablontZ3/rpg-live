@@ -1,4 +1,4 @@
-import { audienceIds, companionIds, isSplit, sceneIdsOf } from './scenes';
+import { audienceIds, companionIds, isInAudience, isSplit, sceneIdsOf } from './scenes';
 
 const member = (userId: string, scene: string | null = null) => ({ userId, scene });
 
@@ -19,6 +19,14 @@ describe('grupo separado', () => {
   it('no se habla a una escena que no existe', () => {
     expect(() => audienceIds([member('ana')], 'main')).toThrow('junto');
     expect(() => audienceIds([member('bea', 'La cripta')], 'main')).toThrow('No hay nadie');
+  });
+
+  it('lo que está en una escena no le llega a la otra, y al reunirse les llega a todos', () => {
+    expect(isInAudience(split, 'ana', 'main')).toBe(true);
+    expect(isInAudience(split, 'leo', 'main')).toBe(false);
+    expect(isInAudience(split, 'leo', 'apart')).toBe(true);
+    expect(isInAudience(split, 'leo', null)).toBe(true);
+    expect(isInAudience([member('ana'), member('leo')], 'leo', 'main')).toBe(true);
   });
 
   it('un jugador habla con quienes están con él', () => {

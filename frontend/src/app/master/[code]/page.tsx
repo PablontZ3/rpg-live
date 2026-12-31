@@ -626,7 +626,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       <section data-tour="m-shop" className={`panel p-4 ${inTab('grupo')}`}>
         <h2 className="text-parchment-300 mb-3">Tienda</h2>
         <fieldset disabled={finished} className="contents">
-          <ShopControl campaignId={campaign.id} openShopId={campaign.openShopId} position={campaign.position} itemTemplates={itemTemplates} token={token} onChanged={() => refresh(token)} />
+          <ShopControl campaignId={campaign.id} openShopId={campaign.openShopId} audience={campaign.shopAudience} scene={otherScene(campaign.members)} position={campaign.position} itemTemplates={itemTemplates} token={token} onChanged={() => refresh(token)} />
         </fieldset>
       </section>
       </div>

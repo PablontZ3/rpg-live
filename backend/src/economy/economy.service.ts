@@ -11,6 +11,7 @@ import { PlacesService } from '../campaigns/places.service';
 import { Site } from '../world/sites.rules';
 import { WorldPlace } from '../world/world.rules';
 import { WorldService, readPosition } from '../world/world.service';
+import { Audience, isInAudience, isSplit } from '../campaigns/scenes';
 import { CatalogItem, Market, RecipeDefinition, ShopDefinition, ShopSpot, sellPrice, shopStock } from './economy.rules';
 
 type Tx = Prisma.TransactionClient;
@@ -54,14 +55,16 @@ export class EconomyService {
   }
 
   /** `shopId` es una tienda de shops.json o un sitio de sites.json. Si la ciudad ya tiene una tienda de esas, es la suya */
-  async setShop(campaignId: string, shopId: string | null) {
+  async setShop(campaignId: string, shopId: string | null, audience?: Audience) {
     const isKnown = !shopId || this.content.findAll('shops').some((s) => s.id === shopId) || this.site(shopId)?.shop;
     if (!isKnown) throw new BadRequestException('Esa tienda no existe.');
     const own = shopId && this.countersIn((await this.whereabouts(campaignId))?.place?.id).find((site) => site.shop === shopId);
     const openShopId = own ? own.id : shopId;
-    const { code } = await this.prisma.campaign.update({ where: { id: campaignId }, data: { openShopId }, select: { code: true } });
+    const members = openShopId ? await this.prisma.campaignMember.findMany({ where: { campaignId, kicked: false }, select: { userId: true, scene: true } }) : [];
+    const shopAudience = !isSplit(members) || audience === 'all' ? null : audience ?? 'main';
+    const { code } = await this.prisma.campaign.update({ where: { id: campaignId }, data: { openShopId, shopAudience }, select: { code: true } });
     this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
-    return { openShopId };
+    return { openShopId, shopAudience };
   }
 
   async buy(campaignId: string, userId: string, itemId: string, quantity = 1) {
@@ -173,16 +176,16 @@ export class EconomyService {
   private async player(campaignId: string, userId: string) {
     const member = await this.prisma.campaignMember.findUnique({
       where: { campaignId_userId: { campaignId, userId } },
-      select: { kicked: true, characterId: true, campaign: { select: { status: true, openShopId: true } } },
+      select: { kicked: true, characterId: true, campaign: { select: { status: true, openShopId: true, shopAudience: true } } },
     });
     if (!member || member.kicked || !member.characterId) throw new ForbiddenException('No juegas con ningún personaje en esta campaña.');
 
-    const { status, openShopId } = member.campaign;
+    const { status, openShopId, shopAudience } = member.campaign;
     const elsewhere = status === 'COMBAT' && (await this.access.isFightElsewhere(campaignId, member.characterId));
     if (status === 'COMBAT' && !elsewhere) throw new BadRequestException('Espera a que acabe el combate.');
     if (status !== 'EXPLORATION' && !elsewhere) throw new BadRequestException('La partida no está en marcha.');
     await this.access.assertNotInCombat(member.characterId, 'Tu personaje está en combate en otra partida.');
-    return { characterId: member.characterId, openShopId };
+    return { characterId: member.characterId, openShopId, shopAudience };
   }
 
   /** El nombre del compañero al que se le da algo, si ahora puede recibirlo */
@@ -199,8 +202,12 @@ export class EconomyService {
   }
 
   private async customer(campaignId: string, userId: string) {
-    const { characterId, openShopId } = await this.player(campaignId, userId);
+    const { characterId, openShopId, shopAudience } = await this.player(campaignId, userId);
     if (!openShopId) throw new BadRequestException('No hay ninguna tienda abierta.');
+    if (shopAudience) {
+      const members = await this.prisma.campaignMember.findMany({ where: { campaignId, kicked: false }, select: { userId: true, scene: true } });
+      if (!isInAudience(members, userId, shopAudience)) throw new BadRequestException('La tienda está en la otra escena.');
+    }
     return { characterId, shopId: openShopId };
   }
 

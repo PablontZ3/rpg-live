@@ -405,6 +405,8 @@ export class CampaignsService {
         this.prisma.campaignMember.updateMany({ where: { campaignId }, data: { scene: null } }),
         this.prisma.campaignMember.updateMany({ where: { campaignId, userId: { in: userIds } }, data: { scene } }),
         this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text } }),
+        // Quien se va sale de la tienda que hubiera abierta. El máster puede cambiarla de escena
+        this.prisma.campaign.update({ where: { id: campaignId }, data: { shopAudience: leaving.length > 0 ? 'main' : null } }),
       ]);
       const campaignCode = members[0].campaign.code;
       this.eventEmitter.emit('narrative.raised', { campaignCode, event });
