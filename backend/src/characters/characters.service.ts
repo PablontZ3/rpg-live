@@ -260,18 +260,20 @@ export class CharactersService implements OnApplicationBootstrap {
     return this.prisma.character.update({ where: { id: characterId }, data: { name: dto.name, ...this.checkedStyle(dto, level) } });
   }
 
-  /** Lo elegido de customization.json debe existir, ser de su tipo y, si es un título, estar al alcance de su nivel */
-  private checkedStyle({ appearance, backstory, portraitId, colorId, titleId, traitIds }: CharacterStyleDto, level: number) {
+  /** El origen y la fe deben existir. Lo elegido de customization.json, además, ser de su tipo y, si es un título, estar al alcance de su nivel */
+  private checkedStyle({ appearance, backstory, portraitId, colorId, titleId, traitIds, originId, faithId }: CharacterStyleDto, level: number) {
     const chosen: [StyleField, string | null | undefined][] = [
       ['portrait', portraitId], ['color', colorId], ['title', titleId],
       ...(traitIds ?? []).map((id): [StyleField, string] => ['trait', id]),
     ];
+    if (originId) this.content.findById('origins', originId);
+    if (faithId) this.content.findById('faiths', faithId);
     const options = this.content.findAll('customization');
     for (const [type, id] of chosen) {
       const error = id ? styleError(type, options.find((o) => o.id === id), level) : null;
       if (error) throw new BadRequestException(error);
     }
-    return { appearance, backstory, portraitId, colorId, titleId, traitIds: traitIds ?? undefined };
+    return { appearance, backstory, portraitId, colorId, titleId, originId, faithId, traitIds: traitIds ?? undefined };
   }
 
   async remove(characterId: string, ownerId: string) {

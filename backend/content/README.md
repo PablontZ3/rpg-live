@@ -9,6 +9,7 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `classes.json` | [Clases](#clases-classesjson) |
 | `races.json` | [Razas](#razas-racesjson) |
 | `backgrounds.json` | [Trasfondos](#trasfondos-backgroundsjson) |
+| `origins.json`, `faiths.json` | [Origen y fe](#origen-y-fe-originsjson-y-faithsjson) |
 | `customization.json` | [Personalización](#personalización-customizationjson) |
 | `skills.json` | [Habilidades](#habilidades-skillsjson) |
 | `status_effects.json` | [Estados](#estados-status_effectsjson) |
@@ -398,6 +399,18 @@ El jugador elige uno al crear el personaje, y antes de confirmar ve con qué emp
 ```
 
 Para cambiar un arma usa `replaceItems`, no `items`, y elige otra que use el mismo atributo: un mago con un arma de Fuerza apenas haría daño. Los que vienen con el juego suman 2 puntos de atributo y entre 50 y 75 de oro en objetos y monedas; `npm test` lo comprueba.
+
+## Origen y fe (`origins.json` y `faiths.json`)
+
+De dónde viene el personaje y en qué cree. **Son solo historia**: si algo debe dar ventaja, va en los trasfondos. Los dos llevan `name`, `region` (agrupa en pantalla) y `description`. Los orígenes, además:
+
+| Campo | Qué hace |
+| --- | --- |
+| `id` | El de un territorio de `world.json`: así se puede tocar en el mapa. Con otro, solo sale en la lista. Todos los territorios necesitan el suyo |
+| `faiths` | Ids de lo que más se cree allí: sale primero al elegir la fe, pero se puede elegir cualquiera |
+| `races` | (opcional) De qué razas es la tierra: les sale primero |
+
+Todo esto es público. Cuenta lo que cree la gente, no lo que ocurrió de verdad, y no nombres a quien gobierna: puede cambiar durante las partidas.
 
 ## Personalización (`customization.json`)
 

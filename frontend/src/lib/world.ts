@@ -16,10 +16,14 @@ export interface WorldData {
   name: string;
   width: number;
   height: number;
-  territories: { id: string; name: string; people: string; label: [number, number] }[];
+  /** Cuántas casillas de `rows` hay por unidad */
+  cellsPerDay: number;
+  territories: { id: string; symbol: string; name: string; people: string; label: [number, number] }[];
   places: WorldPlace[];
   routes: { from: string; to: string; by: 'road' | 'sea'; path: [number, number][] }[];
   seas: { name: string; x: number; y: number; angle: number }[];
+  /** De quién es cada casilla, de norte a sur: «12.3a» son doce de mar y tres del territorio `a` */
+  rows: string[];
 }
 
 export const PLACE_KINDS: Record<WorldPlace['kind'], string> = { capital: 'capital', city: 'ciudad', village: 'pueblo' };
@@ -45,4 +49,20 @@ export function pointAfter({ path }: Journey, days: number): Point {
   const [[ax, ay, ad], [bx, by, bd]] = [path[next - 1], path[next]];
   const t = bd === ad ? 1 : (days - ad) / (bd - ad);
   return { x: ax + (bx - ax) * t, y: ay + (by - ay) * t };
+}
+
+/** La silueta de cada territorio, como `d` de un `path` en unidades del mapa */
+export function territoryShapes({ rows, cellsPerDay, territories }: WorldData): Map<string, string> {
+  const bySymbol = new Map(territories.map((t) => [t.symbol, t.id]));
+  const shapes = new Map<string, string>();
+  const side = 1 / cellsPerDay;
+  rows.forEach((row, y) => {
+    let x = 0;
+    for (const [, count, symbol] of row.matchAll(/(\d+)(\D)/g)) {
+      const id = bySymbol.get(symbol);
+      if (id) shapes.set(id, `${shapes.get(id) ?? ''}M${x * side} ${y * side}h${Number(count) * side}v${side}h${-Number(count) * side}z`);
+      x += Number(count);
+    }
+  });
+  return shapes;
 }

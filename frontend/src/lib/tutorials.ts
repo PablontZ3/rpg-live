@@ -52,10 +52,10 @@ const TUTORIALS = {
     name: 'Crear un personaje',
     chapter: 'personaje',
     steps: [
-      { title: 'Seis pasos', text: 'Nombre, raza, clase, trasfondo, aspecto y personalidad. Puedes volver atrás en cualquier momento, y no se crea nada hasta el final.' },
+      { title: 'Siete pasos', text: 'Nombre, raza, clase, trasfondo, origen y fe, aspecto y personalidad. Puedes volver atrás en cualquier momento, y no se crea nada hasta el final.' },
       { title: 'La clase es lo que más cambia', text: 'Decide tu vida, tus habilidades y el equipo con el que empiezas. Si es tu primera vez, Guerrero aguanta golpes y es fácil de llevar.' },
       { title: 'Raza y trasfondo', text: 'Suman puntos a tus atributos. Van mejor los que suben el atributo principal de tu clase: Fuerza para un Guerrero, Inteligencia para un Mago. El trasfondo también cambia tu equipo.' },
-      { title: 'Aspecto y personalidad', text: 'Son opcionales y no dan ventaja. Podrás cambiarlos después; la raza, la clase y el trasfondo, no. El último paso te enseña con qué empezarás.' },
+      { title: 'Origen, aspecto y personalidad', text: 'Son opcionales y no dan ventaja. Podrás cambiarlos después; la raza, la clase y el trasfondo, no. El último paso te enseña con qué empezarás.' },
     ],
   },
   espera: {

@@ -35,6 +35,8 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `races.json` | 16 | Razas |
 | `backgrounds.json` | 24 | Trasfondos: suman atributos y cambian el equipo inicial |
 | `customization.json` | 145 | 77 retratos, 13 colores, 25 títulos y 30 rasgos: solo narrativos |
+| `origins.json` | 31 | De dónde viene un personaje: los 27 territorios del mapa y cuatro que no salen en él. Solo historia |
+| `faiths.json` | 24 | En qué cree. Solo historia |
 | `icons.json` | 127 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
 | `enemies.json` | 126 | 117 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
 | `items.json` | 290 | 102 armas (con 17 escudos y otros objetos de mano secundaria), 50 armaduras (con 21 yelmos), 61 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros |
@@ -310,7 +312,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 ## Guía y tutoriales
 
 - **Guía**: `frontend/src/lib/guide.ts` (capítulos y buscador). Se abre con el botón «Guía», encima de la partida para no cortar la conexión, y en `/guia` sin iniciar sesión (`/guia#combate`)
-- **Catálogos de la guía** (clases, razas, trasfondos, habilidades, enemigos, objetos, recetas y estados): `frontend/src/lib/compendium.ts` los monta con los JSON, así que el contenido nuevo sale solo. Un campo nuevo en un JSON sí hay que contarlo ahí, y un tipo de estado, en `lib/statusText.ts`. Las cifras, habilidades y botín de los enemigos van ocultos (`secrets`) hasta que se piden, para no destripar la partida
+- **Catálogos de la guía** (clases, razas, trasfondos, orígenes, creencias, habilidades, enemigos, objetos, recetas y estados): `frontend/src/lib/compendium.ts` los monta con los JSON, así que el contenido nuevo sale solo. Un campo nuevo en un JSON sí hay que contarlo ahí, y un tipo de estado, en `lib/statusText.ts`. Las cifras, habilidades y botín de los enemigos van ocultos (`secrets`) hasta que se piden, para no destripar la partida
 - **Tutoriales**: `frontend/src/lib/tutorials.ts`, uno por pantalla. Cada paso señala el elemento con ese `data-tour`; si no está, sale en el centro
 - **Si cambias una pantalla o una regla, cambia su tutorial y su capítulo.** Una pantalla nueva necesita los suyos: `useTutorial(id)` y `HelpButtons` o `TutorialButton`
 - Se abren solos la primera vez, y nunca en combate (`quiet`): ahí se ofrecen con `TutorialOffer`, para no tapar el turno. Si la pantalla cambia a medias, vuelven a salir
@@ -339,7 +341,8 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `CharacterPortrait` y `PortraitIcon` — Retrato de un personaje, con y sin recuadro
   - `ParticipantIcon`, `EnemyIcon` y `NpcIcon` — Dibujo de cualquiera que participe en un combate, de un enemigo o de un NPC (`NpcInstance.portraitId`)
   - `PortraitPicker` — Elegir un retrato, para personajes y NPC
-  - `CharacterBio` y `CharacterTitle` — Rasgos, apariencia, historia y título
+  - `OriginFields` — Elegir el origen, en el mapa o en la lista, y la fe
+  - `CharacterBio` y `CharacterTitle` — Origen, fe, rasgos, apariencia, historia y título
   - `CharacterEditModal` — Cambiar nombre, aspecto y personalidad, solo desde el lobby: dentro de la partida no hay botón
   - `StartingSummary` — Con qué empieza un personaje
   - `PointHistory` — En qué se gastaron los puntos de cada nivel
@@ -451,16 +454,19 @@ Hay **9 slots**:
 
 ## Creación de personaje
 
-La creación de personaje en `/lobby` usa un asistente de 6 pasos:
+La creación de personaje en `/lobby` usa un asistente de 7 pasos:
 
 1. **Nombre**: Input con validación y autoenfoque
 2. **Raza**: Tarjetas visuales de 16 razas con preview de stats, flavor text y modal de detalles
 3. **Clase**: Tarjetas visuales de 17 clases con HP, recurso, stats y modal de detalles
 4. **Trasfondo**: Tarjetas de `content/backgrounds.json` con los atributos, objetos y oro que cambia sobre la clase elegida
-5. **Aspecto** (opcional): retrato, color, título y apariencia
-6. **Personalidad** (opcional): hasta 3 rasgos, historia y resumen de con qué empezará (`GET /characters/preview`)
+5. **Origen y fe** (opcional): el territorio, en el mapa o en la lista, y la creencia (`OriginFields`)
+6. **Aspecto** (opcional): retrato, color, título y apariencia
+7. **Personalidad** (opcional): hasta 3 rasgos, historia y resumen de con qué empezará (`GET /characters/preview`)
 
 `characters.service.ts:startingState` calcula el personaje inicial y lo usan tanto ese resumen como la creación: no repitas esas cuentas en el frontend. Las reglas puras del trasfondo están en `characters/background.rules.ts` y el formato, en `backend/content/README.md`. `Character.backgroundId` es `null` en los personajes anteriores a los trasfondos.
+
+**Origen y fe** (`Character.originId` y `faithId`; `null` = sin decidir, como los personajes anteriores): solo historia, sin ventajas, y se cambian con «Personalizar». Salen en `CharacterBio`. Las reglas están en `characters/origin.rules.ts`. Si el generador del mapa añade un territorio a `world.json`, necesita su origen (lo comprueba `npm test`)
 
 **Personalización**: las opciones están en `content/customization.json` y no cambian ninguna regla. El servidor las comprueba en `characters/customization.rules.ts` (tipo, máximo de rasgos y nivel de los títulos); la web las carga con `useCustomization` (`frontend/src/lib/customization.ts`). Quien no ha elegido retrato lleva el sugerido para su clase.
 
