@@ -479,9 +479,10 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)}{character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · <span className="text-gold-500">{character.gold} oro</span></p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        {/* En el móvil, una sola fila que se desliza: en tres se llevaban un tercio de la pantalla */}
+        <div className="flex flex-wrap items-center gap-3 max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto">
           {combatState && (
-            <div className={`px-3 py-1 rounded-sm text-sm font-mono ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
+            <div className={`px-3 py-1 rounded-sm text-sm font-mono whitespace-nowrap ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
               {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round} · ${participantName(combatState.participants[combatState.turnIndex])}${isOffline(combatState.participants[combatState.turnIndex], presence, campaign.masterId) ? ' (sin conexión)' : ''}`}
             </div>
           )}

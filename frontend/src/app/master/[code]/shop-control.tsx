@@ -37,7 +37,7 @@ export function ShopControl({ campaignId, openShopId, itemTemplates, token, onCh
     <div className="space-y-3">
       {open ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border border-gold-500 bg-stone-800 rounded-sm px-3 py-2">
-          <p className="text-sm text-parchment-300">Abierta: <span className="text-gold-500">{open.name}</span>. Los jugadores pueden comprar y vender. Ciérrala cuando se vayan.</p>
+          <p className="text-sm text-parchment-300">Abierta: <span className="text-gold-500">{open.name}</span>. Los jugadores pueden comprar y vender. Ciérrala cuando se vayan; si viajan por el mapa, se cierra sola.</p>
           <button onClick={() => { setPickedId(null); setShop(null); }} disabled={busy} className="btn-secondary px-3 py-1 text-sm disabled:opacity-40">Cerrar tienda</button>
         </div>
       ) : (

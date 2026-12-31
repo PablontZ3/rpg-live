@@ -73,7 +73,7 @@ export class PositionService {
       return arrives ? target : world.settle({ ...world.along(journey, days!), z: 0 });
     }, ({ text, placeId }) => ({
       message: `El grupo viaja ${gone} y ${arrives && placeId ? `llega a ${text}` : `se detiene ${placeId ? 'en ' : ''}${text}`}.`,
-      narrate: true,
+      travels: true,
     }));
   }
 
@@ -123,12 +123,12 @@ export class PositionService {
     return readPosition(await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { worldX: true, worldY: true, worldZ: true } }));
   }
 
-  /** `next` decide a dónde y `tell` lo cuenta, los dos dentro de la cola de la campaña */
+  /** `next` decide a dónde y `tell` lo cuenta, los dos dentro de la cola de la campaña. Un viaje se narra y deja atrás la tienda abierta */
   private async move(
     campaignId: string,
     masterId: string,
     next: (from: Position | null, world: World) => Promise<Position | null>,
-    tell: (at: { text: string; placeId: string | null }) => { message: string; narrate?: boolean },
+    tell: (at: { text: string; placeId: string | null }) => { message: string; travels?: boolean },
   ) {
     const { code } = await this.access.assertMaster({ id: campaignId }, masterId);
     return this.lock.campaign(campaignId, async () => {
@@ -137,10 +137,10 @@ export class PositionService {
       const world = await this.places.worldOf(campaignId);
       const at = await next(await this.current(campaignId), world);
       const position = at && world.describe(at);
-      const { message, narrate } = tell(position ?? { text: '', placeId: null });
+      const { message, travels } = tell(position ?? { text: '', placeId: null });
       const [, event] = await this.prisma.$transaction([
-        this.prisma.campaign.update({ where: { id: campaignId }, data: at ? storedPosition(at) : { worldX: null, worldY: null, worldZ: 0 } }),
-        ...(narrate ? [this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: message } })] : []),
+        this.prisma.campaign.update({ where: { id: campaignId }, data: { ...(at ? storedPosition(at) : { worldX: null, worldY: null, worldZ: 0 }), ...(travels ? { openShopId: null } : {}) } }),
+        ...(travels ? [this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: message } })] : []),
       ]);
       if (event) this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
       this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
