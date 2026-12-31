@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsInt, IsOptional, IsString, Max, Min, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsIn, IsInt, IsOptional, IsString, Max, Min, ValidateNested } from 'class-validator';
+import { Audience } from '../campaigns/scenes';
 import { IsValidContentId } from '../common/validators/is-valid-content-id.validator';
 
 class QuantityDto {
@@ -14,6 +15,10 @@ export class SetShopDto {
   // De shops.json o, si es un sitio de una ciudad, de sites.json. null = cerrar
   @IsOptional() @IsString()
   shopId?: string | null;
+
+  // Con el grupo separado, en qué escena está; si no se dice, en la principal
+  @IsOptional() @IsIn(['all', 'main', 'apart'], { message: 'Esa escena no existe.' })
+  audience?: Audience;
 }
 
 export class BuyItemDto extends QuantityDto {

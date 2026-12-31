@@ -170,7 +170,7 @@ export function ChatPanel({ messages, userId, rolls = [], channels, privateTo, s
           onChange={(e) => write(e.target.value)}
           maxLength={2000}
           placeholder="Mensaje o /d20…"
-          className="flex-1 min-w-[11rem] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm"
+          className="flex-1 min-w-[11rem] 2xl:min-w-[8.5rem] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm"
         />
         <button type="submit" disabled={needsRecipient || needsSpeaker} className="btn-secondary text-sm disabled:opacity-40">Enviar</button>
       </form>

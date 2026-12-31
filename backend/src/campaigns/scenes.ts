@@ -25,6 +25,13 @@ export function audienceIds(members: SceneMember[], audience: unknown): string[]
   return ids;
 }
 
+/** Si algo que el máster ha puesto en una escena le llega a ese jugador. Con el grupo junto, a todos */
+export function isInAudience(members: SceneMember[], userId: string, audience: string | null): boolean {
+  if (audience !== 'main' && audience !== 'apart') return true;
+  const me = members.find((m) => m.userId === userId);
+  return !me || !isSplit(members) || (me.scene === null) === (audience === 'main');
+}
+
 /** Con quién habla un jugador en el canal del grupo. Vacío = con todos */
 export function companionIds(members: SceneMember[], userId: string): string[] {
   const me = members.find((m) => m.userId === userId);

@@ -98,6 +98,7 @@ model Campaign {
   currentTurn Int            @default(0)
   location    String? // "ubicación actual" que muestra la Pantalla General
   openShopId  String? // tienda abierta ahora, id de content/shops.json; null = ninguna
+  shopAudience String? // con el grupo separado, en qué escena está esa tienda: "main" o "apart"; null = en las dos (campaigns/scenes.ts)
   worldX      Float? // dónde está el grupo en el mapa del mundo (world/world.rules.ts); null = sin colocar
   worldY      Float?
   worldZ      Int      @default(0) // -1 bajo tierra, 0 en la superficie, 1 en un piso alto

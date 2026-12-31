@@ -279,7 +279,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - **«El máster está escribiendo»** (`master_typing`, en `/chat`, `{ writing, audience?, recipientId? }`): solo lo enciende el máster y solo lo ve quien va a recibirlo. No se guarda: hay que repetirlo cada 3 segundos (`lib/masterTyping.ts`), y cada pantalla lo quita a los 10 sin renovar; el servidor lo quita si el máster se desconecta. En pantalla, `MasterTyping`
 - **Voz**: `useNarration` (solo en la pantalla del jugador) lee en voz alta lo que llega en directo, narración y mensajes del máster, nunca lo privado ni el historial. `hooks/useVoice.ts` lleva la cola y los ajustes de cada navegador (`rpg_voice`); en pantalla, `VoiceButton`. Con qué voz habla cada uno sale de `content/voices.json` y `NpcInstance.voiceId`: el servidor la añade a `new_message` sin guardarla (`voiceOfSpeaker`)
 - **La voz descargable** (`lib/voice/`) funciona dentro del navegador, en `neural.worker.ts`, y se baja de jsDelivr o unpkg, **nunca de Render** (140 MB por persona). Cada archivo va con versión fija y huella en `files.ts`; si cambias uno, cambia también `CACHE`. Va con un solo hilo porque aislar la página rompería las imágenes de fuera. Si falla o el navegador se cierra al arrancarla, vuelve a la del dispositivo
-- `ChatPanel` es el chat compartido por jugador y máster. `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
+- `ChatPanel` es el chat compartido por jugador y máster. En la pantalla del jugador, desde 1280 px de ancho va fijo a la derecha (`chatAside`) y deja de ser una pestaña, salvo que lo pliegue (`rpg_chat_folded`). `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
 - El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateEvents` y `hydrateChat` recuperan lo último (20 textos, 100 mensajes); `OlderButton` pide lo anterior por tandas (`common/history.ts`) hasta el principio, también con la campaña terminada
 
 ## Sistema de habilidades con puntos y mejoras progresivas
@@ -374,7 +374,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `ChatPanel` — Chat de la campaña con canales
   - `SkillTree` — Árbol de habilidades interactivo
   - `VoiceButton` — Encender y elegir la voz que lee al máster
-  - `UnreadBadge` — Mensajes sin leer, en la pestaña del chat (`unreadMessages` del hook)
+  - `UnreadBadge` — Mensajes sin leer, en la pestaña del chat (`unreadMessages` del hook). `PointsBadge`, puntos sin gastar en Nivel y Habilidades, fuera de combate
   - `CombatNow`, `CombatFeed` y `CombatOutcomeBanner` — Lo que acaba de pasar, registro por rondas y final del combate
   - `Logo` — El logo de la web. La pestaña y el móvil usan `app/icon.svg`, `favicon.ico` y `apple-icon.png`: si cambia uno, cambian todos
   - `CharacterPortrait` y `PortraitIcon` — Retrato de un personaje, con y sin recuadro
@@ -482,6 +482,7 @@ Hay **9 slots**:
 - `backend/src/economy/`: reglas puras en `economy.rules.ts`, operaciones en `economy.service.ts`. Precios, tiendas, recetas y equipo inicial salen de `items.json`, `shops.json`, `recipes.json` y `classes.json` (formato en `backend/content/README.md`)
 - `Campaign.openShopId` es la tienda que el máster tiene abierta (`PUT /campaigns/:id/shop`; `null` = ninguna): un id de `shops.json` o, si es de una ciudad, de `sites.json`. Al abrir una suelta donde la ciudad ya tiene una de esas, se abre la suya (`setShop`)
 - **El surtido y los precios dependen del lugar** (`economy.rules.ts:shopStock`, con `ShopSpot`): sale del id del lugar, así que en el mismo es siempre igual. Lo típico del territorio (`markets.json`) no falta y cuesta un 20 % menos. Sin el grupo en el mapa, la tienda vende todo al precio normal. La web nunca lo calcula: usa `prices` de `GET /campaigns/:id/shops` (máster) y `/shop` (la abierta), con `shopOffers`
+- `Campaign.shopAudience`: con el grupo separado, en qué escena está la tienda (`main`, `apart` o `null`, en las dos). Si el máster no lo dice, en la principal, y ahí se queda al separar al grupo. A la otra no le sale ni puede comprar (`scenes.ts:isInAudience`, replicada en `frontend/src/lib/scenes.ts`)
 - Comprar, vender, dar (objetos u oro) y fabricar usan siempre el personaje con el que el usuario juega en esa campaña, y solo en `EXPLORATION`. Tirar vale para el dueño y para su máster
 - **Todo lo que cambie el oro o mueva objetos** va en una transacción con `lockCharacters`, `addItem` y `takeFromStack` (`characters/inventory.util.ts`): así dos peticiones a la vez no gastan el mismo oro ni duplican objetos
 - **Objetos inventados**: el máster da uno con nombre propio (`InventoryItem.itemId` `null` y `definition`), que puede copiar los efectos de otro del catálogo (`characters/invented-item.rules.ts`). Lee siempre los objetos con `resolveItemDefinition` o, en la web, `itemDefinition`

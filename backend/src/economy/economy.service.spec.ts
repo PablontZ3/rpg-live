@@ -40,10 +40,10 @@ describe('las tiendas de donde está el grupo', () => {
   const read = (type: string) => JSON.parse(readFileSync(join(__dirname, '../../content', `${type}.json`), 'utf-8'));
   const content: any = { findAll: read, findById: (type: string, id: string) => read(type).find((x: any) => x.id === id) };
   const world = new World(read('world')[0]);
-  const at = (id: string | null) => {
+  const at = (id: string | null, members: any[] = []) => {
     const place = world.data.places.find((p) => p.id === id);
     const campaign: any = { code: 'X', openShopId: null, worldX: place?.x ?? null, worldY: place?.y ?? null, worldZ: 0 };
-    const prisma: any = { campaign: { findUniqueOrThrow: async () => campaign, update: async ({ data }: any) => Object.assign(campaign, data) } };
+    const prisma: any = { campaign: { findUniqueOrThrow: async () => campaign, update: async ({ data }: any) => Object.assign(campaign, data) }, campaignMember: { findMany: async () => members } };
     const service = new EconomyService(prisma, content, {} as any, {} as any, { emit: jest.fn() } as any, { worldOf: async () => world } as any, new WorldService(content));
     return { service, campaign };
   };
@@ -61,6 +61,19 @@ describe('las tiendas de donde está el grupo', () => {
     expect(await service.openShop('c')).toMatchObject({ name: 'Tinta y Sortilegio', kind: 'Bazar Arcano' });
     await service.setShop('c', 'blacksmith');
     expect(await service.openShop('c')).toMatchObject({ id: 'blacksmith', name: 'Herrería' });
+  });
+
+  it('con el grupo separado, se abre en la escena principal si el máster no dice otra', async () => {
+    const split = at('valtor', [{ userId: 'ana', scene: null }, { userId: 'leo', scene: 'La cripta' }]);
+    await split.service.setShop('c', 'blacksmith');
+    expect(split.campaign.shopAudience).toBe('main');
+    await split.service.setShop('c', 'blacksmith', 'apart');
+    expect(split.campaign.shopAudience).toBe('apart');
+    await split.service.setShop('c', 'blacksmith', 'all');
+    expect(split.campaign.shopAudience).toBeNull();
+    const together = at('valtor', [{ userId: 'ana', scene: null }]);
+    await together.service.setShop('c', 'blacksmith', 'apart');
+    expect(together.campaign.shopAudience).toBeNull();
   });
 
   it('sin el grupo en el mapa, una tienda vende todo lo suyo al precio normal', async () => {

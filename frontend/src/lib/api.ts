@@ -1,3 +1,4 @@
+import { Audience } from './scenes';
 import { OwnPlace } from './world';
 import { Account, AdventureProgress, CharacterStyle, AuthPayload, BranchStory, ChatMessage, Chronicle, DeedClash, DeedDraft, DiceRollResult, GameEvent, Journey, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, ShopsHere, StartingState, Whereabouts, WorldPosition, WorldTree } from './types';
 
@@ -220,8 +221,8 @@ export const api = {
   // --- Tienda, intercambio y fabricación (con el personaje que se lleva en la campaña) ---
   getShops: (campaignId: string, token: string) => request<ShopsHere>(`/campaigns/${campaignId}/shops`, {}, token),
   getOpenShop: (campaignId: string, token: string) => request<{ shop: Shop | null }>(`/campaigns/${campaignId}/shop`, {}, token),
-  setShop: (campaignId: string, shopId: string | null, token: string) =>
-    request(`/campaigns/${campaignId}/shop`, { method: 'PUT', body: JSON.stringify({ shopId }) }, token),
+  setShop: (campaignId: string, shopId: string | null, token: string, audience?: Audience) =>
+    request(`/campaigns/${campaignId}/shop`, { method: 'PUT', body: JSON.stringify({ shopId, audience }) }, token),
   buyItem: (campaignId: string, data: { itemId: string; quantity: number }, token: string) =>
     request(`/campaigns/${campaignId}/shop/buy`, { method: 'POST', body: JSON.stringify(data) }, token),
   sellItem: (campaignId: string, data: { inventoryItemId: string; quantity: number }, token: string) =>

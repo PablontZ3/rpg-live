@@ -41,7 +41,7 @@ export class EconomyController {
     await this.access.assertMaster({ id }, req.user.sub);
     return this.lock.campaign(id, async () => {
       await this.access.assertNotFinished(id);
-      return this.economy.setShop(id, dto.shopId ?? null);
+      return this.economy.setShop(id, dto.shopId ?? null, dto.audience);
     });
   }
 

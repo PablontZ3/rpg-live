@@ -63,6 +63,7 @@ export interface Character extends CoreStats {
   level: number;
   experience: number;
   unspentStatPoints: number;
+  skillPoints: number; // sin gastar
   gold: number;
   currentHp: number;
   currentMp: number;
@@ -185,6 +186,7 @@ export interface Campaign {
   status: CampaignStatus;
   location: string | null;
   openShopId: string | null; // tienda que el máster tiene abierta
+  shopAudience: 'main' | 'apart' | null; // con el grupo separado, en qué escena está; null = en las dos
   members: CampaignMember[];
   position: Whereabouts | null; // dónde está el grupo en el mapa del mundo
   date: string; // qué día es en la partida: «día 12 de primavera de 1150»
