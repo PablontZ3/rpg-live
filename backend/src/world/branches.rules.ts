@@ -57,6 +57,16 @@ export function unknownTo<T extends Pick<BranchDeed, 'id' | 'campaignId' | 'crea
   return firstKnown === -1 ? line : line.slice(0, firstKnown);
 }
 
+/**
+ * Lo que se queda fuera de una rama al dejar fuera `without`: eso y lo que las mismas partidas hicieron después,
+ * que puede venir de ahí. Si no, el rey que se ha salvado aquí tendría ya sucesora.
+ */
+export function withConsequences<T extends Pick<BranchDeed, 'id' | 'campaignId' | 'createdAt'>>(line: T[], without: string[], session: Session): string[] {
+  const causes = line.filter((d) => without.includes(d.id));
+  const follows = (d: T) => causes.some((c) => c.campaignId && c.campaignId === d.campaignId && d.createdAt >= c.createdAt);
+  return line.filter((d) => causes.includes(d) || (isParallel(d, session) && follows(d))).map((d) => d.id);
+}
+
 /** La hazaña con la que subió al trono quien gobierna ahora, si sigue en él. `line` va de lo más nuevo a lo más viejo */
 export function reigning<T extends BranchDeed>(line: T[], territoryId: string, outcomes: Ending[]): T | null {
   const i = line.findIndex((d) => d.rulesId === territoryId);

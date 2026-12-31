@@ -395,7 +395,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         </ul>
         <KickedPlayers players={campaign.kickedMembers} onReadmit={readmit} />
       </section>
-      <section className={`panel p-4 flex flex-col lg:grow lg:min-h-[17rem] ${beside('chat')}`}>
+      <section className={`panel p-4 flex flex-col lg:grow lg:min-h-[24rem] ${beside('chat')}`}>
         <h2 className="text-parchment-300 mb-3">Chat</h2>
         {chat}
       </section>

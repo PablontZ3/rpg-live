@@ -429,6 +429,8 @@ export const GUIDE: GuideChapter[] = [
           'Lo que hacen otras partidas mientras no jugáis es el pasado de vuestro mundo. Al volver, «Mientras no jugabais» te lo resume.',
           'Se deja de jugar al poner la campaña en pausa o cuando el máster lleva media hora sin estar conectado.',
           'Si dos partidas juegan a la vez y hacen algo que choca, como matar a un rey y salvarlo, el mundo se divide. Antes de apuntarlo te avisa y tú decides. Si puede haber pasado después, también puedes contarlo así, sin dividir nada.',
+          'En vuestra rama no ha pasado lo que choca ni lo que esa partida hizo después, porque puede venir de ahí.',
+          'Si una noticia dice que ha pasado mientras jugabais, contarla la hace parte de vuestra historia. Si vuestro grupo aún puede cambiarlo, el máster hace bien en esperar.',
           'Si no choca, no pasa nada: cada uno en su punta del mapa sigue en el mismo mundo. Tampoco si las dos hacen lo mismo; correrán dos versiones de quién fue.',
           'En cada rama solo se sabe y se oye lo que ha pasado en ella, y cada una puede tener su propio rey.',
           'Si algo de «Mientras no jugabais» rompe vuestra historia, pulsa «En nuestra historia no ha pasado» y seguís en una rama aparte. Ya no vale si se lo has contado a los jugadores.',

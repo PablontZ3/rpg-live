@@ -35,5 +35,5 @@ export function useAction(onChanged: () => void) {
       {result.text}
     </p>
   );
-  return { run, busy, notice };
+  return { run, busy, notice, dismiss: () => setResult(null) };
 }

@@ -337,4 +337,33 @@ describe('las ramas del mundo público', () => {
     await act('p', 'saved');
     expect(branches).toEqual([]);
   });
+
+  it('el rey salvado en su rama no se encuentra con la sucesora que coronaron en la otra, ni al unirse le llega su muerte', async () => {
+    const { service, act, answer, kill, playing } = setUp();
+    playing('a', 'b');
+    await kill('a');
+    await act('a', 'rises', { subjectId: undefined, subjectName: 'la capitana Elvira', subjectKind: 'person', rulesId: 'castrania' });
+    await answer('b', 'instead', 'saved');
+    expect((await service.read('b', 'mb')).master!.world.map((e) => e.outcomeId)).toEqual(['saved']);
+    await act('a', 'returns'); // ya no chocan
+    expect((await service.read('b', 'mb')).master!.news.map((e) => e.outcomeId)).not.toContain('dies');
+  });
+
+  it('quien gobierna no cambia hasta que la noticia llega', async () => {
+    const { service, campaigns, act } = setUp();
+    Object.assign(campaigns.b, { worldX: 76, worldY: 13 });
+    const ruler = async () => (await service.read('b', 'mb')).master!.rulers.find((r) => r.territory === 'Castrania')?.name;
+    await act('a', 'rises', { subjectId: undefined, subjectName: 'la capitana Elvira', subjectKind: 'person', rulesId: 'castrania', placeId: 'castra' });
+    expect(await ruler()).not.toBe('la capitana Elvira');
+    const { x, y } = read('world')[0].places.find((p: any) => p.id === 'castra');
+    Object.assign(campaigns.b, { worldX: x, worldY: y });
+    expect(await ruler()).toBe('la capitana Elvira');
+  });
+
+  it('en Alcaraván, a la orilla de la frontera, gobierna quien manda en su territorio', async () => {
+    const { service, campaigns } = setUp();
+    const { x, y } = read('world')[0].places.find((p: any) => p.id === 'alcaravan');
+    Object.assign(campaigns.b, { worldX: x, worldY: y });
+    expect((await service.read('b', 'jb')).ruler?.territory).toBe('Valtoria');
+  });
 });
