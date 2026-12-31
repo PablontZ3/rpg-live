@@ -35,7 +35,7 @@ export function AdventurePlace({ campaignId, at: { x, y }, position, canMove, to
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm">
           <p className="text-parchment-500 flex-1 min-w-[14rem]">Pasa {whereText(target)}. {journey && <span className="text-parchment-700">Desde donde está el grupo: {journey.text}.</span>}</p>
           {journey
-            ? <button type="button" disabled={busy || !canMove} onClick={() => run(() => api.travel(campaignId, { x, y, onFoot: false }, token))} className="btn-secondary text-sm disabled:opacity-40">Viajar hasta allí</button>
+            ? <button type="button" disabled={busy || !canMove} onClick={() => run(() => api.travel(campaignId, { x, y, onFoot: false, rests: true }, token))} className="btn-secondary text-sm disabled:opacity-40">Viajar hasta allí</button>
             : <button type="button" disabled={busy || !canMove} onClick={() => run(() => api.setPosition(campaignId, { x, y, z: 0 }, token))} className="btn-secondary text-sm disabled:opacity-40">Colocar ahí al grupo</button>}
         </div>
       )}

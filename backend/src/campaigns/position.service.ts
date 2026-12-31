@@ -87,7 +87,7 @@ export class PositionService {
       const event = incident && pickEvent(this.content.findAll('travel_events'), incident.by, position.zone, seen);
       const left: OpenJourney | null = arrives && !event ? null : {
         to: { x: target.x, y: target.y }, name: world.describe(target).text, daysLeft: arrives ? 0 : Math.max(0, journey.days - spent),
-        onFoot, rests, encounters, eventId: event?.id ?? null, seen: event ? [...seen, event.id] : seen,
+        onFoot, rests, encounters, eventId: event?.id ?? null, since: new Date().toISOString(), seen: event ? [...seen, event.id] : seen,
       };
 
       const slept = rests && spent >= 1 && party.length > 0 ? await this.time.rest(campaignId, party, 'long') : null;

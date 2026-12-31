@@ -281,9 +281,12 @@ export const api = {
     request<{ message: string }>(`/campaigns/${campaignId}/position`, { method: 'PUT', body: JSON.stringify({ x, y, z }) }, token),
   removePosition: (campaignId: string, token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/position`, { method: 'DELETE' }, token),
-  /** `days`: para quedarse a medio camino */
-  travel: (campaignId: string, journey: { x: number; y: number; onFoot: boolean; days?: number }, token: string) =>
+  /** `days`: para quedarse a medio camino. `rests`: duermen por el camino. `encounters`: puede salirles algo al paso */
+  travel: (campaignId: string, journey: { x: number; y: number; onFoot: boolean; days?: number; rests?: boolean; encounters?: boolean }, token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/travel`, { method: 'POST', body: JSON.stringify(journey) }, token),
+  /** Dejan el viaje a medias, o lo que les había salido al paso */
+  endJourney: (campaignId: string, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/journey`, { method: 'DELETE' }, token),
   /** Los puntos en los que ya han luchado */
   getBattles: (campaignId: string, token: string): Promise<WorldPosition[]> => request(`/campaigns/${campaignId}/battles`, {}, token),
   /** El mapa de pelea de donde está el grupo, siempre el mismo. Sin zona ni sitio, los que tocan ahí */
@@ -309,8 +312,9 @@ export const api = {
   /** Cuenta a los jugadores la noticia de lo que hizo otro grupo */
   tellDeed: (campaignId: string, deedId: string, token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/deeds/${deedId}/tell`, { method: 'POST' }, token),
-  rest: (campaignId: string, type: 'short' | 'long', token: string) =>
-    request<{ message: string }>(`/campaigns/${campaignId}/rest`, { method: 'POST', body: JSON.stringify({ type }) }, token),
+  /** `days`: los que pasan con un descanso largo; si falta, uno */
+  rest: (campaignId: string, type: 'short' | 'long', token: string, days?: number) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/rest`, { method: 'POST', body: JSON.stringify({ type, days }) }, token),
   /** Lo recibe cada jugador conectado */
   awardParty: (campaignId: string, award: { xp?: number; gold?: number; items?: { itemId: string; quantity: number }[] }, token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/award`, { method: 'POST', body: JSON.stringify(award) }, token),
@@ -333,7 +337,7 @@ export const api = {
   saveEncounter: (data: { name: string; campaignId: string; enemyInstanceIds: string[] }, token: string) =>
     request('/encounters', { method: 'POST', body: JSON.stringify(data) }, token),
   deleteEncounter: (id: string, token: string) => request(`/encounters/${id}`, { method: 'DELETE' }, token),
-  proposeEncounter: (data: { campaignId: string; characterIds: string[]; difficulty: string; category?: string; enemyIds?: string[]; leaderId?: string }, token: string) =>
+  proposeEncounter: (data: { campaignId: string; characterIds: string[]; difficulty: string; category?: string; enemyIds?: string[]; leaderId?: string; zone?: string; place?: string }, token: string) =>
     request('/encounters/propose', { method: 'POST', body: JSON.stringify(data) }, token),
   /** Con la misma semilla sale siempre el mismo mapa */
   generateMap: (zone: string, place: string, seed: string, token: string): Promise<{ rows: string[]; floor: string | null }> =>

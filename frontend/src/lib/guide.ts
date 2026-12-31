@@ -402,7 +402,10 @@ export const GUIDE: GuideChapter[] = [
           'Se arrastra y se amplía con el ratón o con dos dedos. De lejos se ven los reinos; más cerca, las ciudades y los caminos, y de cerca, los pueblos, las aldeas, las posadas, las torres y las ruinas.',
           'Para poner un lugar vuestro, toca un punto en tierra y pulsa «Poner un lugar aquí»: nombre, qué es y qué tiene de particular. Sale en verde azulado, y lo cambias o lo quitas tocándolo.',
           'En el mundo público eliges si ese lugar es «Solo en esta partida» o si quieres «Compartirlo con todos»: entonces sale en el mapa de las demás partidas de vuestra rama, sin decir de quién es. Si la rama se divide, el lugar queda en las dos.',
-          'Para viajar, elige el destino: ves la ruta y cuántos días tardan a caballo o a pie, con los barcos que haga falta coger. Con la barra los dejas a medio camino. El viaje sale en la narración y cierra la tienda que estuviera abierta.',
+          'Para viajar, elige el destino: ves la ruta y cuántos días tardan a caballo o a pie, con los barcos que haga falta coger. Con la barra los dejas a medio camino. El viaje sale en la narración, hace pasar esos días y cierra la tienda que estuviera abierta.',
+          'Con «Duermen por el camino», si viajan un día o más llegan con toda la vida y los caídos se levantan. Quítalo si quieres que lleguen cansados.',
+          'Con «Con encuentros por el camino», puede salirles algo al paso: entonces se paran ahí y te sale una escena corta, que solo ves tú hasta que la cuentas. Unas llevan una tirada, y otras, un combate con los enemigos de esa zona.',
+          'Un viaje a medias se queda encima del mapa: «Seguir el viaje» lo continúa, y «Dejar el viaje aquí» lo da por acabado.',
           '«Colocar ahí sin viajar» los pone en el sitio sin contarlo.',
           'Debajo eliges si están en la superficie, bajo tierra o en un piso alto. Cambia el mapa de sus peleas.',
           'Las espadas ⚔ marcan dónde han luchado. Toca una para volver justo a ese punto.',
@@ -410,11 +413,19 @@ export const GUIDE: GuideChapter[] = [
         ],
       },
       {
+        title: 'El calendario',
+        list: [
+          'Cada partida empieza el día 1 de primavera de 1150. El año tiene cuatro estaciones de 90 días.',
+          'Los días pasan al viajar y con los descansos largos. En «Grupo» eliges cuántos dura el descanso, por si se quedan una temporada en un sitio.',
+          'La fecha sale en «Mundo», para ti y para los jugadores, y en cada hazaña vuestra.',
+        ],
+      },
+      {
         title: 'La crónica: mundo público o privado',
         list: [
           'Está en «Mundo», debajo del mapa. Cuando el grupo haga algo que cambie el mundo, pulsa «Apuntar una hazaña»: a quién o a qué le ha pasado, qué, cómo se contará y quién estuvo. Nada cuenta hasta que pulsas «Dar por hecho».',
           'Al completar la misión de una aventura preparada, te propone la hazaña ya escrita.',
-          'En el mundo público, las demás partidas la irán sabiendo. Cerca de donde pasó llega pronto y con nombres; lejos tarda horas de verdad y llega como un rumor que describe a los personajes sin nombrarlos.',
+          'En el mundo público, las demás partidas la irán sabiendo. Cerca de donde pasó llega pronto y con nombres; lejos tarda más días de vuestra partida, así que viajar o descansar la acerca, y llega como un rumor que describe a los personajes sin nombrarlos.',
           'Las noticias de otros grupos te llegan solo a ti. «Contar a los jugadores» las lee en la narración y las guarda en su pestaña «mundo». Si quien las protagonizó juega en tu mesa, te avisa.',
           'Nada de lo que hacen otros cambia tu partida por sí solo: si el rey ha muerto en otra mesa, tú decides cuándo y cómo se nota.',
           'Si alguien sube al poder, di qué territorio gobierna. Desde entonces es quien manda allí para todos los que juegan en vuestra rama.',
@@ -504,7 +515,7 @@ export const GUIDE: GuideChapter[] = [
         title: 'Montar un encuentro',
         list: [
           'Pulsa «Nuevo encuentro» y marca qué jugadores luchan, o «Marcar a todos». Quien esté a 0 de vida no puede entrar.',
-          'Pon enemigos: del catálogo, de un encuentro guardado o de una propuesta a la medida del grupo.',
+          'Pon enemigos: del catálogo, de un encuentro guardado o de una propuesta a la medida del grupo. De entrada propone a «Los de por aquí»: en un palacio, guardias; en un pantano, lo que viva en él.',
           'Solo entran los marcados. Los que añades desde esa ventana quedan ya marcados; desmarca a los que guardes para luego.',
           'Si quieres, abre «Mapa y posiciones»: genera uno según dónde esté el grupo, elige uno hecho o píntalo tú, y coloca a quien quieras. Lo que no toques se reparte solo.',
           'Si has colocado al grupo en «Mundo», ya sale puesto el mapa de ese lugar. Si volvéis, saldrá el mismo en el que luchasteis. Puedes cambiarlo por otro.',
@@ -568,7 +579,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Descanso',
-        text: ['Corto: la mitad de la vida y del recurso, sin levantar a los caídos. Largo: todo, y los levanta. Es para todo el grupo, NPC incluidos, y no se puede en combate.'],
+        text: ['Corto: la mitad de la vida y del recurso, sin levantar a los caídos. Largo: todo, los levanta y pasan los días que elijas. Es para todo el grupo, NPC incluidos, y no se puede en combate.'],
       },
       {
         title: 'Misiones',

@@ -36,6 +36,8 @@ export interface OpenJourney {
   encounters: boolean;
   /** Lo que les ha salido al paso, o null */
   eventId: string | null;
+  /** Cuándo de verdad, para no confundir su tirada con la de otro viaje */
+  since: string;
   /** Para no repetir en el mismo viaje */
   seen: string[];
 }

@@ -10,25 +10,29 @@ interface EncounterProposalProps {
   campaignId: string;
   characters: { id: string; level: number }[]; // los marcados para luchar
   enemyTemplates: any[];
+  /** Zona y sitio donde se va a pelear, para que salga quien vive ahí. Sin ellos, cualquiera */
+  site?: { zone: string; place: string };
   token: string;
   onPlaced: (enemyInstanceIds: string[]) => void;
 }
 
 const SELECT = 'bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm';
+const LOCALS = 'locals'; // «Los de por aquí»; las categorías llevan su nombre
 const nothing = () => {};
 
 /** Propone enemigos a la medida de los jugadores marcados. No coloca nada hasta que el máster lo acepta */
-export function EncounterProposal({ campaignId, characters, enemyTemplates, token, onPlaced }: EncounterProposalProps) {
+export function EncounterProposal({ campaignId, characters, enemyTemplates, site, token, onPlaced }: EncounterProposalProps) {
   const [difficulty, setDifficulty] = useState('balanced');
-  const [category, setCategory] = useState('');
+  const [chosen, setChosen] = useState<string | null>(null); // null = los de por aquí, si se sabe dónde es
+  const category = chosen ?? (site ? LOCALS : '');
   const [enemyIds, setEnemyIds] = useState<string[]>([]);
   const { run, busy, notice } = useAction(nothing);
   const party = characters.map((c) => c.id).sort().join();
-  useEffect(() => setEnemyIds([]), [party, difficulty, category]); // la propuesta era para otra cosa
+  useEffect(() => setEnemyIds([]), [party, difficulty, category, site?.zone, site?.place]); // la propuesta era para otra cosa
 
   const categories = [...new Set(enemyTemplates.filter((e) => e.xpReward > 0).map((e) => e.category))] as string[];
   const propose = () => run(async () => {
-    const result: any = await api.proposeEncounter({ campaignId, characterIds: characters.map((c) => c.id), difficulty, category: category || undefined }, token);
+    const result: any = await api.proposeEncounter({ campaignId, characterIds: characters.map((c) => c.id), difficulty, ...(category === LOCALS ? site : { category: category || undefined }) }, token);
     setEnemyIds(result.enemyIds);
   });
   const place = () => run(async () => {
@@ -47,7 +51,8 @@ export function EncounterProposal({ campaignId, characters, enemyTemplates, toke
           <select aria-label="Dificultad" value={difficulty} onChange={(e) => setDifficulty(e.target.value)} className={SELECT}>
             {DIFFICULTIES.filter((d) => d.id !== 'deadly').map((d) => <option key={d.id} value={d.id}>{d.label}</option>)}
           </select>
-          <select aria-label="Tipo de enemigos" value={category} onChange={(e) => setCategory(e.target.value)} className={SELECT}>
+          <select aria-label="Tipo de enemigos" value={category} onChange={(e) => setChosen(e.target.value)} className={SELECT}>
+            {site && <option value={LOCALS}>Los de por aquí</option>}
             <option value="">Cualquier tipo</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>

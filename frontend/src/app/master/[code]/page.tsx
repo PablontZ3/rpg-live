@@ -131,6 +131,16 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [tab, setTab] = useState<MasterTab>('historia');
   const [showNarrativeModal, setShowNarrativeModal] = useState(false);
 
+  /** Abre el encuentro con esos enemigos ya marcados: los de una escena o los que salen al paso en un viaje */
+  function openEncounter(enemyInstanceIds: string[], initiative?: SceneChange['initiative'], map?: SceneMap) {
+    clearCombatError();
+    setDuel(undefined);
+    setPlacedEnemies(enemyInstanceIds);
+    setAdvantage(initiative);
+    setSceneMap(map);
+    setShowEncounterModal(true);
+  }
+
   // Solo se conecta si existe la sala y es suya
   const isMaster = !!token && campaign?.masterId === decodeUserId(token);
   const socket = useCampaignSocket({ token: isMaster ? token : null, campaignCode: code });
@@ -431,7 +441,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             onRequestCheck={(check) => sendCheck('request_check', check)}
             onAdjustHp={dmAdjustCharacterHp}
             onDuel={(rules, map) => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setDuel(rules); setSceneMap(map); setShowEncounterModal(true); }}
-            onEnemiesPlaced={(ids, initiative, map) => { clearCombatError(); setDuel(undefined); setPlacedEnemies(ids); setAdvantage(initiative); setSceneMap(map); setShowEncounterModal(true); }}
+            onEnemiesPlaced={openEncounter}
             onChanged={() => { refresh(token); notifyCampaignChanged(); }}
           />
         </fieldset>
@@ -471,6 +481,14 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <WorldPanel
             campaignId={campaign.id}
             position={campaign.position}
+            date={campaign.date}
+            journey={campaign.journey ?? null}
+            characters={members.filter((m: any) => m.character).map((m: any) => m.character)}
+            events={events}
+            checks={checks}
+            onNarrate={(text) => raiseEvent({ campaignId: campaign.id, type: 'NARRATION', text })}
+            onRequestCheck={(check) => sendCheck('request_check', check)}
+            onEnemiesPlaced={(ids) => { refresh(token); openEncounter(ids); }}
             blocked={finished ? 'Reabre la campaña para mover al grupo.' : combatState ? 'En mitad de un combate no se puede mover al grupo por el mundo.' : null}
             places={places}
             isShared={campaign.sharedWorld}
@@ -764,6 +782,8 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
       setFloor((now) => now || (floor ?? ''));
     }).catch((err) => setError(err.message));
   }, []);
+  // Dónde se pelea, para proponer a quien vive ahí: lo del mapa elegido o, si no, lo de donde está el grupo
+  const fightSite = site ?? (givenMap?.zone && givenMap.place ? { zone: givenMap.zone, place: givenMap.place } : position ? { zone: position.zone, place: position.site } : undefined);
   const ground = useGround(terrain);
   // Quien estaba donde ahora hay un muro, o fuera del mapa nuevo, vuelve a colocarse solo
   useEffect(() => {
@@ -883,7 +903,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
             <EncounterEnemies campaignId={campaign.id} enemies={campaign.enemies ?? []} enemyTemplates={enemyTemplates} selected={selectedEnemies} onSelect={setSelectedEnemies} token={token} onChanged={onCampaignChanged} />
           </div>
           <div data-tour="e-proposal" className="mb-3">
-            <EncounterProposal campaignId={campaign.id} characters={fighters} enemyTemplates={enemyTemplates} token={token} onPlaced={(ids) => { setSelectedEnemies((prev) => [...prev, ...ids]); onCampaignChanged(); }} />
+            <EncounterProposal campaignId={campaign.id} characters={fighters} enemyTemplates={enemyTemplates} site={fightSite} token={token} onPlaced={(ids) => { setSelectedEnemies((prev) => [...prev, ...ids]); onCampaignChanged(); }} />
           </div>
           <div data-tour="e-catalog">
             <Fold title="Catálogo de enemigos" count={enemyTemplates.length}>
