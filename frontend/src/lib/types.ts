@@ -143,6 +143,7 @@ export interface Campaign {
   sharedWorld: boolean; // en el mundo público, con las hazañas de los demás grupos
   placesKey: string; // al cambiar, hay que volver a pedir los lugares de los másteres
   chronicleSize: number; // hazañas propias y noticias contadas
+  branchId: string; // rama del mundo público en la que juega
 }
 
 export type SubjectKind = 'person' | 'group' | 'place' | 'thing';
@@ -165,6 +166,7 @@ export interface Deed {
 export interface ChronicleEntry extends Deed {
   isOwn: boolean;
   isTold: boolean;
+  isParallel: boolean; // otra partida lo hizo mientras esta jugaba, y no se ha contado: si choca con lo suyo, el mundo se divide
   hoursLeft: number; // horas de verdad que faltan para que la noticia llegue al grupo
   news: string | null; // como se oye donde están; null si lo hicieron ellos
   knownHere: string[]; // personajes que salen en ella y cuyo jugador está en esta partida
@@ -173,8 +175,31 @@ export interface ChronicleEntry extends Deed {
 export interface Chronicle {
   own: Deed[];
   told: { id: string; text: string; createdAt: string }[];
-  master: { world: ChronicleEntry[]; news: ChronicleEntry[] } | null; // solo para el máster
+  ruler: Ruler | null; // de donde está el grupo
+  master: { world: ChronicleEntry[]; news: ChronicleEntry[]; meanwhile: { id: string; text: string; where: string | null }[]; rulers: Ruler[]; tree: (WorldTree & { branchId: string }) | null } | null; // solo para el máster. `tree`, si es público
 }
+
+/** Quién gobierna un territorio en la rama de la partida. `name` null = nadie, o no se sabe */
+export interface Ruler { territory: string; name: string | null; isNew: boolean }
+
+export interface Branch {
+  id: string;
+  parentId: string | null; // de cuál se separó; null = la línea principal
+  name: string;
+  /** En qué choca con la de la que salió */
+  splits: { subjectName: string; here: string; there: string }[];
+  recent: string[];
+  campaigns: number;
+}
+
+/** Las ramas abiertas del mundo público y las últimas que se han unido a otra */
+export interface WorldTree {
+  branches: Branch[];
+  merged: { id: string; subjectName: string; intoId: string; mergedAt: string }[];
+}
+
+/** Lo que otra partida ha hecho a la vez y choca con lo que se quiere apuntar */
+export interface DeedClash { deedId: string; text: string; said: string; canFollow: boolean }
 
 export interface DeedDraft {
   text: string;
@@ -185,6 +210,9 @@ export interface DeedDraft {
   placeId?: string;
   characterIds: string[];
   questId?: string;
+  rulesId?: string; // territorio que pasa a gobernar
+  clash?: 'after' | 'instead';
+  clashWith?: string;
 }
 
 export interface EnemyInstance {

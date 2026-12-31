@@ -55,7 +55,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `places.json` | 6 | Tipos de sitio para generar mapas: casa, calle, campo abierto… |
 | `world.json` | 1 | El mundo, Velmara: 27 territorios, 175 lugares (105 son pueblos, aldeas, posadas, torres y ruinas), 91 rutas y de quién es cada casilla. Es generado: no se edita a mano |
 | `figures.json` | 29 | Personajes y grupos conocidos a los que les pueden pasar cosas en la crónica |
-| `outcomes.json` | 11 | Qué les puede pasar: muere, pierde su poder, vuelve… |
+| `outcomes.json` | 12 | Qué les puede pasar: muere, pierde su poder, vuelve… |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
 
@@ -167,7 +167,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - Una unidad es un día a caballo; `x` crece hacia el este e `y`, hacia el sur. La altura (`z`) va aparte: 0, -1 bajo tierra y 1 en un piso alto
 - Reglas puras en `world/world.rules.ts` (`World`): qué hay en cada punto (`describe`), con qué zona y sitio se pelea ahí, y el viaje más corto por caminos, campo a través y en barco (`journey`). A menos de 0,6 de un lugar se está justo en él (`settle`), para que al volver sea el mismo punto
 - **Los pueblos** y demás sitios pequeños son los `places` con `text`. De ellos no sale ninguna ruta: se llega como a un punto cualquiera (`World.journey`), y por eso no alargan los viajes ni cambian los días entre ciudades
-- **Lugares de los másteres** (`CampaignPlace`, `campaigns/places.service.ts`): los ve solo su campaña o, si juega en el mundo público y su máster lo comparte, todas las públicas. Cualquier cosa de una campaña que mire el mapa usa `PlacesService.worldOf` (o `seenBy`), nunca `WorldService.world`. Van en `GameLockService.chronicle`. La web los pide con `usePlaces` al cambiar `campaign.placesKey`, y `useWorld` los junta con el catálogo. A otras partidas no se les dice de quién son
+- **Lugares de los másteres** (`CampaignPlace`, `campaigns/places.service.ts`): los ve solo su campaña o, si juega en el mundo público y su máster lo comparte, las de su rama (`CampaignPlace.branches`, que `split` y `settle` llevan igual que `Deed.branches`). Con lugares compartidos no se cambia de mundo ni de rama. Cualquier cosa de una campaña que mire el mapa usa `PlacesService.worldOf` (o `seenBy`), nunca `WorldService.world`. Van en `GameLockService.chronicle`. La web los pide con `usePlaces` al cambiar `campaign.placesKey`, y `useWorld` los junta con el catálogo. A otras partidas no se les dice de quién son
 - `Campaign.worldX`, `worldY` y `worldZ` (`null` = sin colocar) solo los cambia `campaigns/position.service.ts`: colocar, viajar o quitar del mapa, solo el máster, nunca en combate ni con la campaña terminada. Viajar se narra; colocar, no. Es una sola posición para todo el grupo, también con dos escenas. A la web le llega como `campaign.position`, ya con su texto
 - **El mapa de pelea de cada punto** (`GET /campaigns/:id/battlefield`): el del último combate que hubo ahí (`Combat.worldX…`, `mapZone`, `mapPlace`, `terrain`) o, si no hubo, uno generado que en ese punto sale siempre igual. `EncounterModal` lo pone de entrada; el de la escena de una aventura va por delante
 - `at`, en las aventuras, es dónde pasan: `AdventurePlace` ofrece llevar allí al grupo
@@ -175,12 +175,18 @@ El combate se desarrolla en un mapa de cuadrícula:
 
 ## La crónica: mundo público o privado
 
-- `Campaign.sharedWorld`: `true` = mundo público, compartido por todas las que lo son; `false` = uno solo para esa campaña. No tiene que ver con `visibility`, que es quién puede unirse. Se elige al crearla y no cambia si la crónica ya tiene algo (`assertCanChangeWorld`)
+- `Campaign.sharedWorld`: `true` = mundo público, compartido por todas las que lo son; `false` = uno solo para esa campaña. No tiene que ver con `visibility`, que es quién puede unirse. Se elige al crearla y no cambia si la crónica ya tiene algo (`changeWorld`)
 - **`Deed` es la ficha de una hazaña**: a quién (`subjectId`), qué (`outcomeId`), dónde y quién estuvo, como era ese día. Con el mismo `subjectId` se sabe si dos partidas chocan. Reglas puras en `world/chronicle.rules.ts`; lo demás, en `campaigns/chronicle.service.ts`
 - **Nada cambia una partida por sí solo**: cada hazaña la da por hecha su máster y cada noticia la cuenta el suyo (`tell`, que la guarda en `DeedNews`). Después de un desenlace con `ends`, solo vale otro con `restores`
 - La noticia corre 5 unidades del mapa por hora de verdad. A 30 o menos llega con nombres; más lejos, como un rumor que describe a los personajes. Sin saber la distancia, rumor inmediato
 - **A otras partidas nunca les llega la campaña ni la cuenta de nadie.** El jugador ve solo lo suyo y lo que le han contado; el máster, además, qué personajes de una noticia son de alguien de su mesa (`knownHere`)
 - Las hazañas públicas sobreviven a su campaña (`campaignId` queda `null`); las privadas se borran con ella
+- **Las ramas del mundo público** (`world/branches.rules.ts`, puro, y `campaigns/branches.service.ts`): `Campaign.branchId` dice en cuál juega (`main`, el mundo original, no tiene fila en `Branch`) y `Deed.branches`, en cuáles ha pasado cada hazaña. Para leer lo que ve una campaña, usa siempre `worldScope`
+  - Se separan solo cuando el máster apunta algo que choca con lo que otra partida ha hecho desde que esta juega (`Campaign.playingSince`, `play-sessions.service.ts`) y no ha contado. `record` no apunta nada: devuelve `clash`, y el máster contesta si pasó después (`after`) o en su lugar (`instead`). Lo de antes de sentarse a jugar es el pasado
+  - Chocan si alguien acaba distinto (`leaves` en `outcomes.json`) o si un territorio tiene dos gobernantes nuevos. Todo cambio en la crónica pública llama a `settle`, que une las que ya no chocan
+  - `Campaign.awaySince` es cuándo lo dejaron la última vez: de ahí sale «Mientras no jugabais» y lo que `deny` puede dejar fuera de su historia
+  - Quién gobierna cada territorio sale de `rulerOf`: el último que subió al trono en esa rama (`Deed.rulesId`) o, si no, el de `figures.json` (`rules`)
+  - En pantalla, `BranchTree` (al crear la campaña y en la crónica del máster) y `RulerLine`
 - Todo cambio va en `GameLockService.chronicle`, que además pone en fila a las campañas del mundo público
 - `quest.deed`, en las aventuras, es la hazaña que se propone al completar esa misión
 - En pantalla, `master/[code]/chronicle-panel.tsx` y `player/[code]/chronicle-tab.tsx`, con `useChronicle`

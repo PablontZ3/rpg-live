@@ -102,6 +102,10 @@ model Campaign {
   worldY      Float?
   worldZ      Int      @default(0) // -1 bajo tierra, 0 en la superficie, 1 en un piso alto
   sharedWorld Boolean  @default(false) // true = juega en el mundo público: lo que apunta en la crónica lo encuentran las demás. false = un mundo solo suyo
+  branchId    String   @default("main") // en qué rama del mundo público juega (world/branches.rules.ts); "main" es la línea principal
+  playingSince DateTime? // desde cuándo está el máster dirigiendo; null = en pausa, terminada o sin empezar. Lo de otros anterior a esto es su pasado
+  awaySince   DateTime? // cuándo dejaron de jugar antes de `playingSince`, para contar lo que pasó mientras; null = es su primera sesión
+  masterLeftAt DateTime? // cuándo se fue el máster; null = sigue
   adventure   Json? // aventura preparada en marcha (campaigns/adventure.rules.ts); solo la ve el máster
 
   masterId String
@@ -490,11 +494,13 @@ model Deed {
   campaignId  String?
   campaign    Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull) // null = se borró la campaña, y en el mundo público lo hecho sigue hecho
   shared      Boolean // pasó en el mundo público
+  branches    String[] // ramas del mundo público en las que ha pasado; vacío en uno privado
   text        String // como lo contaría otro
   subjectId   String // a quién o a qué le pasó: "figure:rodrik", "place:valtor", "territory:valtoria" u "own:…", inventado por un máster
   subjectName String
   subjectKind String // "person" | "group" | "place" | "thing"
   outcomeId   String // qué le pasó (content/outcomes.json)
+  rulesId     String? // territorio que pasa a gobernar, si con esto sube al trono
   worldX      Float? // dónde; null = no se sabe
   worldY      Float?
   heroes      Json // quiénes lo hicieron, como eran entonces (Hero[]): el personaje puede cambiar o borrarse
@@ -507,6 +513,20 @@ model Deed {
   @@index([subjectId])
   @@index([campaignId])
   @@map("deeds")
+}
+
+/// Una rama del mundo público, separada de otra porque dos partidas hicieron a la vez cosas que chocan. La principal, "main", no tiene fila
+model Branch {
+  id           String    @id @default(uuid())
+  parentId     String // de cuál salió: el id de otra, o "main"
+  subjectId    String // a quién o a qué le pasó lo que las separó
+  subjectName  String
+  createdAt    DateTime  @default(now())
+  mergedIntoId String? // null = sigue abierta; si no, en cuál acabó al dejar de chocar
+  mergedAt     DateTime?
+
+  @@index([mergedIntoId])
+  @@map("branches")
 }
 
 /// La noticia de lo que hizo otro grupo, tal y como el máster la contó en su partida

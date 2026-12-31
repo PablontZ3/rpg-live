@@ -1,23 +1,24 @@
 'use client';
 
 import { LoadingText } from '@/components/shared/Working';
+import { RulerLine } from '@/components/shared/RulerLine';
 import { useChronicle } from '@/hooks/useChronicle';
 
 interface ChronicleTabProps {
   campaignId: string;
-  size: number; // al cambiar hay algo nuevo que pedir
+  asks: string; // al cambiar hay algo nuevo que pedir
   token: string;
 }
 
 /** Lo que ha hecho el grupo y lo que ha oído de otros. De lo demás, el jugador no sabe nada */
-export function ChronicleTab({ campaignId, size, token }: ChronicleTabProps) {
-  const { chronicle, error } = useChronicle(size > 0 ? campaignId : undefined, token, size);
-  if (size === 0) return null;
+export function ChronicleTab({ campaignId, asks, token }: ChronicleTabProps) {
+  const { chronicle, error } = useChronicle(campaignId, token, asks);
   if (error) return <p role="alert" className="text-sm text-ember-400">{error}</p>;
   if (!chronicle) return <LoadingText text="Abriendo la crónica…" className="text-sm" />;
-  const { own, told } = chronicle;
+  const { own, told, ruler } = chronicle;
   return (
     <div className="space-y-4 pt-2">
+      {ruler && <RulerLine ruler={ruler} />}
       {own.length > 0 && (
         <section>
           <h3 className="text-gold-500 mb-2">Vuestras hazañas</h3>

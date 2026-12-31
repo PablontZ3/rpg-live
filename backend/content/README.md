@@ -381,6 +381,7 @@ Todo lo que se escriba aquí es público: nada que los jugadores no deban saber.
 | `name` | Como va en mitad de una frase: `"el rey Rodrik el Joven"` |
 | `kind` | `person`, `group`, `place` o `thing` |
 | `territory`, `place` | De dónde es, con ids de `world.json` |
+| `rules` | Gobierna ese territorio mientras la crónica no diga otra cosa. Uno por territorio |
 
 `outcomes.json`: qué le puede pasar.
 
@@ -390,6 +391,10 @@ Todo lo que se escriba aquí es público: nada que los jugadores no deban saber.
 | `noun` | En los rumores, seguido de «de» y el nombre: `"la muerte"` |
 | `kinds` | A qué tipos les puede pasar |
 | `ends` | Después no le puede pasar nada más, salvo algo con `restores` |
+| `leaves` | Cómo lo deja. Dos partidas que lo dejan igual no chocan (`returns` y `saved` lo dejan a salvo): si no, el mundo público se divide |
+| `crowns` | Con esto puede pasar a gobernar un territorio |
+| `dethrones` | Si gobernaba, deja de hacerlo |
+| `denies` | «Aquí no ha pasado»: lo pone la web al seguir en otra rama y no sale en el desplegable. Solo uno |
 | `restores` | Vale aunque lo anterior fuera un final. Cada tipo con un `ends` necesita uno |
 
 En un `deed` de `adventures.json`, `subjectId` lleva el tipo delante: `figure:rodrik`, `place:valtor` o `territory:castrania`.

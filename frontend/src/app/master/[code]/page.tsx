@@ -170,7 +170,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     api.getContent('status_effects').then(setStatusTemplates as any);
   }, [code, token, refresh]);
 
-  const { chronicle, error: chronicleError, reload: reloadChronicle } = useChronicle(campaign?.id, token, `${campaign?.sharedWorld} ${campaign?.chronicleSize} ${tab === 'mundo'}`);
+  const { chronicle, error: chronicleError, reload: reloadChronicle } = useChronicle(campaign?.id, token, `${campaign?.sharedWorld} ${campaign?.branchId} ${campaign?.chronicleSize} ${campaign?.position?.text} ${tab === 'mundo'}`);
   const places = usePlaces(campaign?.id, token, `${campaign?.placesKey} ${tab === 'mundo'}`);
 
   // Al acabar un combate cambian la experiencia, los niveles y los enemigos en pie

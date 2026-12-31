@@ -33,6 +33,8 @@ import { readProgress } from './adventure.rules';
 import { readPosition } from '../world/world.service';
 import { PlacesService } from './places.service';
 import { withoutPassword } from './campaign.view';
+import { BranchesService } from './branches.service';
+import { isPlaying } from '../world/branches.rules';
 
 function randomCode(): string {
   const words = ['DRAGON', 'FOREST', 'CRYPT', 'RIVER', 'PEAK', 'RUINS', 'TOWER', 'CAVE', 'MARSH'];
@@ -55,6 +57,7 @@ export class CampaignsService {
     private readonly rooms: RoomService,
     private readonly lock: GameLockService,
     private readonly places: PlacesService,
+    private readonly branches: BranchesService,
   ) {}
 
   // ---------------------------------------------------------------------
@@ -79,7 +82,7 @@ export class CampaignsService {
       wasUpgraded = true;
     }
 
-    const campaign = await this.prisma.campaign.create({
+    const create = (branchId?: string) => this.prisma.campaign.create({
       data: {
         name: dto.name,
         description: dto.description,
@@ -87,11 +90,13 @@ export class CampaignsService {
         maxPlayers: dto.maxPlayers ?? 6,
         visibility: dto.visibility ?? 'PUBLIC',
         sharedWorld: dto.sharedWorld ?? false,
+        branchId,
         passwordHash,
         code,
         masterId,
       },
     });
+    const campaign = await (dto.sharedWorld && dto.branchId ? this.lock.branches(async () => create(await this.branches.assertOpen(dto.branchId!))) : create());
 
     // Notificar a todos los clientes del lobby que la lista de campañas cambió
     this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
@@ -122,9 +127,10 @@ export class CampaignsService {
       delete data.password;
     }
     // En la misma cola que unirse: nadie ocupa una plaza que se está quitando
-    const campaign = await this.lock.campaign(campaignId, async () => {
+    const changesWorld = dto.sharedWorld !== undefined || dto.branchId !== undefined;
+    const campaign = await this.lock[changesWorld ? 'chronicle' : 'campaign'](campaignId, async () => {
       if (dto.maxPlayers !== undefined) await this.assertRoomFor(campaignId, dto.maxPlayers);
-      if (dto.sharedWorld !== undefined) await this.assertCanChangeWorld(campaignId, dto.sharedWorld);
+      if (changesWorld) Object.assign(data, await this.changeWorld(campaignId, dto));
       return this.prisma.campaign.update({ where: { id: campaignId }, data });
     });
 
@@ -135,10 +141,14 @@ export class CampaignsService {
   }
 
   /** Con la crónica empezada ya no se cambia de mundo: sacaría a la luz, o borraría de él, lo que ya ha pasado */
-  private async assertCanChangeWorld(campaignId: string, sharedWorld: boolean) {
-    if (!sharedWorld && (await this.prisma.campaignPlace.count({ where: { campaignId, shared: true } })) > 0) throw new BadRequestException('Compartes lugares del mapa con el mundo público: deja de compartirlos antes de cambiar de mundo.');
-    const { _count, ...before } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { sharedWorld: true, _count: { select: { deeds: true, news: true } } } });
-    if (before.sharedWorld !== sharedWorld && _count.deeds + _count.news > 0) throw new BadRequestException('Esta campaña ya tiene algo en su crónica: no se puede cambiar de mundo.');
+  private async changeWorld(campaignId: string, { sharedWorld, branchId }: UpdateCampaignDto) {
+    const { _count, status, ...before } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { sharedWorld: true, branchId: true, status: true, _count: { select: { deeds: true, news: true } } } });
+    if ((sharedWorld ?? before.sharedWorld) === before.sharedWorld && (branchId ?? before.branchId) === before.branchId) return {};
+    if (_count.deeds + _count.news > 0) throw new BadRequestException('Esta campaña ya tiene algo en su crónica: no se puede cambiar de mundo ni de rama.');
+    if ((await this.prisma.campaignPlace.count({ where: { campaignId, shared: true } })) > 0) throw new BadRequestException('Compartes lugares del mapa con el mundo público: deja de compartirlos antes de cambiar de mundo o de rama.');
+    if (branchId) await this.branches.assertOpen(branchId);
+    // Lo que ya había pasado en el mundo al que llega es su pasado
+    return { playingSince: isPlaying(status) ? new Date() : null, awaySince: null };
   }
 
   private async assertRoomFor(campaignId: string, maxPlayers: number) {
@@ -211,7 +221,7 @@ export class CampaignsService {
   async startGame(campaignId: string, masterId: string) {
     await this.assertMaster(campaignId, masterId);
     // Solo desde la sala de espera: repetirlo no debe sacar a nadie de un combate ni de una pausa
-    await this.prisma.campaign.updateMany({ where: { id: campaignId, status: 'LOBBY' }, data: { status: 'EXPLORATION' } });
+    await this.prisma.campaign.updateMany({ where: { id: campaignId, status: 'LOBBY' }, data: { status: 'EXPLORATION', playingSince: new Date() } });
     const campaign = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId } });
     this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
     return withoutPassword(campaign);
@@ -221,12 +231,17 @@ export class CampaignsService {
   async setStatus(campaignId: string, masterId: string, { status }: UpdateCampaignStatusDto) {
     const { code } = await this.assertMaster(campaignId, masterId);
     // Condicional en la propia escritura: un combate que empiece a la vez no se queda en pausa
-    const { count } = await this.lock.campaign(campaignId, () =>
-      this.prisma.campaign.updateMany({
+    const { count } = await this.lock.campaign(campaignId, async () => {
+      const changed = await this.prisma.campaign.updateMany({
         where: { id: campaignId, status: { notIn: ['LOBBY', 'COMBAT'] } },
         data: { status },
-      }),
-    );
+      });
+      // En pausa, el mundo público sigue sin ellos
+      if (changed.count > 0 && !isPlaying(status)) await this.prisma.campaign.updateMany({ where: { id: campaignId, playingSince: { not: null } }, data: { playingSince: null, awaySince: new Date() } });
+      // Al reanudar, lo que hicieron otros durante la pausa ya es el pasado
+      if (changed.count > 0 && isPlaying(status)) await this.prisma.campaign.updateMany({ where: { id: campaignId, playingSince: null }, data: { playingSince: new Date() } });
+      return changed;
+    });
     if (count === 0) throw new BadRequestException('Solo se puede pausar o terminar una partida empezada y sin un combate en curso.');
     this.eventEmitter.emit('lobby.membersChanged', new CampaignMembersChangedEvent(code));
     this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());

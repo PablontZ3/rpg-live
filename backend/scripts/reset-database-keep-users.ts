@@ -63,6 +63,7 @@ async function resetGameData() {
     await prisma.savedEncounter.deleteMany({});
     await prisma.deed.deleteMany({}); // en el mundo público sobreviven a su campaña
     await prisma.campaignPlace.deleteMany({}); // igual
+    await prisma.branch.deleteMany({});
     const campaigns = await prisma.campaign.deleteMany({});
     console.log(`   ✅ ${campaigns.count} campañas eliminadas`);
 

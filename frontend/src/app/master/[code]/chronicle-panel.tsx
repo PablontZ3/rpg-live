@@ -1,7 +1,9 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { BranchTree } from '@/components/shared/BranchTree';
 import { Fold } from '@/components/shared/Fold';
+import { RulerLine } from '@/components/shared/RulerLine';
 import { SearchBox } from '@/components/shared/SearchBox';
 import { LoadingText } from '@/components/shared/Working';
 import { useAction } from '@/hooks/useAction';
@@ -10,7 +12,7 @@ import { useWorld } from '@/hooks/usePlaces';
 import { api } from '@/lib/api';
 import { canDiscard } from '@/lib/discard';
 import { matches } from '@/lib/search';
-import { Adventure, Character, Chronicle, ChronicleEntry, SubjectKind, Whereabouts } from '@/lib/types';
+import { Adventure, Character, Chronicle, ChronicleEntry, DeedClash, SubjectKind, Whereabouts } from '@/lib/types';
 import { OwnPlace, PLACE_KINDS, whereText } from '@/lib/world';
 
 interface ChroniclePanelProps {
@@ -29,9 +31,9 @@ interface ChroniclePanelProps {
 }
 
 interface Subject { id?: string; name: string; kind: SubjectKind; detail?: string }
-interface Outcome { id: string; name: string; kinds: SubjectKind[]; ends?: boolean; restores?: boolean }
+interface Outcome { id: string; name: string; kinds: SubjectKind[]; ends?: boolean; restores?: boolean; crowns?: boolean; denies?: boolean }
 interface Figure { id: string; name: string; kind: SubjectKind; territory: string }
-interface Draft { subject: Subject | null; outcomeId: string; text: string; placeId: string; characterIds: string[]; quest?: { id: string; title: string } }
+interface Draft { subject: Subject | null; outcomeId: string; rulesId?: string; text: string; placeId: string; characterIds: string[]; quest?: { id: string; title: string } }
 
 const KINDS: { kind: SubjectKind; name: string }[] = [
   { kind: 'person', name: 'Una persona' }, { kind: 'group', name: 'Un grupo' }, { kind: 'place', name: 'Un lugar' }, { kind: 'thing', name: 'Una cosa' },
@@ -51,10 +53,11 @@ export function ChroniclePanel({ campaignId, isShared, places, chronicle, error,
   const { run, busy, notice } = useAction(onChanged);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [query, setQuery] = useState('');
+  const [clash, setClash] = useState<DeedClash | null>(null);
 
   if (error) return <p role="alert" className="text-sm text-ember-400">{error}</p>;
   if (!chronicle?.master) return <LoadingText text="Abriendo la crónica…" className="text-sm" />;
-  const { own, master: { world, news } } = chronicle;
+  const { own, ruler, master: { world, news, rulers, tree, meanwhile } } = chronicle;
   const outcomeName = (id: string) => outcomes.find((o) => o.id === id)?.name ?? '';
 
   // Las misiones acabadas que aún no están: las de una aventura traen ya escrito qué apuntar
@@ -74,9 +77,29 @@ export function ChroniclePanel({ campaignId, isShared, places, chronicle, error,
           ? 'Apunta solo lo que cambie el mundo, como la caída de un rey. Lo encontrarán las demás partidas públicas, y aquí te llega lo que hacen ellas.'
           : 'Apunta lo que cambie vuestro mundo. Es privado: no sale de esta partida ni entra nada de otras.'}
       </p>
+      {ruler && <RulerLine ruler={ruler} />}
       {notice}
 
       <fieldset disabled={finished} className="min-w-0 space-y-4">
+        {meanwhile.length > 0 && (
+          <Fold title="Mientras no jugabais" count={meanwhile.length} open className="border-gold-600">
+            <div className="space-y-2">
+              <p className="text-sm text-parchment-500">Otras partidas han cambiado esto desde la última vez. En vuestro mundo ya ha pasado, y tus jugadores no lo saben hasta que se lo cuentes. Si algo rompe vuestra historia, podéis seguir en una rama donde no ocurrió.</p>
+              <ul className="space-y-2 max-h-60 overflow-y-auto">
+                {meanwhile.map(({ id, text, where }) => (
+                  <li key={id} className="text-sm text-parchment-100 border-l-2 border-gold-600 pl-3">{text}{where && <span className="text-parchment-500"> {where}.</span>}
+                    <button
+                      type="button"
+                      disabled={busy || finished}
+                      onClick={() => confirm('¿Seguir en una rama del mundo donde esto no ha pasado? Dejará de llegaros lo que hagan las partidas de la otra. Si más adelante acaba pasando también en la vuestra, se vuelven a unir.') && run(() => api.denyDeed(campaignId, id, token))}
+                      className="block mt-1 text-xs text-parchment-500 hover:text-gold-500 disabled:opacity-40"
+                    >En nuestra historia no ha pasado</button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Fold>
+        )}
         {news.length > 0 && (
           <div className="space-y-2">
             <h3 className="text-sm text-gold-500">Noticias que han llegado</h3>
@@ -95,17 +118,20 @@ export function ChroniclePanel({ campaignId, isShared, places, chronicle, error,
         {draft ? (
           <DeedForm
             draft={draft}
-            onDraft={setDraft}
+            onDraft={(next) => { setDraft(next); setClash(null); }}
+            clash={clash}
+            onRethink={() => setClash(null)}
             outcomes={outcomes}
             world={world}
             places={places}
             position={position}
             characters={characters}
             busy={busy}
-            onCancel={() => canDiscard(!!draft.text.trim() && !draft.quest) && setDraft(null)}
+            onCancel={() => canDiscard(!!draft.text.trim() && !draft.quest) && (setDraft(null), setClash(null))}
             onSave={(deed) => run(async () => {
               const result = await api.recordDeed(campaignId, deed, token);
-              setDraft(null);
+              setClash(result.clash ?? null);
+              if (!result.clash) setDraft(null);
               return result;
             })}
           />
@@ -147,6 +173,7 @@ export function ChroniclePanel({ campaignId, isShared, places, chronicle, error,
         <Fold title="Cómo está el mundo" count={world.length}>
           <div className="space-y-3">
             {world.length === 0 && <p className="text-sm text-parchment-500">Nadie ha cambiado nada todavía.</p>}
+            {rulers.map((r) => <RulerLine key={r.territory} ruler={r} />)}
             {world.length > FOUND && <SearchBox label="Buscar en la crónica" value={query} onChange={setQuery} />}
             <ul className="space-y-3 max-h-96 overflow-y-auto">
               {shown.map((entry) => (
@@ -161,6 +188,15 @@ export function ChroniclePanel({ campaignId, isShared, places, chronicle, error,
               ))}
             </ul>
             {world.length > 0 && shown.length === 0 && <p className="text-sm text-parchment-500">Nada con ese nombre.</p>}
+          </div>
+        </Fold>
+      )}
+
+      {tree && (
+        <Fold title="Ramas del mundo" count={tree.branches.length}>
+          <div className="space-y-3">
+            <p className="text-sm text-parchment-500">Si dos partidas hacen a la vez cosas que no pueden pasar juntas, el mundo se divide, y cada una sigue en su rama. Se unen solas cuando dejan de chocar.</p>
+            <BranchTree tree={tree} current={tree.branchId} />
           </div>
         </Fold>
       )}
@@ -183,11 +219,13 @@ interface DeedFormProps {
   position: Whereabouts | null;
   characters: Character[];
   busy: boolean;
+  clash: DeedClash | null; // lo que choca con lo que se quería apuntar
+  onRethink: () => void;
   onCancel: () => void;
   onSave: (deed: Parameters<typeof api.recordDeed>[1]) => void;
 }
 
-function DeedForm({ draft, onDraft, outcomes, world: chronicled, places, position, characters, busy, onCancel, onSave }: DeedFormProps) {
+function DeedForm({ draft, onDraft, outcomes, world: chronicled, places, position, characters, busy, clash, onRethink, onCancel, onSave }: DeedFormProps) {
   const figures = useCatalog<Figure>('figures');
   const map = useWorld(places);
   const [query, setQuery] = useState('');
@@ -208,10 +246,18 @@ function DeedForm({ draft, onDraft, outcomes, world: chronicled, places, positio
   const subject = draft.subject?.id ? subjects.find((s) => s.id === draft.subject!.id) ?? null : draft.subject;
   const found = query.trim() ? subjects.filter((s) => matches(query, s.name, s.detail)).slice(0, FOUND) : [];
   const last = subject?.id ? chronicled.find((e) => e.subjectId === subject.id) : undefined;
-  const isOver = outcomes.find((o) => o.id === last?.outcomeId)?.ends;
-  const possible = subject ? outcomes.filter((o) => o.kinds.includes(subject.kind) && (!isOver || o.restores)) : [];
+  // Lo que otra partida está haciendo a la vez no cierra nada: si choca, se pregunta al guardar
+  const isOver = !last?.isParallel && outcomes.find((o) => o.id === last?.outcomeId)?.ends;
+  const possible = subject ? outcomes.filter((o) => !o.denies && o.kinds.includes(subject.kind) && (!isOver || o.restores)) : [];
   const outcomeId = possible.some((o) => o.id === draft.outcomeId) ? draft.outcomeId : '';
   const isReady = subject && outcomeId && draft.text.trim().length >= 10;
+  const canRule = outcomes.find((o) => o.id === outcomeId)?.crowns;
+  const save = (answer?: 'after' | 'instead') => subject && onSave({
+    text: draft.text.trim(), outcomeId, placeId: draft.placeId || undefined, characterIds: draft.characterIds, questId: draft.quest?.id,
+    ...(canRule && draft.rulesId ? { rulesId: draft.rulesId } : {}),
+    ...(answer && clash ? { clash: answer, clashWith: clash.deedId } : {}),
+    ...(subject.id ? { subjectId: subject.id } : { subjectName: subject.name, subjectKind: subject.kind }),
+  });
 
   return (
     <div className="border border-gold-600 rounded-sm p-3 space-y-4">
@@ -248,7 +294,7 @@ function DeedForm({ draft, onDraft, outcomes, world: chronicled, places, positio
             )}
           </>
         )}
-        {last && <p className="text-sm text-arcane-400">En este mundo ya se cuenta: {last.text}{isOver && ' Solo puede volver. Si vuestra historia acabó de otra forma, elige a otro.'}</p>}
+        {last && <p className="text-sm text-arcane-400">{last.isParallel ? 'Otra partida, a la vez que vosotros:' : 'En este mundo ya se cuenta:'} {last.text}{isOver && ' Solo puede volver. Si vuestra historia acabó de otra forma, elige a otro.'}</p>}
       </div>
 
       {subject && (
@@ -257,6 +303,16 @@ function DeedForm({ draft, onDraft, outcomes, world: chronicled, places, positio
           <select value={outcomeId} onChange={(e) => set({ outcomeId: e.target.value })} className={`${field} text-parchment-100`}>
             <option value="">Elige…</option>
             {possible.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+          </select>
+        </label>
+      )}
+
+      {canRule && (
+        <label className="block text-sm text-parchment-500 space-y-2">
+          <span>Qué gobierna desde ahora</span>
+          <select value={draft.rulesId ?? ''} onChange={(e) => set({ rulesId: e.target.value })} className={`${field} text-parchment-100`}>
+            <option value="">Ningún territorio entero</option>
+            {[...(map?.territories ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </label>
       )}
@@ -294,18 +350,26 @@ function DeedForm({ draft, onDraft, outcomes, world: chronicled, places, positio
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={busy || !isReady}
-          onClick={() => subject && onSave({
-            text: draft.text.trim(), outcomeId, placeId: draft.placeId || undefined, characterIds: draft.characterIds, questId: draft.quest?.id,
-            ...(subject.id ? { subjectId: subject.id } : { subjectName: subject.name, subjectKind: subject.kind }),
-          })}
-          className="btn-primary text-sm disabled:opacity-40"
-        >Dar por hecho</button>
-        <button type="button" onClick={onCancel} className="btn-secondary text-sm">Cancelar</button>
-      </div>
+      {clash ? (
+        <div role="alert" className="border border-arcane-500 rounded-sm p-3 space-y-3">
+          <p className="text-parchment-100">Choca con lo que otra partida ha hecho mientras jugabais:</p>
+          <p className="text-sm text-arcane-400">{clash.text}</p>
+          <p className="text-sm text-parchment-500">
+            {clash.canFollow ? 'Si lo vuestro pasó después, entra en la misma historia. Si pasó en su lugar, el mundo se divide en dos ramas y seguís en la vuestra.' : 'Las dos cosas no pueden pasar en el mismo mundo. Si lo das por hecho, se divide en dos ramas y seguís en la vuestra.'}
+            {' '}Desde entonces no os llega lo que pase en la otra.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={() => save('instead')} className="btn-primary text-sm disabled:opacity-40">Dividir el mundo</button>
+            {clash.canFollow && <button type="button" disabled={busy} onClick={() => save('after')} className="btn-secondary text-sm disabled:opacity-40">Pasó después</button>}
+            <button type="button" onClick={onRethink} className="btn-secondary text-sm">Volver a lo escrito</button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <button type="button" disabled={busy || !isReady} onClick={() => save()} className="btn-primary text-sm disabled:opacity-40">Dar por hecho</button>
+          <button type="button" onClick={onCancel} className="btn-secondary text-sm">Cancelar</button>
+        </div>
+      )}
     </div>
   );
 }

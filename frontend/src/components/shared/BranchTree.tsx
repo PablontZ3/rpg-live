@@ -1,0 +1,69 @@
+'use client';
+
+import { ReactNode } from 'react';
+import { Branch, WorldTree } from '@/lib/types';
+
+interface BranchTreeProps {
+  tree: WorldTree;
+  /** La elegida o, sin `onPick`, la de esta partida */
+  current: string;
+  onPick?: (id: string) => void;
+}
+
+const games = (n: number) => (n === 0 ? 'nadie juega en ella ahora' : n === 1 ? 'una partida' : `${n} partidas`);
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Las ramas del mundo público, cada una colgando de la que salió, con lo que las separó */
+export function BranchTree({ tree: { branches, merged }, current, onPick }: BranchTreeProps) {
+  const nameOf = (id: string | null) => branches.find((b) => b.id === id)?.name ?? 'otra';
+
+  const most = Math.max(...branches.map((b) => b.campaigns));
+  const busiest = branches.length > 1 && most > 0 && branches.filter((b) => b.campaigns === most).length === 1 ? branches.find((b) => b.campaigns === most)?.id : null;
+
+  function card(branch: Branch): ReactNode {
+    const isCurrent = branch.id === current;
+    // Lo que la separa de la otra, y de las que han salido de ella
+    const facts = new Map([
+      ...branches.filter((b) => b.parentId === branch.id).flatMap((b) => b.splits.map((s): [string, string] => [s.subjectName, s.there])),
+      ...branch.splits.map((s): [string, string] => [s.subjectName, s.here]),
+    ]);
+    const body = (
+      <>
+        <span className={`block ${isCurrent ? 'text-gold-500' : 'text-parchment-300'}`}>{branch.name}</span>
+        <span className="block text-xs text-parchment-500">{[!onPick && isCurrent ? 'la vuestra' : null, branch.id === busiest ? 'la más jugada' : null, games(branch.campaigns)].filter(Boolean).join(' · ')}</span>
+        {[...facts].map(([name, fact]) => <span key={name} className="block text-sm text-arcane-400 mt-1">{capital(name)}: {fact}</span>)}
+        {isCurrent && branch.recent.length > 0 && (
+          <span className="block text-xs text-parchment-500 mt-2 space-y-1">
+            <span className="block">Lo último que ha pasado{branch.parentId ? ' solo en ella' : ''}:</span>
+            {branch.recent.map((text, i) => <span key={i} className="block pl-3">{text}</span>)}
+          </span>
+        )}
+      </>
+    );
+    const look = `block w-full text-left p-3 rounded-sm border ${isCurrent ? 'border-gold-500 bg-stone-800' : 'border-stone-600'}`;
+    return onPick
+      ? <button type="button" aria-pressed={isCurrent} onClick={() => onPick(branch.id)} className={`${look} hover:border-gold-500`}>{body}</button>
+      : <div className={look}>{body}</div>;
+  }
+
+  function level(parentId: string | null): ReactNode {
+    const children = branches.filter((b) => b.parentId === parentId);
+    if (children.length === 0) return null;
+    return (
+      <ul className={parentId === null ? '' : 'ml-3 pl-3 mt-2 border-l-2 border-stone-600 space-y-2'}>
+        {children.map((b) => <li key={b.id}>{card(b)}{level(b.id)}</li>)}
+      </ul>
+    );
+  }
+
+  return (
+    <div className="space-y-3">
+      {level(null)}
+      {merged.length > 0 && !onPick && (
+        <ul className="text-xs text-parchment-500 space-y-1">
+          {merged.map((m) => <li key={m.id}>El {new Date(m.mergedAt).toLocaleDateString('es', { day: 'numeric', month: 'long' })} se unieron dos ramas que chocaban por {m.subjectName}. Todo siguió en «{nameOf(m.intoId)}».</li>)}
+        </ul>
+      )}
+    </div>
+  );
+}

@@ -7,16 +7,18 @@ const read = (type: string) => JSON.parse(readFileSync(join(__dirname, '../../co
 
 /** `a` y `b` juegan en el mundo público; `p`, en uno privado */
 function setUp() {
+  const campaigns: Record<string, any> = Object.fromEntries(['a', 'b', 'p'].map((id) => [id, { id, sharedWorld: id !== 'p', branchId: 'main' }]));
   const rows: any[] = [];
   const fits = (row: any, where: any): boolean =>
     Object.entries(where).every(([key, value]: [string, any]) => (key === 'OR' ? value.some((w: any) => fits(row, w)) : value?.has ? row[key].includes(value.has) : row[key] === value));
   const prisma: any = {
-    campaign: { findUniqueOrThrow: async ({ where: { id } }: any) => ({ id, sharedWorld: id !== 'p' }) },
+    campaign: { findUniqueOrThrow: async ({ where }: any) => campaigns[where.id] },
     campaignPlace: {
       findMany: async ({ where }: any) => rows.filter((r) => fits(r, where)),
       count: async ({ where }: any) => rows.filter((r) => fits(r, where)).length,
       create: async ({ data }: any) => rows.push({ id: `l${rows.length}`, createdAt: new Date(), updatedAt: new Date(), ...data }),
-      updateMany: async ({ where, data }: any) => { const found = rows.filter((r) => fits(r, where)); found.forEach((r) => Object.assign(r, data)); return { count: found.length }; },
+      findFirst: async ({ where }: any) => rows.find((r) => fits(r, where)) ?? null,
+      update: async ({ where, data }: any) => Object.assign(rows.find((r) => fits(r, where)), data),
       deleteMany: async ({ where }: any) => { const i = rows.findIndex((r) => fits(r, where)); if (i >= 0) rows.splice(i, 1); return { count: i >= 0 ? 1 : 0 }; },
     },
   };
@@ -29,7 +31,7 @@ function setUp() {
   const service = new PlacesService(prisma, new WorldService({ findAll: read } as any), access, lock, { emit: jest.fn() } as any);
   const put = (campaign: string, extra: object = {}) => service.create(campaign, `m${campaign}`, { name: 'Aldea Mía', kind: 'hamlet', x: 47, y: 70, text: '', shared: false, ...extra });
   const seen = async (campaign: string) => (await service.list(campaign, 'x')).map((p) => p.name);
-  return { service, rows, put, seen };
+  return { service, campaigns, rows, put, seen };
 }
 
 describe('los lugares de los másteres', () => {
@@ -50,6 +52,21 @@ describe('los lugares de los másteres', () => {
     await put('p', { shared: true });
     expect(rows[0]).toMatchObject({ shared: false, branches: [] });
     expect([await seen('p'), await seen('a')]).toEqual([['Aldea Mía'], []]);
+  });
+
+  it('lo compartido lo ve solo su rama, y al cambiarlo sigue en todas en las que está', async () => {
+    const { service, campaigns, rows, put, seen } = setUp();
+    campaigns.b.branchId = 'otra';
+    await put('b', { shared: true });
+    expect(rows[0].branches).toEqual(['otra']);
+    expect([await seen('b'), await seen('a')]).toEqual([['Aldea Mía'], []]);
+    rows[0].branches = ['otra', 'main']; // se han unido
+    const change = (shared: boolean) => service.update('b', 'mb', rows[0].id, { name: 'Aldea Nuestra', kind: 'village', x: 0, y: 0, shared });
+    await change(true);
+    expect(await seen('a')).toEqual(['Aldea Nuestra']);
+    await change(false);
+    expect([await seen('b'), await seen('a')]).toEqual([['Aldea Nuestra'], []]);
+    expect(rows[0].branches).toEqual([]);
   });
 
   it('no se pone en el mar, fuera del mapa ni encima de otro', async () => {

@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { WorldService } from '../world/world.service';
+import { BranchesService } from './branches.service';
 import { ChronicleService } from './chronicle.service';
 
 const read = (type: string) => JSON.parse(readFileSync(join(__dirname, '../../content', `${type}.json`), 'utf-8'));
@@ -10,17 +11,43 @@ const HOUR = 3_600_000;
 /** Tres campañas en memoria: `a` y `b` en el mundo público, y `p` en uno privado. Cada una con su máster (`ma`…) y su jugador (`ja`…) */
 function setUp() {
   const campaigns: Record<string, any> = {
-    a: { sharedWorld: true, worldX: 43, worldY: 66, worldZ: 0 },
-    b: { sharedWorld: true, worldX: 43, worldY: 66, worldZ: 0 },
-    p: { sharedWorld: false, worldX: 43, worldY: 66, worldZ: 0 },
+    a: { sharedWorld: true, branchId: 'main', playingSince: null, worldX: 43, worldY: 66, worldZ: 0 },
+    b: { sharedWorld: true, branchId: 'main', playingSince: null, worldX: 43, worldY: 66, worldZ: 0 },
+    p: { sharedWorld: false, branchId: 'main', playingSince: null, worldX: 43, worldY: 66, worldZ: 0 },
   };
   const deeds: any[] = [];
   const news: any[] = [];
   const told: Record<string, string[]> = {};
-  const fits = (row: any, where: any) => Object.entries(where).every(([key, value]) => row[key] === value);
+  const branches: any[] = [];
+  const places: any[] = [];
+  for (const id of Object.keys(campaigns)) Object.assign(campaigns[id], { id, code: id });
+  const fits = (row: any, where: any): boolean => Object.entries(where).every(([key, value]: [string, any]) =>
+    key === 'OR' ? value.some((w: any) => fits(row, w))
+    : key === 'NOT' ? !fits(row, value)
+    : value?.has !== undefined ? row[key].includes(value.has)
+    : value?.in ? value.in.includes(row[key])
+    : value?.notIn ? !value.notIn.includes(row[key])
+    : value?.not !== undefined ? (row[key] ?? null) !== value.not
+    : (row[key] ?? null) === value);
+  const change = (rows: any[], { where, data }: any) => {
+    for (const row of rows.filter((r) => fits(r, where))) for (const [key, value] of Object.entries<any>(data)) row[key] = value?.push ? [...row[key], value.push] : value;
+  };
   const newest = () => [...deeds].reverse();
   const prisma: any = {
-    campaign: { findUniqueOrThrow: async ({ where }: any) => campaigns[where.id] },
+    campaign: {
+      findUniqueOrThrow: async ({ where }: any) => campaigns[where.id],
+      findMany: async ({ where }: any) => Object.values(campaigns).filter((c) => fits(c, where)),
+      update: async (args: any) => change(Object.values(campaigns), args),
+      updateMany: async (args: any) => change(Object.values(campaigns), args),
+      groupBy: async () => [],
+    },
+    branch: {
+      create: async ({ data }: any) => { branches.push({ mergedIntoId: null, createdAt: new Date(), ...data }); },
+      findMany: async ({ where }: any) => branches.filter((b) => fits(b, where)),
+      update: async (args: any) => change(branches, args),
+      updateMany: async (args: any) => change(branches, args),
+      delete: async ({ where }: any) => { branches.splice(branches.findIndex((b) => fits(b, where)), 1); },
+    },
     campaignMember: {
       findMany: async ({ where }: any) => {
         const id = where.campaignId;
@@ -29,11 +56,13 @@ function setUp() {
       },
     },
     quest: { count: async () => 1 },
+    campaignPlace: { updateMany: async (args: any) => change(places, args) },
     deed: {
-      findMany: async ({ where }: any) => newest().filter((d) => fits(d, where)),
+      findMany: async ({ where }: any) => newest().filter((d) => fits(d, where)).map((d) => ({ ...d, branches: [...d.branches] })),
+      updateMany: async (args: any) => change(deeds, args),
       findFirst: async ({ where }: any) => newest().find((d) => fits(d, where)) ?? null,
       count: async ({ where }: any) => deeds.filter((d) => fits(d, where)).length,
-      create: ({ data }: any) => { const deed = { id: `d${deeds.length}`, createdAt: new Date(), questId: null, ...data, worldX: data.worldX ?? null, worldY: data.worldY ?? null }; deeds.push(deed); return deed; },
+      create: ({ data }: any) => { const deed = { id: `d${deeds.length}`, createdAt: new Date(), ...data, questId: data.questId ?? null, rulesId: data.rulesId ?? null, worldX: data.worldX ?? null, worldY: data.worldY ?? null }; deeds.push(deed); return deed; },
       deleteMany: async ({ where }: any) => { const i = deeds.findIndex((d) => fits(d, where)); if (i >= 0) deeds.splice(i, 1); return { count: i >= 0 ? 1 : 0 }; },
     },
     deedNews: {
@@ -42,7 +71,7 @@ function setUp() {
       create: ({ data }: any) => { news.push(data); return data; },
     },
     gameEvent: { create: ({ data }: any) => { (told[data.campaignId] ??= []).push(data.text); return data; } },
-    $transaction: (steps: unknown[]) => Promise.all(steps),
+    $transaction: (steps: any) => (typeof steps === 'function' ? steps(prisma) : Promise.all(steps)),
   };
   const access: any = {
     assertMaster: async ({ id }: any, user: string) => { if (user !== `m${id}`) throw new Error('no es el máster'); return { code: id }; },
@@ -50,9 +79,15 @@ function setUp() {
     assertNotFinished: async () => undefined,
   };
   const lock: any = { chronicle: (_id: string, action: () => unknown) => action() };
-  const service = new ChronicleService(prisma, content, { worldOf: async () => new WorldService(content).world } as any, access, lock, { emit: jest.fn() } as any);
+  const worlds = new WorldService(content);
+  const service = new ChronicleService(prisma, content, { worldOf: async () => worlds.world } as any, access, lock, { emit: jest.fn() } as any, new BranchesService(prisma, content, worlds));
   const kill = (campaign: string, extra: object = {}) => service.record(campaign, `m${campaign}`, { text: 'El rey ha muerto en su trono', subjectId: 'figure:rodrik', outcomeId: 'dies', characterIds: [`c${campaign}`], ...extra });
-  return { service, campaigns, deeds, told, kill };
+  /** Lo que le hace una campaña a alguien; el rey Rodrik, si no se dice otro */
+  const act = (campaign: string, outcomeId: string, extra: object = {}): Promise<any> => service.record(campaign, `m${campaign}`, { text: 'Algo grande ha pasado hoy', subjectId: 'figure:rodrik', outcomeId, characterIds: [], ...extra });
+  /** Lo mismo, contestando a la pregunta si choca */
+  const answer = async (campaign: string, clash: 'after' | 'instead', outcomeId: string, extra: object = {}) => act(campaign, outcomeId, { ...extra, clash, clashWith: (await act(campaign, outcomeId, extra)).clash.deedId });
+  const playing = (...ids: string[]) => ids.forEach((id) => { campaigns[id].playingSince = new Date(Date.now() - HOUR); });
+  return { service, campaigns, deeds, branches, places, told, kill, act, answer, playing };
 }
 
 describe('la crónica entre campañas', () => {
@@ -80,7 +115,7 @@ describe('la crónica entre campañas', () => {
   it('los jugadores solo reciben lo suyo y lo que su máster les cuenta', async () => {
     const { service, deeds, told, kill } = setUp();
     await kill('a');
-    expect(await service.read('b', 'jb')).toEqual({ own: [], told: [], master: null });
+    expect(await service.read('b', 'jb')).toEqual({ own: [], told: [], ruler: { territory: 'Valtoria', name: 'el emperador Aurelio XII', isNew: false }, master: null });
     await service.tell('b', 'mb', deeds[0].id);
     expect((await service.read('b', 'jb')).told).toHaveLength(1);
     expect(told.b[0]).toContain('Héroe a');
@@ -132,5 +167,174 @@ describe('la crónica entre campañas', () => {
     await expect(service.withdraw('b', 'mb', deeds[0].id)).rejects.toThrow('ya no está');
     await service.withdraw('a', 'ma', deeds[0].id);
     expect(deeds).toEqual([]);
+  });
+});
+
+describe('las ramas del mundo público', () => {
+  it('sin jugar a la vez no hay ramas: lo que hizo otro es el pasado', async () => {
+    const { campaigns, branches, act } = setUp();
+    await act('a', 'dies');
+    campaigns.b.playingSince = new Date(Date.now() + 1000); // se sienta a jugar después
+    await expect(act('b', 'saved')).rejects.toThrow('la muerte del rey Rodrik');
+    expect(branches).toEqual([]);
+  });
+
+  it('jugando a la vez, si chocan se pregunta antes, y al dividirse cada una sigue con lo suyo', async () => {
+    const { service, campaigns, deeds, told, playing, act, answer } = setUp();
+    playing('a', 'b');
+    await act('a', 'saved', { subjectId: 'place:valtor' });
+    await act('a', 'dies');
+    const asked = await act('b', 'saved');
+    expect(asked.clash).toMatchObject({ deedId: 'd1', canFollow: false });
+    expect(deeds).toHaveLength(2);
+
+    await answer('b', 'instead', 'saved');
+    expect(campaigns.b.branchId).not.toBe('main');
+    const outcomes = async (id: string) => (await service.read(id, `m${id}`)).master!.world.map((d) => `${d.subjectId} ${d.outcomeId}`);
+    expect(await outcomes('a')).toEqual(['figure:rodrik dies', 'place:valtor saved']);
+    expect(await outcomes('b')).toEqual(['figure:rodrik saved', 'place:valtor saved']);
+    expect(told.b[0]).toContain('la muerte del rey Rodrik');
+
+    // Desde entonces, lo de una no llega a la otra
+    await act('a', 'ruined', { subjectId: 'place:arcos' });
+    expect(await outcomes('b')).toHaveLength(2);
+    const { tree } = (await service.read('b', 'mb')).master!;
+    expect(tree!.branches.map((b) => [b.name, b.splits])).toEqual([
+      ['Mundo original', []],
+      ['La salvación del rey Rodrik el Joven', [{ subjectName: 'el rey Rodrik el Joven', here: 'se salva', there: 'muere' }]],
+    ]);
+  });
+
+  it('se unen cuando dejan de chocar, y cada una recibe lo de la otra', async () => {
+    const { service, campaigns, branches, playing, act, answer } = setUp();
+    playing('a', 'b');
+    await act('a', 'dies');
+    await answer('b', 'instead', 'saved');
+    await act('b', 'ruined', { subjectId: 'place:arcos' });
+    expect((await act('b', 'dies')).message).toContain('vuelven a ser una');
+    expect(campaigns.b.branchId).toBe('main');
+    expect(branches[0].mergedIntoId).toBe('main');
+    expect((await service.read('a', 'ma')).master!.world.map((d) => d.subjectId)).toContain('place:arcos');
+  });
+
+  it('los lugares compartidos siguen en las dos al separarse, y al unirse se juntan', async () => {
+    const { campaigns, places, playing, act, answer } = setUp();
+    places.push({ id: 'viejo', shared: true, branches: ['main'] }, { id: 'suyo', shared: false, branches: [] });
+    playing('a', 'b');
+    await act('a', 'dies');
+    await answer('b', 'instead', 'saved');
+    const fresh = campaigns.b.branchId;
+    expect(places.map((p) => p.branches)).toEqual([['main', fresh], []]);
+    places.push({ id: 'nuevo', shared: true, branches: [fresh] });
+    await act('b', 'dies');
+    expect(places.map((p) => p.branches)).toEqual([['main', fresh], [], [fresh, 'main']]);
+  });
+
+  it('también se unen al retirar lo que las separaba', async () => {
+    const { service, campaigns, deeds, playing, act, answer } = setUp();
+    playing('a', 'b');
+    await act('a', 'dies');
+    await answer('b', 'instead', 'saved');
+    await service.withdraw('a', 'ma', deeds[0].id);
+    expect(campaigns.b.branchId).toBe('main');
+  });
+
+  it('quien hace lo mismo que ya pasó en otra rama entra en ella, sin abrir otra', async () => {
+    const { campaigns, branches, playing, act, answer } = setUp();
+    campaigns.c = { ...campaigns.a, id: 'c', code: 'c' };
+    playing('a', 'b', 'c');
+    await act('a', 'dies');
+    await answer('b', 'instead', 'saved');
+    expect((await answer('c', 'instead', 'saved')).message).toContain('Ya había una rama');
+    expect(campaigns.c.branchId).toBe(campaigns.b.branchId);
+    expect(branches).toHaveLength(1);
+  });
+
+  it('hacer lo mismo a la vez no divide nada, y lo que ya se ha contado es pasado', async () => {
+    const { service, branches, deeds, playing, act } = setUp();
+    playing('a', 'b');
+    await act('a', 'dies');
+    expect((await act('b', 'dies')).message).toContain('dos versiones');
+    await act('a', 'falls', { subjectId: 'figure:ysolda' });
+    await service.tell('b', 'mb', deeds[2].id);
+    expect((await act('b', 'rises', { subjectId: 'figure:ysolda' })).clash).toBeUndefined();
+    expect(branches).toEqual([]);
+  });
+
+  it('si puede ir detrás, el máster elige que pasó después y no se divide', async () => {
+    const { branches, playing, act, answer } = setUp();
+    playing('a', 'b');
+    await act('a', 'falls');
+    expect((await act('b', 'saved')).clash.canFollow).toBe(true);
+    await answer('b', 'after', 'saved');
+    expect(branches).toEqual([]);
+  });
+
+  it('cada rama tiene su rey, y con dos distintos no se unen', async () => {
+    const { service, campaigns, deeds, playing, act, answer } = setUp();
+    Object.assign(campaigns.a, { worldX: 68, worldY: 81 });
+    Object.assign(campaigns.b, { worldX: 68, worldY: 81 });
+    playing('a', 'b');
+    const ruler = async (id: string) => (await service.read(id, `j${id}`)).ruler!.name;
+    expect(await ruler('a')).toBe('el rey Rodrik el Joven');
+    await act('a', 'dies');
+    expect(await ruler('a')).toBeNull();
+    const crown = (subjectName: string) => ({ subjectId: undefined, subjectName, subjectKind: 'person', rulesId: 'castrania' });
+    await act('a', 'rises', crown('Marta la Roja'));
+    expect(await ruler('a')).toBe('Marta la Roja');
+    expect(await ruler('b')).toBe('el rey Rodrik el Joven'); // no le cambia el rey a mitad de partida
+
+    await act('b', 'dies');
+    await answer('b', 'instead', 'rises', crown('Tomás el Manco'));
+    expect([await ruler('a'), await ruler('b')]).toEqual(['Marta la Roja', 'Tomás el Manco']);
+    expect((await service.read('b', 'mb')).master!.tree!.branches[1].splits).toEqual([{ subjectName: 'Quién gobierna Castrania', here: 'Tomás el Manco', there: 'Marta la Roja' }]);
+    // Al caer uno, queda el otro en las dos
+    await act('b', 'dies', { subjectId: deeds.find((d) => d.subjectName === 'Tomás el Manco').subjectId });
+    expect(campaigns.b.branchId).toBe('main');
+    campaigns.b.playingSince = null;
+    expect(await ruler('b')).toBe('Marta la Roja');
+  });
+
+  it('al volver, el máster ve lo que cambió mientras no jugaban, y nada de lo que pasa ya jugando', async () => {
+    const { service, campaigns, deeds, act } = setUp();
+    await act('a', 'saved', { subjectId: 'place:arcos' });
+    await act('a', 'dies');
+    await act('a', 'falls', { subjectId: 'figure:ysolda' });
+    deeds.forEach((d, i) => { d.createdAt = new Date(Date.now() - (3 - i) * HOUR); });
+    Object.assign(campaigns.b, { awaySince: new Date(Date.now() - 2.5 * HOUR), playingSince: new Date(Date.now() - 1.5 * HOUR) });
+    expect((await service.read('b', 'mb')).master!.meanwhile.map((d) => d.id)).toEqual(['d1']);
+    campaigns.b.playingSince = null; // aún en pausa: también lo último
+    expect((await service.read('b', 'mb')).master!.meanwhile.map((d) => d.id)).toEqual(['d2', 'd1']);
+  });
+
+  it('si lo de mientras no jugaban rompe su historia, sigue en una rama donde no pasó, y se une si allí también pasa', async () => {
+    const { service, campaigns, act } = setUp();
+    await act('a', 'dies');
+    Object.assign(campaigns.b, { awaySince: new Date(Date.now() - HOUR), playingSince: new Date(Date.now() + 1000) });
+    await expect(act('b', 'saved')).rejects.toThrow('Mientras no jugabais');
+    await service.deny('b', 'mb', 'd0');
+    const { tree, meanwhile } = (await service.read('b', 'mb')).master!;
+    expect([tree!.branches[1].name, tree!.branches[1].splits, meanwhile]).toEqual(['Todo sigue igual para el rey Rodrik el Joven', [{ subjectName: 'el rey Rodrik el Joven', here: 'sigue como estaba', there: 'muere' }], []]);
+    expect((await service.read('b', 'jb')).own).toEqual([]);
+    await act('b', 'dies');
+    expect(campaigns.b.branchId).toBe('main');
+  });
+
+  it('lo que ya conocían o se ha contado no se puede dejar fuera', async () => {
+    const { service, campaigns, act } = setUp();
+    await act('a', 'dies');
+    campaigns.b.playingSince = new Date(Date.now() + 1000);
+    await expect(service.deny('b', 'mb', 'd0')).rejects.toThrow('ya forma parte');
+    campaigns.b.awaySince = new Date(Date.now() - HOUR);
+    await service.tell('b', 'mb', 'd0');
+    await expect(service.deny('b', 'mb', 'd0')).rejects.toThrow('ya forma parte');
+  });
+
+  it('un mundo privado nunca se divide', async () => {
+    const { playing, branches, act } = setUp();
+    playing('a', 'p');
+    await act('a', 'dies');
+    await act('p', 'saved');
+    expect(branches).toEqual([]);
   });
 });

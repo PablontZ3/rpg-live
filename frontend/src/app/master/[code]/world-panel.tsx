@@ -122,8 +122,8 @@ export function WorldPanel({ campaignId, position, blocked, places, isShared, fi
             <div className="mr-auto">
               <p className="text-parchment-100 first-letter:uppercase">{seen.target.text}</p>
               {seen.target.about && <p className="text-sm text-parchment-300">{seen.target.about}</p>}
-              {put && !put.isOwn && <p className="text-xs text-parchment-500">Lo ha puesto otra partida del mundo público.</p>}
-              {put?.isOwn && <p className="text-xs text-parchment-500">{put.shared ? 'Es vuestro, y lo ven las demás partidas del mundo público.' : 'Es vuestro, y solo se ve en esta partida.'}</p>}
+              {put && !put.isOwn && <p className="text-xs text-parchment-500">Lo ha puesto otra partida de vuestra rama del mundo.</p>}
+              {put?.isOwn && <p className="text-xs text-parchment-500">{put.shared ? 'Es vuestro, y lo ven las demás partidas de vuestra rama del mundo.' : 'Es vuestro, y solo se ve en esta partida.'}</p>}
             </div>
             <button type="button" onClick={() => look(null)} aria-label="Quitar la marca" className="text-xl leading-none text-parchment-700 hover:text-parchment-300">×</button>
           </div>

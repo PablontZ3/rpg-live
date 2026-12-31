@@ -29,7 +29,7 @@ de combate.
 - **16 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat, Aasimar, Firbolg, Tabaxi, Hombre Lagarto, Mestizo de Bestia
 - **24 trasfondos**, que suman atributos y cambian el equipo inicial
 - **31 orígenes y 24 creencias** del mundo de Velmara, solo como historia
-- **29 personajes y grupos conocidos** del mundo, y 11 cosas que les pueden pasar en la crónica
+- **29 personajes y grupos conocidos** del mundo, y 12 cosas que les pueden pasar en la crónica
 - **Personalización**: 77 retratos, 13 colores, 25 títulos (algunos se consiguen al subir de nivel) y 30 rasgos, sin efecto en las reglas
 - **117 enemigos**, cada uno con su nivel y su icono, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
 - **290 objetos** en 7 categorías: 102 armas, 50 armaduras, 61 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros
@@ -37,9 +37,9 @@ de combate.
 - **43 estados alterados**, **8 tiendas** y **69 recetas**
 - **10 aventuras preparadas**, de seis escenas, una para uno o dos jugadores y otra con duelos entre ellos, para dirigir sin escribir nada, con un mapa para cada combate y compañeros para quien juega a solas o en pareja
 
-**Mapa del mundo** (`world/` y `campaigns/position.*`): el máster coloca al grupo en Velmara, elige adónde va y ve la ruta y los días, a caballo, a pie o en barco. Los jugadores ven dónde están. Al preparar un combate sale solo el mapa de ese lugar, y si vuelven, el mismo. Hay 105 pueblos, aldeas, posadas, torres y ruinas entre las ciudades, y cada máster puede poner los suyos, para su partida o para todo el mundo público (`campaigns/places.*`).
+**Mapa del mundo** (`world/` y `campaigns/position.*`): el máster coloca al grupo en Velmara, elige adónde va y ve la ruta y los días, a caballo, a pie o en barco. Los jugadores ven dónde están. Al preparar un combate sale solo el mapa de ese lugar, y si vuelven, el mismo. Hay 105 pueblos, aldeas, posadas, torres y ruinas entre las ciudades, y cada máster puede poner los suyos, para su partida o para las de su rama del mundo público (`campaigns/places.*`).
 
-**Crónica** (`world/chronicle.rules.ts` y `campaigns/chronicle.*`): una campaña se juega en el mundo público o en uno privado. El máster apunta lo que cambia el mundo, y en el público las demás partidas lo oyen: cerca, con nombres; lejos, tarde y como un rumor que describe a los personajes.
+**Crónica** (`world/chronicle.rules.ts` y `campaigns/chronicle.*`): una campaña se juega en el mundo público o en uno privado. El máster apunta lo que cambia el mundo, y en el público las demás partidas lo oyen: cerca, con nombres; lejos, tarde y como un rumor que describe a los personajes. Si dos partidas hacen a la vez cosas que chocan, el mundo público se divide en ramas, y se unen cuando dejan de chocar (`world/branches.rules.ts` y `campaigns/branches.*`).
 
 **Núcleo de combate** (`combat/`): El motor está dividido en servicios especializados:
 - `combat.formulas.ts` — Funciones puras (d20, daño, XP, maxHp, maxResource)

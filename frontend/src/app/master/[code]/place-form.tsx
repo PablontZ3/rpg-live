@@ -44,7 +44,7 @@ export function PlaceForm({ draft, onDraft, isShared, busy, onSave, onCancel }: 
         <span>Qué tiene de particular (opcional). Los jugadores lo leen al tocarlo</span>
         <input value={draft.text} maxLength={200} onChange={(e) => set({ text: e.target.value })} placeholder="El molino gira aunque no haya viento." className={field} />
       </label>
-      {isShared && <p className="text-sm text-parchment-500">¿Quién lo verá? Si lo compartes, saldrá también en el mapa de las demás partidas del mundo público, sin decir de quién es.</p>}
+      {isShared && <p className="text-sm text-parchment-500">¿Quién lo verá? Si lo compartes, saldrá también en el mapa de las demás partidas de vuestra rama del mundo público, sin decir de quién es.</p>}
       <div className="flex flex-wrap gap-2">
         {isShared && <button type="button" disabled={!isReady} onClick={() => onSave(true)} className="btn-secondary text-sm disabled:opacity-40">Compartirlo con todos</button>}
         <button type="button" disabled={!isReady} onClick={() => onSave(false)} className={`${isShared ? 'btn-secondary' : 'btn-primary'} text-sm disabled:opacity-40`}>{isShared ? 'Solo en esta partida' : 'Guardar'}</button>

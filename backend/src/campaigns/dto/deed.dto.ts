@@ -25,6 +25,10 @@ export class RecordDeedDto {
   @IsString()
   outcomeId: string;
 
+  /** Territorio que pasa a gobernar, si el desenlace es subir al poder */
+  @IsOptional() @IsString()
+  rulesId?: string;
+
   /** Lugar del mapa donde pasó. Sin él, en el lugar al que le pasa o donde está el grupo */
   @IsOptional() @IsString()
   placeId?: string;
@@ -34,4 +38,12 @@ export class RecordDeedDto {
 
   @IsOptional() @IsString()
   questId?: string;
+
+  /** Si choca con lo que otra partida ha hecho a la vez: pasó después de eso, o en su lugar y el mundo se divide */
+  @IsOptional() @IsIn(['after', 'instead'])
+  clash?: 'after' | 'instead';
+
+  /** La hazaña de la otra partida que vio el máster al contestar. Si ya hay otra más nueva, se le vuelve a preguntar */
+  @IsOptional() @IsString()
+  clashWith?: string;
 }

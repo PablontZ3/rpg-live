@@ -34,7 +34,7 @@ const TUTORIALS = {
     chapter: 'dirigir',
     steps: [
       { target: 'create-campaign', title: 'Dirige tu propia partida', text: 'Crea una campaña y serás su máster. Puede salir en la lista de «Unirse» hasta que empieza, o que solo se entre con el código. También puedes ponerle contraseña.' },
-      { target: 'create-campaign', title: 'En qué mundo se juega', text: 'En el mundo público, lo importante que haga tu grupo se oirá en las demás partidas, y tú recibirás noticias de las suyas. En el privado, el mundo es solo vuestro.' },
+      { target: 'create-campaign', title: 'En qué mundo se juega', text: 'En el mundo público, lo importante que haga tu grupo se oirá en las demás partidas, y tú recibirás noticias de las suyas. Si se ha dividido en ramas, eliges una; la más jugada va marcada. En el privado, el mundo es solo vuestro.' },
       { title: 'Comparte el código', text: 'Cada campaña tiene un código, como DRAGON-7248. Quien lo escriba en «Unirse» entra en tu sala de espera.' },
       { title: 'Los botones de cada campaña', text: '«Entrar» abre tu panel de máster. «Cerrar» impide que se una más gente, sin echar a nadie. «Editar» guarda los cambios sola.' },
     ],
@@ -197,7 +197,7 @@ const TUTORIALS = {
       { target: 'm-check', title: 'Pedir una tirada', text: '¿Consiguen abrir la puerta? Elige atributo, dificultad y quién tira. Puedes esconder la dificultad, o que solo vean la tirada quienes la hacen.' },
       { target: 'm-quests', title: 'Misiones', text: 'Apunta los objetivos y su recompensa. Se entrega al completarlas, a quien esté conectado.' },
       { target: 'm-world', title: 'Mundo', text: 'Coloca al grupo en el mapa buscando una ciudad o tocando un punto. Después, elige adónde van: ves la ruta y los días, y puedes dejarlos a medio camino. También puedes poner lugares vuestros. Los jugadores ven dónde están.' },
-      { target: 'm-chronicle', title: 'La crónica', text: 'Cuando el grupo cambie el mundo, como al derrocar a un rey, apúntalo aquí. En el mundo público lo oirán otras partidas, y tú eliges qué noticias suyas cuentas a tus jugadores.' },
+      { target: 'm-chronicle', title: 'La crónica', text: 'Cuando el grupo cambie el mundo, como al derrocar a un rey, apúntalo aquí. En el mundo público lo oirán otras partidas, y tú eliges qué noticias suyas cuentas a tus jugadores. Si choca con lo que otra hace a la vez, el mundo se divide en dos ramas.' },
       { target: 'm-encounter', title: 'Encuentro', text: 'Prepara un combate: quién lucha, contra qué enemigos y dónde empieza cada uno. También combates entre jugadores.' },
       { target: 'm-combat', title: 'Combate activo', text: 'Mientras dura, ajustas la vida, pones estados, ves el mapa y llevas a tus NPC.' },
       { target: 'm-players', title: 'Jugadores', text: 'Pulsa un nombre para abrir su ficha y darle oro, experiencia u objetos. En una pantalla ancha los tienes siempre a la vista, igual que el chat y los dados.' },
