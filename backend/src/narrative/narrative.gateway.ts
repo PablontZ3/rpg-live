@@ -46,6 +46,8 @@ export class NarrativeGateway implements OnGatewayConnection {
   /** Algo que narra el propio juego, como un descanso: ya está guardado */
   @OnEvent('narrative.raised')
   handleRaised({ campaignCode, event }: { campaignCode: string; event: GameEvent }) {
+    const [first] = event.recipientIds ?? []; // solo para algunos, como un aviso al máster
+    if (first) return this.rooms.emitToAudience({ code: campaignCode, masterId: first }, event.recipientIds, '/narrative', 'narrative_event', event);
     this.server.to(this.rooms.campaignRoom(campaignCode)).emit('narrative_event', event);
   }
 

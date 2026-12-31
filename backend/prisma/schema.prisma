@@ -501,6 +501,7 @@ model Deed {
   subjectKind String // "person" | "group" | "place" | "thing"
   outcomeId   String // qué le pasó (content/outcomes.json)
   rulesId     String? // territorio que pasa a gobernar, si con esto sube al trono
+  ruledId     String? // el que gobernó en una rama que se unió a otra donde el trono lo tenía alguien: ya no cuenta, pero echó al de siempre
   worldX      Float? // dónde; null = no se sabe
   worldY      Float?
   heroes      Json // quiénes lo hicieron, como eran entonces (Hero[]): el personaje puede cambiar o borrarse

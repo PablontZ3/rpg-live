@@ -78,7 +78,7 @@ export class ChronicleService {
     // Lo que cambió desde que lo dejaron hasta que volvieron: ya es su pasado, y su máster debe saberlo
     const { awaySince, playingSince } = campaign;
     const meanwhile = awaySince ? entries.filter((e) => !e.isOwn && !e.isTold && !this.outcome(e.outcomeId)?.denies && e.createdAt >= awaySince && !(playingSince && e.createdAt >= playingSince)).map(({ id, text, where }) => ({ id, text, where })) : [];
-    const rulers = map.data.territories.filter((t) => settled.some((d) => d.rulesId === t.id || d.subjectId === `figure:${this.usualRuler(t.id)?.id}`)).map((t) => this.rulerIn(settled, t.id, t.name));
+    const rulers = map.data.territories.filter((t) => settled.some((d) => d.rulesId === t.id || d.ruledId === t.id || d.subjectId === `figure:${this.usualRuler(t.id)?.id}`)).map((t) => this.rulerIn(settled, t.id, t.name));
     // Lo que le pasó antes a alguien de quien este grupo ya ha apuntado algo no es noticia: su historia dice otra cosa
     const isOutdated = (e: { subjectId: string; createdAt: Date }) => own.some((d) => d.subjectId === e.subjectId && d.createdAt >= e.createdAt);
     const tree = campaign.sharedWorld ? { branchId: campaign.branchId, ...(await this.branches.tree()) } : null;
@@ -127,7 +127,7 @@ export class ChronicleService {
             worldX: at?.x, worldY: at?.y, heroes: heroes as unknown as Prisma.InputJsonValue,
           },
         });
-        const merges = shared ? await this.branches.settle(tx, isSplit ? branch : undefined) : [];
+        const merges = shared ? await this.branches.settle(tx, campaignId, isSplit ? branch : undefined) : [];
         const split = isSplit ? ` En ese momento el mundo se parte en dos. En la otra rama, lo que se cuenta es ${clash.said}. Esta es la vuestra.` : '';
         const event = await tx.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: `Vuestra hazaña entra en la crónica de ${world.data.name}. ${text}${split}` } });
         return { deed, event, merges, isBranched: isSplit && !merges.some((m) => m.from === branch) };
@@ -152,7 +152,7 @@ export class ChronicleService {
       const merges = await this.prisma.$transaction(async (tx) => {
         const { count } = await tx.deed.deleteMany({ where: { id: deedId, campaignId } });
         if (count === 0) throw new NotFoundException('Esa hazaña ya no está en vuestra crónica.');
-        return this.branches.settle(tx); // puede que fuera lo único que separaba dos ramas
+        return this.branches.settle(tx, campaignId); // puede que fuera lo único que separaba dos ramas
       }, { timeout: 20_000 });
       this.announce(code);
       this.announceMerges(merges, code);
@@ -186,7 +186,7 @@ export class ChronicleService {
         await tx.deed.create({
           data: { campaignId, shared: true, branches: [branch], text: `En esta rama no ha pasado: ${deed.text}`, outcomeId: outcome.id, subjectId, subjectName, subjectKind, worldX, worldY, heroes: [] },
         });
-        return { merges: await this.branches.settle(tx, branch), branch };
+        return { merges: await this.branches.settle(tx, campaignId, branch), branch };
       }, { timeout: 20_000 });
       this.announce(code);
       this.announceMerges(merges, code);
@@ -342,6 +342,7 @@ export class ChronicleService {
 
   /** Quien juega en dos ramas que se unen ve a partir de ahora lo de las dos */
   private announceMerges(merges: Merge[], done: string) {
+    for (const { code, event } of merges.flatMap((m) => m.notices)) this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
     for (const code of new Set(merges.flatMap((m) => m.codes))) if (code !== done) this.announce(code);
   }
 

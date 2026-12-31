@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { GameEvent, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { ContentService } from '../content/content.service';
 import { PrismaService } from '../prisma.service';
@@ -12,9 +12,10 @@ type Tx = Prisma.TransactionClient;
 const RECENT = 3; // hazañas de muestra de cada rama
 const MERGES = 5;
 const newestFirst = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
-const deedFields = { id: true, subjectId: true, subjectName: true, outcomeId: true, rulesId: true, text: true, branches: true, createdAt: true };
+const deedFields = { id: true, subjectId: true, subjectName: true, outcomeId: true, rulesId: true, ruledId: true, text: true, branches: true, createdAt: true };
 
-export interface Merge { from: string; into: string; codes: string[] }
+/** `notices`: lo que sale en la narración de cada máster cuya rama se ha unido, solo para él */
+export interface Merge { from: string; into: string; codes: string[]; notices: { code: string; event: GameEvent }[] }
 
 /**
  * BranchesService
@@ -81,9 +82,10 @@ export class BranchesService {
 
   /**
    * Une las ramas que ya no chocan. Hay que llamarlo tras cada cambio en la crónica del mundo público.
-   * `fresh` es la que se acaba de separar: si encaja con otra que ya había, no deja rastro.
+   * `fresh` es la que se acaba de separar: si encaja con otra que ya había, no deja rastro. A `actorId`, la campaña
+   * que ha hecho el cambio, no se le avisa: se lo dice la respuesta.
    */
-  async settle(tx: Tx, fresh?: string): Promise<Merge[]> {
+  async settle(tx: Tx, actorId: string, fresh?: string): Promise<Merge[]> {
     const merges: Merge[] = [];
     let open = await this.open(tx);
     if (open.length === 0) return merges;
@@ -93,22 +95,31 @@ export class BranchesService {
       if (!merge) return merges;
       const { from, into } = merge;
       const lost = lostThrones(deeds, from, into, this.outcomes());
-      if (lost.length > 0) await tx.deed.updateMany({ where: { id: { in: lost } }, data: { rulesId: null } });
-      for (const deed of deeds) if (lost.includes(deed.id)) deed.rulesId = null;
+      for (const deed of deeds.filter((d) => lost.includes(d.id))) {
+        await tx.deed.update({ where: { id: deed.id }, data: { rulesId: null, ruledId: deed.rulesId } });
+        Object.assign(deed, { rulesId: null, ruledId: deed.rulesId });
+      }
       // «Aquí no pasó» no se lleva al mundo original: allí o ha pasado o no lo ha hecho nadie
       const isMoot = (outcomeId: string) => into === MAIN_BRANCH && this.outcomes().some((o) => o.id === outcomeId && o.denies);
       const moved = deeds.filter((d) => d.branches.includes(from) && !d.branches.includes(into) && !isMoot(d.outcomeId));
       moved.forEach((d) => d.branches.push(into));
       await tx.deed.updateMany({ where: { id: { in: moved.map((d) => d.id) } }, data: { branches: { push: into } } });
       await tx.campaignPlace.updateMany({ where: { shared: true, branches: { has: from }, NOT: { branches: { has: into } } }, data: { branches: { push: into } } });
-      const campaigns = await tx.campaign.findMany({ where: { branchId: { in: [from, into] } }, select: { code: true } });
+      const campaigns = await tx.campaign.findMany({ where: { branchId: { in: [from, into] } }, select: { id: true, code: true, masterId: true, status: true, branchId: true } });
       await tx.campaign.updateMany({ where: { branchId: from }, data: { branchId: into } });
       await tx.branch.updateMany({ where: { parentId: from }, data: { parentId: into } });
       await tx.branch.updateMany({ where: { mergedIntoId: from }, data: { mergedIntoId: into } });
+      const subject = open.find((b) => b.id === from)!.subjectName;
+      const notices: Merge['notices'] = [];
+      // En el mundo original no se avisa: les llega como noticia, y pueden ser muchas partidas
+      for (const c of campaigns.filter((c) => c.branchId !== MAIN_BRANCH && c.id !== actorId && c.status !== 'FINISHED')) {
+        const text = `Vuestra rama del mundo se ha unido a otra: ya no chocan por ${subject}. Lo que pasó en la otra también ha pasado en la vuestra. Míralo en «Mundo» antes de seguir.`;
+        notices.push({ code: c.code, event: await tx.gameEvent.create({ data: { campaignId: c.id, type: 'SYSTEM', text, recipientIds: [c.masterId] } }) });
+      }
       if (from === fresh) await tx.branch.delete({ where: { id: from } });
       else await tx.branch.update({ where: { id: from }, data: { mergedIntoId: into, mergedAt: new Date() } });
       open = open.filter((b) => b.id !== from);
-      merges.push({ from, into, codes: campaigns.map((c) => c.code) });
+      merges.push({ from, into, codes: campaigns.map((c) => c.code), notices });
     }
   }
 

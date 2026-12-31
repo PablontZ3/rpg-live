@@ -20,7 +20,7 @@ function setUp() {
   const told: Record<string, string[]> = {};
   const branches: any[] = [];
   const places: any[] = [];
-  for (const id of Object.keys(campaigns)) Object.assign(campaigns[id], { id, code: id });
+  for (const id of Object.keys(campaigns)) Object.assign(campaigns[id], { id, code: id, masterId: `m${id}` });
   const fits = (row: any, where: any): boolean => Object.entries(where).every(([key, value]: [string, any]) =>
     key === 'OR' ? value.some((w: any) => fits(row, w))
     : key === 'NOT' ? !fits(row, value)
@@ -36,7 +36,7 @@ function setUp() {
   const prisma: any = {
     campaign: {
       findUniqueOrThrow: async ({ where }: any) => campaigns[where.id],
-      findMany: async ({ where }: any) => Object.values(campaigns).filter((c) => fits(c, where)),
+      findMany: async ({ where }: any) => Object.values(campaigns).filter((c) => fits(c, where)).map((c) => ({ ...c })),
       update: async (args: any) => change(Object.values(campaigns), args),
       updateMany: async (args: any) => change(Object.values(campaigns), args),
       groupBy: async () => [],
@@ -60,6 +60,7 @@ function setUp() {
     deed: {
       findMany: async ({ where }: any) => newest().filter((d) => fits(d, where)).map((d) => ({ ...d, branches: [...d.branches] })),
       updateMany: async (args: any) => change(deeds, args),
+      update: async (args: any) => change(deeds, args),
       findFirst: async ({ where }: any) => newest().find((d) => fits(d, where)) ?? null,
       count: async ({ where }: any) => deeds.filter((d) => fits(d, where)).length,
       create: ({ data }: any) => { const deed = { id: `d${deeds.length}`, createdAt: new Date(), ...data, questId: data.questId ?? null, rulesId: data.rulesId ?? null, worldX: data.worldX ?? null, worldY: data.worldY ?? null }; deeds.push(deed); return deed; },
@@ -365,5 +366,21 @@ describe('las ramas del mundo público', () => {
     const { x, y } = read('world')[0].places.find((p: any) => p.id === 'alcaravan');
     Object.assign(campaigns.b, { worldX: x, worldY: y });
     expect((await service.read('b', 'jb')).ruler?.territory).toBe('Valtoria');
+  });
+
+  it('al unirse, avisa al máster de la rama que deja de existir, y el gobernante de antes no reaparece', async () => {
+    const { service, told, act, answer, playing } = setUp();
+    playing('a', 'b');
+    const crown = (name: string) => ({ subjectId: undefined, subjectName: name, subjectKind: 'person', rulesId: 'castrania' });
+    await act('a', 'rises', crown('la panadera Oria'));
+    await answer('b', 'instead', 'rises', crown('Bruno el cartero'));
+    const isNotice = (text: string) => /se ha unido a otra/.test(text);
+    expect((told.b ?? []).some(isNotice)).toBe(false);
+    await act('a', 'falls', { subjectId: undefined, subjectName: 'la panadera Oria', subjectKind: 'person' });
+    expect(told.b.filter(isNotice)).toHaveLength(1);
+    expect((told.a ?? []).some(isNotice)).toBe(false);
+    const rulerFor = async (id: string) => (await service.read(id, `m${id}`)).master!.rulers.find((r) => r.territory === 'Castrania')?.name;
+    expect(await rulerFor('b')).toBe('Bruno el cartero');
+    expect(await rulerFor('a')).toBeNull(); // aún no sabe de Bruno, y a Rodrik lo echó Oria
   });
 });
