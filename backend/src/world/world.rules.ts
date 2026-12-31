@@ -103,10 +103,13 @@ const point = ([x, y]: [number, number]): Point => ({ x, y });
 const round = (n: number, step = 0.1) => Math.round(n / step) * step;
 const tidy = (n: number) => Number(round(n).toFixed(1));
 
+/** Los días que se dicen: enteros, salvo si no llega a uno */
+export const spokenDays = (days: number) => (days < 0.75 ? days : Math.round(days));
+
 /** «menos de un día», «1 día» o «14 días» */
 export function daysText(days: number): string {
   if (days < 0.75) return 'menos de un día';
-  const whole = Math.round(days);
+  const whole = spokenDays(days);
   return `${whole} ${whole === 1 ? 'día' : 'días'}`;
 }
 

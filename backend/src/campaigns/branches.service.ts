@@ -3,7 +3,7 @@ import { GameEvent, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { ContentService } from '../content/content.service';
 import { PrismaService } from '../prisma.service';
-import { MAIN_BRANCH, branchName, clashesBetween, decisionsOf, lostThrones, nextMerge, rulerOf } from '../world/branches.rules';
+import { MAIN_BRANCH, afterlives, branchName, clashesBetween, decisionsOf, lostThrones, nextMerge, rulerOf } from '../world/branches.rules';
 import { Figure, Outcome } from '../world/chronicle.rules';
 import { WorldService } from '../world/world.service';
 
@@ -71,7 +71,8 @@ export class BranchesService {
     const figures: Figure[] = this.content.findAll('figures');
     const line = deeds.filter((d) => d.branches.includes(id));
     // «Aquí no pasó» no es algo que contar: ya sale en lo que se decidió
-    const happened = line.filter((d) => !outcomes.some((o) => o.id === d.outcomeId && o.denies));
+    const repeated = afterlives(line, outcomes);
+    const happened = line.filter((d) => repeated.get(d.id) !== 'contradiction' && !outcomes.some((o) => o.id === d.outcomeId && o.denies));
     return {
       decisions: decisionsOf(deeds, id, ids, outcomes).map(({ subjectName, territoryId, here, others }) => ({
         about: territoryId ? this.throneOf(territoryId) : subjectName,

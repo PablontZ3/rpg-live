@@ -157,7 +157,7 @@ export function newsText(deed: { text: string; subjectName: string; heroes: Hero
   }
   const people = heroes.length === 0 ? 'Nadie sabe quién estuvo detrás.'
     : `Nadie sabe ${heroes.length === 1 ? 'su nombre' : 'sus nombres'}, pero en el rumor sale ${list(heroes.map(describeHero))}.`;
-  return `Llega un rumor de lejos${where && where !== subjectName ? `, de ${where}` : ''}: se habla de ${outcome.noun} ${ofName(subjectName)}. ${people}`;
+  return `Llega un rumor de lejos${where && where !== subjectName ? `, de ${where}` : ''}: se habla ${ofName(outcome.noun)} ${ofName(subjectName)}. ${people}`;
 }
 
 /** Errores típicos al editar figures.json, outcomes.json y los `deed` de adventures.json a mano */

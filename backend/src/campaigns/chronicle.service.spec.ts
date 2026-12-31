@@ -285,6 +285,38 @@ describe('las ramas del mundo público', () => {
     expect(branches).toHaveLength(1);
   });
 
+  it('si al dividirse encaja con otra rama, a los jugadores no se les dice que el mundo se ha partido', async () => {
+    const { campaigns, told, playing, act, answer } = setUp();
+    campaigns.c = { ...campaigns.a, id: 'c', code: 'c' };
+    playing('a', 'b', 'c');
+    await act('a', 'dies');
+    await answer('b', 'instead', 'saved');
+    campaigns.c.branchId = campaigns.b.branchId;
+    await act('b', 'falls');
+    await answer('c', 'instead', 'dies');
+    expect(campaigns.c.branchId).toBe('main');
+    expect(told.b[0]).toContain('el mundo se parte en dos');
+    expect(told.c[0]).not.toContain('se parte en dos');
+  });
+
+  it('tras unirse dos ramas no llega que se salvó quien ya había muerto, y una segunda muerte llega como otra versión', async () => {
+    const { service, campaigns, playing, act, answer } = setUp();
+    campaigns.c = { ...campaigns.a, id: 'c', code: 'c' };
+    playing('a', 'b');
+    await act('a', 'dies', { text: 'Lo mató su guardia' });
+    await answer('b', 'instead', 'saved', { text: 'Salió vivo por la despensa' });
+    await act('b', 'dies', { text: 'Se atragantó con una aceituna' });
+    expect(campaigns.b.branchId).toBe('main');
+    const { news } = (await service.read('c', 'mc')).master!;
+    expect(news.map((n) => n.text)).toEqual(['Se atragantó con una aceituna.', 'Lo mató su guardia.']);
+    await service.tell('c', 'mc', news[1].id);
+    expect((await service.read('c', 'mc')).master!.news[0].news).toMatch(/^Hay quien lo cuenta de otra manera/);
+    // Para quien ya lo mató, la otra muerte no es algo que dejar fuera
+    Object.assign(campaigns.a, { awaySince: new Date(Date.now() - HOUR), playingSince: new Date(Date.now() + 1000) });
+    expect((await service.read('a', 'ma')).master!.meanwhile).toEqual([]);
+    await expect(service.deny('a', 'ma', news[0].id)).rejects.toThrow('otra versión');
+  });
+
   it('hacer lo mismo a la vez no divide nada, y lo que ya se ha contado es pasado', async () => {
     const { service, branches, deeds, playing, act } = setUp();
     playing('a', 'b');

@@ -3,7 +3,7 @@ import { join } from 'path';
 import { World } from '../world/world.rules';
 import { WorldService } from '../world/world.service';
 import { TimeService } from './time.service';
-import { PositionService, journeyText } from './position.service';
+import { PositionService, journeyDays, journeyText } from './position.service';
 
 const read = (type: string) => JSON.parse(readFileSync(join(__dirname, '../../content', `${type}.json`), 'utf-8'));
 const content: any = { findAll: read, findById: (type: string, id: string) => read(type).find((x: any) => x.id === id) };
@@ -138,5 +138,7 @@ describe('la posición del grupo', () => {
     const trip = world.journey(place('valtor'), place('ultimaluz'))!;
     expect(journeyText(trip, 1, false)).toBe('17 días a caballo y 11 días en barco');
     expect(journeyText(trip, 10 / trip.days, false)).toBe('10 días a caballo');
+    // El calendario avanza los días que se han contado
+    expect([journeyDays(trip, 1), journeyDays(trip, 2.5 / trip.days), journeyDays(trip, 0.5 / trip.days)]).toEqual([28, 3, 0.5]);
   });
 });

@@ -68,6 +68,7 @@ describe('la crónica del mundo', () => {
     expect(near).toBe('Llegan noticias de Castra. El rey ha caído en su trono. Se habla de Kael.');
     const far = newsText(deed, outcome('dies'), { distance: 90, isKnown: false, daysLeft: 0 }, 'Castra');
     expect(far).toBe('Llega un rumor de lejos, de Castra: se habla de la muerte del rey Rodrik el Joven. Nadie sabe su nombre, pero en el rumor sale alguien con pinta de guerrero enano («Barba roja y un ojo de cristal»).');
+    expect(newsText({ ...deed, heroes: [] }, outcome('rises'), { distance: null, isKnown: false, daysLeft: 0 }, null)).toContain('se habla del ascenso del rey');
     expect(newsText({ ...deed, heroes: [] }, outcome('dies'), { distance: null, isKnown: false, daysLeft: 0 }, null)).toContain('Nadie sabe quién estuvo detrás.');
   });
 
