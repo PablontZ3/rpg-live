@@ -1,4 +1,4 @@
-import { Account, AdventureProgress, CharacterStyle, AuthPayload, ChatMessage, DiceRollResult, GameEvent, Journey, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState, Whereabouts, WorldPosition } from './types';
+import { Account, AdventureProgress, CharacterStyle, AuthPayload, ChatMessage, Chronicle, DeedDraft, DiceRollResult, GameEvent, Journey, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState, Whereabouts, WorldPosition } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -257,7 +257,7 @@ export const api = {
   // --- Campañas: panel del Máster --------------------------------------------
   getMasteredCampaigns: (token: string) => request('/campaigns/mastered', {}, token),
   createCampaign: (
-    data: { name: string; description?: string; imageUrl?: string; password?: string; maxPlayers?: number; visibility?: 'PUBLIC' | 'PRIVATE' },
+    data: { name: string; description?: string; imageUrl?: string; password?: string; maxPlayers?: number; visibility?: 'PUBLIC' | 'PRIVATE'; sharedWorld: boolean },
     token: string,
   ) => request('/campaigns', { method: 'POST', body: JSON.stringify(data) }, token),
   updateCampaign: (id: string, data: Record<string, unknown>, token: string) =>
@@ -288,6 +288,14 @@ export const api = {
   /** El mapa de pelea de donde está el grupo, siempre el mismo. Sin zona ni sitio, los que tocan ahí */
   getBattlefield: (campaignId: string, token: string, site?: { zone: string; place: string }): Promise<{ zone: string; place: string; rows: string[]; floor: string | null; isKnown: boolean }> =>
     request(`/campaigns/${campaignId}/battlefield${site ? `?${new URLSearchParams(site)}` : ''}`, {}, token),
+  getChronicle: (campaignId: string, token: string): Promise<Chronicle> => request(`/campaigns/${campaignId}/chronicle`, {}, token),
+  recordDeed: (campaignId: string, deed: DeedDraft, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/deeds`, { method: 'POST', body: JSON.stringify(deed) }, token),
+  withdrawDeed: (campaignId: string, deedId: string, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/deeds/${deedId}`, { method: 'DELETE' }, token),
+  /** Cuenta a los jugadores la noticia de lo que hizo otro grupo */
+  tellDeed: (campaignId: string, deedId: string, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/deeds/${deedId}/tell`, { method: 'POST' }, token),
   rest: (campaignId: string, type: 'short' | 'long', token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/rest`, { method: 'POST', body: JSON.stringify({ type }) }, token),
   /** Lo recibe cada jugador conectado */

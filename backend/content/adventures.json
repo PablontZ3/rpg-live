@@ -41,6 +41,11 @@
           "mayor"
         ],
         "quest": {
+          "deed": {
+            "text": "El molino de Vadohondo ya no muele de noche. Unos aventureros subieron a buscar al chamán que lo tenía tomado y trajeron de vuelta a la gente que faltaba.",
+            "subjectId": "place:vadohondo",
+            "outcome": "saved"
+          },
           "title": "Las luces del molino",
           "description": "Averigua quién muele de noche en el molino de Vadohondo y trae de vuelta a Lina.",
           "xpReward": 200,
@@ -315,6 +320,11 @@
           "tila"
         ],
         "quest": {
+          "deed": {
+            "text": "La feria de los espejos se ha quedado sin director. Del laberinto salieron once personas que llevaban días cambiadas por su reflejo.",
+            "subjectId": "figure:don_reverso",
+            "outcome": "falls"
+          },
           "title": "La feria de los espejos",
           "description": "Averigua qué sale del laberinto de espejos y trae de vuelta a la madre de Tila.",
           "xpReward": 600,
@@ -596,6 +606,11 @@
           "brisa"
         ],
         "quest": {
+          "deed": {
+            "text": "La campana de Alcaraván ha vuelto a sonar. Sacaron la campana del lago y los muertos, por fin, se fueron a dormir.",
+            "subjectId": "place:alcaravan",
+            "outcome": "saved"
+          },
           "title": "La campana ahogada",
           "description": "Encuentra la campana de Alcaraván y hazla sonar antes de que los muertos se queden.",
           "xpReward": 1000,
@@ -905,6 +920,11 @@
           "spark"
         ],
         "quest": {
+          "deed": {
+            "text": "La Compañía del Rayo ya no vende tormentas. Soltaron la que tenía encerrada en un frasco y volvió a llover en el valle.",
+            "subjectId": "figure:vilma",
+            "outcome": "falls"
+          },
           "title": "La cosecha de tormentas",
           "description": "Descubre de dónde saca los relámpagos la Compañía del Rayo y qué está llorando dentro del frasco.",
           "xpReward": 2250,
@@ -1204,6 +1224,11 @@
           "nadira"
         ],
         "quest": {
+          "deed": {
+            "text": "Bajo el desierto de Qasira había una ciudad de engranajes, y ha despertado. Alguien llegó hasta su Corazón y le dijo qué hacer.",
+            "subjectId": "place:la_ciudad_paciente",
+            "outcome": "returns"
+          },
           "title": "La ciudad paciente",
           "description": "Llega al Corazón de la ciudad y decide qué hacer con él.",
           "xpReward": 3300,
@@ -1517,6 +1542,11 @@
           "custodia"
         ],
         "quest": {
+          "deed": {
+            "text": "Los libros de la Gran Biblioteca de Valtor recuperan su tinta. Abajo, en los sótanos, algo se los comía, y ya no está.",
+            "subjectId": "figure:reader",
+            "outcome": "dies"
+          },
           "title": "La biblioteca que olvida",
           "description": "Baja a los sótanos de la Gran Biblioteca, encuentra a quien se come los libros y recupera lo que aún se pueda recordar.",
           "xpReward": 4050,
@@ -1837,6 +1867,11 @@
           "queen"
         ],
         "quest": {
+          "deed": {
+            "text": "Se ha acabado el invierno en Harvenia. El Rey Brujo ha muerto en su trono de hielo y el palacio entero se deshace.",
+            "subjectId": "figure:witch_king",
+            "outcome": "dies"
+          },
           "title": "La corona del invierno",
           "description": "Llega al trono de hielo y devuelve el verano al reino.",
           "xpReward": 3400,
@@ -2157,6 +2192,11 @@
           "tila"
         ],
         "quest": {
+          "deed": {
+            "text": "Las olas han vuelto a la bahía de Puertoclaro. Alguien cruzó el espejo que había en mitad del mar y volvió para contarlo.",
+            "subjectId": "place:puertoclaro",
+            "outcome": "saved"
+          },
           "title": "El último espejo",
           "description": "Cruza el espejo de la bahía y descubre quién llama desde el otro lado.",
           "xpReward": 4800,
@@ -2458,6 +2498,11 @@
           "abel"
         ],
         "quest": {
+          "deed": {
+            "text": "En Valseca alguien veló a una mujer que no conocía y no dejó que el cobrador se la llevara. Nadie ha vuelto a verlo por allí.",
+            "subjectId": "figure:don_ferreol",
+            "outcome": "falls"
+          },
           "title": "El velatorio de Casilda",
           "description": "Vela a Casilda hasta que amanezca, con las velas encendidas y sin que nadie se la lleve.",
           "xpReward": 220,
@@ -2693,6 +2738,11 @@
         ],
         "shopId": "blacksmith",
         "quest": {
+          "deed": {
+            "text": "El dueño de la espada del torneo de Altarriba vino a reclamarla con un ejército, doscientos años después. Al anochecer ya no quedaba ninguno, y el torneo sigue.",
+            "subjectId": "figure:ser_ausencio",
+            "outcome": "falls"
+          },
           "title": "El torneo de Altarriba",
           "description": "Pelead en el torneo, averiguad quién quiere estropearlo y que alguien reine hasta que anochezca.",
           "xpReward": 600,

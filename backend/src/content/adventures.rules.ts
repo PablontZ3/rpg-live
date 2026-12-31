@@ -51,6 +51,13 @@ interface Reward {
   itemRewards?: { itemId: string; quantity: number }[];
 }
 
+/** Lo que queda en la crónica del mundo si cumplen la misión. Lo comprueba world/chronicle.rules.ts */
+export interface AdventureDeed {
+  text: string;
+  subjectId: string; // «figure:», «place:» o «territory:» y su id
+  outcome: string; // de outcomes.json
+}
+
 export interface AdventureOption {
   label: string;
   text?: string; // qué ocurre, para contarlo
@@ -64,7 +71,7 @@ export interface AdventureScene {
   cast?: string[]; // quién aparece, por su id
   options?: AdventureOption[];
   check?: { label: string; stat: string; difficulty: number; everyone?: boolean; lifeLost?: number; success: string; failure: string; onSuccess?: SceneChange[]; onFailure?: SceneChange[] };
-  quest?: { title: string; description: string } & Reward;
+  quest?: { title: string; description: string; deed?: AdventureDeed } & Reward;
   reward?: { text: string } & Reward; // para cada uno de los que están
   shopId?: string;
   encounter?: { difficulty: string; enemies: string[]; leader?: string; leaderName?: string };

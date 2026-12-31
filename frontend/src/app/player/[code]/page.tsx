@@ -31,6 +31,7 @@ import { StoryPanel } from './story-panel';
 import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
 import { ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
 import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPortrait';
+import { ChronicleTab } from './chronicle-tab';
 import { ShopPanel } from './shop-panel';
 import { CraftingPanel } from './crafting-panel';
 import { PartyPanel } from './party-panel';
@@ -212,7 +213,7 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
 
   // También quien ha borrado el personaje que llevaba: puede entrar con otro
   if (!membership?.character) {
-    return <JoinPrompt code={code} token={token} myCharacters={myCharacters} onJoined={() => refreshCampaign(token)} />;
+    return <JoinPrompt code={code} isShared={campaign.sharedWorld} token={token} myCharacters={myCharacters} onJoined={() => refreshCampaign(token)} />;
   }
 
   const room = status === 'LOBBY'
@@ -235,7 +236,7 @@ function Loading({ text }: { text: string }) {
   );
 }
 
-function JoinPrompt({ code, token, myCharacters, onJoined }: any) {
+function JoinPrompt({ code, isShared, token, myCharacters, onJoined }: any) {
   const [password, setPassword] = useState('');
   const [characterId, setCharacterId] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -259,6 +260,7 @@ function JoinPrompt({ code, token, myCharacters, onJoined }: any) {
     <main className="min-h-screen flex items-center justify-center px-4">
       <div className="panel w-full max-w-md p-8 space-y-4">
         <h1 className="text-2xl text-gold-500">Unirse a {code}</h1>
+        <p className="text-sm text-parchment-500">{isShared ? 'Se juega en el mundo público: lo que haga vuestro grupo puede oírse en otras partidas.' : 'Se juega en un mundo privado: lo que pase se queda en esta partida.'}</p>
         {myCharacters.length > 0 ? (
           <div>
             <p className="text-sm text-parchment-500 mb-2">Elige el personaje que llevarás a esta campaña. No podrás cambiarlo después.</p>
@@ -389,7 +391,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     ...(canTrade ? ['fabricar' as const] : []),
     'nivel', 'misiones',
     // Peleando no: ya hay un mapa, y las pestañas no caben
-    ...(campaign.position && !combatState ? ['mundo' as const] : []),
+    ...((campaign.position || campaign.chronicleSize > 0) && !combatState ? ['mundo' as const] : []),
     'chat',
   ];
 
@@ -637,10 +639,11 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         {tab === 'misiones' && (
           <QuestsTab quests={campaign.quests ?? []} itemTemplates={itemTemplates} />
         )}
-        {tab === 'mundo' && campaign.position && (
+        {tab === 'mundo' && (
           <div className="space-y-3">
-            <p className="text-parchment-300">Estáis <strong className="text-gold-500 font-normal">{whereText(campaign.position)}</strong>.</p>
-            <WorldMap position={campaign.position} />
+            {campaign.position && <p className="text-parchment-300">Estáis <strong className="text-gold-500 font-normal">{whereText(campaign.position)}</strong>.</p>}
+            {campaign.position && <WorldMap position={campaign.position} />}
+            <ChronicleTab campaignId={campaign.id} size={campaign.chronicleSize} token={token} />
           </div>
         )}
         {tab === 'chat' && (

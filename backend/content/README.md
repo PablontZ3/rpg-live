@@ -27,6 +27,7 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `floors.json` | [Suelos](#suelos-floorsjson) |
 | `zones.json`, `places.json` | [Mapas generados](#mapas-generados-zonesjson-y-placesjson) |
 | `world.json` | [El mundo](#el-mundo-worldjson) |
+| `figures.json`, `outcomes.json` | [La crónica](#la-crónica-figuresjson-y-outcomesjson) |
 
 Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría, Carisma y Velocidad). Todo personaje parte de 10 en cada uno.
 
@@ -257,7 +258,7 @@ Historias ya escritas que el máster dirige desde su panel. `levels` son el nive
 | `cast` | Quién aparece, por su `id` en el `cast` de la aventura: el máster lo crea como NPC con un botón |
 | `options` | Decisión: dos opciones o más, con `label`, `text` (qué ocurre, para contarlo) y `changes` |
 | `check` | Tirada: `label`, `stat`, `difficulty` (de 1 a 40) y qué pasa en `success` y `failure`. `onSuccess` y `onFailure` son listas de cambios. La hace quien mejor tiene ese atributo, salvo con `everyone: true`. `lifeLost` es la parte de la vida máxima que pierde quien falla (`0.25`), con un botón del máster |
-| `quest` | Misión: `title`, `description` y, si se quiere, `xpReward`, `goldReward` e `itemRewards` |
+| `quest` | Misión: `title`, `description` y, si se quiere, `xpReward`, `goldReward` e `itemRewards`. Con `deed` (`text`, `subjectId`, `outcome`), al completarla propone esa hazaña para [la crónica](#la-crónica-figuresjson-y-outcomesjson) |
 | `reward` | Lo que se da a cada uno: `text` (de dónde sale) y `xpReward`, `goldReward` o `itemRewards` |
 | `shopId` | Tienda de `shops.json` que se abre |
 | `encounter` | Combate: `difficulty` (`easy`, `balanced` o `hard`), `enemies` (los que pueden salir) y `leader` (sale siempre, una vez) y `leaderName` (cómo se llama en esta historia) |
@@ -369,6 +370,29 @@ El mapa en el que se coloca al grupo. **Se genera junto con su dibujo**, así qu
 | `rows` | De quién es cada casilla, de norte a sur, con `cellsPerDay` por unidad: `12.3a` son doce de mar y tres del territorio `a` |
 
 Todo lo que se escriba aquí es público: nada que los jugadores no deban saber.
+
+## La crónica (`figures.json` y `outcomes.json`)
+
+`figures.json`: los personajes y grupos conocidos a los que les puede pasar algo. Los lugares y territorios salen solos de `world.json`, y el máster puede inventarse a otros. **No pongas aquí nada secreto de la biblia del mundo.**
+
+| Campo | Qué hace |
+| --- | --- |
+| `id` | No lo cambies ni lo quites si ya hay hazañas suyas en alguna partida |
+| `name` | Como va en mitad de una frase: `"el rey Rodrik el Joven"` |
+| `kind` | `person`, `group`, `place` o `thing` |
+| `territory`, `place` | De dónde es, con ids de `world.json` |
+
+`outcomes.json`: qué le puede pasar.
+
+| Campo | Qué hace |
+| --- | --- |
+| `name` | En el desplegable del máster: `"Muere"` |
+| `noun` | En los rumores, seguido de «de» y el nombre: `"la muerte"` |
+| `kinds` | A qué tipos les puede pasar |
+| `ends` | Después no le puede pasar nada más, salvo algo con `restores` |
+| `restores` | Vale aunque lo anterior fuera un final. Cada tipo con un `ends` necesita uno |
+
+En un `deed` de `adventures.json`, `subjectId` lleva el tipo delante: `figure:rodrik`, `place:valtor` o `territory:castrania`.
 
 ## Equipo inicial (`classes.json`)
 

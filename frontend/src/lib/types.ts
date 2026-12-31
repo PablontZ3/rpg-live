@@ -139,6 +139,50 @@ export interface Campaign {
   openShopId: string | null; // tienda que el máster tiene abierta
   members: CampaignMember[];
   position: Whereabouts | null; // dónde está el grupo en el mapa del mundo
+  sharedWorld: boolean; // en el mundo público, con las hazañas de los demás grupos
+  chronicleSize: number; // hazañas propias y noticias contadas
+}
+
+export type SubjectKind = 'person' | 'group' | 'place' | 'thing';
+
+/** Una hazaña de la crónica: qué hizo un grupo, a quién le pasó y qué fue */
+export interface Deed {
+  id: string;
+  text: string;
+  subjectId: string;
+  subjectName: string;
+  subjectKind: SubjectKind;
+  outcomeId: string; // de outcomes.json
+  questId: string | null;
+  createdAt: string;
+  where: string | null;
+  heroes: string[];
+}
+
+/** La misma, como la ve el máster de cualquier partida de ese mundo */
+export interface ChronicleEntry extends Deed {
+  isOwn: boolean;
+  isTold: boolean;
+  hoursLeft: number; // horas de verdad que faltan para que la noticia llegue al grupo
+  news: string | null; // como se oye donde están; null si lo hicieron ellos
+  knownHere: string[]; // personajes que salen en ella y cuyo jugador está en esta partida
+}
+
+export interface Chronicle {
+  own: Deed[];
+  told: { id: string; text: string; createdAt: string }[];
+  master: { world: ChronicleEntry[]; news: ChronicleEntry[] } | null; // solo para el máster
+}
+
+export interface DeedDraft {
+  text: string;
+  subjectId?: string;
+  subjectName?: string;
+  subjectKind?: SubjectKind;
+  outcomeId: string;
+  placeId?: string;
+  characterIds: string[];
+  questId?: string;
 }
 
 export interface EnemyInstance {
@@ -428,7 +472,7 @@ export interface AdventureScene {
   cast?: string[];
   options?: { label: string; text?: string; changes?: SceneChange[] }[];
   check?: { label: string; stat: string; difficulty: number; everyone?: boolean; lifeLost?: number; success: string; failure: string; onSuccess?: SceneChange[]; onFailure?: SceneChange[] };
-  quest?: { title: string; description: string } & Reward;
+  quest?: { title: string; description: string; deed?: { text: string; subjectId: string; outcome: string } } & Reward; // `deed`: lo que propone apuntar en la crónica al completarla
   reward?: { text: string } & Reward; // para cada uno de los que están
   shopId?: string;
   encounter?: { difficulty: string; enemies: string[]; leader?: string; leaderName?: string };

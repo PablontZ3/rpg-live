@@ -14,6 +14,7 @@ import { api } from '@/lib/api';
 import { DEFAULT_PVP, PvpChoice, PvpSetup, pvpMissing, teamsFor } from './pvp-setup';
 import { teamStyle } from '@/lib/teams';
 import { useCampaignRefresh } from '@/hooks/useCampaignRefresh';
+import { useChronicle } from '@/hooks/useChronicle';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
@@ -57,6 +58,7 @@ import { ItemReward, ItemRewards } from './item-rewards';
 import { LootPanel } from './loot-panel';
 import { PartyAward } from './party-award';
 import { AdventurePanel } from './adventure-panel';
+import { ChroniclePanel } from './chronicle-panel';
 import { InventedItem } from './invented-item';
 import { NpcPanel, NpcTurnControls } from './npc-panel';
 import { RestControl } from './rest-control';
@@ -92,7 +94,7 @@ const TABS = { historia: 'Historia', mundo: 'Mundo', combate: 'Combate', grupo: 
 type MasterTab = keyof typeof TABS;
 /** En qué pestaña está lo que señala el tutorial, para abrirla */
 const TOUR_TABS: Record<string, MasterTab> = {
-  'm-adventure': 'historia', 'm-narrative': 'historia', 'm-check': 'historia', 'm-quests': 'historia', 'm-world': 'mundo',
+  'm-adventure': 'historia', 'm-narrative': 'historia', 'm-check': 'historia', 'm-quests': 'historia', 'm-world': 'mundo', 'm-chronicle': 'mundo',
   'm-encounter': 'combate', 'm-combat': 'combate',
   'm-players': 'grupo', 'm-group': 'grupo', 'm-npc': 'grupo', 'm-shop': 'grupo', chat: 'chat',
 };
@@ -166,6 +168,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     api.getContent('skills').then(setSkillTemplates as any);
     api.getContent('status_effects').then(setStatusTemplates as any);
   }, [code, token, refresh]);
+
+  const { chronicle, error: chronicleError, reload: reloadChronicle } = useChronicle(campaign?.id, token, `${campaign?.sharedWorld} ${campaign?.chronicleSize} ${tab === 'mundo'}`);
 
   // Al acabar un combate cambian la experiencia, los niveles y los enemigos en pie
   useEffect(() => {
@@ -413,6 +417,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             members={members}
             events={events}
             quests={campaign.quests ?? []}
+            chronicle={chronicle?.master?.world}
             npcs={campaign.npcs ?? []}
             combat={combatState}
             outcome={combatOutcome}
@@ -467,6 +472,23 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             blocked={finished ? 'Reabre la campaña para mover al grupo.' : combatState ? 'En mitad de un combate no se puede mover al grupo por el mundo.' : null}
             token={token}
             onChanged={() => refresh(token)}
+          />
+        </section>
+      )}
+      {tab === 'mundo' && (
+        <section data-tour="m-chronicle" className="panel p-4">
+          <h2 className="text-parchment-300 mb-3">Crónica del mundo {campaign.sharedWorld ? 'público' : 'privado'}</h2>
+          <ChroniclePanel
+            campaignId={campaign.id}
+            isShared={campaign.sharedWorld}
+            chronicle={chronicle}
+            error={chronicleError}
+            position={campaign.position}
+            characters={members.filter((m: any) => m.character).map((m: any) => m.character)}
+            quests={campaign.quests ?? []}
+            finished={finished}
+            token={token}
+            onChanged={() => { reloadChronicle(); refresh(token); }}
           />
         </section>
       )}

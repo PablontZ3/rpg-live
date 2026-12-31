@@ -23,6 +23,11 @@ export class GameLockService {
     return this.lock.run([`campaign:${campaignId}`], action);
   }
 
+  /** Lo que una campaña apunta en la crónica: en el mundo público otra puede estar apuntando a la vez lo contrario */
+  chronicle<T>(campaignId: string, action: () => Promise<T>): Promise<T> {
+    return this.lock.run([`campaign:${campaignId}`, 'chronicle'], action);
+  }
+
   /**
    * Lo que cambia a unos personajes. Como pueden jugar en varias campañas, se
    * espera también a lo que esté pasando en cualquiera de ellas.

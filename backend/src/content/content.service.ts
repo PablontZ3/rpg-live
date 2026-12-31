@@ -11,6 +11,7 @@ import { lootProblems } from '../economy/loot.rules';
 import { adventureProblems, companionProblems } from './adventures.rules';
 import { voiceProblems } from './voices.rules';
 import { mapgenProblems } from '../combat/combat.mapgen';
+import { chronicleProblems } from '../world/chronicle.rules';
 import { worldProblems } from '../world/world.rules';
 import { mapProblems, terrainKindProblems } from '../combat/combat.terrain';
 
@@ -27,7 +28,7 @@ import { mapProblems, terrainKindProblems } from '../combat/combat.terrain';
  * clase/raza esparcidos), añadir contenido nuevo es solo editar el JSON.
  */
 
-export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons' | 'adventures' | 'companions' | 'voices' | 'terrain' | 'maps' | 'zones' | 'places' | 'floors' | 'world' | 'origins' | 'faiths';
+export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons' | 'adventures' | 'companions' | 'voices' | 'terrain' | 'maps' | 'zones' | 'places' | 'floors' | 'world' | 'origins' | 'faiths' | 'figures' | 'outcomes';
 
 const FILES: Record<ContentType, string> = {
   races: 'races.json',
@@ -53,6 +54,8 @@ const FILES: Record<ContentType, string> = {
   world: 'world.json',
   origins: 'origins.json',
   faiths: 'faiths.json',
+  figures: 'figures.json',
+  outcomes: 'outcomes.json',
 };
 
 @Injectable()
@@ -82,6 +85,8 @@ export class ContentService implements OnModuleInit {
     world: new Map(),
     origins: new Map(),
     faiths: new Map(),
+    figures: new Map(),
+    outcomes: new Map(),
   };
 
   onModuleInit() {
@@ -129,6 +134,7 @@ export class ContentService implements OnModuleInit {
     for (const problem of companionProblems(this.findAll('companions'), this.findAll('customization'), this.findAll('voices'))) this.logger.warn(problem);
     for (const problem of voiceProblems(this.findAll('voices'), this.findAll('enemies').map((e) => e.category))) this.logger.warn(problem);
     for (const problem of [...terrainKindProblems(this.findAll('terrain')), ...mapProblems(this.findAll('maps'), this.findAll('terrain')), ...mapgenProblems(this.findAll('zones'), this.findAll('places'), this.findAll('terrain')), ...worldProblems(this.findAll('world'), this.findAll('zones').map((z) => z.id))]) this.logger.warn(problem);
+    for (const problem of chronicleProblems({ worlds: this.findAll('world'), figures: this.findAll('figures'), outcomes: this.findAll('outcomes') }, this.findAll('adventures'))) this.logger.warn(problem);
     for (const type of ['maps', 'zones', 'places'] as const) {
       for (const { id, floor } of this.findAll(type)) if (floor && !this.indexes.floors.has(floor)) this.logger.warn(`${FILES[type]}, "${id}": no existe el suelo "${floor}"`);
     }

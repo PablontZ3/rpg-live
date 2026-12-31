@@ -14,7 +14,7 @@ import { STAT_LABELS } from '@/lib/itemStats';
 import { questReward } from '@/lib/quests';
 import { localizeName } from '@/lib/stats';
 import { signed } from '@/lib/skills';
-import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, CampaignMember, Character, CheckRequest, CombatOutcome, CombatState, CoreStats, GameEvent, NpcInstance, SceneChange, Whereabouts } from '@/lib/types';
+import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, CampaignMember, Character, CheckRequest, ChronicleEntry, CombatOutcome, CombatState, CoreStats, GameEvent, NpcInstance, SceneChange, Whereabouts } from '@/lib/types';
 import { optionLabel, votersOf } from '@/lib/votes';
 import { AdventurePlace } from './adventure-place';
 
@@ -26,6 +26,7 @@ interface AdventurePanelProps {
   members: CampaignMember[];
   events: GameEvent[];
   quests: { id: string; title: string; completed: boolean }[];
+  chronicle?: ChronicleEntry[]; // lo último que le ha pasado a cada uno en su mundo
   enemies: { id: string }[]; // los que hay ahora en la campaña
   npcs: NpcInstance[];
   checks: AbilityCheck[];
@@ -48,7 +49,7 @@ const levelsText = ({ levels: [from, to], players }: Adventure) =>
   `Niveles ${from} a ${to}${!players ? '' : players[1] < FULL_PARTY ? ', para uno o dos' : `, para ${players[0]} a ${players[1]} jugadores`}`;
 
 /** Historias ya escritas (backend/content/adventures.json): el máster las cuenta escena a escena con un botón para cada cosa */
-export function AdventurePanel({ campaignId, saved, position, characters, members, events, quests, npcs, enemies: placedInCampaign, checks, itemTemplates, enemyTemplates, combat, outcome, canFight, token, onNarrate, onResolve, onRequestCheck, onAdjustHp, onEnemiesPlaced, onDuel, onChanged }: AdventurePanelProps) {
+export function AdventurePanel({ campaignId, saved, position, characters, members, events, quests, chronicle = [], npcs, enemies: placedInCampaign, checks, itemTemplates, enemyTemplates, combat, outcome, canFight, token, onNarrate, onResolve, onRequestCheck, onAdjustHp, onEnemiesPlaced, onDuel, onChanged }: AdventurePanelProps) {
   const adventures = useCatalog<Adventure>('adventures');
   const shops = useCatalog('shops');
   const companions = useCatalog<Companion>('companions');
@@ -164,6 +165,8 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
     onEnemiesPlaced(enemyInstanceIds, [...changes].reverse().find((c) => c.initiative)?.initiative, scene.map);
   });
 
+  const deed = adventure.scenes.find((s) => s.quest?.deed)?.quest?.deed;
+  const doneBefore = deed && chronicle.find((e) => !e.isOwn && e.subjectId === deed.subjectId);
   const { options, check, quest, reward, shopId, encounter, duel, map } = scene;
   const cast = (scene.cast ?? []).flatMap((id) => adventure.cast?.find((npc) => npc.id === id) ?? []);
   const rolling = check ? (chosenRollers ? characters.filter((c) => chosenRollers.includes(c.id)) : usualRollers(check, characters)) : [];
@@ -200,6 +203,8 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
         </select>
         <button onClick={() => goTo(index + 1)} disabled={index === adventure.scenes.length - 1} aria-label="Escena siguiente" className="btn-secondary text-sm disabled:opacity-40">→</button>
       </div>
+
+      {doneBefore && <p className="text-sm text-arcane-400">En el mundo público otro grupo ya cambió esta historia: {doneBefore.text} Puedes dirigirla igual, pero en la crónica ese final ya tiene dueño.</p>}
 
       {adventure.at && <AdventurePlace campaignId={campaignId} at={adventure.at} position={position} canMove={canFight} token={token} onChanged={onChanged} />}
 
