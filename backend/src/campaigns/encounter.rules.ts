@@ -79,7 +79,8 @@ export function proposeEnemies(options: EnemyOption[], levels: number[], difficu
     const near = group.filter((e) => (e.level ?? 0) >= Math.max(...levels) / 2);
     return near.length >= ENOUGH_KINDS ? near : group;
   };
-  const groups = [...byCategory.values()].map(worthy);
+  // Cada categoría sale tanto como tipos tenga: en una calle, más gente que zombis
+  const groups = [...byCategory.values()].map(worthy).flatMap((group) => group.map(() => group));
   if (groups.length === 0) return leader ? [leader.id] : [];
 
   const heals = (enemy: EnemyOption) => enemy.behavior === 'support';

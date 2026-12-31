@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useAction } from '@/hooks/useAction';
 import { useCatalog } from '@/hooks/useCatalog';
 import { checkOf, isCheckPassed, usualRollers } from '@/lib/adventures';
@@ -28,6 +29,7 @@ const leftText = (days: number) => (days < 1 ? 'menos de un día' : `${Math.roun
 export function OpenJourneyBox({ campaignId, journey, position, characters, events, checks, blocked, token, onNarrate, onRequestCheck, onEnemiesPlaced, onChanged }: OpenJourneyBoxProps) {
   const catalog = useCatalog<TravelEvent>('travel_events');
   const { run, busy, notice } = useAction(onChanged);
+  const [placed, setPlaced] = useState<string[]>([]); // los del combate que se acaba de preparar aquí
   const event = catalog.find((e) => e.id === journey.eventId);
   const standing = characters.filter((c) => c.currentHp > 0);
   const isTold = (text: string) => events.some((e) => e.text === text && e.createdAt > journey.since);
@@ -42,8 +44,10 @@ export function OpenJourneyBox({ campaignId, journey, position, characters, even
 
   const prepare = (difficulty: string) => run(async () => {
     if (standing.length === 0) throw new Error('No hay ningún personaje en pie para luchar.');
+    for (const id of placed) await api.removeEnemy(campaignId, id, token).catch(() => {}); // al repetirlo sobran los de antes, si siguen ahí
     const { enemyIds }: any = await api.proposeEncounter({ campaignId, characterIds: standing.map((c) => c.id), difficulty, zone: position.zone, place: position.site }, token);
     const { enemyInstanceIds }: any = await api.placeEnemies(campaignId, enemyIds, token);
+    setPlaced(enemyInstanceIds);
     onEnemiesPlaced(enemyInstanceIds);
   });
 
