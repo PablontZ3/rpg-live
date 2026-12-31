@@ -14,12 +14,14 @@ import { STAT_LABELS } from '@/lib/itemStats';
 import { questReward } from '@/lib/quests';
 import { localizeName } from '@/lib/stats';
 import { signed } from '@/lib/skills';
-import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, CampaignMember, Character, CheckRequest, CombatOutcome, CombatState, CoreStats, GameEvent, NpcInstance, SceneChange } from '@/lib/types';
+import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, CampaignMember, Character, CheckRequest, CombatOutcome, CombatState, CoreStats, GameEvent, NpcInstance, SceneChange, Whereabouts } from '@/lib/types';
 import { optionLabel, votersOf } from '@/lib/votes';
+import { AdventurePlace } from './adventure-place';
 
 interface AdventurePanelProps {
   campaignId: string;
   saved?: AdventureProgress | null; // por dónde va, según el servidor
+  position: Whereabouts | null; // dónde está el grupo en el mapa del mundo
   characters: Character[];
   members: CampaignMember[];
   events: GameEvent[];
@@ -46,7 +48,7 @@ const levelsText = ({ levels: [from, to], players }: Adventure) =>
   `Niveles ${from} a ${to}${!players ? '' : players[1] < FULL_PARTY ? ', para uno o dos' : `, para ${players[0]} a ${players[1]} jugadores`}`;
 
 /** Historias ya escritas (backend/content/adventures.json): el máster las cuenta escena a escena con un botón para cada cosa */
-export function AdventurePanel({ campaignId, saved, characters, members, events, quests, npcs, enemies: placedInCampaign, checks, itemTemplates, enemyTemplates, combat, outcome, canFight, token, onNarrate, onResolve, onRequestCheck, onAdjustHp, onEnemiesPlaced, onDuel, onChanged }: AdventurePanelProps) {
+export function AdventurePanel({ campaignId, saved, position, characters, members, events, quests, npcs, enemies: placedInCampaign, checks, itemTemplates, enemyTemplates, combat, outcome, canFight, token, onNarrate, onResolve, onRequestCheck, onAdjustHp, onEnemiesPlaced, onDuel, onChanged }: AdventurePanelProps) {
   const adventures = useCatalog<Adventure>('adventures');
   const shops = useCatalog('shops');
   const companions = useCatalog<Companion>('companions');
@@ -198,6 +200,8 @@ export function AdventurePanel({ campaignId, saved, characters, members, events,
         </select>
         <button onClick={() => goTo(index + 1)} disabled={index === adventure.scenes.length - 1} aria-label="Escena siguiente" className="btn-secondary text-sm disabled:opacity-40">→</button>
       </div>
+
+      {adventure.at && <AdventurePlace campaignId={campaignId} at={adventure.at} position={position} canMove={canFight} token={token} onChanged={onChanged} />}
 
       {notice}
       {saveError && <p role="alert" className="text-sm text-ember-400">{saveError}</p>}

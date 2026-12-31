@@ -42,7 +42,7 @@ import { decodeUserId } from '@/lib/token';
 import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
-import { AdventureScene, CombatObjective, CombatParticipant, CombatState, DiceRollResult, SceneChange } from '@/lib/types';
+import { AdventureScene, CombatObjective, CombatParticipant, CombatState, DiceRollResult, SceneChange, Whereabouts } from '@/lib/types';
 import { ObjectiveForm } from './objective-form';
 import { SplitParty } from './split-party';
 import { AudienceSelect } from '@/components/shared/AudienceSelect';
@@ -70,6 +70,12 @@ import { matches } from '@/lib/search';
 import { FULL_PARTY } from '@/lib/companions';
 import { canDiscard } from '@/lib/discard';
 
+// El mapa del mundo pesa: solo se descarga al abrir su pestaña
+const WorldPanel = dynamic(() => import('./world-panel').then(mod => ({ default: mod.WorldPanel })), {
+  loading: () => <LoadingText text="Cargando el mapa del mundo…" />,
+  ssr: false,
+});
+
 // Lazy load componentes de combate (solo se usan durante combate)
 const TacticalGrid = dynamic(() => import('./tactical-grid').then(mod => ({ default: mod.TacticalGrid })), {
   loading: () => <LoadingText text="Cargando mapa…" />,
@@ -82,11 +88,11 @@ const CombatGrid = dynamic(() => import('@/components/shared/CombatGrid').then(m
 });
 
 /** El panel va por pestañas. En pantallas anchas los jugadores, el chat y los dados están siempre al lado, sin pestaña propia */
-const TABS = { historia: 'Historia', combate: 'Combate', grupo: 'Grupo', chat: 'Chat y dados' } as const;
+const TABS = { historia: 'Historia', mundo: 'Mundo', combate: 'Combate', grupo: 'Grupo', chat: 'Chat y dados' } as const;
 type MasterTab = keyof typeof TABS;
 /** En qué pestaña está lo que señala el tutorial, para abrirla */
 const TOUR_TABS: Record<string, MasterTab> = {
-  'm-adventure': 'historia', 'm-narrative': 'historia', 'm-check': 'historia', 'm-quests': 'historia',
+  'm-adventure': 'historia', 'm-narrative': 'historia', 'm-check': 'historia', 'm-quests': 'historia', 'm-world': 'mundo',
   'm-encounter': 'combate', 'm-combat': 'combate',
   'm-players': 'grupo', 'm-group': 'grupo', 'm-npc': 'grupo', 'm-shop': 'grupo', chat: 'chat',
 };
@@ -403,6 +409,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             enemyTemplates={enemyTemplates}
             enemies={campaign.enemies ?? []}
             saved={campaign.adventure}
+            position={campaign.position}
             members={members}
             events={events}
             quests={campaign.quests ?? []}
@@ -451,6 +458,18 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <QuestsPanel campaign={campaign} itemTemplates={itemTemplates} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
         </fieldset>
       </section>
+      {tab === 'mundo' && (
+        <section data-tour="m-world" className="panel p-4">
+          <h2 className="text-parchment-300 mb-3">Dónde está el grupo</h2>
+          <WorldPanel
+            campaignId={campaign.id}
+            position={campaign.position}
+            blocked={finished ? 'Reabre la campaña para mover al grupo.' : combatState ? 'En mitad de un combate no se puede mover al grupo por el mundo.' : null}
+            token={token}
+            onChanged={() => refresh(token)}
+          />
+        </section>
+      )}
       <section data-tour="m-encounter" className={`panel p-4 ${combatState ? 'hidden' : inTab('combate')}`}>
         <h2 className="text-parchment-300 mb-3">Encuentro</h2>
         <button onClick={() => { clearCombatError(); refresh(token); setPlacedEnemies(null); setAdvantage(undefined); setDuel(undefined); setSceneMap(undefined); setShowEncounterModal(true); }} className="btn-primary disabled:opacity-40" disabled={!!combatState || stopped}>
@@ -562,8 +581,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           onClearStartError={clearCombatError}
           onClose={() => setShowEncounterModal(false)}
           onCampaignChanged={() => { refresh(token); notifyCampaignChanged(); }}
-          onStart={(characterIds: string[], enemyInstanceIds: string[], npcIds: string[], initiativeModifiers: Record<string, number>, initialPositions: Record<string, { x: number; y: number }>, terrain: string[], floor: string, pvp?: PvpChoice) => {
-            startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, npcIds, initiativeModifiers, initialPositions, terrain, floor: floor || undefined, pvp });
+          onStart={(characterIds: string[], enemyInstanceIds: string[], npcIds: string[], initiativeModifiers: Record<string, number>, initialPositions: Record<string, { x: number; y: number }>, terrain: string[], floor: string, site?: { zone: string; place: string }, pvp?: PvpChoice) => {
+            startCombat({ campaignId: campaign.id, characterIds, enemyInstanceIds, npcIds, initiativeModifiers, initialPositions, terrain, floor: floor || undefined, site, pvp });
           }}
         />
       )}
@@ -704,6 +723,19 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({});
   const [terrain, setTerrain] = useState<string[]>(sceneMap?.rows ?? BARE_MAP);
   const [floor, setFloor] = useState<string>(sceneMap?.floor ?? '');
+  // Sin mapa de una escena, sale el de donde está el grupo en el mundo
+  const position: Whereabouts | null = campaign.position ?? null;
+  const [here, setHere] = useState<SceneMap | null>(null);
+  const givenMap = sceneMap ?? here ?? undefined;
+  const [site, setSite] = useState<{ zone: string; place: string } | null>(null); // con cuáles se ha hecho el que hay puesto
+  useEffect(() => {
+    if (!position || sceneMap) return;
+    api.getBattlefield(campaign.id, token).then(({ rows, floor, zone, place, isKnown }) => {
+      setHere({ name: position.text, description: isKnown ? 'Aquí ya habéis luchado: es el mismo mapa.' : 'Si volvéis a luchar aquí, saldrá el mismo.', rows, floor: floor ?? undefined, zone, place, source: 'donde está el grupo' });
+      setTerrain((now) => (now === BARE_MAP ? rows : now));
+      setFloor((now) => now || (floor ?? ''));
+    }).catch((err) => setError(err.message));
+  }, []);
   const ground = useGround(terrain);
   // Quien estaba donde ahora hay un muro, o fuera del mapa nuevo, vuelve a colocarse solo
   useEffect(() => {
@@ -724,12 +756,14 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const ready = isPvp ? !pvpProblem : selectedChars.length > 0 && selectedEnemies.length > 0;
 
   function start() {
-    if (isPvp) onStart(fighterIds, [], [], modifiers, positions, terrain, floor, { ...pvp, teams: teamsFor(pvp, fighterIds) });
-    else onStart(selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, terrain, floor);
+    const madeWith = site ?? (givenMap && { zone: givenMap.zone, place: givenMap.place });
+    if (isPvp) onStart(fighterIds, [], [], modifiers, positions, terrain, floor, madeWith, { ...pvp, teams: teamsFor(pvp, fighterIds) });
+    else onStart(selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, terrain, floor, madeWith);
   }
 
-  // Lo que ya venía marcado de una aventura no se ha puesto a mano: se vuelve a preparar con un botón
-  const chosen = JSON.stringify([selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, terrain, floor, isPvp, pvp]);
+  // Lo que ya venía marcado de una aventura, o el mapa de donde están, no se ha puesto a mano: vuelve a salir solo
+  const isGivenMap = terrain === (givenMap?.rows ?? BARE_MAP) && floor === (givenMap?.floor ?? '');
+  const chosen = JSON.stringify([selectedChars, selectedEnemies, selectedNpcs, modifiers, positions, isGivenMap ? null : [terrain, floor], isPvp, pvp]);
   const [chosenAtFirst] = useState(chosen);
   const close = () => canDiscard(chosen !== chosenAtFirst) && onClose();
 
@@ -855,7 +889,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           >
             {showPositioning ? '▼' : '▶'} Mapa y posiciones (opcional)
           </button>
-          {sceneMap && !showPositioning && terrain === sceneMap.rows && <p className="text-xs text-parchment-500">Ya está puesto el de la escena: {sceneMap.name}. Ábrelo para verlo o cambiarlo.</p>}
+          {givenMap && !showPositioning && isGivenMap && <p className="text-xs text-parchment-500">Ya está puesto el {sceneMap ? 'de la escena' : 'de donde está el grupo'}: {givenMap.name}. {here && `${here.description} `}Ábrelo para verlo o cambiarlo.</p>}
 
           {showPositioning && ready && (
             <TacticalGrid
@@ -868,7 +902,9 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
               onTerrainChange={setTerrain}
               floor={floor}
               onFloorChange={setFloor}
-              sceneMap={sceneMap}
+              sceneMap={givenMap}
+              campaignId={here ? campaign.id : undefined}
+              onSite={setSite}
               token={token}
             />
           )}

@@ -16,6 +16,7 @@ export interface Adventure {
   name: string;
   description: string;
   levels: [number, number];
+  at?: { x: number; y: number }; // en qué punto del mundo ocurre (content/world.json)
   players?: [number, number]; // para cuántos es, si no vale para cualquiera. Va suelta: no cuenta en la cadena de aventuras seguidas
   cast?: AdventureNpc[];
   scenes: AdventureScene[];

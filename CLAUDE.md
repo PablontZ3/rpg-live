@@ -51,6 +51,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `floors.json` | 10 | Suelos con los que se pinta el mapa: solo dibujo |
 | `zones.json` | 10 | Zonas para generar mapas: qué terreno hay en cada una |
 | `places.json` | 6 | Tipos de sitio para generar mapas: casa, calle, campo abierto… |
+| `world.json` | 1 | El mundo, Velmara: 27 territorios, 70 lugares, 91 rutas y de quién es cada casilla. Es generado: no se edita a mano |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
 
@@ -88,7 +89,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **El arma decide el alcance** (`equipable.range` en `items.json`): un arco dispara a 6 casillas sin acercarse
 - **El movimiento en combate tiene dos modalidades**:
   - **Automático**: Al atacar, el sistema acerca al atacante si puede llegar; si no llega, informa "fuera de alcance", no se mueve y NO gasta el turno. Si para llegar tuviera que alejarse de un enemigo adyacente, se rechaza y se le explica
-  - **Se anda casilla a casilla rodeando a quien está en pie** (`combat.grid.ts`); por encima de un personaje o NPC caído se pasa, pero no se acaba; un enemigo caído no estorba. `frontend/src/lib/grid.ts` replica ese cálculo para iluminar las casillas alcanzables: si cambia uno, cambia el otro
+  - **Se anda casilla a casilla rodeando a quien está en pie** (`combat.grid.ts`); por encima de un personaje caído que aún tira para levantarse se pasa, pero no se acaba. Los demás caídos no estorban (`combat.sides.ts:holdsCell`): dos en una puerta dejaban el combate sin fin. Quien vuelve en pie con su casilla ocupada sale en la libre más cercana (`makeRoom`). `frontend/src/lib/grid.ts` replica ese cálculo para iluminar las casillas alcanzables: si cambia uno, cambia el otro
   - **Manual**: Durante tu turno, puedes hacer clic en una celda del mapa para moverte manualmente (solo en celdas vacías, dentro de tu rango de movimiento).
 - **Ataques de oportunidad**: Cuando un personaje se mueve alejándose de un enemigo adyacente (distancia Manhattan ≤1 antes, >1 después), el enemigo ejecuta un ataque gratuito (sin gastar su turno). El jugador recibe un diálogo de confirmación antes de provocarlo.
 - **La puntería de un enemigo es `accuracy`** en `enemies.json`: se suma a sus tiradas y crece con su nivel.
@@ -135,8 +136,8 @@ El combate se desarrolla en un mapa de cuadrícula:
   - El daño pasa por `combat-attack.service.ts:handleTerrainHarm` (evento interno `combat.terrainHarm`), que resuelve caídas y final del combate
 - **Suelo** (`Combat.floor`, id de `floors.json`; `null` = liso): solo es dibujo. Lo pone la zona o el sitio al generar, y el máster lo cambia en `TerrainPicker`. Lo dibuja `CellBackground`
 - **Mapas generados** (`combat.mapgen.ts`, `GET /encounters/map`; en pantalla, `map-generator.tsx`): la zona (`zones.json`) pone el terreno y el sitio (`places.json`), el tamaño, las paredes y cuánto entra de la zona
-  - La misma semilla da siempre el mismo mapa. Hoy es al azar; cuando el grupo tenga una posición en el mundo, la zona, el sitio y la semilla saldrán de ella. Cambiar el generador o esos JSON cambia los mapas de cada semilla
-  - Nunca deja un paso de una sola casilla (`hasBottleneck`): un personaje caído ahí separaría a los que quedan y el combate no acabaría. `npm test` lo comprueba con todas las combinaciones
+  - La misma semilla da siempre el mismo mapa. Con el grupo en el mapa del mundo, la zona, el sitio y la semilla salen de su posición; «Otro mapa» es al azar. Cambiar el generador o esos JSON cambia los mapas de cada semilla
+  - Nunca deja un paso de una sola casilla (`hasBottleneck`): un personaje caído ahí separaría a los que quedan hasta que dejara de tirar para levantarse. `npm test` lo comprueba con todas las combinaciones
 - **Movimiento manual**: Click en celda vacía durante tu turno (valida distancia vs `movementLeft`)
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
 - **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con el dibujo de cada uno (`ParticipantIcon`) y, en la esquina, el símbolo de su bando: ◆ NPC y criaturas aliadas, ▲ enemigos, nada en los personajes. Los caídos salen en gris con ✕. Como solo caben unas letras, `lib/combat.ts:mapNames` quita lo que comparten dos nombres («Eco de Lúcia» y «Eco de Kesh»)
@@ -155,6 +156,16 @@ El combate se desarrolla en un mapa de cuadrícula:
 - **Peticiones repetidas**: cada petición del frontend que cambia algo lleva `Idempotency-Key` (`lib/api.ts:sendOnce`). Si la red se corta al recibir la respuesta, se repite con la misma clave y `common/idempotency.interceptor.ts` contesta lo de la primera vez sin hacerlo otra vez
 - Un combate activo por campaña, y un personaje en un solo combate aunque juegue en varias
 - Frontend: `useOnce` evita que un doble toque cree dos veces lo mismo. En `useCampaignSocket` los envíos usan `send`, que no guarda nada para después si no hay conexión. Al volver de un corte se piden otra vez la campaña y el chat
+
+## El mapa del mundo
+
+- `content/world.json` y el dibujo (`frontend/src/assets/velmara.webp`, sin nombres ni caminos: los pone la web encima) salen del mismo generador, que no está en el repositorio. Si cambia uno, cambian los dos. **El repositorio es público: lo que la biblia del mundo marca como secreto no se escribe en ningún archivo de aquí**
+- Una unidad es un día a caballo; `x` crece hacia el este e `y`, hacia el sur. La altura (`z`) va aparte: 0, -1 bajo tierra y 1 en un piso alto
+- Reglas puras en `world/world.rules.ts` (`World`): qué hay en cada punto (`describe`), con qué zona y sitio se pelea ahí, y el viaje más corto por caminos, campo a través y en barco (`journey`). A menos de 0,6 de un lugar se está justo en él (`settle`), para que al volver sea el mismo punto
+- `Campaign.worldX`, `worldY` y `worldZ` (`null` = sin colocar) solo los cambia `campaigns/position.service.ts`: colocar, viajar o quitar del mapa, solo el máster, nunca en combate ni con la campaña terminada. Viajar se narra; colocar, no. Es una sola posición para todo el grupo, también con dos escenas. A la web le llega como `campaign.position`, ya con su texto
+- **El mapa de pelea de cada punto** (`GET /campaigns/:id/battlefield`): el del último combate que hubo ahí (`Combat.worldX…`, `mapZone`, `mapPlace`, `terrain`) o, si no hubo, uno generado que en ese punto sale siempre igual. `EncounterModal` lo pone de entrada; el de la escena de una aventura va por delante
+- `at`, en las aventuras, es dónde pasan: `AdventurePlace` ofrece llevar allí al grupo
+- En pantalla, `WorldMap` (compartido; se mueve y se amplía, y enseña más nombres cuanto más cerca), `master/[code]/world-panel.tsx` y la pestaña Mundo del jugador, que solo sale con el grupo colocado y sin combate
 
 ## Encuentros guardados
 
@@ -318,6 +329,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `SkillTooltip` — Descripción de una habilidad al pasar el ratón
   - `CombatGrid` — Mapa táctico de combate
   - `TerrainTile` y `TerrainLegend` — Dibujo de un terreno y qué hace cada uno. Lo que hace se cuenta en `lib/terrain.ts:describeTerrain`
+  - `WorldMap` — El mapa del mundo, con el grupo, la ruta y las peleas anteriores
   - `ChatPanel` — Chat de la campaña con canales
   - `SkillTree` — Árbol de habilidades interactivo
   - `VoiceButton` — Encender y elegir la voz que lee al máster
@@ -456,8 +468,8 @@ El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raz
 
 ## Pantallas de la partida
 
-- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y el contenido de la pestaña pasan por delante de lo demás (`UP_FRONT`). Allí las pestañas son una fila fija abajo, y `openTab` lleva hasta su contenido; fuera del combate, Fabricar y, si el máster la abre, Tienda
-- **Máster** (`/master/[code]`), por pestañas (`TABS`): Historia (aventura preparada, narrativa, tiradas y misiones), Combate y Grupo (descanso, premios, NPC y tienda). En pantallas anchas, jugadores, chat y dados van siempre a la derecha; en el móvil, en Grupo y en Chat y dados. Si el tutorial señala algo de otra pestaña, `TOUR_TABS` la abre. Las aventuras y las tiendas se eligen en un desplegable. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
+- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones, mundo (si el máster ha colocado al grupo) y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y el contenido de la pestaña pasan por delante de lo demás (`UP_FRONT`). Allí las pestañas son una fila fija abajo, y `openTab` lleva hasta su contenido; fuera del combate, Fabricar y, si el máster la abre, Tienda
+- **Máster** (`/master/[code]`), por pestañas (`TABS`): Historia (aventura preparada, narrativa, tiradas y misiones), Mundo, Combate y Grupo (descanso, premios, NPC y tienda). En pantallas anchas, jugadores, chat y dados van siempre a la derecha; en el móvil, en Grupo y en Chat y dados. Si el tutorial señala algo de otra pestaña, `TOUR_TABS` la abre. Las aventuras y las tiendas se eligen en un desplegable. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
 - En combate, el máster tiene el mapa junto a los participantes; en el móvil lo despliega con "Ver Mapa"
 
 ## Migraciones

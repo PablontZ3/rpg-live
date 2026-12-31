@@ -103,6 +103,24 @@ export interface CampaignMember {
 
 export type CampaignVisibility = 'PUBLIC' | 'PRIVATE';
 
+/** Un punto del mapa del mundo. `z`: 0 en la superficie, -1 bajo tierra, 1 en un piso alto */
+export interface WorldPosition { x: number; y: number; z: number }
+
+/** Lo que hay donde está el grupo. Lo calcula el servidor (backend/src/world/world.rules.ts) */
+export interface Whereabouts extends WorldPosition {
+  placeId: string | null;
+  territory: string | null;
+  text: string;
+  zone: string; // de zones.json
+  site: string; // de places.json
+}
+
+export interface Journey {
+  days: number;
+  text: string; // «3 días a pie y 11 días en barco»
+  path: [number, number, number][]; // x, y y los días que se llevan al llegar ahí
+}
+
 export interface Campaign {
   id: string;
   code: string;
@@ -116,6 +134,7 @@ export interface Campaign {
   location: string | null;
   openShopId: string | null; // tienda que el máster tiene abierta
   members: CampaignMember[];
+  position: Whereabouts | null; // dónde está el grupo en el mapa del mundo
 }
 
 export interface EnemyInstance {
@@ -419,6 +438,7 @@ export interface Adventure {
   description: string;
   levels: [number, number];
   players?: [number, number]; // para cuántos es, si no vale para cualquiera
+  at?: { x: number; y: number }; // dónde pasa, en el mapa del mundo
   cast?: AdventureNpc[];
   scenes: AdventureScene[];
 }

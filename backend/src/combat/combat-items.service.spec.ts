@@ -28,7 +28,7 @@ function setup(ally: object) {
     findById: () => ({ id: 'potion', name: 'Poción', usable: { effect: 'heal', value: 30, target: 'ally' } }),
   };
   const lifecycle = { getCombatState: async () => ({ id: 'c', campaignId: 'k', turnIndex: 0, participants }), checkAndFinishCombat: async () => null };
-  const service = new CombatItemsService(prisma as any, content as any, characters as any, {} as any, lifecycle as any, { emitAsync: jest.fn() } as any);
+  const service = new CombatItemsService(prisma as any, content as any, characters as any, {} as any, lifecycle as any, { emitAsync: jest.fn() } as any, {} as any);
   return { service, prisma, characters };
 }
 

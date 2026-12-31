@@ -1,4 +1,4 @@
-import { Account, AdventureProgress, CharacterStyle, AuthPayload, ChatMessage, DiceRollResult, GameEvent, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState } from './types';
+import { Account, AdventureProgress, CharacterStyle, AuthPayload, ChatMessage, DiceRollResult, GameEvent, Journey, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState, Whereabouts, WorldPosition } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -273,6 +273,21 @@ export const api = {
     request(`/campaigns/${campaignId}/readmit/${userId}`, { method: 'POST' }, token),
   setCampaignStatus: (campaignId: string, status: 'EXPLORATION' | 'PAUSED' | 'FINISHED', token: string) =>
     request(`/campaigns/${campaignId}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }, token),
+  /** Qué hay en un punto del mapa del mundo y cómo se llega desde donde está el grupo. No mueve a nadie */
+  lookAt: (campaignId: string, { x, y }: { x: number; y: number }, onFoot: boolean, token: string): Promise<{ target: Whereabouts; journey: Journey | null }> =>
+    request(`/campaigns/${campaignId}/look?${new URLSearchParams({ x: String(x), y: String(y), onFoot: String(onFoot) })}`, {}, token),
+  setPosition: (campaignId: string, { x, y, z }: WorldPosition, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/position`, { method: 'PUT', body: JSON.stringify({ x, y, z }) }, token),
+  removePosition: (campaignId: string, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/position`, { method: 'DELETE' }, token),
+  /** `days`: para quedarse a medio camino */
+  travel: (campaignId: string, journey: { x: number; y: number; onFoot: boolean; days?: number }, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/travel`, { method: 'POST', body: JSON.stringify(journey) }, token),
+  /** Los puntos en los que ya han luchado */
+  getBattles: (campaignId: string, token: string): Promise<WorldPosition[]> => request(`/campaigns/${campaignId}/battles`, {}, token),
+  /** El mapa de pelea de donde está el grupo, siempre el mismo. Sin zona ni sitio, los que tocan ahí */
+  getBattlefield: (campaignId: string, token: string, site?: { zone: string; place: string }): Promise<{ zone: string; place: string; rows: string[]; floor: string | null; isKnown: boolean }> =>
+    request(`/campaigns/${campaignId}/battlefield${site ? `?${new URLSearchParams(site)}` : ''}`, {}, token),
   rest: (campaignId: string, type: 'short' | 'long', token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/rest`, { method: 'POST', body: JSON.stringify({ type }) }, token),
   /** Lo recibe cada jugador conectado */

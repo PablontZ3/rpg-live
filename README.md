@@ -35,6 +35,8 @@ de combate.
 - **43 estados alterados**, **8 tiendas** y **69 recetas**
 - **10 aventuras preparadas**, de seis escenas, una para uno o dos jugadores y otra con duelos entre ellos, para dirigir sin escribir nada, con un mapa para cada combate y compañeros para quien juega a solas o en pareja
 
+**Mapa del mundo** (`world/` y `campaigns/position.*`): el máster coloca al grupo en Velmara, elige adónde va y ve la ruta y los días, a caballo, a pie o en barco. Los jugadores ven dónde están. Al preparar un combate sale solo el mapa de ese lugar, y si vuelven, el mismo.
+
 **Núcleo de combate** (`combat/`): El motor está dividido en servicios especializados:
 - `combat.formulas.ts` — Funciones puras (d20, daño, XP, maxHp, maxResource)
 - `combat-lifecycle.service.ts` — Inicio/fin de combate, reparto de XP, posicionamiento táctico
@@ -53,7 +55,7 @@ de combate.
 - Ataques de oportunidad cuando te alejas de enemigos adyacentes (distancia Manhattan ≤1)
 - Diálogo de confirmación antes de provocar ataques de oportunidad
 - Terreno: muros, rocas y árboles que cortan el paso y los disparos, agua que frena y estorba, y lava que quema. El máster genera un mapa, elige uno hecho o pinta las casillas antes de empezar; en combate solo cambia por un suceso, con aviso a los jugadores. Y los enemigos rodean lo peligroso
-- Las distancias se cuentan en horizontal y vertical (en diagonal son 2), y no se atraviesa a quien está en pie
+- Las distancias se cuentan en horizontal y vertical (en diagonal son 2), y no se atraviesa a quien está en pie. Un caído solo ocupa su casilla mientras puede levantarse por sí mismo
 - Posicionamiento pre-combate opcional (master puede colocar personajes, NPC y enemigos antes de iniciar)
 
 **NPC**: el máster los crea en su panel, con nombre y descripción. Si les pone vida, pueden entrar en un encuentro
@@ -150,6 +152,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Todas las pantallas se sincronizan en tiempo real (`combat_state_updated`)
    - El máster puede meter a quien llega tarde, salvo en un combate entre jugadores
 6. El máster puede:
+   - Colocar al grupo en el mapa del mundo y hacerlo viajar
    - Narrar eventos y decisiones, que los jugadores votan (se conservan al recargar). Una decisión abierta admite más opciones y se puede cancelar
    - Separar al grupo en dos escenas y narrar a cada una
    - Hablar por el chat de la campaña, también como un NPC o un enemigo; los jugadores también pueden escribirle en privado
@@ -289,7 +292,8 @@ rpg-live/
 │   │   ├── content/          # Carga de los JSON
 │   │   ├── economy/          # Tienda, intercambio y fabricación
 │   │   ├── health/  logging/ # Estado del servidor y errores
-│   │   └── realtime/         # Salas, presencia y cola de acciones
+│   │   ├── realtime/         # Salas, presencia y cola de acciones
+│   │   └── world/            # El mapa del mundo: lugares, rutas y días
 │   ├── content/              # Contenido del juego en JSON, con su README
 │   ├── prisma/               # Modelo de datos y migraciones
 │   └── scripts/              # Mantenimiento de la base, con su README

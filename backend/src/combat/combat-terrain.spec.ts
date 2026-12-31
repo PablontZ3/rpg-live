@@ -137,4 +137,30 @@ describe('el terreno en un combate', () => {
     const { turnLog } = await game.turns.endTurn(combat.id).finally(() => random.mockRestore());
     expect(['Delante', 'Al lado']).toContain(turnLog[0].targetName);
   });
+
+  it('quien ya no se levanta solo no tapa una puerta, y al reanimarlo sale en la casilla de al lado', async () => {
+    const game: Game = createGame(content);
+    const hero = async (name: string) =>
+      (await game.characters.create('player', { name, classId: 'warrior', raceId: 'human', backgroundId: content.findAll('backgrounds')[0].id } as any)).id;
+    const [walker, body] = [await hero('Ana'), await hero('Beto')];
+    game.db.insert('enemyInstance', { id: 'foe', enemyId: 'zombie', displayName: 'Zombi', currentHp: 50, isAlive: true, campaignId: 'campaign' });
+    const { id } = await game.lifecycle.startCombat({
+      campaignId: 'campaign', characterIds: [walker, body], enemyInstanceIds: ['foe'], terrain: map('..#.......', '..........', ...Array(8).fill('..#.......')),
+      initialPositions: { [walker]: cell(1, 1), [body]: cell(2, 1), foe: cell(9, 9) }, initiativeModifiers: { [walker]: 100, [body]: -100 },
+    });
+    const row = (characterId: string) => game.db.rows('combatParticipant').find((p) => p.characterId === characterId)!;
+    game.db.rows('character').find((c) => c.id === body)!.currentHp = 0;
+    await expect(game.movement.manualMove(id, row(walker).id, 2, 1)).rejects.toThrow('ocupada');
+
+    row(body).deathFailures = 3;
+    expect(await game.movement.manualMove(id, row(walker).id, 2, 1)).toMatchObject({ posX: 2, posY: 1 });
+    await game.attack.dmAdjustHp(row(body).id, 5);
+    expect([row(walker).posX, row(walker).posY]).toEqual([2, 1]);
+    expect(Math.abs(row(body).posX - 2) + Math.abs(row(body).posY - 1)).toBe(1);
+
+    // Y lo mismo si es por su ficha o con una poción
+    Object.assign(row(body), { posX: 2, posY: 1 });
+    await game.characters.dmAdjustHp(body, 1);
+    expect(row(body)).not.toMatchObject({ posX: 2, posY: 1 });
+  });
 });

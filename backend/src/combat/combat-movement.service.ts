@@ -1,13 +1,13 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
-import { Cell, Obstacles, Path, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, isOccupied, manhattan, pathTo } from './combat.grid';
+import { Cell, Obstacles, Path, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, isOccupied, manhattan, nearestFreeCell, pathTo } from './combat.grid';
 import { requireText } from '../common/validators/text';
 import { FLOOR, storedTerrain, terrainProblem } from './combat.terrain';
 import type { CombatOutcome } from './combat-lifecycle.service';
-import { participantHp, sameSide, sideOf } from './combat.sides';
+import { holdsCell, participantHp, sameSide, sideOf } from './combat.sides';
 import { combineStatuses } from './combat.status';
 import { sortByInitiative } from './combat.formulas';
 import { Combatant, Field, findCombatant, groundOf, loadField } from './combat.field';
@@ -53,14 +53,35 @@ export class CombatMovementService {
   }
 
   /**
-   * Los demás combatientes: a los que están en pie no se les atraviesa, y sobre un personaje o NPC
-   * caído no se acaba, porque puede levantarse. Un enemigo caído no estorba: si no, uno rodeado de
-   * los suyos caídos sería inalcanzable. Y el terreno, tal como le afecta a quien se mueve.
+   * Los demás combatientes: a los que están en pie no se les atraviesa, y sobre un personaje que
+   * aún puede levantarse solo no se acaba. Los demás caídos no estorban (`holdsCell`). Y el
+   * terreno, tal como le afecta a quien se mueve.
    */
   private obstaclesFor(field: Field, mover: Combatant): Obstacles {
-    const others = field.participants.filter((p) => p.id !== mover.id && this.cellOf(p) && !(p.enemy && participantHp(p) <= 0));
+    const others = field.participants.filter((p) => p.id !== mover.id && this.cellOf(p) && holdsCell(p));
     const cells = (standing: boolean) => others.filter((p) => participantHp(p) > 0 === standing).map((p) => this.cellOf(p)!);
     return { standing: cells(true), fallen: cells(false), ground: groundOf(this.content, field, mover) };
+  }
+
+  /** Alguien vuelve en pie: si otro ha ocupado su casilla mientras estaba caído, se levanta en la libre más cercana */
+  async makeRoom(participantId: string): Promise<void> {
+    const { combatId } = await this.prisma.combatParticipant.findUniqueOrThrow({ where: { id: participantId }, select: { combatId: true } });
+    const field = await loadField(this.prisma, combatId);
+    const risen = findCombatant(field, participantId);
+    const cell = this.cellOf(risen);
+    if (!cell) return;
+    const { standing, fallen, ground } = this.obstaclesFor(field, risen);
+    const taken = [...standing, ...fallen];
+    const free = isOccupied(cell, taken) ? nearestFreeCell(cell, taken, ground) : null;
+    if (free) await this.place(risen, free, 0);
+  }
+
+  /** Con una poción, o porque el máster le sube la vida en su ficha */
+  @OnEvent('character.vitalsChanged')
+  async handleVitalsChanged({ characterId, currentHp }: { characterId: string; currentHp: number }) {
+    if (currentHp <= 0) return;
+    const fighting = await this.prisma.combatParticipant.findFirst({ where: { characterId, combat: { status: 'ACTIVE' } }, select: { id: true } });
+    if (fighting) await this.makeRoom(fighting.id);
   }
 
   private nameOf(p: Combatant): string {

@@ -1,4 +1,4 @@
-import { participantEntity } from './combat';
+import { holdsCell, isStanding } from './combat';
 import { Ground } from './terrain';
 import { CombatParticipant } from './types';
 
@@ -15,9 +15,9 @@ export function cellsAround(x: number, y: number, radius: number, ground: Ground
   return cells;
 }
 
-/** Casillas libres, para que el máster coloque a alguien en cualquiera. Un enemigo caído no estorba; un muro, sí */
+/** Casillas libres, para que el máster coloque a alguien en cualquiera. Un caído que ya no se levanta solo no estorba; un muro, sí */
 export function freeCells(participants: CombatParticipant[], ground: Ground): Set<string> {
-  const taken = participants.filter((p) => p.posX !== null && (!p.enemy || (participantEntity(p)?.currentHp ?? 0) > 0)).map((p) => cellKey(p.posX!, p.posY!));
+  const taken = participants.filter((p) => p.posX !== null && holdsCell(p)).map((p) => cellKey(p.posX!, p.posY!));
   const cells = Array.from({ length: ground.width * ground.height }, (_, i) => ({ x: i % ground.width, y: Math.floor(i / ground.width) })).filter((cell) => !ground.blocks(cell)).map(({ x, y }) => cellKey(x, y));
   return new Set(cells.filter((cell) => !taken.includes(cell)));
 }
@@ -26,15 +26,14 @@ export function freeCells(participants: CombatParticipant[], ground: Ground): Se
  * Casillas a las que puede ir un combatiente con el movimiento que le queda, y
  * cuántas veces se quemaría por el camino más seguro que le alcanza.
  * Réplica deliberada de backend/src/combat/combat.grid.ts: se anda casilla a
- * casilla, rodeando los muros y a quien está en pie; sobre un personaje o NPC
- * caído se pasa, pero no se acaba. Un enemigo caído no estorba.
+ * casilla, rodeando los muros y a quien está en pie; sobre un personaje que aún
+ * puede levantarse solo se pasa, pero no se acaba. Los demás caídos no estorban.
  */
 export function reachableCells(participants: CombatParticipant[], mover: CombatParticipant, ground: Ground): Map<string, number> {
   const reachable = new Map<string, number>();
   if (mover.posX === null || mover.posY === null) return reachable;
-  const isUp = (p: CombatParticipant) => (participantEntity(p)?.currentHp ?? 0) > 0;
-  const others = participants.filter((p) => p.id !== mover.id && p.posX !== null && p.posY !== null && (isUp(p) || !p.enemy));
-  const standing = new Set(others.filter(isUp).map((p) => cellKey(p.posX!, p.posY!)));
+  const others = participants.filter((p) => p.id !== mover.id && p.posX !== null && p.posY !== null && holdsCell(p));
+  const standing = new Set(others.filter(isStanding).map((p) => cellKey(p.posX!, p.posY!)));
   const occupied = new Set(others.map((p) => cellKey(p.posX!, p.posY!)));
 
   const start = cellKey(mover.posX, mover.posY);

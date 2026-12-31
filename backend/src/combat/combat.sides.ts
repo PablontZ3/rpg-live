@@ -1,3 +1,4 @@
+import { canStillSave } from './combat.death';
 import { CoreStats } from './combat.formulas';
 
 /**
@@ -17,6 +18,8 @@ export interface CombatSideInfo {
   /** En un combate entre jugadores: la vida con la que entró, y la perdida desde su último turno */
   startHp?: number | null;
   damageSinceTurn?: number;
+  deathSuccesses?: number;
+  deathFailures?: number;
 }
 
 export function isPartySide(p: CombatSideInfo): boolean {
@@ -51,6 +54,16 @@ export function teamsAhead(participants: CombatSideInfo[], firstBlood: boolean):
 
 export function participantHp(p: CombatSideInfo): number {
   return p.character?.currentHp ?? p.enemy?.currentHp ?? p.npc?.currentHp ?? 0;
+}
+
+/**
+ * Nadie más puede acabar en su casilla: está en pie, o es un personaje que aún tira para levantarse.
+ * Los demás caídos no estorban. Si lo hicieran, dos en una puerta dejarían a los que quedan a cada
+ * lado sin poder alcanzarse, y el combate no acabaría nunca.
+ */
+export function holdsCell(p: CombatSideInfo): boolean {
+  if (participantHp(p) > 0) return true;
+  return !!p.character && p.team == null && canStillSave({ deathSuccesses: p.deathSuccesses ?? 0, deathFailures: p.deathFailures ?? 0 });
 }
 
 export interface Striker extends Side {

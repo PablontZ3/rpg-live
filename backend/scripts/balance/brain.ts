@@ -3,7 +3,7 @@ import { CombatAttackService, ParticipantSnapshot } from '../../src/combat/comba
 import { CRIT_DAMAGE_MULTIPLIER, abilityModifier, critChance, magicalDefense, physicalDefense, rollWeaponDamage, weaponAttackStat } from '../../src/combat/combat.formulas';
 import { applySkillRank, dealsDamage, isSpell, skillEffects, skillRequiredLevel, skillTarget } from '../../src/combat/combat.skills';
 import { perTurnAmount } from '../../src/combat/combat.status';
-import { sameSide } from '../../src/combat/combat.sides';
+import { holdsCell, sameSide } from '../../src/combat/combat.sides';
 import { cellToward } from '../../src/combat/combat.grid';
 import { groundOf } from '../../src/combat/combat.field';
 import { Game } from './game';
@@ -92,7 +92,7 @@ export async function playTurn(game: Game, combatId: string, stats: (id: string)
   }
   // Nadie a tiro: se acerca al más próximo y vuelve a probar con el arma
   const foe = [...foes].sort((a, b) => game.movement.distanceBetween(self, a) - game.movement.distanceBetween(self, b))[0];
-  const cells = (standing: boolean) => field.filter((f) => f !== self && (f.hp > 0) === standing && f.posX !== null).map((f) => ({ x: f.posX!, y: f.posY! }));
+  const cells = (standing: boolean) => field.filter((f, i) => f !== self && (f.hp > 0) === standing && f.posX !== null && holdsCell(state.participants[i])).map((f) => ({ x: f.posX!, y: f.posY! }));
   const current = (await game.lifecycle.getCombatState(combatId)).participants.find((p) => p.id === me.id)!;
   const step = cellToward({ x: self.posX!, y: self.posY! }, { x: foe.posX!, y: foe.posY! }, self.weaponRange, current.movementLeft, { standing: cells(true), fallen: cells(false), ground });
   if (step.steps === 0) return;

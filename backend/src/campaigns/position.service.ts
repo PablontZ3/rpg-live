@@ -1,0 +1,148 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Prisma } from '@prisma/client';
+import { AccessService } from '../access/access.service';
+import { generateMap } from '../combat/combat.mapgen';
+import { ContentService } from '../content/content.service';
+import { PrismaService } from '../prisma.service';
+import { GameLockService } from '../realtime/game-lock.service';
+import { Journey, Point, Position, daysText } from '../world/world.rules';
+import { WorldService, readPosition, storedPosition } from '../world/world.service';
+import { BattlefieldDto, LookDto, PositionDto, TravelDto } from './dto/position.dto';
+
+const NOT_PLACED = 'Primero coloca al grupo en el mapa del mundo.';
+
+/** «14 días a caballo», «3 días a pie y 11 en barco» */
+export function journeyText({ legs, days }: Journey, share: number, onFoot: boolean): string {
+  let left = days * share;
+  let [land, sea] = [0, 0];
+  for (const leg of legs) {
+    const done = Math.min(left, leg.days);
+    left -= done;
+    if (leg.by === 'sea') sea += done;
+    else land += done;
+  }
+  const parts = [...(land > 0.05 ? [`${daysText(land)} ${onFoot ? 'a pie' : 'a caballo'}`] : []), ...(sea > 0.05 ? [`${daysText(sea)} en barco`] : [])];
+  return parts.join(' y ');
+}
+
+@Injectable()
+export class PositionService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly content: ContentService,
+    private readonly worlds: WorldService,
+    private readonly access: AccessService,
+    private readonly lock: GameLockService,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
+
+  /** Qué hay en ese punto y, si el grupo ya está en el mapa, cómo se llega. No mueve a nadie */
+  async look(campaignId: string, masterId: string, { x, y, onFoot }: LookDto) {
+    await this.access.assertMaster({ id: campaignId }, masterId);
+    const target = this.settle({ x, y, z: 0 });
+    const from = await this.current(campaignId);
+    const journey = from && this.worlds.world.journey(from, target, onFoot);
+    return { target: this.worlds.world.describe(target), journey: journey && { ...journey, text: journeyText(journey, 1, !!onFoot) } };
+  }
+
+  /** Lo pone ahí sin viaje: al empezar, o si el mapa no va con la historia. No se narra */
+  async place(campaignId: string, masterId: string, dto: PositionDto) {
+    const at = this.settle(dto);
+    return this.move(campaignId, masterId, async () => at, ({ text }) => ({ message: `El grupo está ahora ${text.startsWith('a ') || text.startsWith('en ') ? '' : 'en '}${text}.` }));
+  }
+
+  async remove(campaignId: string, masterId: string) {
+    return this.move(campaignId, masterId, async () => null, () => ({ message: 'El grupo ya no está en el mapa.' }));
+  }
+
+  /** El viaje se cuenta en la narración, para que todos sepan cuánto han tardado */
+  async travel(campaignId: string, masterId: string, { x, y, onFoot, days }: TravelDto) {
+    const { world } = this.worlds;
+    const target = this.settle({ x, y, z: 0 });
+    let gone = '';
+    let arrives = false;
+    return this.move(campaignId, masterId, async (from) => {
+      if (!from) throw new BadRequestException(NOT_PLACED);
+      const journey = world.journey(from, target, onFoot);
+      if (!journey) throw new BadRequestException('No hay forma de llegar hasta ahí. Si la historia lo pide, colócalos directamente.');
+      if (journey.days < 0.05) throw new BadRequestException('El grupo ya está ahí.');
+      arrives = !days || days >= journey.days;
+      gone = journeyText(journey, arrives ? 1 : days! / journey.days, onFoot);
+      return arrives ? target : world.settle({ ...world.along(journey, days!), z: 0 });
+    }, ({ text, placeId }) => ({
+      message: `El grupo viaja ${gone} y ${arrives && placeId ? `llega a ${text}` : `se detiene ${placeId ? 'en ' : ''}${text}`}.`,
+      narrate: true,
+    }));
+  }
+
+  /** Dónde ha luchado ya el grupo, para volver justo a ese punto */
+  async battles(campaignId: string, masterId: string): Promise<Position[]> {
+    await this.access.assertMaster({ id: campaignId }, masterId);
+    const spots = await this.prisma.combat.findMany({
+      where: { campaignId, worldX: { not: null } },
+      distinct: ['worldX', 'worldY', 'worldZ'],
+      select: { worldX: true, worldY: true, worldZ: true },
+    });
+    return spots.map((spot) => readPosition(spot)!);
+  }
+
+  /**
+   * El mapa de pelea de donde está el grupo: si ya han luchado ahí, tal y como
+   * quedó; si no, uno generado que en ese punto sale siempre igual.
+   */
+  async battlefield(campaignId: string, masterId: string, dto: BattlefieldDto) {
+    await this.access.assertMaster({ id: campaignId }, masterId);
+    const at = await this.current(campaignId);
+    if (!at) throw new BadRequestException(NOT_PLACED);
+    // Sin elegir ni zona ni sitio vale el último mapa de ese punto, sea cual sea: es donde lucharon
+    const last = await this.prisma.combat.findFirst({
+      where: { campaignId, ...storedPosition(at), mapZone: dto.zone ?? { not: null }, mapPlace: dto.place ?? { not: null }, terrain: { not: Prisma.DbNull } },
+      orderBy: { createdAt: 'desc' },
+      select: { terrain: true, floor: true, mapZone: true, mapPlace: true },
+    });
+    const here = this.worlds.world.describe(at);
+    const zone = this.content.findById('zones', last?.mapZone ?? dto.zone ?? here.zone);
+    const place = this.content.findById('places', last?.mapPlace ?? dto.place ?? here.site);
+    return {
+      zone: zone.id as string,
+      place: place.id as string,
+      rows: last ? (last.terrain as string[]) : generateMap(zone, place, this.worlds.battleSeed(at), this.content.findAll('terrain')),
+      floor: (last ? last.floor : place.floor ?? zone.floor ?? null) as string | null,
+      isKnown: !!last,
+    };
+  }
+
+  private settle(at: Position): Position {
+    if (!this.worlds.world.has(at as Point)) throw new BadRequestException('Ese punto está fuera del mapa.');
+    return this.worlds.world.settle(at);
+  }
+
+  private async current(campaignId: string): Promise<Position | null> {
+    return readPosition(await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { worldX: true, worldY: true, worldZ: true } }));
+  }
+
+  /** `next` decide a dónde y `tell` lo cuenta, los dos dentro de la cola de la campaña */
+  private async move(
+    campaignId: string,
+    masterId: string,
+    next: (from: Position | null) => Promise<Position | null>,
+    tell: (at: { text: string; placeId: string | null }) => { message: string; narrate?: boolean },
+  ) {
+    const { code } = await this.access.assertMaster({ id: campaignId }, masterId);
+    return this.lock.campaign(campaignId, async () => {
+      await this.access.assertNotFinished(campaignId);
+      if ((await this.prisma.combat.count({ where: { campaignId, status: 'ACTIVE' } })) > 0) throw new BadRequestException('En mitad de un combate no se puede mover al grupo por el mundo.');
+      const at = await next(await this.current(campaignId));
+      const position = at && this.worlds.world.describe(at);
+      const { message, narrate } = tell(position ?? { text: '', placeId: null });
+      const [, event] = await this.prisma.$transaction([
+        this.prisma.campaign.update({ where: { id: campaignId }, data: at ? storedPosition(at) : { worldX: null, worldY: null, worldZ: 0 } }),
+        ...(narrate ? [this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: message } })] : []),
+      ]);
+      if (event) this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
+      this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
+      return { message, position };
+    });
+  }
+}

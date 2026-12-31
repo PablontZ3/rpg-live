@@ -1,4 +1,4 @@
-import { canStrike, combatOutcome, isFoe, isPartySide } from './combat.sides';
+import { holdsCell, canStrike, combatOutcome, isFoe, isPartySide } from './combat.sides';
 
 const character = (currentHp: number) => ({ character: { currentHp } });
 const enemy = (currentHp: number) => ({ enemy: { currentHp } });
@@ -45,5 +45,11 @@ describe('combat.sides', () => {
 
   it('si caen todos los personajes es derrota, aunque quede un NPC', () => {
     expect(combatOutcome([character(0), npc(8), enemy(3)])).toBe('defeat');
+  });
+
+  it('ocupan su casilla los que están en pie y el personaje que aún puede levantarse solo', () => {
+    const fallen = (extra = {}) => ({ ...character(0), deathSuccesses: 0, deathFailures: 0, ...extra });
+    expect([character(5), npc(8), enemy(3), fallen(), fallen({ deathFailures: 2 })].every(holdsCell)).toBe(true);
+    expect([npc(0), enemy(0), fallen({ deathFailures: 3 }), fallen({ team: 1 })].some(holdsCell)).toBe(false);
   });
 });

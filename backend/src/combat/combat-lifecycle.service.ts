@@ -23,6 +23,7 @@ export interface StartCombatDto {
   pvp?: PvpSetup;
   terrain?: string[]; // filas de un mapa, como en content/maps.json
   floor?: string; // id de content/floors.json: solo cambia el dibujo
+  site?: { zone: string; place: string }; // con qué zona y sitio se preparó el mapa
 }
 
 /** Sin la descripción: son notas del máster y este estado lo reciben todos */
@@ -49,7 +50,7 @@ export class CombatLifecycleService {
     const npcs = await this.prisma.npcInstance.findMany({
       where: { id: { in: dto.npcIds ?? [] }, campaignId: dto.campaignId, currentHp: { gt: 0 } },
     });
-    const { status } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: dto.campaignId }, select: { status: true } });
+    const { status, ...position } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: dto.campaignId }, select: { status: true, worldX: true, worldY: true, worldZ: true } });
     if (status === 'PAUSED' || status === 'FINISHED') {
       throw new BadRequestException(status === 'PAUSED' ? 'La partida está en pausa: reanúdala antes de empezar un combate.' : 'La campaña ha terminado: reábrela antes de empezar un combate.');
     }
@@ -71,6 +72,7 @@ export class CombatLifecycleService {
     const wrongTerrain = dto.terrain && terrainProblem(dto.terrain, this.content.findAll('terrain'));
     if (wrongTerrain) throw new BadRequestException(wrongTerrain);
     if (dto.floor) this.content.findById('floors', dto.floor); // que exista
+    if (dto.site) [this.content.findById('zones', dto.site.zone), this.content.findById('places', dto.site.place)];
     const terrain = dto.terrain ? storedTerrain(dto.terrain) : null;
     const ground = groundOf(this.content, { terrain });
     if (pvp) {
@@ -128,7 +130,7 @@ export class CombatLifecycleService {
 
     // Todo de una vez: un combate a medias dejaría la partida bloqueada
     const combat = await this.prisma.combat.create({
-      data: { campaignId: dto.campaignId, status: 'ACTIVE', ...(pvp ? { pvp: { ...pvpRules(pvp) } } : {}), ...(terrain ? { terrain } : {}), floor: dto.floor || null, participants: { createMany: { data: participantsData } } },
+      data: { campaignId: dto.campaignId, status: 'ACTIVE', ...(pvp ? { pvp: { ...pvpRules(pvp) } } : {}), ...(terrain ? { terrain } : {}), floor: dto.floor || null, ...position, mapZone: dto.site?.zone, mapPlace: dto.site?.place, participants: { createMany: { data: participantsData } } },
     });
     await this.prisma.campaign.update({ where: { id: dto.campaignId }, data: { status: 'COMBAT' } });
 

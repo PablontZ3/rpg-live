@@ -563,7 +563,7 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
   }, [act]);
 
   const startCombat = useCallback(
-    (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; npcIds?: string[]; initiativeModifiers?: Record<string, number>; initialPositions?: Record<string, { x: number; y: number }>; terrain?: string[]; floor?: string; pvp?: PvpRules & { teams: Record<string, number> } }) => {
+    (payload: { campaignId: string; characterIds: string[]; enemyInstanceIds: string[]; npcIds?: string[]; initiativeModifiers?: Record<string, number>; initialPositions?: Record<string, { x: number; y: number }>; terrain?: string[]; floor?: string; site?: { zone: string; place: string }; pvp?: PvpRules & { teams: Record<string, number> } }) => {
       act('start_combat', payload);
     },
     [act],

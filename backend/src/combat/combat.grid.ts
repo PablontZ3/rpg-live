@@ -40,7 +40,7 @@ export function isOccupied(cell: Cell, occupied: Cell[]): boolean {
 
 const keyOf = (cell: Cell) => cell.y * MAX_MAP_SIZE + cell.x;
 
-/** Quién y qué estorba: a los que están en pie no se les atraviesa; sobre un personaje o NPC caído se pasa, pero no se acaba */
+/** Quién y qué estorba: a los que están en pie no se les atraviesa; sobre los de `fallen` se pasa, pero no se acaba (`holdsCell`) */
 export interface Obstacles {
   standing: Cell[];
   fallen: Cell[];

@@ -35,10 +35,14 @@ interface TacticalGridProps {
   onFloorChange: (floor: string) => void;
   /** El mapa que trae la escena de una aventura */
   sceneMap?: SceneMap;
+  /** Con el grupo colocado en el mapa del mundo: el primero que se genera es el de ese punto */
+  campaignId?: string;
+  /** Con qué zona y sitio se ha generado el mapa */
+  onSite: (site: { zone: string; place: string }) => void;
   token: string;
 }
 
-export function TacticalGrid({ characters, npcs = [], enemies, positions, onPositionChange, terrain, onTerrainChange, floor, onFloorChange, sceneMap, token }: TacticalGridProps) {
+export function TacticalGrid({ characters, npcs = [], enemies, positions, onPositionChange, terrain, onTerrainChange, floor, onFloorChange, sceneMap, campaignId, onSite, token }: TacticalGridProps) {
   const [brush, setBrush] = useState<string | null>(null);
   const ground = useGround(terrain, floor);
   const [dragging, setDragging] = useState<{ id: string; name: string; type: ParticipantType } | null>(null);
@@ -88,7 +92,7 @@ export function TacticalGrid({ characters, npcs = [], enemies, positions, onPosi
 
   return (
     <div className="space-y-3">
-      <MapGenerator rows={terrain} onChange={(rows, floor) => { onTerrainChange(() => rows); onFloorChange(floor); setBrush(null); }} sceneMap={sceneMap} token={token} />
+      <MapGenerator key={sceneMap?.name} rows={terrain} onChange={(rows, floor, site) => { onTerrainChange(() => rows); onFloorChange(floor); onSite(site); setBrush(null); }} sceneMap={sceneMap} campaignId={campaignId} token={token} />
       <TerrainPicker resizable sceneMap={sceneMap} floor={floor} onFloor={onFloorChange} rows={terrain} onChange={(rows) => onTerrainChange(() => rows)} brush={brush} onBrush={(symbol) => { setBrush(symbol); setDragging(null); }} />
       <p className="text-xs text-parchment-500">
         {brush ? 'Toca las casillas que quieras pintar o, con el ratón, arrastra por ellas. ' : ''}Arrastra personajes, NPC y enemigos al mapa, o toca uno y luego la casilla. Lo que no coloques se posicionará automáticamente.

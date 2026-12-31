@@ -1,0 +1,140 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { SearchBox } from '@/components/shared/SearchBox';
+import { WorldMap } from '@/components/shared/WorldMap';
+import { useAction } from '@/hooks/useAction';
+import { useCatalog } from '@/hooks/useCatalog';
+import { api } from '@/lib/api';
+import { matches } from '@/lib/search';
+import { Journey, Whereabouts, WorldPosition } from '@/lib/types';
+import { LEVELS, PLACE_KINDS, Point, WorldData, pointAfter, whereText } from '@/lib/world';
+
+interface WorldPanelProps {
+  campaignId: string;
+  position: Whereabouts | null;
+  /** Por qué ahora no se puede mover al grupo, o null */
+  blocked: string | null;
+  token: string;
+  onChanged: () => void;
+}
+
+const FOUND = 6;
+const choice = (on: boolean) => `px-3 py-2 rounded-sm border text-sm disabled:opacity-40 ${on ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-600 text-parchment-300 hover:border-stone-500'}`;
+
+/** El mapa del mundo del máster: dónde está el grupo, adónde va y cuánto tarda */
+export function WorldPanel({ campaignId, position, blocked, token, onChanged }: WorldPanelProps) {
+  const [world] = useCatalog<WorldData>('world');
+  const [query, setQuery] = useState('');
+  const [target, setTarget] = useState<Point | null>(null);
+  const [onFoot, setOnFoot] = useState(false);
+  const [seen, setSeen] = useState<{ target: Whereabouts; journey: Journey | null } | null>(null); // lo que hay en `target`
+  const [stopAfter, setStopAfter] = useState<number | null>(null); // días; null = hasta el final
+  const [battles, setBattles] = useState<WorldPosition[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const { run, busy, notice } = useAction(() => { setTarget(null); setQuery(''); onChanged(); });
+  const spot = position && `${position.x},${position.y}`;
+
+  useEffect(() => {
+    api.getBattles(campaignId, token).then(setBattles).catch(() => {}); // sin las marcas, el mapa sirve igual
+  }, [campaignId, token]);
+
+  useEffect(() => {
+    setSeen(null);
+    setStopAfter(null);
+    setError(null);
+    if (!target) return;
+    let current = true;
+    api.lookAt(campaignId, target, onFoot, token).then((found) => current && setSeen(found), (err) => current && setError(err.message));
+    return () => { current = false; };
+  }, [campaignId, target, onFoot, token, spot]);
+
+  const found = useMemo(() => {
+    if (!world || !query.trim()) return [];
+    const nameOf = new Map(world.territories.map((t) => [t.id, t.name]));
+    return [
+      ...world.places.filter((p) => matches(query, p.name)).map((p) => ({ key: p.id, name: p.name, detail: `${PLACE_KINDS[p.kind]} de ${nameOf.get(p.territory)}`, at: { x: p.x, y: p.y } })),
+      ...world.territories.filter((t) => matches(query, t.name, t.people)).map((t) => ({ key: `territory-${t.id}`, name: t.name, detail: `territorio, ${t.people.toLowerCase()}`, at: { x: t.label[0], y: t.label[1] } })),
+    ].slice(0, FOUND);
+  }, [world, query]);
+
+  const journey = seen?.journey && seen.journey.days >= 0.05 ? seen.journey : null;
+  const route = useMemo(() => journey && { path: journey.path, stop: stopAfter === null ? undefined : pointAfter(journey, stopAfter) }, [journey, stopAfter]);
+  const longest = journey ? Math.ceil(journey.days) : 0;
+  const isHere = !!seen && !!position && seen.target.x === position.x && seen.target.y === position.y;
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-parchment-300">
+        {position ? <>El grupo está <strong className="text-gold-500 font-normal">{whereText(position)}</strong>.</> : 'El grupo aún no está en el mapa. Busca un lugar o toca un punto, y colócalo.'}
+      </p>
+      {blocked && <p className="text-sm text-parchment-500">{blocked}</p>}
+      {notice}
+
+      <div data-tour="world-search" className="space-y-2">
+        <SearchBox label="Buscar una ciudad, un pueblo o un territorio" value={query} onChange={setQuery} />
+        {query.trim() && (
+          <ul className="flex flex-wrap gap-2">
+            {found.map(({ key, name, detail, at }) => (
+              <li key={key}>
+                <button type="button" onClick={() => { setTarget(at); setQuery(''); }} className="text-left px-3 py-2 rounded-sm border border-stone-600 text-sm text-parchment-300 hover:border-gold-500">
+                  {name}<span className="block text-xs text-parchment-700">{detail}</span>
+                </button>
+              </li>
+            ))}
+            {found.length === 0 && <li className="text-sm text-parchment-700">No hay ningún lugar con ese nombre.</li>}
+          </ul>
+        )}
+      </div>
+
+      <WorldMap position={position} target={target} route={route} battles={battles} onPick={setTarget} />
+
+      {error && <p role="alert" className="text-sm text-ember-400">{error}</p>}
+      {target && seen && (
+        <div data-tour="world-target" className="border border-stone-600 rounded-sm p-3 space-y-3">
+          <div className="flex items-start gap-3">
+            <p className="text-parchment-100 mr-auto first-letter:uppercase">{seen.target.text}</p>
+            <button type="button" onClick={() => setTarget(null)} aria-label="Quitar la marca" className="text-xl leading-none text-parchment-700 hover:text-parchment-300">×</button>
+          </div>
+          {isHere && <p className="text-sm text-parchment-500">El grupo ya está ahí.</p>}
+          {position && !isHere && (
+            <>
+              <div className="flex gap-2" role="group" aria-label="Cómo viajan">
+                <button type="button" aria-pressed={!onFoot} onClick={() => setOnFoot(false)} className={choice(!onFoot)}>A caballo</button>
+                <button type="button" aria-pressed={onFoot} onClick={() => setOnFoot(true)} className={choice(onFoot)}>A pie</button>
+              </div>
+              {journey
+                ? <p className="text-parchment-300">Tardan <strong className="text-gold-500 font-normal">{journey.text}</strong>.</p>
+                : <p className="text-sm text-parchment-500">No se puede llegar por tierra ni en barco. Si la historia lo pide, colócalos ahí directamente.</p>}
+              {longest > 1 && (
+                <label className="block text-sm text-parchment-500">
+                  {stopAfter === null ? 'Viajan hasta el final. Muévelo para dejarlos a medio camino.' : `Se paran a los ${stopAfter} ${stopAfter === 1 ? 'día' : 'días'} de viaje.`}
+                  <input type="range" min={1} max={longest} value={stopAfter ?? longest} onChange={(e) => setStopAfter(Number(e.target.value) >= longest ? null : Number(e.target.value))} className="block w-full mt-2 accent-gold-500" />
+                </label>
+              )}
+            </>
+          )}
+          {!isHere && (
+            <div className="flex flex-wrap gap-2">
+              {journey && <button type="button" disabled={busy || !!blocked} onClick={() => run(() => api.travel(campaignId, { ...target, onFoot, days: stopAfter ?? undefined }, token))} className="btn-primary text-sm disabled:opacity-40">Viajar</button>}
+              <button type="button" disabled={busy || !!blocked} onClick={() => run(() => api.setPosition(campaignId, { ...target, z: 0 }, token))} className={`${position ? 'btn-secondary' : 'btn-primary'} text-sm disabled:opacity-40`}>{position ? 'Colocar ahí sin viajar' : 'Colocar aquí'}</button>
+            </div>
+          )}
+          {journey && <p className="text-xs text-parchment-700">Al viajar, los jugadores lo leen en la narración. Al colocarlos, no.</p>}
+        </div>
+      )}
+
+      {position && (
+        <div data-tour="world-level" className="flex flex-wrap items-center gap-2 pt-2 border-t border-stone-700">
+          <span className="text-sm text-parchment-500">Están en</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Altura">
+            {LEVELS.map(({ z, name }) => (
+              <button key={z} type="button" aria-pressed={position.z === z} disabled={busy || !!blocked} onClick={() => position.z !== z && run(() => api.setPosition(campaignId, { x: position.x, y: position.y, z }, token))} className={choice(position.z === z)}>{name}</button>
+            ))}
+          </div>
+          <button type="button" disabled={busy || !!blocked} onClick={() => run(() => api.removePosition(campaignId, token))} className="ml-auto text-xs text-parchment-700 hover:text-parchment-300 disabled:opacity-40">Quitar del mapa</button>
+        </div>
+      )}
+    </div>
+  );
+}
