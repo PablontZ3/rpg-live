@@ -55,6 +55,7 @@ import { encounterDifficulty } from '@/lib/encounters';
 import { EncounterEnemies } from './encounter-enemies';
 import { EncounterProposal } from './encounter-proposal';
 import { ItemReward, ItemRewards } from './item-rewards';
+import { DefeatPanel } from './defeat-panel';
 import { LootPanel } from './loot-panel';
 import { PartyAward } from './party-award';
 import { AdventurePanel } from './adventure-panel';
@@ -372,8 +373,25 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         ))}
       </nav>
 
+      {!finished && !combatState && campaign.defeat && (
+        <DefeatPanel
+          key={campaign.defeat.combatId}
+          campaignId={campaign.id}
+          defeat={campaign.defeat}
+          onMap={!!campaign.position}
+          characters={members.filter((m: any) => m.character).map((m: any) => m.character)}
+          events={events}
+          checks={checks}
+          token={token}
+          onNarrate={(text) => raiseEvent({ campaignId: campaign.id, type: 'NARRATION', text })}
+          onRequestCheck={(check) => sendCheck('request_check', check)}
+          onChanged={() => refresh(token)}
+        />
+      )}
+
       {!finished && (
         <LootPanel
+          defeatId={campaign.defeat?.defeatId}
           campaignId={campaign.id}
           characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name, here: isHere(m.userId) }))}
           itemTemplates={itemTemplates}

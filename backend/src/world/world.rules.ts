@@ -7,6 +7,8 @@
 export const PLACE_KINDS = ['capital', 'city', 'village', 'hamlet', 'inn', 'tower', 'ruin', 'site'] as const;
 export type PlaceKind = (typeof PLACE_KINDS)[number];
 
+const INHABITED: PlaceKind[] = ['capital', 'city', 'village', 'hamlet', 'inn'];
+
 /** Con qué sitio de places.json se pelea en cada tipo de lugar; en los demás, en la calle */
 const SITES: Partial<Record<PlaceKind, string>> = { inn: 'house', tower: 'house', ruin: 'dungeon', site: 'clearing' };
 
@@ -152,6 +154,14 @@ export class World {
 
   nearest(at: Point): WorldPlace | null {
     return this.data.places.reduce<WorldPlace | null>((best, p) => (!best || gap(p, at) < gap(best, at) ? p : best), null);
+  }
+
+  /** Dónde pueden cuidar de alguien: ahí mismo si hay gente o, si no, en el sitio habitado más cercano, mejor del mismo territorio */
+  refuge(at: Point): WorldPlace | null {
+    const inhabited = this.data.places.filter((p) => INHABITED.includes(p.kind));
+    const land = this.territoryAt(at)?.id;
+    const here = inhabited.filter((p) => p.territory === land);
+    return (here.length > 0 ? here : inhabited).reduce<WorldPlace | null>((best, p) => (!best || gap(p, at) < gap(best, at) ? p : best), null);
   }
 
   /** Justo encima de un lugar si se está a sus puertas: así, al volver, es exactamente el mismo punto */

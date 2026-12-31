@@ -108,6 +108,7 @@ model Campaign {
   masterLeftAt DateTime? // cuándo se fue el máster; null = sigue
   days        Float    @default(0) // los que han pasado en la partida desde que empezó (world/calendar.rules.ts)
   journey     Json? // el viaje que tienen a medias (OpenJourney, world/travel.rules.ts); solo lo ve el máster
+  defeat      Json? // la última derrota y qué ha pasado después (OpenDefeat, campaigns/defeat.rules.ts); solo la ve el máster. null = nada por resolver
   adventure   Json? // aventura preparada en marcha (campaigns/adventure.rules.ts); solo la ve el máster
 
   masterId String
@@ -373,7 +374,7 @@ model Combat {
 
   outcome    String? // "victory" | "defeat" | "pvp"; null mientras dura o si lo cierra el máster
   summary    String? // reparto de la experiencia, ya redactado
-  loot       Json? // botín que el máster aún no ha repartido (economy/loot.rules.ts:Spoils); null = nada pendiente
+  loot       Json? // botín que el máster aún no ha repartido (economy/loot.rules.ts:Spoils), o el oro que les quitaron al perder; null = nada pendiente
   createdAt  DateTime  @default(now())
   finishedAt DateTime?
 

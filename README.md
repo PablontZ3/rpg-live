@@ -35,6 +35,7 @@ de combate.
 - **290 objetos** en 7 categorías: 102 armas, 50 armaduras, 61 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros
 - **303 habilidades**: 205 de las clases y 98 solo de enemigos
 - **43 estados alterados**, **8 tiendas** y **69 recetas**
+- **10 salidas tras una derrota**: huir, caer presos, que alguien los recoja...
 - **32 sucesos de viaje**, doce con pelea, y el calendario de Velmara
 - **10 aventuras preparadas**, de seis escenas, una para uno o dos jugadores y otra con duelos entre ellos, para dirigir sin escribir nada, con un mapa para cada combate y compañeros para quien juega a solas o en pareja
 
@@ -168,6 +169,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Repartir el botín de cada victoria (oro y objetos, según `backend/content/loot.json`)
    - Crear misiones con XP, oro y objetos, y abrir tiendas
    - Elegir una aventura preparada y lanzar cada escena con sus botones: texto, tirada, misión, tienda y combate
+   - Elegir qué pasa si el grupo pierde un combate, y devolverle lo que le quitaron
    - Dar un descanso corto o largo a todo el grupo
    - Ajustar vida y maná (o furia, energía...) de cada uno fuera de combate
    - Poner y quitar estados a mano en combate, añadir objetivos y hacer que un enemigo se rinda o huya

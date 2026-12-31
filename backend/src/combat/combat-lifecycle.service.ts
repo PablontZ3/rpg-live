@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { groundOf } from './combat.field';
 import { storedTerrain, terrainProblem } from './combat.terrain';
 import { PrismaService } from '../prisma.service';
@@ -132,7 +132,7 @@ export class CombatLifecycleService {
     const combat = await this.prisma.combat.create({
       data: { campaignId: dto.campaignId, status: 'ACTIVE', ...(pvp ? { pvp: { ...pvpRules(pvp) } } : {}), ...(terrain ? { terrain } : {}), floor: dto.floor || null, ...position, mapZone: dto.site?.zone, mapPlace: dto.site?.place, participants: { createMany: { data: participantsData } } },
     });
-    await this.prisma.campaign.update({ where: { id: dto.campaignId }, data: { status: 'COMBAT' } });
+    await this.prisma.campaign.update({ where: { id: dto.campaignId }, data: { status: 'COMBAT', defeat: Prisma.DbNull } });
 
     return this.getCombatState(combat.id);
   }
@@ -342,7 +342,12 @@ export class CombatLifecycleService {
         data: { status: 'EXPLORATION' },
       });
       await this.cleanUp(tx, combatId);
-      if (outcome === 'defeat') return { outcome, rewards: [], restored: [] };
+      if (outcome === 'defeat') {
+        // El máster elige cómo sigue la historia (campaigns/defeat.service.ts)
+        const foes = [...new Set(combat.participants.filter((p) => p.enemy && !p.isSummon && !p.isAlly).map((p) => this.content.findById('enemies', p.enemy!.enemyId).category as string))];
+        await tx.campaign.update({ where: { id: combat.campaignId }, data: { defeat: { combatId, foes, defeatId: null, since: new Date().toISOString() } } });
+        return { outcome, rewards: [], restored: [] };
+      }
       if (outcome === 'pvp') return this.settlePvp(tx, combat);
 
       const rivals = combat.participants.filter((p) => p.enemy && !p.isSummon).map((p) => ({ fled: p.leftAs === 'fled', enemy: this.content.findById('enemies', p.enemy!.enemyId) }));

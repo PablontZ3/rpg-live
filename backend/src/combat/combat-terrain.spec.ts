@@ -37,6 +37,7 @@ describe('el terreno en un combate', () => {
     game.db.rows('character')[0].currentHp = 1;
     const result = await game.movement.manualMove(combatId, me().id, 3, 0);
     expect([hp(), me().posX, result.moved, result.combatEnded]).toEqual([0, 1, 1, 'defeat']);
+    expect(game.db.rows('campaign')[0].defeat).toMatchObject({ combatId, foes: ['Humanoides'], defeatId: null }); // para que el máster elija qué pasa después
   });
 
   it('empezar el turno en la lava quema, menos a quien vive en ella', async () => {
