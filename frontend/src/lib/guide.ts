@@ -158,7 +158,7 @@ export const GUIDE: GuideChapter[] = [
           'Nivel: repartir puntos de atributo.',
           'Misiones y chat.',
           'Mapa: solo en combate.',
-          'Mundo: dónde estáis, vuestras hazañas y las noticias que os han contado. Sale cuando hay algo de eso.',
+          'Mundo: dónde estáis, qué hay en esa ciudad, vuestras hazañas y las noticias que os han contado. Sale cuando hay algo de eso.',
           'Fabricar: cuando no hay combate. Tienda: solo si el máster ha abierto una.',
           'En el móvil están abajo, en una fila que se desliza hacia los lados.',
         ],
@@ -324,7 +324,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Tienda',
-        text: ['Aparece cuando el máster la abre. Los materiales dicen para qué recetas sirven, y cada objeto, qué ganas o pierdes frente a lo que llevas puesto. También avisa si un arma se usa con un atributo que no es el fuerte de tu clase. Lo normal es que un objeto se venda por la mitad de lo que cuesta. Para vender o dar algo que llevas puesto, quítatelo antes.'],
+        text: ['Aparece cuando el máster la abre. Con el grupo en el mapa del mundo, cada ciudad vende cosas distintas: lo básico no falta nunca, y lo típico de la región, marcado «de aquí», sale más barato. Si no encuentras algo, prueba en otra ciudad. Los materiales dicen para qué recetas sirven, y cada objeto, qué ganas o pierdes frente a lo que llevas puesto. También avisa si un arma se usa con un atributo que no es el fuerte de tu clase. Lo normal es que un objeto se venda por la mitad de lo que cuesta. Para vender o dar algo que llevas puesto, quítatelo antes.'],
       },
       {
         title: 'Fabricar',
@@ -400,6 +400,7 @@ export const GUIDE: GuideChapter[] = [
         list: [
           'En «Mundo», busca una ciudad por su nombre o toca un punto del mapa, y pulsa «Colocar aquí». Los jugadores verán dónde están en su pestaña «mundo».',
           'Se arrastra y se amplía con el ratón o con dos dedos. De lejos se ven los reinos; más cerca, las ciudades y los caminos, y de cerca, los pueblos, las aldeas, las posadas, las torres y las ruinas.',
+          'Debajo sale cómo es el lugar en el que están y, en las ciudades y los pueblos, «Qué hay aquí»: posadas, templos, tiendas y otros sitios. Con «Contar a los jugadores» lo leen en la narración, y con «Abrir su tienda» pueden comprar en él. Los jugadores ven la misma lista en su pestaña «mundo», menos los mercados negros.',
           'Para poner un lugar vuestro, toca un punto en tierra y pulsa «Poner un lugar aquí»: nombre, qué es y qué tiene de particular. Sale en verde azulado, y lo cambias o lo quitas tocándolo.',
           'En el mundo público eliges si ese lugar es «Solo en esta partida» o si quieres «Compartirlo con todos»: entonces sale en el mapa de las demás partidas de vuestra rama, sin decir de quién es. Si la rama se divide, el lugar queda en las dos.',
           'Para viajar, elige el destino: ves la ruta y cuántos días tardan a caballo o a pie, con los barcos que haga falta coger. Con la barra los dejas a medio camino. El viaje sale en la narración, hace pasar esos días y cierra la tienda que estuviera abierta.',
@@ -597,7 +598,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Tiendas',
-        text: ['Elige en el desplegable la que encaje con el sitio al que han llegado y ábrela: cada una vende cosas distintas, y puedes verlas antes. Solo puede haber una abierta. Se comercia mientras no haya combate y la partida no esté en pausa.'],
+        text: ['Con el grupo en el mapa del mundo, en el desplegable salen primero las tiendas de esa ciudad, con su nombre. Lo que venden cambia según el lugar y en cada uno es siempre lo mismo; lo típico de la región no falta y cuesta un 20 % menos. Las demás tiendas siguen ahí por si la historia las pide. Sin el grupo en el mapa, cada una vende todo lo suyo. Elige una, mira qué tiene y ábrela. Solo puede haber una abierta. Se comercia mientras no haya combate y la partida no esté en pausa.'],
       },
     ],
   },

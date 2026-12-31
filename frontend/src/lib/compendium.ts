@@ -12,7 +12,7 @@ import { describeStatus, isHelpful } from './statusText';
  * Los catálogos de la guía: clases, razas, enemigos, objetos... Todo sale de los
  * JSON de backend/content, así que lo que se añada allí aparece aquí solo.
  */
-export const COMPENDIUM_FILES = ['classes', 'races', 'backgrounds', 'skills', 'enemies', 'items', 'recipes', 'status_effects', 'shops', 'loot', 'terrain', 'origins', 'faiths', 'zones', 'places'] as const;
+export const COMPENDIUM_FILES = ['classes', 'races', 'backgrounds', 'skills', 'enemies', 'items', 'recipes', 'status_effects', 'shops', 'loot', 'terrain', 'origins', 'faiths', 'zones', 'places', 'markets'] as const;
 export type CompendiumData = Record<(typeof COMPENDIUM_FILES)[number], any[]>;
 
 export type CatalogId = 'clases' | 'razas' | 'trasfondos' | 'origenes' | 'creencias' | 'habilidades' | 'enemigos' | 'todos-los-objetos' | 'recetas' | 'estados' | 'terreno';
@@ -198,8 +198,9 @@ export function buildCompendium(data: CompendiumData): Entry[] {
     });
 
   // --- Objetos y recetas -----------------------------------------------------
-  // Mismo criterio que shopStock() en backend/src/economy/economy.rules.ts
+  // Mismo criterio que shopStock() en backend/src/economy/economy.rules.ts, sin contar en qué ciudad está la tienda
   const soldIn = (item: any) => data.shops.filter((s) => item.price && (s.items?.includes(item.id) || (s.categories?.includes(item.category) && item.price <= (s.maxPrice ?? Infinity))));
+  const territoryName = (id: string) => find('origins', id)?.name ?? id; // cada territorio tiene su origen, con el mismo id
   const recipeEntry = (r: any): EntryRef => ({ chapter: 'recetas', id: r.id, name: find('items', r.itemId)?.name ?? r.itemId });
   const itemFacts = (item: any): Fact[] => getItemStats(item, data.status_effects).map(({ label, value }) => ({ label, text: value }));
   const cheapFirst = (a: any, b: any) => (a.price ?? Infinity) - (b.price ?? Infinity) || byName(a, b);
@@ -217,6 +218,7 @@ export function buildCompendium(data: CompendiumData): Entry[] {
         { label: 'Cuesta', text: item.price ? `${item.price} de oro` : 'No se vende en tiendas' },
         { label: 'Te pagan', text: selling ? `${selling} de oro` : 'No lo compra nadie' },
         { label: 'Se compra en', text: soldIn(item).map((s) => s.name).join(', ') },
+        { label: 'Típico de', text: data.markets.filter((m) => m.local.includes(item.id)).map((m) => territoryName(m.id)).join(', ') },
         { label: 'Se fabrica', refs: data.recipes.filter((r) => r.itemId === item.id).map(recipeEntry) },
         { label: 'Sirve para fabricar', refs: data.recipes.filter((r) => r.ingredients.some((i: any) => i.itemId === item.id)).map(recipeEntry) },
         { label: 'Lo sueltan', text: data.loot.filter((l) => l.category && l.items?.some((i: any) => i.itemId === item.id)).map((l) => l.category).join(', ') },

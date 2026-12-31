@@ -7,9 +7,14 @@ import { resolveItemDefinition } from '../characters/equipment.util';
 import { addItem, lockCharacters, takeFromStack } from '../characters/inventory.util';
 import { ContentService } from '../content/content.service';
 import { PrismaService } from '../prisma.service';
-import { CatalogItem, RecipeDefinition, ShopDefinition, sellPrice, shopStock } from './economy.rules';
+import { PlacesService } from '../campaigns/places.service';
+import { Site } from '../world/sites.rules';
+import { WorldPlace } from '../world/world.rules';
+import { WorldService, readPosition } from '../world/world.service';
+import { CatalogItem, Market, RecipeDefinition, ShopDefinition, ShopSpot, sellPrice, shopStock } from './economy.rules';
 
 type Tx = Prisma.TransactionClient;
+type Whereabouts = ShopSpot & { place: WorldPlace | null };
 
 const withQuantity = (name: string, quantity: number) => (quantity > 1 ? `${name} ×${quantity}` : name);
 
@@ -26,26 +31,42 @@ export class EconomyService {
     private readonly characters: CharactersService,
     private readonly access: AccessService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly places: PlacesService,
+    private readonly worlds: WorldService,
   ) {}
 
-  shops() {
-    return this.content.findAll('shops').map(({ id, name, description }) => ({
-      id,
-      name,
-      description,
-      itemIds: this.stock(id).map((item) => item.id),
-    }));
+  /** Las del lugar en el que están y, detrás, las demás: la historia puede poner una en cualquier parte */
+  async shops(campaignId: string) {
+    const at = await this.whereabouts(campaignId);
+    const here = this.countersIn(at?.place?.id);
+    const known = new Set(here.map((site) => site.shop));
+    return {
+      place: at?.place?.name ?? null,
+      market: at?.market?.description ?? null,
+      here: here.map((site) => this.view(this.counter(site.id, at))),
+      others: this.content.findAll('shops').filter((shop) => !known.has(shop.id)).map((shop) => this.view(this.counter(shop.id, at))),
+    };
   }
 
+  async openShop(campaignId: string) {
+    const { openShopId } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { openShopId: true } });
+    return openShopId ? this.view(this.counter(openShopId, await this.whereabouts(campaignId))) : null;
+  }
+
+  /** `shopId` es una tienda de shops.json o un sitio de sites.json. Si la ciudad ya tiene una tienda de esas, es la suya */
   async setShop(campaignId: string, shopId: string | null) {
-    const { code } = await this.prisma.campaign.update({ where: { id: campaignId }, data: { openShopId: shopId }, select: { code: true } });
+    const isKnown = !shopId || this.content.findAll('shops').some((s) => s.id === shopId) || this.site(shopId)?.shop;
+    if (!isKnown) throw new BadRequestException('Esa tienda no existe.');
+    const own = shopId && this.countersIn((await this.whereabouts(campaignId))?.place?.id).find((site) => site.shop === shopId);
+    const openShopId = own ? own.id : shopId;
+    const { code } = await this.prisma.campaign.update({ where: { id: campaignId }, data: { openShopId }, select: { code: true } });
     this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
-    return { openShopId: shopId };
+    return { openShopId };
   }
 
   async buy(campaignId: string, userId: string, itemId: string, quantity = 1) {
     const { characterId, shopId } = await this.customer(campaignId, userId);
-    const item = this.stock(shopId).find((i) => i.id === itemId);
+    const item = this.counter(shopId, await this.whereabouts(campaignId)).stock.find((i) => i.id === itemId);
     if (!item) throw new BadRequestException('Esta tienda no vende ese objeto.');
 
     const cost = item.price! * quantity;
@@ -183,9 +204,46 @@ export class EconomyService {
     return { characterId, shopId: openShopId };
   }
 
-  private stock(shopId: string): CatalogItem[] {
-    const shop: ShopDefinition = this.content.findById('shops', shopId);
-    return shopStock(shop, this.content.findAll('items') as CatalogItem[]);
+  // --- Qué tienda es y qué vende ahí ---------------------------------------------
+
+  /** Dónde está el grupo, o null si el máster no lo ha colocado en el mapa */
+  private async whereabouts(campaignId: string): Promise<Whereabouts | null> {
+    const at = readPosition(await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { worldX: true, worldY: true, worldZ: true } }));
+    if (!at) return null;
+    const world = await this.places.worldOf(campaignId);
+    const place = world.placeAt(at);
+    return { place, seed: place?.id ?? `${at.x},${at.y}`, market: this.market(place?.territory ?? world.territoryAt(at)?.id) };
+  }
+
+  /** Una tienda suelta vende según dónde está el grupo; la de una ciudad, siempre lo de esa ciudad */
+  private counter(shopId: string, at: Whereabouts | null) {
+    const site = this.site(shopId);
+    const shop: ShopDefinition = this.content.findById('shops', site?.shop ?? shopId);
+    const home = site && this.worlds.world.data.places.find((p) => p.id === site.place);
+    const spot: ShopSpot | undefined = home ? { seed: home.id, market: this.market(home.territory) } : at ?? undefined;
+    return {
+      id: shopId,
+      name: site?.name ?? shop.name,
+      description: site?.text ?? shop.description,
+      kind: site ? shop.name : null,
+      stock: shopStock(shop, this.content.findAll('items') as CatalogItem[], spot),
+    };
+  }
+
+  private view({ stock, ...shop }: ReturnType<EconomyService['counter']>) {
+    return { ...shop, prices: Object.fromEntries(stock.map((item) => [item.id, item.price!])), localIds: stock.filter((item) => item.isLocal).map((item) => item.id) };
+  }
+
+  private site(id: string): Site | undefined {
+    return (this.content.findAll('sites') as Site[]).find((site) => site.id === id);
+  }
+
+  private countersIn(placeId: string | undefined): Site[] {
+    return placeId ? (this.content.findAll('sites') as Site[]).filter((site) => site.place === placeId && site.shop) : [];
+  }
+
+  private market(territory: string | undefined): Market | undefined {
+    return (this.content.findAll('markets') as Market[]).find((market) => market.id === territory);
   }
 
   private async ownItem(characterId: string, inventoryItemId: string) {

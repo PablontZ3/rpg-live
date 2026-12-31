@@ -15,6 +15,7 @@ import { voiceProblems } from './voices.rules';
 import { mapgenProblems } from '../combat/combat.mapgen';
 import { chronicleProblems } from '../world/chronicle.rules';
 import { calendarProblems } from '../world/calendar.rules';
+import { siteProblems } from '../world/sites.rules';
 import { travelProblems } from '../world/travel.rules';
 import { worldProblems } from '../world/world.rules';
 import { mapProblems, terrainKindProblems } from '../combat/combat.terrain';
@@ -32,7 +33,7 @@ import { mapProblems, terrainKindProblems } from '../combat/combat.terrain';
  * clase/raza esparcidos), añadir contenido nuevo es solo editar el JSON.
  */
 
-export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons' | 'adventures' | 'companions' | 'voices' | 'terrain' | 'maps' | 'zones' | 'places' | 'floors' | 'world' | 'origins' | 'faiths' | 'figures' | 'outcomes' | 'calendar' | 'travel_events' | 'defeats';
+export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons' | 'adventures' | 'companions' | 'voices' | 'terrain' | 'maps' | 'zones' | 'places' | 'floors' | 'world' | 'origins' | 'faiths' | 'figures' | 'outcomes' | 'calendar' | 'travel_events' | 'sites' | 'markets' | 'defeats';
 
 const FILES: Record<ContentType, string> = {
   races: 'races.json',
@@ -62,6 +63,8 @@ const FILES: Record<ContentType, string> = {
   outcomes: 'outcomes.json',
   calendar: 'calendar.json',
   travel_events: 'travel_events.json',
+  sites: 'sites.json',
+  markets: 'markets.json',
   defeats: 'defeats.json',
 };
 
@@ -96,6 +99,8 @@ export class ContentService implements OnModuleInit {
     outcomes: new Map(),
     calendar: new Map(),
     travel_events: new Map(),
+    sites: new Map(),
+    markets: new Map(),
     defeats: new Map(),
   };
 
@@ -138,8 +143,9 @@ export class ContentService implements OnModuleInit {
     for (const problem of originProblems(this.findAll('origins'), this.findAll('faiths'), known)) this.logger.warn(problem);
     for (const problem of iconProblems(this.findAll('icons'), this.findAll('enemies'))) this.logger.warn(problem);
     for (const problem of habitatProblems(this.findAll('enemies'), this.findAll('zones'), this.findAll('places'))) this.logger.warn(problem);
-    const economy = { items: this.findAll('items'), shops: this.findAll('shops'), recipes: this.findAll('recipes'), classes: this.findAll('classes') };
+    const economy = { items: this.findAll('items'), shops: this.findAll('shops'), markets: this.findAll('markets'), recipes: this.findAll('recipes'), classes: this.findAll('classes') };
     for (const problem of economyProblems(economy)) this.logger.warn(problem);
+    for (const problem of siteProblems({ sites: this.findAll('sites'), worlds: this.findAll('world'), shops: economy.shops, markets: economy.markets })) this.logger.warn(problem);
     for (const problem of lootProblems(this.findAll('loot'), this.findAll('enemies'), this.findAll('items'))) this.logger.warn(problem);
     for (const problem of adventureProblems(this.findAll('adventures'), { enemies: this.findAll('enemies'), customization: this.findAll('customization'), voices: this.findAll('voices'), terrain: this.findAll('terrain'), zones: this.findAll('zones'), places: this.findAll('places'), floors: this.findAll('floors'), ...economy })) this.logger.warn(problem);
     for (const problem of companionProblems(this.findAll('companions'), this.findAll('customization'), this.findAll('voices'))) this.logger.warn(problem);

@@ -48,7 +48,7 @@ const MIN_SAFE_SHARE = 0.6;
 type Rng = () => number;
 
 /** Números al azar que con el mismo texto salen siempre iguales (FNV-1a y mulberry32) */
-function seededRng(seed: string): Rng {
+export function seededRng(seed: string): Rng {
   let state = 2166136261;
   for (const char of seed) state = Math.imul(state ^ char.codePointAt(0)!, 16777619);
   return () => {

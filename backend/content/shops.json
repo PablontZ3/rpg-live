@@ -3,6 +3,9 @@
     "id": "general_store",
     "name": "Tienda del Pueblo",
     "description": "Un mostrador con un poco de todo: lo básico para salir de aventuras sin arruinarse.",
+    "always": ["health_potion", "mana_potion", "antidote", "travel_ration", "bandages"],
+    "share": 0.7,
+    "localUpTo": 100,
     "items": [
       "health_potion",
       "mana_potion",
@@ -35,6 +38,8 @@
     "id": "blacksmith",
     "name": "Herrería",
     "description": "Calor de fragua y golpes de martillo. Armas y armaduras corrientes, bien hechas.",
+    "always": ["dagger", "steel_sword", "spear", "leather_armor", "wooden_shield"],
+    "share": 0.7,
     "categories": ["Armas", "Armaduras"],
     "maxPrice": 200
   },
@@ -42,6 +47,8 @@
     "id": "alchemist",
     "name": "Botica del Alquimista",
     "description": "Frascos de todos los colores y un olor difícil de olvidar.",
+    "always": ["health_potion", "mana_potion", "greater_health_potion", "greater_mana_potion", "antidote"],
+    "share": 0.75,
     "categories": ["Consumibles"],
     "items": [
       "moonstone",
@@ -58,6 +65,8 @@
     "id": "arcane_bazaar",
     "name": "Bazar Arcano",
     "description": "Anillos, amuletos y materiales raros traídos de muy lejos.",
+    "always": ["teleport_scroll"],
+    "share": 0.65,
     "categories": ["Accesorios", "Materiales"],
     "items": ["teleport_scroll", "resurrection_scroll"]
   },
@@ -65,12 +74,16 @@
     "id": "royal_armory",
     "name": "Armería Real",
     "description": "Las mejores armas y armaduras del reino, a la altura de su precio.",
+    "always": ["longsword", "chainmail"],
+    "share": 0.7,
     "categories": ["Armas", "Armaduras"]
   },
   {
     "id": "temple",
     "name": "Templo",
     "description": "Velas, silencio y un cepillo para las limosnas.",
+    "always": ["health_potion", "holy_water", "bandages"],
+    "share": 0.75,
     "items": [
       "health_potion",
       "greater_health_potion",
@@ -107,6 +120,8 @@
     "id": "black_market",
     "name": "Mercado Negro",
     "description": "Sin nombres, sin preguntas y sin devoluciones.",
+    "always": ["poison_vial", "smoke_bomb"],
+    "share": 0.7,
     "items": [
       "poison_vial",
       "smoke_bomb",
@@ -139,6 +154,8 @@
     "id": "traveling_bard",
     "name": "Carromato del Trovador",
     "description": "Vende instrumentos, sedas y, si le caes bien, historias.",
+    "always": ["lute", "travel_ration"],
+    "share": 0.65,
     "items": [
       "travel_ration",
       "lute",

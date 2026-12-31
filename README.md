@@ -34,7 +34,7 @@ de combate.
 - **127 enemigos**, cada uno con su nivel, su icono y los sitios donde vive, en 10 categorías: Bestias, No-muertos, Humanoides, Humanos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
 - **290 objetos** en 7 categorías: 102 armas, 50 armaduras, 61 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros
 - **303 habilidades**: 205 de las clases y 98 solo de enemigos
-- **43 estados alterados**, **8 tiendas** y **69 recetas**
+- **43 estados alterados**, **8 tiendas**, 419 sitios en las ciudades y pueblos, y **69 recetas**
 - **10 salidas tras una derrota**: huir, caer presos, que alguien los recoja...
 - **32 sucesos de viaje**, doce con pelea, y el calendario de Velmara
 - **10 aventuras preparadas**, de seis escenas, una para uno o dos jugadores y otra con duelos entre ellos, para dirigir sin escribir nada, con un mapa para cada combate y compañeros para quien juega a solas o en pareja
@@ -77,7 +77,7 @@ depende solo de los enemigos y la derrota solo de los personajes. Para alguien h
 - **Mejora progresiva**: 130 habilidades de clase suben hasta el **Rango X** (10), con más daño, precisión, menos coste o mejores efectos; las otras 23 son únicas y no se mejoran
 - Cada punto gastado, de habilidad o de atributo, se guarda con el nivel que lo dio. Bajar de nivel quita justo los de los niveles perdidos
 
-**Economía**: el máster abre una tienda cuando el grupo llega a un sitio que la tenga. Los jugadores compran, venden, se dan objetos y fabrican con recetas, siempre fuera de combate.
+**Economía**: el máster abre una tienda cuando el grupo llega a un sitio que la tenga. Lo que vende y a cuánto cambia según la ciudad. Los jugadores compran, venden, se dan objetos y fabrican con recetas, siempre fuera de combate.
 
 **Desconexiones**: quien falta más de un minuto pierde el turno, si hay otro jugador esperando, y no recibe la experiencia de batallas ni misiones. Al volver recupera su sitio, y si el servidor se reinicia el combate sigue donde estaba.
 

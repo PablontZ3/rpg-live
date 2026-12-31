@@ -26,6 +26,6 @@ import { IsValidContentIdConstraint } from '../common/validators/is-valid-conten
   imports: [AuthModule, ContentModule, CharactersModule, WorldModule],
   providers: [CampaignsService, EncountersService, PlacesService, PositionService, ChronicleService, BranchesService, PlaySessionsService, TimeService, DefeatService, LobbyGateway, IsValidContentIdConstraint],
   controllers: [CampaignsController, EncountersController, PositionController, PlacesController, ChronicleController, BranchesController, DefeatController],
-  exports: [CampaignsService],
+  exports: [CampaignsService, PlacesService],
 })
 export class CampaignsModule {}

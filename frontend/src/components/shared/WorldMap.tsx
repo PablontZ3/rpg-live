@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import background from '@/assets/velmara.webp';
 import { LoadingText } from './Working';
 import { useWorld } from '@/hooks/usePlaces';
+import { PlaceSites } from './PlaceSites';
 import { Whereabouts, WorldPosition } from '@/lib/types';
 import { OwnPlace, PLACE_KINDS, Point, WorldData, WorldPlace } from '@/lib/world';
 
@@ -295,6 +296,7 @@ export function WorldMap({ position, target, route, battles = [], places, onPick
           <strong className="text-gold-500 font-normal">{tapped.name}</strong>, {PLACE_KINDS[tapped.kind]} de {territoryOf(tapped)}.{tapped.text && ` ${tapped.text}`}
         </p>
       )}
+      {tapped && tapped.id !== position?.placeId && <div className="mt-2"><PlaceSites key={tapped.id} placeId={tapped.id} title={`Qué hay en ${tapped.name}`} /></div>}
     </div>
   );
 }

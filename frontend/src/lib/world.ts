@@ -12,6 +12,19 @@ export interface WorldPlace extends Point {
   text?: string;
 }
 
+/** Un sitio de dentro de un lugar, de backend/content/sites.json */
+export interface Site {
+  id: string;
+  place: string;
+  kind: string;
+  name: string;
+  text: string;
+  /** Qué tienda es, si se puede comprar en él */
+  shop?: string;
+  /** Solo lo ve el máster */
+  hidden?: boolean;
+}
+
 /** Un lugar que ha puesto un máster: el de esta campaña (`isOwn`) o uno que comparte otro */
 export interface OwnPlace extends WorldPlace { isOwn: boolean; shared: boolean }
 
