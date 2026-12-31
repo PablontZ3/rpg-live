@@ -27,6 +27,10 @@ export class CreateCampaignDto {
   /** true = en el mundo público, con las demás partidas; si no, en uno solo suyo */
   @IsOptional() @IsBoolean()
   sharedWorld?: boolean;
+
+  /** Rama del mundo público; sin ella, la principal */
+  @IsOptional() @IsString()
+  branchId?: string;
 }
 
 export class UpdateCampaignDto {
@@ -38,6 +42,7 @@ export class UpdateCampaignDto {
   @IsOptional() @IsEnum(CampaignVisibility) visibility?: CampaignVisibility;
   @IsOptional() @IsBoolean() isOpen?: boolean;
   @IsOptional() @IsBoolean() sharedWorld?: boolean;
+  @IsOptional() @IsString() branchId?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) location?: string;
 }
 
