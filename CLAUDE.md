@@ -53,7 +53,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `floors.json` | 10 | Suelos con los que se pinta el mapa: solo dibujo |
 | `zones.json` | 10 | Zonas para generar mapas: qué terreno hay en cada una |
 | `places.json` | 6 | Tipos de sitio para generar mapas: casa, calle, campo abierto… |
-| `world.json` | 1 | El mundo, Velmara: 27 territorios, 175 lugares (105 son pueblos, aldeas, posadas, torres y ruinas), 91 rutas y de quién es cada casilla. Es generado: no se edita a mano |
+| `world.json` | 1 | El mundo, Velmara: 27 territorios, 176 lugares (110 son pueblos, aldeas, posadas, torres y ruinas), 91 rutas y de quién es cada casilla. Es generado: no se edita a mano |
 | `figures.json` | 29 | Personajes y grupos conocidos a los que les pueden pasar cosas en la crónica |
 | `outcomes.json` | 12 | Qué les puede pasar: muere, pierde su poder, vuelve… |
 
@@ -183,9 +183,10 @@ El combate se desarrolla en un mapa de cuadrícula:
 - Las hazañas públicas sobreviven a su campaña (`campaignId` queda `null`); las privadas se borran con ella
 - **Las ramas del mundo público** (`world/branches.rules.ts`, puro, y `campaigns/branches.service.ts`): `Campaign.branchId` dice en cuál juega (`main`, el mundo original, no tiene fila en `Branch`) y `Deed.branches`, en cuáles ha pasado cada hazaña. Para leer lo que ve una campaña, usa siempre `worldScope`
   - Se separan solo cuando el máster apunta algo que choca con lo que otra partida ha hecho desde que esta juega (`Campaign.playingSince`, `play-sessions.service.ts`) y no ha contado. `record` no apunta nada: devuelve `clash`, y el máster contesta si pasó después (`after`) o en su lugar (`instead`). Lo de antes de sentarse a jugar es el pasado
+  - La rama nueva se queda sin lo que choca y sin lo que esas mismas partidas hicieron después (`withConsequences`): puede venir de ahí, como la sucesora de un rey que aquí sigue vivo. Vale para `instead` y para `deny`
   - Chocan si alguien acaba distinto (`leaves` en `outcomes.json`) o si un territorio tiene dos gobernantes nuevos. Todo cambio en la crónica pública llama a `settle`, que une las que ya no chocan
   - `Campaign.awaySince` es cuándo lo dejaron la última vez: de ahí sale «Mientras no jugabais» y lo que `deny` puede dejar fuera de su historia
-  - Quién gobierna cada territorio sale de `rulerOf`: el último que subió al trono en esa rama (`Deed.rulesId`) o, si no, el de `figures.json` (`rules`)
+  - Quién gobierna cada territorio sale de `rulerOf`: el último que subió al trono en esa rama (`Deed.rulesId`) o, si no, el de `figures.json` (`rules`). Un gobernante nuevo no sale en pantalla hasta que la noticia llega a donde está el grupo
   - En pantalla, `BranchTree` (al crear la campaña y en la crónica del máster) y `RulerLine`
 - Todo cambio va en `GameLockService.chronicle`, que además pone en fila a las campañas del mundo público
 - `quest.deed`, en las aventuras, es la hazaña que se propone al completar esa misión

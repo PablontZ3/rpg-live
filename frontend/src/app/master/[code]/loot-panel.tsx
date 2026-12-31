@@ -34,7 +34,8 @@ export function LootPanel({ campaignId, characters, itemTemplates, token, combat
   const load = useCallback(() => { api.getLoot(campaignId, token).then((l: any) => setPending(l)).catch(() => {}); }, [campaignId, token]);
   useEffect(load, [load, combatId]);
   const [rest, setRest] = useState<Rest | ''>(''); // se recuerda para la próxima victoria
-  const { run, busy, notice } = useAction(() => { load(); onChanged(); });
+  const { run, busy, notice, dismiss } = useAction(() => { load(); onChanged(); });
+  useEffect(() => { if (combatId) dismiss(); }, [combatId]); // en el botín siguiente, el reparto anterior parecería el suyo
 
   /** Reparte y, si se ha elegido, descansan: así no hay que ir después a «Grupo» */
   async function share(loot: PendingLoot, shares: any[]) {

@@ -1,4 +1,4 @@
-import { BranchDeed, SAME_SESSION_MS, clashesBetween, nextMerge, resume, unknownTo, worldScope } from './branches.rules';
+import { BranchDeed, SAME_SESSION_MS, clashesBetween, nextMerge, resume, unknownTo, withConsequences, worldScope } from './branches.rules';
 
 const outcomes = [{ id: 'dies', leaves: 'dead', dethrones: true }, { id: 'saved', leaves: 'safe' }, { id: 'returns', leaves: 'safe' }, { id: 'rises', leaves: 'up' }];
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 31, 10, minutes));
@@ -44,5 +44,13 @@ describe('las ramas del mundo', () => {
   it('cada campaña ve lo de su rama, o solo lo suyo', () => {
     expect(worldScope({ id: 'a', sharedWorld: true, branchId: 'b' })).toEqual({ shared: true, branches: { has: 'b' } });
     expect(worldScope({ id: 'a', sharedWorld: false, branchId: 'main' })).toEqual({ shared: false, campaignId: 'a' });
+  });
+
+  it('al dejar fuera una hazaña, deja fuera también lo que esa partida hizo después', () => {
+    const at2 = (id: string, campaignId: string, minutes: number) => ({ id, campaignId, createdAt: at(minutes) });
+    const line = [at2('aldea', 'otra', 5), at2('corona', 'ellos', 4), at2('muerte', 'ellos', 3), at2('antes', 'ellos', 2)];
+    const leftOut = (told: string[] = []) => withConsequences(line, ['muerte'], { campaignId: 'yo', playingSince: at(0), told: new Set(told) });
+    expect(leftOut()).toEqual(['corona', 'muerte']);
+    expect(leftOut(['corona'])).toEqual(['muerte']); // ya se lo habían contado
   });
 });

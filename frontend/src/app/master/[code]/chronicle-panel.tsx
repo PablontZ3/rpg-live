@@ -108,6 +108,7 @@ export function ChroniclePanel({ campaignId, isShared, places, chronicle, error,
                 <li key={entry.id} className="border border-stone-600 rounded-sm p-3 space-y-2">
                   <p className="text-sm text-parchment-100">{entry.news}</p>
                   <KnownHere names={entry.knownHere} />
+                  {entry.isParallel && <p className="text-xs text-ember-400">Ha pasado mientras jugabais. Si lo cuentas, pasa a ser parte de vuestra historia. Si vuestro grupo aún puede cambiarlo, espera a apuntar lo suyo.</p>}
                   <button type="button" disabled={busy || finished} onClick={() => run(() => api.tellDeed(campaignId, entry.id, token))} className="btn-secondary text-sm disabled:opacity-40">Contar a los jugadores</button>
                 </li>
               ))}
