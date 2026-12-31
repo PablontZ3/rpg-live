@@ -6,7 +6,7 @@ import { generateMap } from '../combat/combat.mapgen';
 import { ContentService } from '../content/content.service';
 import { PrismaService } from '../prisma.service';
 import { GameLockService } from '../realtime/game-lock.service';
-import { Journey, Position, World, daysText } from '../world/world.rules';
+import { Journey, Position, World, daysText, spokenDays } from '../world/world.rules';
 import { WorldService, readPosition, storedPosition } from '../world/world.service';
 import { OpenJourney, nextIncident, pickEvent } from '../world/travel.rules';
 import { PlacesService } from './places.service';
@@ -16,8 +16,8 @@ import { BattlefieldDto, LookDto, PositionDto, TravelDto } from './dto/position.
 const asJson = (journey: OpenJourney | null) => (journey ? (journey as unknown as Prisma.InputJsonValue) : Prisma.DbNull);
 const NOT_PLACED = 'Primero coloca al grupo en el mapa del mundo.';
 
-/** «14 días a caballo», «3 días a pie y 11 en barco» */
-export function journeyText({ legs, days }: Journey, share: number, onFoot: boolean): string {
+/** Cuánto se ha ido por tierra y por mar en esa parte del viaje */
+function daysBy({ legs, days }: Journey, share: number): { land: number; sea: number } {
   let left = days * share;
   let [land, sea] = [0, 0];
   for (const leg of legs) {
@@ -26,6 +26,18 @@ export function journeyText({ legs, days }: Journey, share: number, onFoot: bool
     if (leg.by === 'sea') sea += done;
     else land += done;
   }
+  return { land, sea };
+}
+
+/** Lo que avanza el calendario: los mismos días que se cuentan, para que cuadre con lo narrado */
+export function journeyDays(journey: Journey, share: number): number {
+  const { land, sea } = daysBy(journey, share);
+  return spokenDays(land) + spokenDays(sea);
+}
+
+/** «14 días a caballo», «3 días a pie y 11 en barco» */
+export function journeyText(journey: Journey, share: number, onFoot: boolean): string {
+  const { land, sea } = daysBy(journey, share);
   const parts = [...(land > 0.05 ? [`${daysText(land)} ${onFoot ? 'a pie' : 'a caballo'}`] : []), ...(sea > 0.05 ? [`${daysText(sea)} en barco`] : [])];
   return parts.join(' y ');
 }
@@ -97,7 +109,7 @@ export class PositionService {
       const [told] = await this.prisma.$transaction([
         this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: message } }),
         this.prisma.campaign.update({ where: { id: campaignId }, data: { ...storedPosition(at), openShopId: null, journey: asJson(left) } }),
-        ...this.time.pass(campaignId, spent),
+        ...this.time.pass(campaignId, journeyDays(journey, spent / journey.days)),
       ]);
       this.eventEmitter.emit('narrative.raised', { campaignCode: code, event: told });
       this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });

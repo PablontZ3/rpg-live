@@ -68,6 +68,23 @@ export function withConsequences<T extends Pick<BranchDeed, 'id' | 'campaignId' 
   return line.filter((d) => causes.includes(d) || (isParallel(d, session) && follows(d))).map((d) => d.id);
 }
 
+/**
+ * Lo que se repite sobre alguien que ya había acabado, que solo pasa al unir dos ramas: `version` si acaba igual
+ * («otros dicen que fue de otra manera») y `contradiction` si no puede ser, como salvarse después de muerto.
+ */
+export function afterlives<T extends BranchDeed>(line: T[], outcomes: Pick<Outcome, 'id' | 'leaves' | 'ends' | 'restores'>[]): Map<string, 'version' | 'contradiction'> {
+  const ended = new Map<string, string>();
+  const repeated = new Map<string, 'version' | 'contradiction'>();
+  for (const deed of [...line].reverse()) {
+    const outcome = outcomes.find((o) => o.id === deed.outcomeId);
+    const end = ended.get(deed.subjectId);
+    if (outcome?.restores) ended.delete(deed.subjectId);
+    else if (end !== undefined) repeated.set(deed.id, outcome?.leaves === end ? 'version' : 'contradiction');
+    else if (outcome?.ends) ended.set(deed.subjectId, outcome.leaves);
+  }
+  return repeated;
+}
+
 /** La hazaña con la que subió al trono quien gobierna ahora, si sigue en él. `line` va de lo más nuevo a lo más viejo */
 export function reigning<T extends BranchDeed>(line: T[], territoryId: string, outcomes: Ending[]): T | null {
   const i = line.findIndex((d) => d.rulesId === territoryId);
