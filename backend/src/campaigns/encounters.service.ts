@@ -2,11 +2,12 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { AccessService } from '../access/access.service';
+import { CharactersService } from '../characters/characters.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { GenerateMapDto, PlaceEnemiesDto, ProposeEncounterDto, SaveEncounterDto } from './dto/encounter.dto';
 import { generateMap } from '../combat/combat.mapgen';
 import { habitatOf, proposeEnemies, proposeFrom } from './encounter.rules';
-import { isNumbered, nextEnemyName } from './enemy-names';
+import { ON_STAGE, isNumbered, nextEnemyName } from './enemy-names';
 
 const MAX_SAVED = 50;
 
@@ -23,6 +24,7 @@ export class EncountersService {
     private readonly content: ContentService,
     private readonly access: AccessService,
     private readonly lock: GameLockService,
+    private readonly characters: CharactersService,
   ) {}
 
   async list(masterId: string) {
@@ -85,13 +87,13 @@ export class EncountersService {
     });
   }
 
-  /** Enemigos a la medida de esos personajes. Solo los propone: no coloca nada */
+  /** Enemigos a la medida de esos personajes y de la vida que les queda. Solo los propone: no coloca nada */
   async propose(masterId: string, dto: ProposeEncounterDto) {
     await this.access.assertMaster({ id: dto.campaignId }, masterId);
     const ids = [...new Set(dto.characterIds)];
     const members = await this.prisma.campaignMember.findMany({
       where: { campaignId: dto.campaignId, characterId: { in: ids } },
-      select: { character: { select: { level: true } } },
+      select: { character: { include: { inventory: true } } },
     });
     if (members.length !== ids.length) throw new NotFoundException('Alguno de esos personajes ya no está en la campaña.');
     const habitat = dto.zone && dto.place ? habitatOf(this.content.findById('zones', dto.zone).id, this.content.findById('places', dto.place)) : null;
@@ -99,11 +101,12 @@ export class EncountersService {
     const wanted = (e: any) => (!dto.category || e.category === dto.category) && (!dto.categories?.length || dto.categories.includes(e.category));
     const local = (e: any) => !habitat || e.habitats?.includes(habitat);
     const levels = members.map((m) => m.character!.level);
+    const [life, whole] = [members.reduce((sum, m) => sum + m.character!.currentHp, 0), members.reduce((sum, m) => sum + this.characters.maxVitals(m.character!).hp, 0)];
     const leader = dto.leaderId ? this.content.findById('enemies', dto.leaderId) : undefined;
     const enemyIds = dto.enemyIds
-      ? proposeEnemies([...new Set(dto.enemyIds)].map((id) => ({ ...this.content.findById('enemies', id), category: undefined })), levels, dto.difficulty, Math.random, leader) // se mezclan entre sí
+      ? proposeEnemies([...new Set(dto.enemyIds)].map((id) => ({ ...this.content.findById('enemies', id), category: undefined })), levels, dto.difficulty, Math.random, leader, life / whole) // se mezclan entre sí
       // Unos bandidos pueden salir en cualquier parte: si ahí no hay de ese tipo, vienen de fuera
-      : proposeFrom([all.filter((e) => wanted(e) && local(e)), ...(dto.categories?.length ? [all.filter(wanted)] : [])], levels, dto.difficulty);
+      : proposeFrom([all.filter((e) => wanted(e) && local(e)), ...(dto.categories?.length ? [all.filter(wanted)] : [])], levels, dto.difficulty, Math.random, life / whole);
     if (enemyIds.length === 0) throw new BadRequestException(dto.enemyIds ? 'Estos enemigos son demasiado fuertes para el nivel del grupo.' : 'No hay enemigos de ese tipo para el nivel del grupo. Prueba con otro.');
     return { enemyIds };
   }
@@ -121,7 +124,7 @@ export class EncountersService {
 
   /** Dentro de la cola de la campaña, para que los números de los repetidos no choquen */
   private async create(campaignId: string, enemies: SavedEnemy[]): Promise<string[]> {
-    const names = (await this.prisma.enemyInstance.findMany({ where: { campaignId }, select: { displayName: true } })).map((e) => e.displayName ?? '');
+    const names = (await this.prisma.enemyInstance.findMany({ where: { campaignId, ...ON_STAGE }, select: { displayName: true } })).map((e) => e.displayName ?? '');
     const data = enemies.map(({ enemyId, displayName }) => {
       const template: any = this.content.findById('enemies', enemyId);
       const name = nextEnemyName(names, displayName ?? template.name);

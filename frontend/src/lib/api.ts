@@ -295,7 +295,7 @@ export const api = {
   /** Los puntos en los que ya han luchado */
   getBattles: (campaignId: string, token: string): Promise<WorldPosition[]> => request(`/campaigns/${campaignId}/battles`, {}, token),
   /** El mapa de pelea de donde está el grupo, siempre el mismo. Sin zona ni sitio, los que tocan ahí */
-  getBattlefield: (campaignId: string, token: string, site?: { zone: string; place: string }): Promise<{ zone: string; place: string; rows: string[]; floor: string | null; isKnown: boolean }> =>
+  getBattlefield: (campaignId: string, token: string, site?: { zone: string; place: string }): Promise<{ zone: string; place: string; rows: string[]; floor: string | null; isKnown: boolean; event: string | null }> =>
     request(`/campaigns/${campaignId}/battlefield${site ? `?${new URLSearchParams(site)}` : ''}`, {}, token),
   /** Los lugares que han puesto los másteres y ve esta campaña */
   getPlaces: (campaignId: string, token: string): Promise<OwnPlace[]> => request(`/campaigns/${campaignId}/places`, {}, token),

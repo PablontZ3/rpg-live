@@ -24,6 +24,8 @@ export interface TravelEvent {
   fight?: Difficulty;
   /** De qué categorías de enemies.json, si el texto lo da a entender */
   foes?: string[];
+  /** Dónde se pelea si no es donde dice el mapa del mundo: ids de places.json y zones.json */
+  site?: { place: string; zone?: string };
 }
 
 /** El viaje que un grupo tiene a medias (`Campaign.journey`) */
@@ -48,10 +50,15 @@ export interface OpenJourney {
 const DAILY: Record<Means, number> = { road: 0.1, field: 0.16, sea: 0.08 };
 const LAND: Means[] = ['road', 'field'];
 
-/** Qué día del viaje pasa algo y por dónde iban, o null si llegan sin novedad. Solo mira hasta `limit` */
-export function nextIncident({ legs, days }: Pick<Journey, 'legs' | 'days'>, limit = days, random: () => number = Math.random): { day: number; by: Means } | null {
+/** Paradas como mucho en un mismo viaje, y días tranquilos después de cada una: con más, los largos no se acaban nunca */
+export const MAX_INCIDENTS = 3;
+const QUIET_DAYS = 2;
+
+/** Qué día del viaje pasa algo y por dónde iban, o null si llegan sin novedad. Solo mira hasta `limit`. `before`: cuántas veces han parado ya */
+export function nextIncident({ legs, days }: Pick<Journey, 'legs' | 'days'>, limit = days, before = 0, random: () => number = Math.random): { day: number; by: Means } | null {
+  if (before >= MAX_INCIDENTS) return null;
   const end = Math.min(limit, days);
-  for (let day = 0; day < end; day++) {
+  for (let day = before > 0 ? QUIET_DAYS : 0; day < end; day++) {
     const share = Math.min(1, end - day);
     const at = day + share * (0.2 + 0.6 * random());
     let reached = 0;
@@ -74,14 +81,16 @@ export function pickEvent(events: TravelEvent[], by: Means, zone: string, seen: 
 }
 
 /** Errores típicos al editar travel_events.json a mano */
-export function travelProblems(events: TravelEvent[], zoneIds: string[], categories: string[]): string[] {
+export function travelProblems(events: TravelEvent[], zoneIds: string[], categories: string[], placeIds: string[]): string[] {
   return [
-    ...events.flatMap(({ id, name, text, by, zones, check, fight, foes }) => [
+    ...events.flatMap(({ id, name, text, by, zones, check, fight, foes, site }) => [
       ...(name && text ? [] : ['necesita `name` y `text`']),
       ...((by ?? []).filter((b) => !MEANS.includes(b)).map((b) => `\`by\` no puede ser "${b}": ${MEANS.join(', ')}`)),
       ...((zones ?? []).filter((z) => !zoneIds.includes(z)).map((z) => `no existe la zona "${z}"`)),
       ...(fight && !DIFFICULTIES.includes(fight) ? [`\`fight\` tiene que ser ${DIFFICULTIES.join(', ')}`] : []),
       ...((foes ?? []).filter((c) => !categories.includes(c)).map((c) => `no hay enemigos de la categoría "${c}"`)),
+      ...(site && !placeIds.includes(site.place) ? [`no existe el sitio "${site.place}"`] : []),
+      ...(site?.zone && !zoneIds.includes(site.zone) ? [`no existe la zona "${site.zone}"`] : []),
       ...(check && !(check.label && STATS.includes(check.stat) && check.difficulty >= 1 && check.difficulty <= 30 && check.success && check.failure) ? ['a `check` le falta algo: `label`, `stat`, `difficulty`, `success` y `failure`'] : []),
     ].map((problem) => `travel_events.json, "${id}": ${problem}`)),
     ...zoneIds.flatMap((zone) => MEANS.filter((by) => !pickEvent(events, by, zone, [])).map((by) => `travel_events.json: no hay nada que pueda pasar en "${zone}" yendo por "${by}"`)),

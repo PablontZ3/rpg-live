@@ -70,7 +70,7 @@ describe('la posición del grupo', () => {
   it('puede quedarse a medio camino', async () => {
     const { service, told } = setUp(place('valtor'));
     await service.travel('c', 'm', { ...place('arcos'), onFoot: true, days: 6 });
-    expect(told).toEqual(['El grupo viaja 6 días a pie y se detiene a 3 días de Valtor, en el camino a Arcos (Valtoria).']);
+    expect(told).toEqual(['El grupo viaja 6 días a pie y se detiene a 3 días de Valtor, en el camino a Arcos (Valtoria). Aún les quedan 22 días hasta Arcos.']);
   });
 
   it('pasan los días del viaje, y durmiendo por el camino se recuperan', async () => {
@@ -111,6 +111,15 @@ describe('la posición del grupo', () => {
     expect(campaign.journey).not.toBeNull();
     await service.place('c', 'm', { ...place('valtor'), z: 0 });
     expect(campaign.journey).toBeNull();
+  });
+
+  it('con un suceso del viaje sin resolver, se pelea donde ocurre', async () => {
+    const { service, campaign } = setUp({ x: 45, y: 66 });
+    campaign.journey = { eventId: 'boarders' };
+    expect(await service.battlefield('c', 'm', {})).toMatchObject({ place: 'deck', floor: 'wood' });
+    expect((await service.battlefield('c', 'm', { place: 'house' })).place).toBe('house'); // manda lo que elija el máster
+    campaign.journey = null;
+    expect((await service.battlefield('c', 'm', {})).place).not.toBe('deck');
   });
 
   it('no se mueve en pleno combate, ni viaja sin estar en el mapa, ni sale de él', async () => {

@@ -1,6 +1,6 @@
 /**
  * Cuánto aguanta un grupo y qué enemigos le van. Sin base de datos.
- * `frontend/src/lib/encounters.ts` replica `partyBudget` y `difficultyOf` para
+ * `frontend/src/lib/encounters.ts` replica `partyBudget`, `healthFactor` y `difficultyOf` para
  * enseñar la dificultad mientras el máster marca: si cambia uno, cambia el otro.
  */
 export const DIFFICULTIES = ['easy', 'balanced', 'hard'] as const;
@@ -43,25 +43,28 @@ export function habitatProblems(enemies: (EnemyOption & { id: string })[], zones
   ].map((problem) => `enemies.json, "${id}": ${problem}`));
 }
 
+/** Lo que aguanta un grupo herido frente a uno entero, según su parte de vida (de 0 a 1). Medido con combates simulados: con el 70 %, un 0,88; con el 40 %, un 0,76 */
+export const healthFactor = (health: number) => 0.6 + 0.4 * Math.min(1, Math.max(0, health));
+
 /**
  * `xpReward` que suma un combate equilibrado para ese grupo: con unos seis así se
  * sube de nivel. A nivel 1 el grupo aguanta el doble de lo que diría esa cuenta,
- * según `npm run balance`.
+ * según `npm run balance`. `health` es la parte de vida que le queda.
  */
-export const partyBudget = (levels: number[]) => levels.reduce((sum, level) => sum + (100 * Math.max(2, 2 * level - 1)) / 6, 0);
+export const partyBudget = (levels: number[], health = 1) => levels.reduce((sum, level) => sum + (100 * Math.max(2, 2 * level - 1)) / 6, 0) * healthFactor(health);
 
-export function difficultyOf(enemyXp: number, levels: number[]): Difficulty | 'deadly' {
-  const ratio = enemyXp / partyBudget(levels);
+export function difficultyOf(enemyXp: number, levels: number[], health = 1): Difficulty | 'deadly' {
+  const ratio = enemyXp / partyBudget(levels, health);
   if (ratio < 0.75) return 'easy';
   if (ratio < 1.15) return 'balanced';
   return ratio < 1.4 ? 'hard' : 'deadly';
 }
 
 /** La primera lista de la que sale un combate de esa dificultad; si ninguna llega, lo más parecido de la primera que tenga algo */
-export function proposeFrom(lists: EnemyOption[][], levels: number[], difficulty: Difficulty, random: () => number = Math.random): string[] {
+export function proposeFrom(lists: EnemyOption[][], levels: number[], difficulty: Difficulty, random: () => number = Math.random, health = 1): string[] {
   const proposals = lists.map((options) => {
-    const ids = proposeEnemies(options, levels, difficulty, random);
-    return { ids, fits: difficultyOf(ids.reduce((sum, id) => sum + options.find((o) => o.id === id)!.xpReward, 0), levels) === difficulty };
+    const ids = proposeEnemies(options, levels, difficulty, random, undefined, health);
+    return { ids, fits: difficultyOf(ids.reduce((sum, id) => sum + options.find((o) => o.id === id)!.xpReward, 0), levels, health) === difficulty };
   }).filter(({ ids }) => ids.length > 0);
   return (proposals.find((p) => p.fits) ?? proposals[0])?.ids ?? [];
 }
@@ -72,8 +75,8 @@ export function proposeFrom(lists: EnemyOption[][], levels: number[], difficulty
  * y los demás lo acompañan con lo que quede de la cuenta. Quien no llega a la
  * mitad del nivel del grupo solo sale si en su categoría no hay bastante más.
  */
-export function proposeEnemies(options: EnemyOption[], levels: number[], difficulty: Difficulty, random: () => number = Math.random, leader?: EnemyOption): string[] {
-  const target = partyBudget(levels) * TARGET[difficulty];
+export function proposeEnemies(options: EnemyOption[], levels: number[], difficulty: Difficulty, random: () => number = Math.random, leader?: EnemyOption, health = 1): string[] {
+  const target = partyBudget(levels, health) * TARGET[difficulty];
   const maxCount = levels.length + 3;
   const highest = Math.max(...levels) + MAX_LEVELS_ABOVE;
   const byCategory = new Map<string, EnemyOption[]>();
@@ -113,7 +116,7 @@ export function proposeEnemies(options: EnemyOption[], levels: number[], difficu
     }
     // Lo que el máster vería con otra dificultad que la pedida solo vale si no hay nada mejor
     const alike = Math.max(...ids.map(copies));
-    const gap = Math.abs(total - target) / target + (difficultyOf(total, levels) === difficulty ? 0 : 1) + Math.max(0, alike - MAX_ALIKE) * CLOSE_ENOUGH;
+    const gap = Math.abs(total - target) / target + (difficultyOf(total, levels, health) === difficulty ? 0 : 1) + Math.max(0, alike - MAX_ALIKE) * CLOSE_ENOUGH;
     if (!best || gap < best.gap) best = { ids, gap };
   }
   return best!.ids.sort();

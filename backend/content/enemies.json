@@ -176,7 +176,7 @@
     "name": "Zombi",
     "icon": "shambling_zombie",
     "category": "No-muertos",
-    "habitats": ["swamp", "dungeon", "coast", "street"],
+    "habitats": ["swamp", "dungeon", "coast"],
     "description": "Cadáver putrefacto que camina. Lento pero resistente, se arrastra incluso desmembrado.",
     "level": 2,
     "hp": 35,

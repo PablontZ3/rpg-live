@@ -8,8 +8,8 @@ const events = read('travel_events');
 
 describe('lo que pasa por el camino', () => {
   it('los JSON no tienen errores, y en cualquier zona puede pasar algo', () => {
-    expect(travelProblems(events, read('zones').map((z: any) => z.id), read('enemies').map((e: any) => e.category))).toEqual([]);
-    expect(travelProblems([{ id: 'x', name: 'x', text: '', by: ['air' as any], zones: ['luna'], fight: 'imposible' as any, foes: ['Nadie'] }], [], [])).toHaveLength(5);
+    expect(travelProblems(events, read('zones').map((z: any) => z.id), read('enemies').map((e: any) => e.category), read('places').map((p: any) => p.id))).toEqual([]);
+    expect(travelProblems([{ id: 'x', name: 'x', text: '', by: ['air' as any], zones: ['luna'], fight: 'imposible' as any, foes: ['Nadie'], site: { place: 'nube', zone: 'luna' } }], [], [], [])).toHaveLength(7);
     expect(calendarProblems(read('calendar'))).toEqual([]);
   });
 
@@ -32,8 +32,15 @@ describe('lo que pasa por el camino', () => {
   it('no mira más allá de donde se paran, y sabe si iban en barco', () => {
     const trip = { days: 10, legs: [{ by: 'road' as const, to: null, days: 4 }, { by: 'sea' as const, to: null, days: 6 }] };
     const seventh = () => { let n = 0; return () => (n++ < 12 ? 0.9 : 0.01); };
-    expect(nextIncident(trip, 3, seventh())).toBeNull();
-    expect(nextIncident(trip, 10, seventh())).toMatchObject({ by: 'sea' });
+    expect(nextIncident(trip, 3, 0, seventh())).toBeNull();
+    expect(nextIncident(trip, 10, 0, seventh())).toMatchObject({ by: 'sea' });
+  });
+
+  it('no para más de tres veces en un viaje, ni nada más salir de la anterior', () => {
+    const trip = { days: 40, legs: [{ by: 'road' as const, to: null, days: 40 }] };
+    expect(nextIncident(trip, 40, 0, () => 0)!.day).toBeLessThan(1);
+    expect(nextIncident(trip, 40, 2, () => 0)!.day).toBeGreaterThan(2);
+    expect(nextIncident(trip, 40, 3, () => 0)).toBeNull();
   });
 
   it('elige algo que encaje con el sitio y no lo repite mientras quede otra cosa', () => {

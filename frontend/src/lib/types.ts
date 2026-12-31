@@ -135,6 +135,7 @@ export interface TravelEvent {
   check?: { label: string; stat: string; difficulty: number; success: string; failure: string };
   fight?: string; // dificultad del combate
   foes?: string[]; // de qué categorías, si se sabe
+  site?: { place: string; zone?: string }; // dónde ocurre, si no es donde dice el mapa del mundo
 }
 
 /** El viaje que el grupo tiene a medias. Con `daysLeft` 0 ya han llegado, y falta lo que les ha salido al paso */

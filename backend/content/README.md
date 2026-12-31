@@ -370,7 +370,7 @@ Un solo elemento: `year`, el año en que empiezan las campañas, y `seasons`, la
 
 ## Sucesos de viaje (`travel_events.json`)
 
-Lo que puede salirle al grupo por el camino. En cada viaje se evita repetir. El servidor comprueba al arrancar que hay al menos uno para cada zona y forma de viajar.
+Lo que puede salirle al grupo por el camino. En cada viaje se evita repetir, y se para tres veces como mucho. El servidor comprueba al arrancar que hay al menos uno para cada zona y forma de viajar.
 
 | Campo | Qué hace |
 | --- | --- |
@@ -380,6 +380,7 @@ Lo que puede salirle al grupo por el camino. En cada viaje se evita repetir. El 
 | `zones` | Ids de `zones.json` en las que puede salir. Si falta, en todas |
 | `check` | Opcional. Tirada: `label`, `stat`, `difficulty`, y `success` y `failure`, lo que ocurre |
 | `fight` | Opcional. Dificultad del combate (`easy`, `balanced` o `hard`), con enemigos de ese lugar |
+| `site` | Opcional. Dónde se pelea, si no es donde dice el mapa del mundo: `place`, un id de `places.json` (`{ "place": "deck" }`), y, si hace falta, `zone`, uno de `zones.json` |
 | `foes` | Opcional. De qué categorías de `enemies.json`, si el texto lo da a entender. Si ahí no hay de esas para el nivel del grupo, vienen de otro sitio |
 
 ## Salidas tras una derrota (`defeats.json`)
@@ -411,7 +412,7 @@ El máster elige una zona y un sitio, y sale un mapa al azar; si el grupo está 
 | Campo de cada `features` | Qué hace |
 | --- | --- |
 | `terrain` | Id de `terrain.json` |
-| `shape` | `scatter` (casillas sueltas), `patch` (manchas), `river` (de arriba abajo, con dos pasos), `shore` (el borde de arriba o el de abajo), `rooms` (paredes con puertas), `sides` (casas y callejones arriba y abajo) o `ring` (todo el borde) |
+| `shape` | `scatter` (casillas sueltas), `patch` (manchas), `river` (de arriba abajo, con dos pasos), `shore` (el borde de arriba o el de abajo), `rooms` (paredes con puertas), `sides` (casas y callejones arriba y abajo), `edges` (los bordes de arriba y abajo enteros) o `ring` (todo el borde) |
 | `amount` | En `scatter` y `patch`, qué parte del mapa ocupa, de 0 a 1 |
 | `size` | `[mínimo, máximo]`: casillas de cada mancha, ancho del río o la orilla, o fondo de las casas |
 | `rooms` | Cuántas salas |

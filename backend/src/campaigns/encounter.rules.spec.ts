@@ -6,6 +6,15 @@ const enemies = JSON.parse(readFileSync(join(__dirname, '../../content/enemies.j
 const adventures = JSON.parse(readFileSync(join(__dirname, '../../content/adventures.json'), 'utf8')).filter((a: any) => !a.after); // las continuaciones tienen los mismos combates
 const xp = (ids: string[]) => ids.reduce((sum, id) => sum + enemies.find((e: any) => e.id === id).xpReward, 0);
 
+describe('un grupo herido', () => {
+  it('aguanta menos, y lo que se le propone cuenta con ello', () => {
+    expect(partyBudget([5, 5], 0.5)).toBeCloseTo(partyBudget([5, 5]) * 0.8);
+    expect([1, 0.7, 0.3].map((health) => difficultyOf(260, [5, 5], health))).toEqual(['balanced', 'balanced', 'hard']);
+    const count = (health: number) => proposeEnemies([{ id: 'a', xpReward: 90, level: 5 }], [5, 5, 5], 'balanced', Math.random, undefined, health).length;
+    expect([1, 0.4].map(count)).toEqual([5, 4]);
+  });
+});
+
 describe('dificultad de un encuentro', () => {
   it('el presupuesto crece con el nivel y con el tamaño del grupo', () => {
     expect(partyBudget([5, 5, 5, 5, 5])).toBeCloseTo(750);
