@@ -6,7 +6,7 @@ import { LoadingText } from '@/components/shared/Working';
 import { useAction } from '@/hooks/useAction';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useAdventureProgress } from '@/hooks/useAdventureProgress';
-import { adventureSummary, changesIn, checkOf, decisionOf, isCheckPassed, lifeLostBy, settledResults, startAdventure, usualRollers } from '@/lib/adventures';
+import { adventureSummary, alreadyHappened, changesIn, checkOf, decisionOf, deedOf, isCheckPassed, isFinished, lifeLostBy, settledResults, startAdventure, usualRollers } from '@/lib/adventures';
 import { api } from '@/lib/api';
 import { Companion, FULL_PARTY, companionStrength, missingCompanions, outgrownCompanions } from '@/lib/companions';
 import { DIFFICULTIES } from '@/lib/encounters';
@@ -53,9 +53,11 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
   const adventures = useCatalog<Adventure>('adventures');
   const shops = useCatalog('shops');
   const companions = useCatalog<Companion>('companions');
+  const outcomes = useCatalog<{ id: string; denies?: boolean }>('outcomes');
   const { progress, update, error: saveError } = useAdventureProgress(campaignId, saved, token);
   const { run, busy, notice } = useAction(onChanged);
   const [pickedId, setPickedId] = useState<string | null>(null); // la del desplegable, antes de empezarla
+  const [chosenVersion, setChosenVersion] = useState<'original' | 'sequel' | null>(null); // null = la que toca según lo que ya ha pasado
   const [chosenRollers, setChosenRollers] = useState<string[] | null>(null); // null = los de costumbre
   const [chosenDifficulty, setChosenDifficulty] = useState<string | null>(null); // null = la que trae la escena
 
@@ -93,18 +95,41 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
   if (!progress || !adventure) {
     // De entrada, la primera que le va al nivel del grupo y que no hayan terminado en esta campaña
     const level = Math.max(1, ...characters.map((c) => c.level));
-    const isDone = (a: Adventure) => a.scenes.some((s) => s.quest && quests.some((q) => q.completed && q.title === s.quest!.title));
+    const originals = adventures.filter((a) => !a.after);
+    const sequelOf = (a: Adventure) => adventures.find((other) => other.after === a.id);
+    const isDone = (a: Adventure) => [a, sequelOf(a)].some((version) => version && isFinished(version, quests));
     // Las que son para uno o dos van delante si el grupo es así; las demás sueltas solo se eligen a mano
-    const forFew = adventures.find((a) => a.players && a.players[1] < FULL_PARTY && characters.length > 0 && characters.length <= a.players[1] && level >= a.levels[0] && level <= a.levels[1] && !isDone(a));
-    const chained = adventures.filter((a) => !a.players);
-    const suggested = forFew ?? chained.find((a) => level <= a.levels[1] && !isDone(a)) ?? chained.find((a) => !isDone(a)) ?? adventures[0];
-    const picked = adventures.find((a) => a.id === pickedId) ?? suggested;
+    const forFew = originals.find((a) => a.players && a.players[1] < FULL_PARTY && characters.length > 0 && characters.length <= a.players[1] && level >= a.levels[0] && level <= a.levels[1] && !isDone(a));
+    const chained = originals.filter((a) => !a.players);
+    const suggested = forFew ?? chained.find((a) => level <= a.levels[1] && !isDone(a)) ?? chained.find((a) => !isDone(a)) ?? originals[0];
+    const listed = originals.find((a) => a.id === pickedId) ?? suggested;
+    const sequel = sequelOf(listed);
+    const happened = alreadyHappened(listed, chronicle);
+    const isOver = !!happened || isFinished(listed, quests);
+    const isSequel = !!sequel && (chosenVersion ? chosenVersion === 'sequel' : isOver);
+    const picked = isSequel ? sequel : listed;
+    const alsoHappened = isSequel && (alreadyHappened(sequel, chronicle) || isFinished(sequel, quests));
     return (
       <div className="space-y-3">
         <p className="text-sm text-parchment-500">Historias listas para dirigir, con sus textos, tiradas, misión y combates a la medida del grupo. Los jugadores no ven nada hasta que tú lo cuentas.</p>
-        <select value={picked.id} onChange={(e) => setPickedId(e.target.value)} aria-label="Aventura" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-2 text-sm">
-          {adventures.map((a) => <option key={a.id} value={a.id}>{a.name} ({levelsText(a).toLowerCase()})</option>)}
+        <select value={listed.id} onChange={(e) => { setPickedId(e.target.value); setChosenVersion(null); }} aria-label="Aventura" className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-2 text-sm">
+          {originals.map((a) => <option key={a.id} value={a.id}>{a.name} ({levelsText(a).toLowerCase()}){(alreadyHappened(a, chronicle) || isFinished(a, quests)) && ' · ya ocurrió'}</option>)}
         </select>
+        {sequel && (
+          <div className="space-y-2">
+            {isOver && <p className="text-sm text-arcane-400">{happened && !happened.isOwn ? `En vuestro mundo otro grupo ya vivió esta historia: ${happened.text}` : 'Vuestro grupo ya vivió esta historia.'} Por eso sale lo que vino después.</p>}
+            <div role="group" aria-label="Qué versión" className="flex flex-wrap gap-2">
+              {([['original', listed], ['sequel', sequel]] as const).map(([version, { name }]) => (
+                <button key={version} type="button" aria-pressed={(version === 'sequel') === isSequel} onClick={() => setChosenVersion(version)} className={`text-left text-sm px-3 py-2 rounded-sm border ${(version === 'sequel') === isSequel ? 'border-gold-500 bg-stone-800 text-parchment-100' : 'border-stone-600 text-parchment-500 hover:border-gold-500'}`}>
+                  <span className="block text-xs text-parchment-500">{version === 'sequel' ? 'Lo que vino después' : 'La primera vez'}</span>{name}
+                </button>
+              ))}
+            </div>
+            {isSequel && !isOver && <p className="text-sm text-parchment-500">Cuenta lo que pasa después de «{listed.name}», y la crónica no dice que aquí haya ocurrido. Úsala si vuestra mesa ya la conoce.</p>}
+            {!isSequel && isOver && <p className="text-sm text-parchment-500">Contradice lo que ya ha pasado: los que cayeron saldrían como si nada.</p>}
+            {alsoHappened && <p className="text-sm text-parchment-500">La continuación también ha ocurrido ya aquí. Puedes dirigirla igual, pero ese final ya está en la crónica o en vuestras misiones.</p>}
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-parchment-300 flex-1 min-w-[14rem]">{picked.description} <span className="text-parchment-700">{picked.scenes.length} escenas.</span></p>
           <button onClick={() => update(() => startAdventure(picked.id, [...events, ...checks]))} className="btn-primary text-sm" aria-label={`Dirigir «${picked.name}»`}>Dirigir esta</button>
@@ -165,8 +190,13 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
     onEnemiesPlaced(enemyInstanceIds, [...changes].reverse().find((c) => c.initiative)?.initiative, scene.map);
   });
 
-  const deed = adventure.scenes.find((s) => s.quest?.deed)?.quest?.deed;
-  const doneBefore = deed && chronicle.find((e) => !e.isOwn && e.subjectId === deed.subjectId);
+  const deed = deedOf(adventure);
+  const denies = (outcomeId: string) => !!outcomes.find((o) => o.id === outcomeId)?.denies; // «en esta rama no ha pasado»
+  const doneBefore = deed && chronicle.find((e) => !e.isOwn && e.subjectId === deed.subjectId && !denies(e.outcomeId));
+  const original = adventures.find((a) => a.id === adventure.after);
+  const before = original && alreadyHappened(original, chronicle);
+  const isOwnPast = !!original && (before ? before.isOwn : isFinished(original, quests));
+  const next = !original && doneBefore && alreadyHappened(adventure, chronicle) ? adventures.find((a) => a.after === adventure.id) : undefined;
   const { options, check, quest, reward, shopId, encounter, duel, map } = scene;
   const cast = (scene.cast ?? []).flatMap((id) => adventure.cast?.find((npc) => npc.id === id) ?? []);
   const rolling = check ? (chosenRollers ? characters.filter((c) => chosenRollers.includes(c.id)) : usualRollers(check, characters)) : [];
@@ -204,7 +234,9 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
         <button onClick={() => goTo(index + 1)} disabled={index === adventure.scenes.length - 1} aria-label="Escena siguiente" className="btn-secondary text-sm disabled:opacity-40">→</button>
       </div>
 
-      {doneBefore && <p className="text-sm text-arcane-400">En el mundo público otro grupo {doneBefore.isParallel ? 'está cambiando esta historia a la vez que vosotros' : 'ya cambió esta historia'}: {doneBefore.text} {doneBefore.isParallel ? 'Puedes dirigirla igual: si la vuestra acaba de otra forma, el mundo se divide en dos ramas.' : 'Puedes dirigirla igual, pero en la crónica ese final ya tiene dueño.'}</p>}
+      {doneBefore && <p className="text-sm text-arcane-400">En el mundo público otro grupo {doneBefore.isParallel ? 'está cambiando esta historia a la vez que vosotros' : 'ya cambió esta historia'}: {doneBefore.text} {doneBefore.isParallel ? 'Puedes dirigirla igual: si la vuestra acaba de otra forma, el mundo se divide en dos ramas.' : 'Puedes dirigirla igual, pero en la crónica ese final ya tiene dueño.'}{next && ` Para contar lo que vino después, déjala y elige «${next.name}».`}</p>}
+
+      {original && <p className="text-sm text-parchment-500">Viene después de «{original.name}»: {before?.text ?? deedOf(original)?.text}{isOwnPast && ' Lo hicisteis vosotros: donde el texto dice «alguien», díselo a ellos.'}</p>}
 
       {adventure.at && <AdventurePlace campaignId={campaignId} at={adventure.at} position={position} canMove={canFight} token={token} onChanged={onChanged} />}
 
@@ -320,7 +352,7 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
         {encounter && (
           <li className="space-y-1">
             <p className="text-parchment-500 flex flex-wrap gap-x-3 gap-y-1">Combate:
-              {foes.map((id) => <span key={id} className="text-parchment-700"><EnemyIcon enemyId={id} className="inline w-4 h-4 mr-1 align-text-bottom" />{localizeName(enemyTemplates, id)}</span>)}
+              {foes.map((id, i) => <span key={i} className="text-parchment-700"><EnemyIcon enemyId={id} className="inline w-4 h-4 mr-1 align-text-bottom" />{(i === 0 && id === encounter.leader && encounter.leaderName) || localizeName(enemyTemplates, id)}</span>)}
             </p>
             {mapLine}
             <p className="text-xs text-parchment-700">Se elige cuántos y cuáles según quién esté en pie. Después puedes cambiarlo antes de empezar.</p>

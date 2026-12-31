@@ -47,7 +47,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `sites.json` | 419 | Los sitios de dentro de las ciudades y los pueblos: posadas, templos, tiendas… |
 | `recipes.json` | 69 | Recetas de fabricación |
 | `loot.json` | 50 | Botín: 10 categorías y 40 enemigos con ficha propia |
-| `adventures.json` | 10 | Aventuras preparadas para el máster, de seis escenas cada una: ocho que se encadenan y dos sueltas |
+| `adventures.json` | 20 | Aventuras preparadas para el máster, de seis escenas cada una: diez originales (ocho que se encadenan y dos sueltas) y una continuación de cada una |
 | `companions.json` | 3 | Compañeros para los grupos de uno o dos en las aventuras |
 | `voices.json` | 10 | Voces con las que se lee a los NPC y a los enemigos |
 | `terrain.json` | 6 | Lo que puede haber en una casilla del mapa: muro, roca, árbol, mueble, agua y lava |
@@ -59,7 +59,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `calendar.json` | 1 | El calendario: en qué año empiezan las campañas y las estaciones |
 | `travel_events.json` | 32 | Lo que puede salirle al paso al grupo en un viaje, 12 con pelea |
 | `defeats.json` | 10 | Qué le pasa al grupo tras perder un combate: tres valen siempre y siete, según el enemigo |
-| `figures.json` | 29 | Personajes y grupos conocidos a los que les pueden pasar cosas en la crónica |
+| `figures.json` | 39 | Personajes y grupos conocidos a los que les pueden pasar cosas en la crónica |
 | `outcomes.json` | 12 | Qué les puede pasar: muere, pierde su poder, vuelve… |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
@@ -216,6 +216,9 @@ El combate se desarrolla en un mapa de cuadrícula:
 - El combate de una escena es una dificultad y una lista de enemigos posibles; `/encounters/propose` elige cuántos con `enemyIds` y `leaderId`, y `EncounterModal` se abre con ellos marcados (`placedEnemies`)
 - **Las decisiones y tiradas cambian escenas** con `changes`, `onSuccess` y `onFailure` (`SceneChange`): dificultad, ventaja de iniciativa, saltarse el combate o texto añadido. Lo calcula `lib/adventures.ts:changesIn`
 - **Las que llevan `players` van sueltas**: fuera de la cadena, y para ese número de jugadores («El velatorio de Casilda», para uno o dos; «El torneo de la espada prestada», con duelos). Una escena con `duel` abre el encuentro «Entre jugadores» con sus reglas puestas
+- **Cada una tiene su continuación** (`after`): lo que se juega en un mundo donde la original ya ocurrió. Solo trae la historia; niveles, sitio, combates, mapas y recompensas los hereda al cargarse (`adventures.rules.ts:withSequels`). Quien lea `adventures.json` sin pasar por `ContentService` debe usar `withSequels` o saltárselas
+  - La web propone la que toca según la crónica (`lib/adventures.ts:alreadyHappened`) o las misiones de la campaña, y el máster puede elegir la otra
+  - Su texto vale para cualquier final de la original, y no dice quién la vivió («alguien»). Su `deed` es de otra persona, para saber cuál de las dos ha pasado ya
 - **Las otras ocho se encadenan**: la experiencia de la misión y las recompensas de escena, sin contar los combates, deja al grupo con nivel para la siguiente (`chainLevels`, lo comprueba `npm test`)
 - De entrada tira quien mejor lo hace (`usualRollers`), o todos con `everyone`. `lifeLost` pone el botón que quita vida a quien falla
 - El máster elige en la escena quién tira y con qué dificultad se prepara el combate. Al prepararlo otra vez se quitan los enemigos de la anterior

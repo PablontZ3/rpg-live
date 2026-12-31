@@ -8,7 +8,7 @@ import { iconProblems } from './icons.rules';
 import { NPC_PORTRAIT, customizationProblems } from '../characters/customization.rules';
 import { economyProblems } from '../economy/economy.rules';
 import { lootProblems } from '../economy/loot.rules';
-import { adventureProblems, companionProblems } from './adventures.rules';
+import { adventureProblems, companionProblems, withSequels } from './adventures.rules';
 import { defeatProblems } from '../campaigns/defeat.rules';
 import { habitatProblems } from '../campaigns/encounter.rules';
 import { voiceProblems } from './voices.rules';
@@ -165,7 +165,7 @@ export class ContentService implements OnModuleInit {
   private load(type: ContentType) {
     const path = join(process.cwd(), 'content', FILES[type]);
     const raw = readFileSync(path, 'utf-8');
-    const items: any[] = JSON.parse(raw);
+    const items: any[] = type === 'adventures' ? withSequels(JSON.parse(raw)) : JSON.parse(raw);
     const map = new Map<string, any>();
     for (const item of items) {
       if (map.has(item.id)) this.logger.warn(`${FILES[type]}: el id "${item.id}" está repetido y solo vale el último`);
