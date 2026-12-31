@@ -110,7 +110,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Unirse',
         text: [
-          'En «Unirse», elige primero el personaje. Luego escribe el código, o pega el enlace que te hayan pasado, o elige una de la lista. Solo salen ahí hasta que empiezan; después se entra con el código, si el máster la mantiene abierta.',
+          'En «Unirse», elige primero el personaje. Luego escribe el código, o pega el enlace que te hayan pasado, o elige una de la lista. Si se juega en el mundo público, dice en qué rama, y puedes leer su historia antes de entrar. Solo salen ahí hasta que empiezan; después se entra con el código, si el máster la mantiene abierta.',
           'Cada campaña dice en qué mundo se juega. En el público, lo que haga tu personaje puede contarse en otras partidas, y no se te pregunta antes. En el privado, se queda en la vuestra.',
           'Una vez dentro, no puedes cambiar de personaje. El máster sí puede cambiártelo por otro de los tuyos.',
         ],
@@ -405,7 +405,7 @@ export const GUIDE: GuideChapter[] = [
           'En el mundo público eliges si ese lugar es «Solo en esta partida» o si quieres «Compartirlo con todos»: entonces sale en el mapa de las demás partidas de vuestra rama, sin decir de quién es. Si la rama se divide, el lugar queda en las dos.',
           'Para viajar, elige el destino: ves la ruta y cuántos días tardan a caballo o a pie, con los barcos que haga falta coger. Con la barra los dejas a medio camino. El viaje sale en la narración, hace pasar esos días y cierra la tienda que estuviera abierta.',
           'Con «Duermen por el camino», si viajan un día o más llegan con toda la vida y los caídos se levantan. Quítalo si quieres que lleguen cansados.',
-          'Con «Con encuentros por el camino», puede salirles algo al paso: entonces se paran ahí y te sale una escena corta, que solo ves tú hasta que la cuentas. Unas llevan una tirada, y otras, un combate con los enemigos de esa zona.',
+          'Con «Con encuentros por el camino», puede salirles algo al paso: entonces se paran ahí y te sale una escena corta, que solo ves tú hasta que la cuentas. Unas llevan una tirada, y otras, un combate con los enemigos de esa zona, en su propio mapa si toca: la cubierta de un barco, un puente. Paran tres veces como mucho en cada viaje. Viene marcado, y si lo quitas se queda quitado para la próxima.',
           'Un viaje a medias se queda encima del mapa: «Seguir el viaje» lo continúa, y «Dejar el viaje aquí» lo da por acabado.',
           '«Colocar ahí sin viajar» los pone en el sitio sin contarlo.',
           'Debajo eliges si están en la superficie, bajo tierra o en un piso alto. Cambia el mapa de sus peleas.',
@@ -444,7 +444,8 @@ export const GUIDE: GuideChapter[] = [
           'En vuestra rama no ha pasado lo que choca ni lo que esa partida hizo después, porque puede venir de ahí.',
           'Si una noticia dice que ha pasado mientras jugabais, contarla la hace parte de vuestra historia. Si vuestro grupo aún puede cambiarlo, el máster hace bien en esperar.',
           'Si no choca, no pasa nada: cada uno en su punta del mapa sigue en el mismo mundo. Tampoco si las dos hacen lo mismo; correrán dos versiones de quién fue.',
-          'En cada rama solo se sabe y se oye lo que ha pasado en ella, y cada una puede tener su propio rey.',
+          'En cada rama solo se sabe y se oye lo que ha pasado en ella, y cada una puede tener su propio rey. Los jugadores no ven un gobernante nuevo hasta que les cuentas la noticia.',
+          'Las ramas en las que no juega nadie salen plegadas, debajo de la que vienen.',
           'Si algo de «Mientras no jugabais» rompe vuestra historia, pulsa «En nuestra historia no ha pasado» y seguís en una rama aparte. Ya no vale si se lo has contado a los jugadores.',
           'Dos ramas se unen solas cuando dejan de chocar, por ejemplo si el rey acaba muriendo también en la otra. Entonces cada una recibe lo que pasó en la otra.',
           'Las ves en «Ramas del mundo», debajo de la crónica. Ahí también puedes leer la historia de las otras.',
@@ -528,7 +529,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'La dificultad',
-        text: ['Con jugadores y enemigos marcados sale una estimación: fácil, equilibrado, difícil o muy peligroso. Cuenta con el grupo descansado y sin ayuda de NPC, así que si llegan heridos será más duro. Un jefe solo suele salir más fácil de lo que dice, porque actúa una vez por ronda: ponle compañía.'],
+        text: ['Con jugadores y enemigos marcados sale una estimación: fácil, equilibrado, difícil o muy peligroso. Cuenta con la vida que les queda en ese momento, no con el maná ni con la ayuda de los NPC. Lo que se propone «a la medida del grupo» también: a un grupo herido le salen menos enemigos. Un jefe solo suele salir más fácil de lo que dice, porque actúa una vez por ronda: ponle compañía.'],
       },
       {
         title: 'Encuentros guardados',

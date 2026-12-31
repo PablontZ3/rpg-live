@@ -38,6 +38,7 @@ interface WorldPanelProps {
 }
 
 const FOUND = 6;
+const ENCOUNTERS_KEY = 'rpg_travel_encounters';
 const choice = (on: boolean) => `px-3 py-2 rounded-sm border text-sm disabled:opacity-40 ${on ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-600 text-parchment-300 hover:border-stone-500'}`;
 
 /** El mapa del mundo del máster: dónde está el grupo, adónde va y cuánto tarda */
@@ -48,7 +49,7 @@ export function WorldPanel({ campaignId, position, date, openShopId, journey: op
   const [target, setTarget] = useState<Point | null>(null);
   const [onFoot, setOnFoot] = useState(false);
   const [rests, setRests] = useState(true);
-  const [encounters, setEncounters] = useState(false);
+  const [encounters, setEncounters] = useState(() => localStorage.getItem(ENCOUNTERS_KEY) !== 'no'); // cada máster, lo que eligió la última vez
   const [seen, setSeen] = useState<{ target: Whereabouts; journey: Journey | null } | null>(null); // lo que hay en `target`
   const [stopAfter, setStopAfter] = useState<number | null>(null); // días; null = hasta el final
   const [battles, setBattles] = useState<WorldPosition[]>([]);
@@ -192,8 +193,8 @@ export function WorldPanel({ campaignId, position, date, openShopId, journey: op
                 <div className="space-y-2 text-sm text-parchment-300">
                   <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" checked={rests} onChange={(e) => setRests(e.target.checked)} className="mt-1 accent-gold-500" />
                     <span>Duermen por el camino<span className="block text-xs text-parchment-500">Si viajan un día o más, llegan con toda la vida.</span></span></label>
-                  <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" checked={encounters} onChange={(e) => setEncounters(e.target.checked)} className="mt-1 accent-gold-500" />
-                    <span>Con encuentros por el camino<span className="block text-xs text-parchment-500">Si les sale algo al paso, se paran ahí y decides qué ocurre.</span></span></label>
+                  <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" checked={encounters} onChange={(e) => { setEncounters(e.target.checked); localStorage.setItem(ENCOUNTERS_KEY, e.target.checked ? 'yes' : 'no'); }} className="mt-1 accent-gold-500" />
+                    <span>Con encuentros por el camino<span className="block text-xs text-parchment-500">Si les sale algo al paso, se paran ahí y decides qué ocurre. Como mucho, tres veces por viaje.</span></span></label>
                 </div>
               )}
             </>

@@ -51,7 +51,7 @@ import { CombatObjectives } from '@/components/shared/CombatObjectives';
 import { Audience, otherScene, recipientNames } from '@/lib/scenes';
 import { isPendingDecision, optionLabel, votersOf } from '@/lib/votes';
 import { CheckPanel } from './check-panel';
-import { encounterDifficulty } from '@/lib/encounters';
+import { encounterDifficulty, partyHealth } from '@/lib/encounters';
 import { EncounterEnemies } from './encounter-enemies';
 import { EncounterProposal } from './encounter-proposal';
 import { ItemReward, ItemRewards } from './item-rewards';
@@ -795,8 +795,8 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
   const [site, setSite] = useState<{ zone: string; place: string } | null>(null); // con cuáles se ha hecho el que hay puesto
   useEffect(() => {
     if (!position || sceneMap) return;
-    api.getBattlefield(campaign.id, token).then(({ rows, floor, zone, place, isKnown }) => {
-      setHere({ name: position.text, description: isKnown ? 'Aquí ya habéis luchado: es el mismo mapa.' : 'Si volvéis a luchar aquí, saldrá el mismo.', rows, floor: floor ?? undefined, zone, place, source: 'donde está el grupo' });
+    api.getBattlefield(campaign.id, token).then(({ rows, floor, zone, place, isKnown, event }) => {
+      setHere({ name: event ? `«${event}», ${position.text}` : position.text, description: isKnown ? 'Aquí ya habéis luchado: es el mismo mapa.' : 'Si volvéis a luchar aquí, saldrá el mismo.', rows, floor: floor ?? undefined, zone, place, source: 'donde está el grupo' });
       setTerrain((now) => (now === BARE_MAP ? rows : now));
       setFloor((now) => now || (floor ?? ''));
     }).catch((err) => setError(err.message));
@@ -813,7 +813,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
 
   const fighters = playerCharacters.filter((c: any) => selectedChars.includes(c.id));
   const foes = (campaign.enemies ?? []).filter((e: any) => selectedEnemies.includes(e.id));
-  const difficulty = !isPvp && fighters.length > 0 && foes.length > 0 && encounterDifficulty(foes.map((e: any) => e.enemyId), fighters.map((c: any) => c.level), enemyTemplates);
+  const difficulty = !isPvp && fighters.length > 0 && foes.length > 0 && encounterDifficulty(foes.map((e: any) => e.enemyId), fighters, enemyTemplates);
 
   const favoured = [...fighters, ...(isPvp ? [] : foes)].filter((x: any) => modifiers[x.id]);
   const [advantageOpen] = useState(!!advantage);
@@ -982,7 +982,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
           {difficulty && (
             <p className="text-sm text-parchment-500">
               Dificultad estimada: <span className={difficulty.color}>{difficulty.label}</span>
-              <span className="block text-xs text-parchment-700">Cuenta con el grupo descansado y sin ayuda de NPC.</span>
+              <span className="block text-xs text-parchment-700">{partyHealth(fighters) > 0.95 ? 'Cuenta con el grupo descansado' : `Cuenta con la vida que les queda (${Math.round(partyHealth(fighters) * 100)} %)`} y sin ayuda de NPC.</span>
             </p>
           )}
           {pvpProblem && <p className="text-sm text-parchment-500">{pvpProblem}</p>}

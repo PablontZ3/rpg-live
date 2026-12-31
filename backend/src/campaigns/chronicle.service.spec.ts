@@ -359,6 +359,10 @@ describe('las ramas del mundo público', () => {
     await act('b', 'dies', { subjectId: deeds.find((d) => d.subjectName === 'Tomás el Manco').subjectId });
     expect(campaigns.b.branchId).toBe('main');
     campaigns.b.playingSince = null;
+    // Su máster ya lo sabe; los jugadores, cuando se lo cuente
+    expect((await service.read('b', 'mb')).ruler!.name).toBe('Marta la Roja');
+    expect(await ruler('b')).toBeNull();
+    await service.tell('b', 'mb', deeds.find((d) => d.subjectName === 'Marta la Roja').id);
     expect(await ruler('b')).toBe('Marta la Roja');
   });
 

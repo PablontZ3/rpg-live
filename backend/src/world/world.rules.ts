@@ -220,7 +220,7 @@ export class World {
       territory: territory?.name ?? null,
       text: where + level,
       zone: at.z < 0 ? 'underground' : territory?.zone ?? 'coast',
-      site: at.z < 0 ? 'cave' : at.z > 0 ? 'house' : place ? SITES[place.kind] ?? 'street' : road && land ? 'clearing' : 'open_field',
+      site: at.z < 0 ? 'cave' : at.z > 0 ? 'house' : place ? SITES[place.kind] ?? 'street' : !land ? 'deck' : road ? 'clearing' : 'open_field',
     };
   }
 

@@ -8,7 +8,7 @@ import { DIFFICULTIES, encounterDifficulty, summarizeEnemies } from '@/lib/encou
 
 interface EncounterProposalProps {
   campaignId: string;
-  characters: { id: string; level: number }[]; // los marcados para luchar
+  characters: { id: string; level: number; currentHp: number; maxHp?: number }[]; // los marcados para luchar
   enemyTemplates: any[];
   /** Zona y sitio donde se va a pelear, para que salga quien vive ahí. Sin ellos, cualquiera */
   site?: { zone: string; place: string };
@@ -27,7 +27,7 @@ export function EncounterProposal({ campaignId, characters, enemyTemplates, site
   const category = chosen ?? (site ? LOCALS : '');
   const [enemyIds, setEnemyIds] = useState<string[]>([]);
   const { run, busy, notice } = useAction(nothing);
-  const party = characters.map((c) => c.id).sort().join();
+  const party = characters.map((c) => `${c.id} ${c.currentHp}`).sort().join();
   useEffect(() => setEnemyIds([]), [party, difficulty, category, site?.zone, site?.place]); // la propuesta era para otra cosa
 
   const categories = [...new Set(enemyTemplates.filter((e) => e.xpReward > 0).map((e) => e.category))] as string[];
@@ -41,7 +41,7 @@ export function EncounterProposal({ campaignId, characters, enemyTemplates, site
     onPlaced(result.enemyInstanceIds);
     return result;
   });
-  const estimate = enemyIds.length > 0 && characters.length > 0 && encounterDifficulty(enemyIds, characters.map((c) => c.level), enemyTemplates);
+  const estimate = enemyIds.length > 0 && characters.length > 0 && encounterDifficulty(enemyIds, characters, enemyTemplates);
 
   return (
     <div className="border border-stone-700 rounded-sm p-3 space-y-2">

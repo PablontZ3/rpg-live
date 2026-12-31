@@ -7,13 +7,13 @@
 import { Cell, MAX_MAP_SIZE, MIN_MAP_SIZE, MapSize, allCells, isInsideMap } from './combat.grid';
 import { FLOOR, Ground, Terrain } from './combat.terrain';
 
-const SHAPES = ['scatter', 'patch', 'river', 'shore', 'rooms', 'sides', 'ring'] as const;
+const SHAPES = ['scatter', 'patch', 'river', 'shore', 'rooms', 'sides', 'edges', 'ring'] as const;
 
 export interface MapFeature {
   terrain: string;
   /**
    * `scatter`: casillas sueltas · `patch`: manchas · `river`: de arriba abajo, con dos pasos · `shore`: el borde de
-   * arriba o el de abajo · `rooms`: paredes con puertas · `sides`: a trozos, arriba y abajo · `ring`: por todo el borde
+   * arriba o el de abajo · `rooms`: paredes con puertas · `sides`: a trozos, arriba y abajo · `edges`: entero, arriba y abajo · `ring`: por todo el borde
    */
   shape: (typeof SHAPES)[number];
   /** En `scatter` y `patch`, qué parte del mapa ocupa (0 a 1) */
@@ -219,6 +219,11 @@ function addFeature(draft: Draft, { shape, amount = 0, size = [1, 1], rooms = 2 
         }
       }
       return;
+    case 'edges': {
+      const depth = between(rng, size);
+      for (const cell of allCells(draft.size)) if (Math.min(cell.y, height - 1 - cell.y) < depth) draft.put(cell, terrain);
+      return;
+    }
     case 'ring':
       for (const cell of allCells(draft.size)) {
         const depth = Math.min(cell.x, cell.y, width - 1 - cell.x, height - 1 - cell.y);

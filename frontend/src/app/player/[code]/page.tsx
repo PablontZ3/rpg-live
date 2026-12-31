@@ -453,7 +453,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
   // En combate no se abre ninguno solo: taparía el turno
   const screen = tab === 'mapa' ? 'combate-mapa' : tab === 'habilidades' && myParticipant ? 'combate-acciones' : tab;
-  useTutorial(screen, !!combatState);
+  useTutorial(screen, !!combatState || !!combatOutcome); // ni encima de cómo ha acabado
 
   // Luchando con el móvil, lo primero son los avisos, la vida y las pestañas: `UP_FRONT` pasa por delante de lo demás
   const front = myParticipant ? UP_FRONT : '';
@@ -563,7 +563,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         ))}
       </nav>
 
-      <div ref={tabContent} className={`flex-1 m-4 scroll-mt-2 panel p-4 sm:p-6 flex flex-col ${combatState && tab === 'mapa' ? 'lg:grid lg:grid-cols-2 lg:gap-x-6 lg:content-start lg:grid-rows-[auto_1fr]' : ''} ${front}`}>
+      <div ref={tabContent} className={`flex-1 m-4 scroll-mt-2 panel p-4 sm:p-6 flex flex-col ${combatState && tab === 'mapa' ? 'lg:grid lg:grid-cols-2 lg:gap-x-6 lg:content-start lg:grid-rows-[auto_auto_1fr]' : ''} ${front}`}>
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
           <div className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'lg:col-start-2' : ''}`}>
             {myParticipant && <TutorialOffer id={screen} />}
@@ -578,13 +578,17 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
                 Combate entre jugadores{myParticipant?.team && combatState.pvp.mode === 'teams' ? ` · vas en el equipo ${myParticipant.team}` : ''}: {describePvp(combatState.pvp)}.
               </p>
             )}
+          </div>
+        )}
+        {/* En tu turno, con el móvil, primero lo que puedes hacer y luego lo que ha pasado */}
+        {combatState && (tab === 'habilidades' || tab === 'mapa') && (
+          <div className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'lg:col-start-2' : myTurn ? `${LAST} max-sm:mt-4` : ''}`}>
             <CombatNow entries={combatLog} participants={combatState.participants} current={combatState.participants[combatState.turnIndex]} me={myParticipant} replay={socket.replay} onSkip={socket.skipReplay} />
             {!myTurn && !socket.replay && <OfflineTurnNotice current={combatState.participants[combatState.turnIndex]} presence={presence} masterId={campaign.masterId} />}
           </div>
         )}
-        {/* En el móvil, primero el mapa y luego lo que ha pasado */}
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
-          <fieldset disabled={acting} className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'max-sm:order-last max-sm:mt-4 max-sm:mb-0 lg:col-start-2' : ''}`}>
+          <fieldset disabled={acting} className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? `${LAST} max-sm:mt-4 max-sm:mb-0 lg:col-start-2` : myTurn ? LAST : ''}`}>
             <CombatObjectives objectives={combatState.objectives} actor={myTurn ? myParticipant : null} onAttempt={(objectiveId) => socket.attemptObjective({ combatId: combatState.id, actorParticipantId: myParticipant!.id, objectiveId })} />
             <CombatFeed entries={combatLog} participants={combatState.participants} me={myParticipant} />
           </fieldset>
@@ -665,7 +669,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         )}
         {/* En pantallas anchas, el mapa a un lado y lo que pasa al otro: así se ven a la vez */}
         {tab === 'mapa' && combatState && (
-          <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-2"><MapTab isMyTurn={myTurn} combatState={combatState} characterId={character.id} presence={presence} masterId={campaign.masterId} acting={acting} changes={socket.lastChanges} moveParticipant={socket.move} /></div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:row-span-3"><MapTab isMyTurn={myTurn} combatState={combatState} characterId={character.id} presence={presence} masterId={campaign.masterId} acting={acting} changes={socket.lastChanges} moveParticipant={socket.move} /></div>
         )}
       </div>
     </main>
@@ -674,6 +678,9 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
 /** En el móvil, por delante de lo que no lo lleve */
 const UP_FRONT = 'max-sm:-order-1';
+
+/** En el móvil, por detrás */
+const LAST = 'max-sm:order-last';
 
 /** Quita un aviso pasado un rato, por si nadie lo toca */
 function useAutoClear(notice: unknown, clear: () => void) {

@@ -53,12 +53,26 @@ export function BranchTree({ tree, current, token, onPick }: BranchTreeProps) {
     );
   }
 
-  function level(parentId: string | null): ReactNode {
-    const children = branches.filter((b) => b.parentId === parentId);
-    if (children.length === 0) return null;
+  /** Si alguien juega en ella o en alguna de las que han salido de ella */
+  const isLively = (b: Branch): boolean => b.campaigns > 0 || b.id === current || branches.some((child) => child.parentId === b.id && isLively(child));
+
+  function level(parentId: string | null, isFolded = false): ReactNode {
+    const all = branches.filter((b) => b.parentId === parentId);
+    if (all.length === 0) return null;
+    // Las vacías, plegadas al final: con cada choque sale una, y taparían las que se juegan
+    const children = parentId === null || isFolded ? all : all.filter(isLively);
+    const empty = all.filter((b) => !children.includes(b));
     return (
       <ul className={parentId === null ? '' : 'ml-3 pl-3 mt-2 border-l-2 border-stone-600 space-y-2'}>
-        {children.map((b) => <li key={b.id}>{card(b)}{level(b.id)}</li>)}
+        {children.map((b) => <li key={b.id}>{card(b)}{level(b.id, isFolded)}</li>)}
+        {empty.length > 0 && (
+          <li>
+            <details>
+              <summary className="cursor-pointer text-sm text-parchment-500 hover:text-parchment-300">{empty.length === 1 ? 'Una rama en la que no juega nadie ahora' : `${empty.length} ramas en las que no juega nadie ahora`}</summary>
+              <ul className="mt-2 space-y-2">{empty.map((b) => <li key={b.id}>{card(b)}{level(b.id, true)}</li>)}</ul>
+            </details>
+          </li>
+        )}
       </ul>
     );
   }

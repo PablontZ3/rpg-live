@@ -19,7 +19,8 @@
     "id": "toll",
     "name": "Un peaje que no existía ayer",
     "by": ["road"],
-    "text": "Han puesto una cuerda entre dos estacas y un cartel mal escrito que pide «lo que llebéis». Los que cobran llevan armas buenas y botas de otras personas.",
+    "site": { "place": "bridge" },
+    "text": "Han atado una cuerda de lado a lado del puente, con un cartel mal escrito que pide «lo que llebéis». Los que cobran llevan armas buenas y botas de otras personas.",
     "hint": "Pueden pagar, convencerlos o negarse. Solo hay pelea si no se entienden.",
     "check": {
       "label": "Pasar sin pagar y sin pelear",
@@ -63,6 +64,7 @@
     "id": "lair",
     "name": "Huesos bien ordenados",
     "by": ["field"],
+    "site": { "place": "clearing" },
     "text": "Llegáis a un claro lleno de huesos. No están tirados: alguien, o algo, los ha colocado por tamaño. Falta sitio para unos cuantos más.",
     "hint": "Pueden dar un rodeo sin hacer ruido.",
     "check": {
@@ -95,8 +97,9 @@
     "id": "boarders",
     "name": "Una vela sin bandera",
     "by": ["sea"],
+    "site": { "place": "deck" },
     "text": "Un barco sin bandera se os acerca por el lado del sol. Cuando se ve cuántos van en cubierta, los garfios ya están en el aire.",
-    "hint": "El combate es en cubierta: puedes pintar agua a los lados del mapa al preparar el combate.",
+    "hint": "El combate es en cubierta, con el mar a los dos lados.",
     "fight": "balanced",
     "foes": ["Humanos"]
   },
@@ -104,6 +107,7 @@
     "id": "deep_thing",
     "name": "Algo golpea el casco",
     "by": ["sea"],
+    "site": { "place": "deck" },
     "text": "Un golpe bajo la quilla. Luego otro, más despacio, como quien llama a una puerta. La tripulación deja de remar.",
     "hint": "Si no hacen ruido puede que se marche.",
     "check": {
@@ -152,6 +156,7 @@
     "id": "broken_bridge",
     "name": "El puente ya no está",
     "by": ["road"],
+    "site": { "place": "bridge" },
     "text": "Del puente quedan los dos extremos. El agua baja con prisa y arrastra una puerta entera.",
     "check": {
       "label": "Cruzar con una cuerda",
@@ -186,6 +191,7 @@
     "id": "shrine",
     "name": "Una capilla vacía",
     "by": ["road", "field"],
+    "site": { "place": "house" },
     "text": "Al borde del camino hay una capilla con la vela encendida. No hay nadie, no hay huellas, y la cera está recién caída.",
     "check": {
       "label": "Entender a quién se reza aquí",
@@ -225,6 +231,7 @@
     "id": "ruined_inn",
     "name": "La posada que se cerró desde dentro",
     "by": ["road", "field"],
+    "site": { "place": "house" },
     "text": "Una posada abandonada con las ventanas clavadas por dentro. En la mesa hay seis platos puestos, y uno está limpio.",
     "hint": "Si quieres que haya algo dentro, prepara un encuentro en «Combate»."
   },
@@ -309,6 +316,7 @@
     "name": "Golpes de pico",
     "by": ["road", "field"],
     "zones": ["mountain"],
+    "site": { "place": "cave", "zone": "underground" },
     "text": "Al pasar junto a una mina se oyen picos trabajando, a buen ritmo. La entrada lleva años tapiada.",
     "hint": "Si van a mirar y quieres pelea, prepara un encuentro en «Combate»."
   },
@@ -316,6 +324,7 @@
     "id": "calm",
     "name": "Tres días sin viento",
     "by": ["sea"],
+    "site": { "place": "deck" },
     "text": "La vela cuelga como un trapo. El agua es un plato. La tripulación empieza a contar los barriles y a miraros raro.",
     "check": {
       "label": "Mantener el ánimo a bordo",
@@ -329,6 +338,7 @@
     "id": "sea_storm",
     "name": "Mar de fondo",
     "by": ["sea"],
+    "site": { "place": "deck" },
     "text": "Las olas llegan antes que la tormenta. El capitán ata el timón, se ata él y os aconseja lo mismo.",
     "check": {
       "label": "Ayudar con las velas",

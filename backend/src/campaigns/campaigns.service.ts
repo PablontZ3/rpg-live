@@ -25,7 +25,7 @@ import { RoomService } from '../realtime/room.service';
 import { AwardDto } from './dto/award.dto';
 import { RestType } from '../characters/rest.rules';
 import { npcVitals } from './npc.rules';
-import { nextEnemyName } from './enemy-names';
+import { ON_STAGE, nextEnemyName } from './enemy-names';
 import { CreateQuestDto } from './dto/quest.dto';
 import { Spoils, describeSpoils, isEmpty } from '../economy/loot.rules';
 import { lockCharacters } from '../characters/inventory.util';
@@ -252,7 +252,7 @@ export class CampaignsService {
 
   /** "Goblin", "Goblin 2", "Goblin 3"...: con varios iguales hay que saber a cuál se ataca */
   private async nextEnemyName(campaignId: string, name: string): Promise<string> {
-    const enemies = await this.prisma.enemyInstance.findMany({ where: { campaignId }, select: { displayName: true } });
+    const enemies = await this.prisma.enemyInstance.findMany({ where: { campaignId, ...ON_STAGE }, select: { displayName: true } });
     return nextEnemyName(enemies.map((e) => e.displayName ?? ''), name);
   }
 
