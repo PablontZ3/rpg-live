@@ -2511,5 +2511,119 @@
       "con": 2,
       "spd": 2
     }
+  },
+  {
+    "id": "rescoldo_shard",
+    "name": "Esquirla de Rescoldo",
+    "category": "Materiales",
+    "price": 500,
+    "description": "Piedra oscura con un brillo dentro que sube y baja, como si respirara. Nunca se enfría del todo.",
+    "eventTag": "crafting_legendary"
+  },
+  {
+    "id": "blue_glass",
+    "name": "Vidrio Azul",
+    "category": "Materiales",
+    "price": 90,
+    "description": "Sale de las minas del Norte. Parece hielo y no se derrite.",
+    "eventTag": "crafting_rare"
+  },
+  {
+    "id": "rescoldo_blade",
+    "name": "Hoja del Rescoldo",
+    "category": "Armas",
+    "price": 1800,
+    "description": "No se mella nunca. El filo se aviva cuando huele pelea.",
+    "equipable": {
+      "slot": "mainHand",
+      "weaponDamage": "2d8+FUE",
+      "handedness": "one",
+      "weaponCategory": "sword",
+      "equipmentBonus": 3
+    },
+    "statModifiers": {
+      "str": 4
+    }
+  },
+  {
+    "id": "rescoldo_stiletto",
+    "name": "Estilete del Rescoldo",
+    "category": "Armas",
+    "price": 1550,
+    "description": "Tibio en la mano, también en invierno.",
+    "equipable": {
+      "slot": "mainHand",
+      "weaponDamage": "2d6+DES",
+      "handedness": "one",
+      "weaponCategory": "dagger",
+      "equipmentBonus": 3
+    },
+    "statModifiers": {
+      "dex": 3,
+      "spd": 1
+    }
+  },
+  {
+    "id": "rescoldo_staff",
+    "name": "Báculo del Rescoldo",
+    "category": "Armas",
+    "price": 1700,
+    "description": "La piedra de la punta late al ritmo de quien lo lleva. O al revés.",
+    "equipable": {
+      "slot": "mainHand",
+      "weaponDamage": "1d10+INT",
+      "handedness": "two",
+      "weaponCategory": "staff",
+      "equipmentBonus": 3
+    },
+    "statModifiers": {
+      "int": 4
+    }
+  },
+  {
+    "id": "rescoldo_plate",
+    "name": "Armadura del Rescoldo",
+    "category": "Armaduras",
+    "price": 2100,
+    "description": "Placas oscuras con un resplandor en las juntas. Los hechizos resbalan.",
+    "equipable": {
+      "slot": "armor",
+      "armorBonus": 14,
+      "equipmentBonus": 8
+    },
+    "statModifiers": {
+      "str": 1,
+      "con": 1
+    }
+  },
+  {
+    "id": "blue_glass_armor",
+    "name": "Coraza de Vidrio Azul",
+    "category": "Armaduras",
+    "price": 1900,
+    "description": "Armadura norteña que parece tallada en hielo. Suena como una campana al recibir un golpe.",
+    "equipable": {
+      "slot": "armor",
+      "armorBonus": 14
+    },
+    "statModifiers": {
+      "str": 2,
+      "con": 1
+    }
+  },
+  {
+    "id": "blue_glass_helm",
+    "name": "Yelmo de Vidrio Azul",
+    "category": "Armaduras",
+    "price": 450,
+    "description": "Se ve a través de él, y todo se ve más tranquilo.",
+    "equipable": {
+      "slot": "helmet",
+      "armorBonus": 4
+    },
+    "statModifiers": {
+      "con": 1,
+      "wis": 2
+    }
   }
 ]

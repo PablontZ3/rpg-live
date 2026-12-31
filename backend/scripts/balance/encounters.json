@@ -33,5 +33,11 @@
   {"name": "15: ent ancestral y basilisco", "level": 15, "players": 5, "enemies": ["elder_treant", "basilisk"]},
   {"name": "18: horror estelar y vacío", "level": 18, "players": 5, "enemies": ["star_horror", "void_elemental"]},
   {"name": "18: 3 guardias dracónicos y ángel caído", "level": 18, "players": 5, "enemies": ["drake_guard", "drake_guard", "drake_guard", "fallen_angel"]},
-  {"name": "20: titán de la tormenta y ángel caído", "level": 20, "players": 5, "enemies": ["storm_titan", "fallen_angel"]}
+  {"name": "20: titán de la tormenta y ángel caído", "level": 20, "players": 5, "enemies": ["storm_titan", "fallen_angel"]},
+  {"name": "2: 2 mineros mudados y una hiena", "level": 2, "players": 5, "enemies": ["changed_miner", "changed_miner", "hyena_raider"]},
+  {"name": "5: 2 acechadores drow, bestia mudada y 2 hienas", "level": 5, "players": 5, "enemies": ["drow_stalker", "drow_stalker", "changed_beast", "hyena_raider", "hyena_raider"]},
+  {"name": "8: 2 ballesteras drow, 2 cazadores y bestia mudada", "level": 8, "players": 5, "enemies": ["drow_crossbow", "drow_crossbow", "lizardfolk_hunter", "lizardfolk_hunter", "changed_beast"]},
+  {"name": "12: 2 tejedoras, 2 hambrientos", "level": 12, "players": 5, "enemies": ["drow_weaver", "drow_weaver", "rescoldo_starved", "rescoldo_starved"]},
+  {"name": "15: 4 campeones de la selva", "level": 15, "players": 5, "enemies": ["beast_champion", "beast_champion", "beast_champion", "beast_champion"]},
+  {"name": "17: 2 colosos, campeón y tejedora", "level": 17, "players": 5, "enemies": ["rescoldo_colossus", "rescoldo_colossus", "beast_champion", "drow_weaver"]}
 ]

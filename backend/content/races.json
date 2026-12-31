@@ -9,15 +9,15 @@
   {
     "id": "elf",
     "name": "Elfo",
-    "description": "Gráciles y longevos, poseen sentidos agudos y una conexión innata con la magia. Viven siglos, ven imperios caer.",
+    "description": "Vivieron siglos de imperios y hoy quedan pocos. Longevos y de sentidos agudos, guardan lo que saben como quien guarda la vida.",
     "flavor": "El tiempo fluye diferente cuando has visto nacer bosques enteros.",
     "statModifiers": { "dex": 3, "wis": 2, "con": -1 }
   },
   {
     "id": "drow",
     "name": "Elfo Oscuro",
-    "description": "Elfos exiliados a las profundidades. Maestros de la intriga y la magia oscura, despiadados y letales.",
-    "flavor": "La oscuridad no es tu enemiga. Es tu hogar.",
+    "description": "Un linaje caído de los elfos, con ciudades secretas bajo tierra, en bosques y en montañas. Quien viaja con un grupo casi siempre ha desertado de una de ellas.",
+    "flavor": "Los tuyos te buscan. Los demás no se fían. Sigues andando.",
     "statModifiers": { "dex": 2, "int": 2, "cha": 1, "wis": -1 }
   },
   {
@@ -37,35 +37,35 @@
   {
     "id": "halfling",
     "name": "Mediano",
-    "description": "Pequeños pero ágiles, maestros del sigilo y la suerte. Lo que les falta en estatura sobra en astucia.",
+    "description": "Pueblo errante de caravanas, artistas y comerciantes. Ágiles y discretos, conocen un atajo en cada reino y a alguien en cada taberna.",
     "flavor": "Nunca subestimes al pequeño. Ese es tu primer error.",
     "statModifiers": { "dex": 3, "spd": 2, "str": -2 }
   },
   {
     "id": "gnome",
     "name": "Gnomo",
-    "description": "Inventores brillantes y bromistas incansables. Su curiosidad y genio arcano los hacen impredecibles.",
-    "flavor": "La vida es demasiado corta para no explotar nada hoy.",
+    "description": "Viven en mundos en miniatura a los que se entra por puertas que solo ellos ven. Los que crecen para andar entre los demás suelen ser curiosos, inventores o fugitivos.",
+    "flavor": "Esa grieta de la pared no es una grieta. Es tu casa.",
     "statModifiers": { "int": 3, "dex": 1, "str": -1 }
   },
   {
     "id": "dragonborn",
     "name": "Draconiano",
-    "description": "Descendientes de dragones, portan escamas y aliento destructivo. Su presencia impone respeto inmediato.",
-    "flavor": "Sangre de wyrm. Corazón de fuego.",
+    "description": "Descienden de quienes cuidaron huevos de dragón: generación tras generación, su calor los cambió. Cada familia guarda una cáscara y el nombre de quien salió de ella.",
+    "flavor": "Tu familia guardó el fuego. El fuego se quedó.",
     "statModifiers": { "str": 2, "cha": 2, "con": 1, "dex": -1 }
   },
   {
     "id": "tiefling",
     "name": "Tiefling",
-    "description": "Marcados por pactos infernales ancestrales. Su herencia demoníaca les otorga carisma oscuro y magia innata.",
+    "description": "Nacieron de familias humanas que los abandonaron por miedo a su aspecto. Con el tiempo fundaron sus propios reinos: en uno lo llevan con orgullo, en el otro querrían borrarlo.",
     "flavor": "Los cuernos no hacen al demonio. Pero ayudan.",
     "statModifiers": { "cha": 3, "int": 2, "wis": -1 }
   },
   {
     "id": "half_elf",
     "name": "Semielfo",
-    "description": "Híbridos entre dos mundos. Heredan lo mejor de ambas razas: versatilidad humana y gracia élfica.",
+    "description": "Hijos de humanos y elfos a los que ningún lado reclama. Aprenden pronto a tratar con todos: hay buenos correos, intérpretes y contrabandistas.",
     "flavor": "Ni de aquí ni de allá. Eso te hace libre.",
     "statModifiers": { "cha": 2, "dex": 1, "int": 1, "spd": 1 }
   },
@@ -79,22 +79,36 @@
   {
     "id": "aasimar",
     "name": "Aasimar",
-    "description": "Mortal con sangre celestial y una luz tranquila en la mirada.",
+    "description": "Mortales tocados por un dios antes de nacer. En su pueblo lo celebran como una bendición, y esperan mucho a cambio.",
     "flavor": "Alguien te guía desde arriba. No siempre te gusta lo que dice.",
     "statModifiers": { "wis": 3, "cha": 2, "dex": -1 }
   },
   {
     "id": "firbolg",
     "name": "Firbolg",
-    "description": "Gigante amable de los bosques, que habla con las plantas y desconfía de las ciudades.",
+    "description": "Gigantes de los bosques que llevan la cuenta de todo lo que se quita y se da a la tierra. Cobran las deudas con educación, aunque pasen treinta años.",
     "flavor": "El bosque no es tuyo. Tú eres del bosque.",
     "statModifiers": { "wis": 3, "con": 2, "spd": -1 }
   },
   {
     "id": "tabaxi",
     "name": "Tabaxi",
-    "description": "Felino curioso y veloz que colecciona historias y objetos brillantes.",
+    "description": "Pueblo felino de la selva, veloz y curioso. En su reino no manda la sangre: manda quien trae la mejor historia nueva.",
     "flavor": "Solo ibas a mirar. Siempre ibas solo a mirar.",
     "statModifiers": { "dex": 2, "spd": 3, "wis": -1 }
+  },
+  {
+    "id": "lizardfolk",
+    "name": "Hombre Lagarto",
+    "description": "Pueblo de los pantanos del Sur, paciente y de piel dura. Lo gobiernan sus ancianas y mide el tiempo en crecidas del río, no en años.",
+    "flavor": "Quien tiene prisa es porque no ha visto suficientes crecidas.",
+    "statModifiers": { "con": 2, "wis": 2, "str": 1, "cha": -1 }
+  },
+  {
+    "id": "beastkin",
+    "name": "Mestizo de Bestia",
+    "description": "Mezcla de sangre humana y de los pueblos bestia. En unos rasgos se nota mucho y en otros casi nada, y en cada ciudad lo reciben de una manera.",
+    "flavor": "Te miran las orejas antes que la cara. Úsalo.",
+    "statModifiers": { "dex": 2, "str": 2, "con": 1, "cha": -1 }
   }
 ]

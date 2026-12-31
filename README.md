@@ -26,13 +26,13 @@ de combate.
 
 **Contenido actual**:
 - **17 clases**: Guerrero, Paladín, Bárbaro, Mago, Brujo, Hechicero, Clérigo, Druida, Pícaro, Monje, Explorador, Bardo, Nigromante, Caballero Oscuro, Artífice, Chamán, Ilusionista
-- **14 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat, Aasimar, Firbolg, Tabaxi
-- **20 trasfondos**, que suman atributos y cambian el equipo inicial
-- **Personalización**: 77 retratos, 13 colores, 22 títulos (algunos se consiguen al subir de nivel) y 24 rasgos, sin efecto en las reglas
-- **107 enemigos**, cada uno con su nivel y su icono, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
-- **282 objetos** en 7 categorías: 99 armas, 47 armaduras, 61 accesorios, 34 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros
+- **16 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat, Aasimar, Firbolg, Tabaxi, Hombre Lagarto, Mestizo de Bestia
+- **24 trasfondos**, que suman atributos y cambian el equipo inicial
+- **Personalización**: 77 retratos, 13 colores, 25 títulos (algunos se consiguen al subir de nivel) y 30 rasgos, sin efecto en las reglas
+- **117 enemigos**, cada uno con su nivel y su icono, en 9 categorías: Bestias, No-muertos, Humanoides, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
+- **290 objetos** en 7 categorías: 102 armas, 50 armaduras, 61 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros
 - **301 habilidades**: 205 de las clases y 96 solo de enemigos
-- **43 estados alterados**, **8 tiendas** y **63 recetas**
+- **43 estados alterados**, **8 tiendas** y **69 recetas**
 - **10 aventuras preparadas**, de seis escenas, una para uno o dos jugadores y otra con duelos entre ellos, para dirigir sin escribir nada, con un mapa para cada combate y compañeros para quien juega a solas o en pareja
 
 **Núcleo de combate** (`combat/`): El motor está dividido en servicios especializados:
@@ -48,7 +48,7 @@ de combate.
 
 **Sistema de combate táctico**:
 - Mapa en cuadrícula, de 10×10 si el máster no elige otro
-- Mapas generados según la zona (bosque, costa, volcán…) y el sitio (casa, calle, campo abierto…), que decide el tamaño
+- Mapas generados según la zona (bosque, selva, hielo, volcán…) y el sitio (casa, calle, campo abierto…), que decide el tamaño
 - Movimiento manual por clic en el mapa (solo durante tu turno)
 - Ataques de oportunidad cuando te alejas de enemigos adyacentes (distancia Manhattan ≤1)
 - Diálogo de confirmación antes de provocar ataques de oportunidad
