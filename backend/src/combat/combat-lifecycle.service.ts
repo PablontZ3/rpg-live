@@ -11,7 +11,7 @@ import { nearestFreeCell, placeCombatants, placeTeams } from './combat.grid';
 import { describeSpoils, isEmpty, rollLoot } from '../economy/loot.rules';
 import { rewardSummary } from './combat.log';
 import { NPC_STATS, combatOutcome, teamsAhead } from './combat.sides';
-import { rollInitiative, sortByInitiative } from './combat.formulas';
+import { movementFor, rollInitiative, sortByInitiative } from './combat.formulas';
 
 export interface StartCombatDto {
   campaignId: string;
@@ -95,12 +95,12 @@ export class CombatLifecycleService {
     const participantsData = [
       ...await Promise.all(characters.map(async (c) => {
         const pos = autoPositions[c.id];
-        const { spd } = await this.characters.getEffectiveStats(c.id); // con el equipo puesto
+        const { stats: { spd }, movement } = this.characters.equippedEffects(await this.characters.findById(c.id)); // con el equipo puesto
         return {
           characterId: c.id,
           ...(teamOf ? { team: teamOf[c.id], startHp: c.currentHp, startMp: c.currentMp } : {}),
           initiative: rollInitiative(spd) + (modifiers[c.id] ?? 0),
-          movementLeft: Math.max(0, spd),
+          movementLeft: movement,
           posX: pos.x,
           posY: pos.y,
         };
@@ -108,7 +108,7 @@ export class CombatLifecycleService {
       ...npcs.map((npc) => ({
         npcId: npc.id,
         initiative: rollInitiative(NPC_STATS.spd) + (modifiers[npc.id] ?? 0),
-        movementLeft: NPC_STATS.spd,
+        movementLeft: movementFor(NPC_STATS.spd),
         posX: autoPositions[npc.id].x,
         posY: autoPositions[npc.id].y,
         maxHp: npc.maxHp ?? npc.currentHp,
@@ -120,7 +120,7 @@ export class CombatLifecycleService {
           return {
             enemyId: e.id,
             initiative: rollInitiative(template.speed) + (modifiers[e.id] ?? 0),
-            movementLeft: template.speed,
+            movementLeft: movementFor(template.speed),
             posX: pos.x,
             posY: pos.y,
           };
@@ -150,14 +150,14 @@ export class CombatLifecycleService {
     const placed = combat.participants.filter((p) => p.posX !== null && p.posY !== null);
     const near = placed.find((p) => p.character) ?? placed[0];
     const cell = near ? nearestFreeCell({ x: near.posX!, y: near.posY! }, placed.map((p) => ({ x: p.posX!, y: p.posY! })), groundOf(this.content, combat)) : null;
-    const { spd } = await this.characters.getEffectiveStats(characterId);
+    const { movement } = this.characters.equippedEffects(await this.characters.findById(characterId));
     await this.prisma.combatParticipant.create({
       data: {
         combatId,
         characterId,
         // Por debajo de toda iniciativa: así no se desplaza `turnIndex`
         initiative: Math.min(...combat.participants.map((p) => p.initiative)) - 1,
-        movementLeft: Math.max(0, spd),
+        movementLeft: movement,
         posX: cell?.x,
         posY: cell?.y,
       },

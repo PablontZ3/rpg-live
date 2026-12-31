@@ -31,7 +31,7 @@ import { PointHistory } from '@/components/shared/PointHistory';
 import { CombatNow } from '@/components/shared/CombatNow';
 import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
-import { MAX_XP_AWARD, localizeName } from '@/lib/stats';
+import { MAX_XP_AWARD, localizeName, movementFor } from '@/lib/stats';
 import { slotName } from '@/lib/equipment';
 import { BEHAVIORS } from '@/lib/behaviors';
 import { deathSaveText, describePvp, guardianOf, isOffline, isPartySide, isStanding, participantEntity, participantName, wayOutText } from '@/lib/combat';
@@ -1894,7 +1894,7 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
                 <span className="text-parchment-500">Alcance:</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.range ?? 1}</span>
                 <span className="text-parchment-500">Velocidad:</span>
-                <span className="text-gold-400 font-mono">{showDetailModal.speed}</span>
+                <span className="text-gold-400 font-mono">{showDetailModal.speed} (se mueve {movementFor(showDetailModal.speed)})</span>
                 <span className="text-parchment-500">Recompensa XP:</span>
                 <span className="text-gold-400 font-mono">{showDetailModal.xpReward}</span>
                 <span className="text-parchment-500">Comportamiento:</span>

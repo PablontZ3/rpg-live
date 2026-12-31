@@ -4,6 +4,7 @@ import {
   enemyWeaponDamage,
   maxHp,
   maxResource,
+  movementFor,
   physicalDefense,
   magicalDefense,
   critChance,
@@ -165,6 +166,17 @@ describe('Combat Formulas', () => {
       const speed = 15;
       const initiative = rollInitiative(speed, fixedRng);
       expect(initiative).toBe(26); // 15 + 11
+    });
+  });
+
+  describe('movementFor', () => {
+    it('es la mitad de la Velocidad, hacia arriba', () => {
+      expect([10, 11, 18, 1].map((speed) => movementFor(speed))).toEqual([5, 6, 9, 1]);
+    });
+    it('suma lo de la clase y resta lo pesado, sin dejar a nadie clavado', () => {
+      expect(movementFor(10, 1)).toBe(6);
+      expect(movementFor(2, -1)).toBe(1);
+      expect(movementFor(0, 1)).toBe(0);
     });
   });
 

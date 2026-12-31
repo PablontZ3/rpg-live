@@ -1,3 +1,4 @@
+import { BURDEN_TEXT } from './itemComparison';
 import { plain } from './search';
 
 /**
@@ -89,7 +90,7 @@ export const GUIDE: GuideChapter[] = [
           'Destreza (DES): lo mismo con arcos, dagas y otras armas ligeras. También te hace más difícil de alcanzar y te da más golpes críticos.',
           'Constitución (CON): más vida, y más cada nivel.',
           'Inteligencia (INT), Sabiduría (SAB) y Carisma (CAR): los hechizos, según tu clase. La Sabiduría, además, te defiende de la magia.',
-          'Velocidad (VEL): cuántas casillas te mueves y lo pronto que te toca en combate.',
+          'Velocidad (VEL): lo pronto que te toca en combate y cuánto te mueves, una casilla por cada 2 puntos.',
         ],
         text: ['Lo que se suma a las tiradas no es la puntuación, sino su modificador: con 10 es 0 y sube uno cada 2 puntos. A partir de 20, uno cada 4.'],
       },
@@ -190,7 +191,7 @@ export const GUIDE: GuideChapter[] = [
         list: [
           'Una acción principal: ataque básico, una habilidad, defenderte, proteger a alguien o intentar un objetivo.',
           'Una acción secundaria: usar un objeto o cambiar de equipo, en «inventario».',
-          'Moverte tantas casillas como tu Velocidad, en una o en varias veces, antes o después de atacar.',
+          'Moverte la mitad de tu Velocidad en casillas, en una o en varias veces, antes o después de atacar.',
         ],
         text: ['El turno no se acaba solo: pulsa «Terminar turno».'],
       },
@@ -200,6 +201,8 @@ export const GUIDE: GuideChapter[] = [
           'Cada uno sale con su retrato o su dibujo. Los enemigos van en rojo y con ▲; los NPC y las criaturas de vuestro bando, con ◆; los personajes, sin símbolo. Los caídos están en gris y con ✕: sobre quien aún tira para levantarse se pasa, pero no se para; a los demás se les pasa y se para por encima. El borde dorado marca de quién es el turno.',
           'Las distancias se cuentan en horizontal y en vertical, así que en diagonal son 2 casillas. Se rodea a quien está en pie: no se le atraviesa.',
           'Para moverte, toca una casilla iluminada. Al atacar a alguien que está lejos te acercas solo; si no te llega el movimiento, te avisa y no gastas nada. Las armas a distancia, como los arcos, disparan sin acercarse.',
+          'Con 10 de Velocidad son 5 casillas, y las clases que pelean de cerca tienen una más. Tu ficha dice cuántas son las tuyas. Si no llegas a nadie, acércate en el mapa y aprovecha la acción para defenderte o proteger a alguien.',
+          'Los enemigos tampoco cruzan el mapa de una vez: poneos delante de quien aguanta menos y tardarán más en alcanzarlo.',
         ],
       },
       {
@@ -220,6 +223,7 @@ export const GUIDE: GuideChapter[] = [
         text: [
           'Se tira un dado de 20 y se le suma tu modificador y los bonos de tu clase o de la habilidad. Si iguala o supera la Armadura del objetivo, aciertas. Los hechizos van contra su defensa mágica.',
           'La Armadura solo sirve para que fallen: no reduce el daño del golpe que acierta.',
+          `Las armaduras de placas, el Gran Yelmo y el Escudo Torre son pesados. Cualquiera puede ponérselos, pero si tu clase no está hecha a ellos, ${BURDEN_TEXT}, lleves una pieza o varias. La tienda y el inventario te avisan.`,
           'Un golpe crítico hace un 50 % más de daño. Lo es siempre que sale un 20 en el dado y, si no, con una probabilidad que sube con la Destreza.',
           'En el registro del combate, toca una línea para ver su tirada con todas las cuentas.',
         ],

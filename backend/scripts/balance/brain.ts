@@ -39,7 +39,7 @@ function worthOfHit(actor: Fighter, victim: Fighter, skill: any | null) {
 /** Daño que se espera de alguien en su próximo turno contra un objetivo corriente */
 const threat = (f: ParticipantSnapshot) => Math.max(1, rollWeaponDamage(f.weaponDamage, f.stats, middle).total) * 0.6;
 
-export async function playTurn(game: Game, combatId: string, stats: (id: string) => { damage: number; healing: number; spent: number }, casual = false) {
+export async function playTurn(game: Game, combatId: string, stats: (id: string) => { damage: number; healing: number; spent: number; idle: number }, casual = false) {
   const state = await game.lifecycle.getCombatState(combatId);
   const me = state.participants[state.turnIndex];
   const character = me.character!;
@@ -95,13 +95,18 @@ export async function playTurn(game: Game, combatId: string, stats: (id: string)
   const cells = (standing: boolean) => field.filter((f, i) => f !== self && (f.hp > 0) === standing && f.posX !== null && holdsCell(state.participants[i])).map((f) => ({ x: f.posX!, y: f.posY! }));
   const current = (await game.lifecycle.getCombatState(combatId)).participants.find((p) => p.id === me.id)!;
   const step = cellToward({ x: self.posX!, y: self.posY! }, { x: foe.posX!, y: foe.posY! }, self.weaponRange, current.movementLeft, { standing: cells(true), fallen: cells(false), ground });
+  tally.idle++; // se descuenta si al final llega a alguien
   if (step.steps === 0) return;
   try {
     await game.movement.manualMove(combatId, me.id, step.cell.x, step.cell.y);
   } catch {
     return;
   }
-  for (const target of foes) if (await attempt(game, combatId, self, target, null, tally, before, field)) return;
+  for (const target of foes) {
+    if (!(await attempt(game, combatId, self, target, null, tally, before, field))) continue;
+    tally.idle--;
+    return;
+  }
 }
 
 async function attempt(game: Game, combatId: string, self: Fighter, target: Fighter, skill: any | null, tally: any, before: number[], field: Fighter[]) {

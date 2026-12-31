@@ -11,7 +11,7 @@ import { useAction } from '@/hooks/useAction';
 import { useCatalog } from '@/hooks/useCatalog';
 import { api } from '@/lib/api';
 import { itemDefinition, sellPrice, shopOffers } from '@/lib/economy';
-import { ItemComparison, compareWithWorn, isPureGain, weaponWarning } from '@/lib/itemComparison';
+import { ItemComparison, compareWithWorn, heavyWarning, isPureGain, weaponWarning } from '@/lib/itemComparison';
 import { SHORT_LIST, groupItems } from '@/lib/itemGroups';
 import { matches } from '@/lib/search';
 import { Shop } from '@/lib/types';
@@ -41,7 +41,7 @@ export function ShopPanel({ shop, campaignId, character, itemTemplates, token, o
 
   const stock = shopOffers(shop, itemTemplates);
   const offers = stock
-    .map((def) => ({ def, comparison: compareWithWorn(def, character.inventory ?? [], itemTemplates), warning: weaponWarning(def, character, klass) }));
+    .map((def) => ({ def, comparison: compareWithWorn(def, character.inventory ?? [], itemTemplates), warning: weaponWarning(def, character, klass) ?? heavyWarning(def, klass) }));
   const isBetter = ({ comparison, warning }: (typeof offers)[number]) => !!comparison && !warning && isPureGain(comparison);
   const visible = offers.filter((o) => matches(query, o.def.name, o.def.description) && (!onlyBetter || isBetter(o)));
 

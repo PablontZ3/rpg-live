@@ -43,6 +43,8 @@ Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Dest
 | `mainStat` | Atributo principal: el que se enseña al elegirla y el que usan sus habilidades `"stat"` |
 | `statModifiers` | Se suman a los 10 de partida |
 | `accuracyBonus` | Se suma a todas sus tiradas para acertar |
+| `heavyArmor` | `true` si sabe llevar lo pesado (`equipable.heavy`) |
+| `movementBonus` | Casillas de más por turno: 1 en las que pelean de cerca |
 | `baseHp`, `hpPerLevel` | Vida a nivel 1 y la que gana en cada nivel. A las dos se les suma el modificador de Constitución |
 | `resourceName` | Cómo se llama su recurso: Maná, Furia... |
 | `resourceStat`, `resourceBaseAtLevel1`, `resourcePerLevel` | Recurso a nivel 1 y el que gana en cada nivel. El modificador del atributo indicado se suma una sola vez |
@@ -137,7 +139,7 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 | `damage` | Su golpe máximo: con 12 tira 2d6, también en sus hechizos y sus curas. Mejor par: con 13 también tira 2d6 |
 | `defense` | Su protección. Los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4 |
 | `accuracy` | Lo que suma a cada tirada para acertar (0 si falta) |
-| `speed` | Iniciativa y casillas que se mueve por turno |
+| `speed` | Iniciativa. Se mueve la mitad en casillas por turno, hacia arriba |
 | `range` | Casillas a las que llega su ataque básico y sus habilidades de arma (1 si falta) |
 | `ignoresTerrain` | Ids de `terrain.json` que no le afectan: vuela, nada o vive en la lava. No le deja atravesar muros |
 | `skills` | Ids de `skills.json` |
@@ -189,6 +191,7 @@ Además, `equipable` admite estos efectos, que solo funcionan con el objeto pues
 |---|---|
 | `range` | Casillas a las que llega el arma. Si falta, 1 |
 | `onWeaponHit` | Lista de `{ "statusId", "duration" }` que aplica al golpear con el arma |
+| `heavy` | `true` si es pesado: quien no es de una clase con `heavyArmor` se mueve 1 casilla menos y tiene −1 para acertar, lleve una pieza o varias |
 | `lifeSteal` | Fracción del daño hecho que se recupera como vida (`0.15` = 15 %) |
 | `regeneration` | Vida que recupera al empezar cada turno de combate |
 

@@ -329,7 +329,7 @@ rpg-live/
 - **Defenderse o proteger**: en vez de atacar, recibe la mitad de daño o colócate junto a un aliado y llévate sus golpes hasta tu próximo turno
 - **Caer a 0**: cada turno tiras 1d20; tres éxitos (10 o más) te levantan y tres fallos te dejan a la espera de un compañero
 - **Ataques de oportunidad**: Ejecutados cuando te alejas de enemigos adyacentes
-- **Turno**: una acción principal, una secundaria y el movimiento, que sale de la Velocidad
+- **Turno**: una acción principal, una secundaria y el movimiento, que es la mitad de la Velocidad
 - **Vida máxima por clase**: `baseHp` + CON a nivel 1, y `hpPerLevel` + CON más por cada nivel siguiente (CON es el modificador)
 - **Aguante**: si desde tu último turno ya has perdido media vida, el resto del daño cuenta la mitad
 - **XP acumulativa**: Nunca se resetea, `cumulativeXpForLevel(nivel) = 100 × (nivel−1)²`

@@ -7,6 +7,11 @@ export function abilityModifier(score: number): number {
   return score <= 20 ? Math.floor((score - 10) / 2) : 5 + Math.floor((score - 20) / 4);
 }
 
+/** Casillas por turno según la Velocidad — réplica de backend/src/combat/combat.formulas.ts:movementFor */
+export function movementFor(speed: number, extra = 0): number {
+  return speed <= 0 ? 0 : Math.max(1, Math.ceil(speed / 2) + extra);
+}
+
 export function formatModifier(n: number): string {
   return n >= 0 ? `+${n}` : `${n}`;
 }

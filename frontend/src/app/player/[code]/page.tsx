@@ -40,6 +40,8 @@ import { PartyPanel } from './party-panel';
 import { GiveGold } from './give-gold';
 import { ItemActions } from './item-actions';
 import { CraftingUse } from '@/components/shared/CraftingUse';
+import { BURDEN_TEXT, heavyWarning } from '@/lib/itemComparison';
+import { useCatalog } from '@/hooks/useCatalog';
 import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
 import { UnreadBadge } from '@/components/shared/UnreadBadge';
@@ -348,7 +350,7 @@ function WaitingRoom({ campaign, membership, members, socket }: any) {
 function PlayerGame({ code, campaign, character, socket, token, itemTemplates, skillTemplates, raceTemplates, classTemplates, backgrounds, onCharacterChanged }: { code: string; campaign: any; character: Character; socket: any; token: string; itemTemplates: any[]; skillTemplates: any[]; raceTemplates: any[]; classTemplates: any[]; backgrounds: any[]; onCharacterChanged: () => void }) {
   const [tab, setTab] = useState<Tab>('personaje');
   const [targetId, setTargetId] = useState(''); // aquí, para no perder el objetivo al ir al mapa y volver
-  const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number; maxMp: number; critChance: number } | null>(null);
+  const [fullStats, setFullStats] = useState<{ base: any; bonus: any; effective: any; maxHp: number; maxMp: number; critChance: number; movement: number; isBurdened: boolean } | null>(null);
   const { events, messages, unreadMessages, markMessagesRead, diceRolls, sendMessage, rollDice, useSkill, basicAttack, guard, endTurn, combatError, clearCombatError, acting, characterHp, combatLog, combatSummary, clearCombatOutcome, chatError, connectionLost, itemGranted, presence } = socket;
   // Con el grupo separado, el combate de la otra escena no le afecta: es como si no lo hubiera
   const fightElsewhere = !!socket.combatState && isFightElsewhere(socket.combatState.participants, campaign.members, character.id);
@@ -725,6 +727,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
   const [openActions, setOpenActions] = useState<string | null>(null);
   const [detailed, setDetailed] = useState<string | null>(null);
   const { run, busy, notice } = useAction(onChanged);
+  const klass = useCatalog('classes').find((c) => c.id === character.classId);
   // Con el grupo separado, solo quien está en la misma escena
   const scene = members.find((m: any) => m.character?.id === character.id)?.scene ?? null;
   const companions = members.filter((m: any) => m.character && m.character.id !== character.id && (m.scene ?? null) === scene).map((m: any) => m.character);
@@ -790,6 +793,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
               {name} {item.quantity > 1 ? `×${item.quantity}` : ''} <span aria-hidden className="text-xs text-parchment-700">{showMore ? '▼' : '▶'}</span>
             </button>
             <ItemStatsLine def={def} statusTemplates={statusTemplates} />
+            {heavyWarning(def, klass) && <p className="text-xs text-gold-500">⚠ {isEquipped || showMore ? heavyWarning(def, klass) : 'Pesa demasiado para tu clase'}</p>}
             {showMore && def?.description && <p className="text-xs text-parchment-700">{def.description}</p>}
             {showMore && !isEquipped && <CraftingUse itemId={item.itemId} itemTemplates={itemTemplates} />}
           </div>
@@ -942,7 +946,7 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
   );
 }
 
-function StatsTab({ character, fullStats, background }: { character: Character; background?: { name: string; description?: string }; fullStats: { base: any; bonus: any; effective: any; critChance?: number } | null }) {
+function StatsTab({ character, fullStats, background }: { character: Character; background?: { name: string; description?: string }; fullStats: { base: any; bonus: any; effective: any; critChance?: number; movement?: number; isBurdened?: boolean } | null }) {
   const rows: [string, keyof typeof character][] = [
     ['FUE', 'str'], ['DES', 'dex'], ['CON', 'con'],
     ['INT', 'int'], ['SAB', 'wis'], ['CAR', 'cha'], ['VEL', 'spd'],
@@ -969,6 +973,12 @@ function StatsTab({ character, fullStats, background }: { character: Character; 
           );
         })}
       </div>
+      {fullStats?.movement !== undefined && (
+        <p className="text-sm text-parchment-500">
+          Movimiento en combate: <span className="text-gold-500 font-mono">{fullStats.movement}</span> {fullStats.movement === 1 ? 'casilla' : 'casillas'} por turno, según tu Velocidad y tu clase.
+          {fullStats.isBurdened && <span className="block text-gold-500">⚠ Llevas algo pesado y tu clase no está hecha a ello: {BURDEN_TEXT}. Ya está descontado.</span>}
+        </p>
+      )}
       {fullStats?.critChance !== undefined && (
         <p className="text-sm text-parchment-500">
           Golpe crítico: <span className="text-gold-500 font-mono">{Math.round(fullStats.critChance * 10) / 10} %</span> de probabilidad al acertar, según tu Destreza. Un 20 natural siempre lo es. Un crítico hace un 50 % más de daño.

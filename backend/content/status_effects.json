@@ -7,7 +7,7 @@
   {"id": "blinded", "name": "Cegado", "visualEffect": "dark_vignette", "defaultDuration": 2, "modifiers": {"accuracy": -6}},
   {"id": "feared", "name": "Miedo", "visualEffect": "shake", "numericEffect": {"type": "cannot_use_main_action", "value": 1}, "defaultDuration": 2, "thenImmune": {"statusId": "steadfast", "turns": 2}},
   {"id": "regenerating", "name": "Regeneración", "visualEffect": "green_glow", "numericEffect": {"type": "heal_per_turn", "value": 4, "maxHpRatio": 0.08, "maxValue": 40}, "defaultDuration": 4},
-  {"id": "hasted", "name": "Acelerado", "visualEffect": "wind_trail", "modifiers": {"movement": 4, "accuracy": 2}, "defaultDuration": 2},
+  {"id": "hasted", "name": "Acelerado", "visualEffect": "wind_trail", "modifiers": {"movement": 2, "accuracy": 2}, "defaultDuration": 2},
   {"id": "rooted", "name": "Enredado", "visualEffect": "vines_overlay", "modifiers": {"movement": -99}, "defaultDuration": 2},
   {"id": "fortified", "name": "Fortificado", "visualEffect": "shield_glow", "modifiers": {"armor": 4}, "defaultDuration": 2},
   {"id": "protected", "name": "Protección divina", "visualEffect": "golden_glow", "modifiers": {"armor": 3, "magicArmor": 3}, "defaultDuration": 2},

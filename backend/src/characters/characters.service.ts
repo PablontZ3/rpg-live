@@ -8,7 +8,7 @@ import { ContentService } from '../content/content.service';
 import { CharacterPreviewDto, CharacterStyleDto, CreateCharacterDto, UpdateCharacterDto } from './dto/create-character.dto';
 import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto } from './dto/grant-item.dto';
-import { CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxResource, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
+import { BURDEN, CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxResource, movementFor, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
 import { skillRequiredLevel } from '../combat/combat.skills';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
 import { StyleField, styleError } from './customization.rules';
@@ -695,7 +695,7 @@ export class CharactersService implements OnApplicationBootstrap {
       str: character.str, dex: character.dex, con: character.con,
       int: character.int, wis: character.wis, cha: character.cha, spd: character.spd,
     };
-    const { stats: effective } = resolveEquippedEffects(base, character.inventory, this.content);
+    const { stats: effective, movement, isBurdened } = this.equippedEffects(character);
     const bonus: Partial<CoreStats> = {};
     for (const key of Object.keys(base) as (keyof CoreStats)[]) {
       const diff = effective[key] - base[key];
@@ -705,12 +705,16 @@ export class CharactersService implements OnApplicationBootstrap {
     const maxHitPoints = maxHp(klass.baseHp, klass.hpPerLevel, character.level, abilityModifier(effective.con));
     const resourceStatMod = abilityModifier(effective[klass.resourceStat as keyof CoreStats] ?? 10);
     const maxResourcePoints = maxResource(klass.resourceBaseAtLevel1, klass.resourcePerLevel, character.level, resourceStatMod);
-    return { base, bonus, effective, maxHp: maxHitPoints, maxMp: maxResourcePoints, critChance: critChance(effective) };
+    return { base, bonus, effective, maxHp: maxHitPoints, maxMp: maxResourcePoints, critChance: critChance(effective), movement, isBurdened };
   }
 
   /** Bonificadores de defensa/arma actualmente equipados (para el motor de combate) */
-  equippedEffects({ str, dex, con, int, wis, cha, spd, inventory }: Character & { inventory: InventoryItem[] }) {
-    return resolveEquippedEffects({ str, dex, con, int, wis, cha, spd }, inventory, this.content);
+  equippedEffects({ str, dex, con, int, wis, cha, spd, inventory, classId }: Character & { inventory: InventoryItem[] }) {
+    const effects = resolveEquippedEffects({ str, dex, con, int, wis, cha, spd }, inventory, this.content);
+    const klass = this.content.findById('classes', classId);
+    const isBurdened = effects.isHeavy && !klass.heavyArmor;
+    const extraMovement = (klass.movementBonus ?? 0) - (isBurdened ? BURDEN.movement : 0);
+    return { ...effects, isBurdened, extraMovement, movement: movementFor(effects.stats.spd, extraMovement) };
   }
 
   /** Entrega oro y objetos dentro de una transacción ajena. Quien la abre bloquea antes a los personajes y avisa después */

@@ -45,7 +45,7 @@
     "owner": "wild_wolf",
     "type": "secondary",
     "cost": 0,
-    "description": "Aullido que acelera a toda la manada: +4 de movimiento y +2 de precisión durante 2 turnos.",
+    "description": "Aullido que acelera a toda la manada: +2 de movimiento y +2 de precisión durante 2 turnos.",
     "upgradeable": false,
     "maxRank": 1,
     "target": "self",
@@ -3148,12 +3148,12 @@
     "target": "self",
     "cost": 23,
     "effects": [
-      { "type": "movement", "amount": 5 },
+      { "type": "movement", "amount": 3 },
       { "type": "status", "statusId": "dodging", "duration": 3 },
       { "type": "status", "statusId": "evasive", "duration": 3 },
       { "type": "status", "statusId": "tiger_spirit", "duration": 3 }
     ],
-    "description": "Más allá del cuerpo: +5 de movimiento este turno, esquivas el próximo ataque y, durante 3 turnos, +5 a ambas armaduras y +50% de daño.",
+    "description": "Más allá del cuerpo: +3 de movimiento este turno, esquivas el próximo ataque y, durante 3 turnos, +5 a ambas armaduras y +50% de daño.",
     "upgradeable": false,
     "maxRank": 1
   },
@@ -6015,7 +6015,7 @@
       { "type": "status", "statusId": "bloodlust", "duration": 3 },
       { "type": "status", "statusId": "burning_weapon", "duration": 3 }
     ],
-    "description": "Trucas el equipo de un aliado, o el tuyo: durante 3 turnos, +4 de movimiento, +2 de precisión, +50% de daño y sus golpes con arma queman.",
+    "description": "Trucas el equipo de un aliado, o el tuyo: durante 3 turnos, +2 de movimiento, +2 de precisión, +50% de daño y sus golpes con arma queman.",
     "upgradeable": false,
     "maxRank": 1
   },
