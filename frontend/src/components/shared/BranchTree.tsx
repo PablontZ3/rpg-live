@@ -1,12 +1,14 @@
 'use client';
 
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { Branch, WorldTree } from '@/lib/types';
+import { BranchStory } from '@/components/shared/BranchStory';
 
 interface BranchTreeProps {
   tree: WorldTree;
   /** La elegida o, sin `onPick`, la de esta partida */
   current: string;
+  token: string;
   onPick?: (id: string) => void;
 }
 
@@ -14,7 +16,9 @@ const games = (n: number) => (n === 0 ? 'nadie juega en ella ahora' : n === 1 ? 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Las ramas del mundo público, cada una colgando de la que salió, con lo que las separó */
-export function BranchTree({ tree: { branches, merged }, current, onPick }: BranchTreeProps) {
+export function BranchTree({ tree, current, token, onPick }: BranchTreeProps) {
+  const [opened, setOpened] = useState<string[]>([]);
+  const { branches, merged } = tree;
   const nameOf = (id: string | null) => branches.find((b) => b.id === id)?.name ?? 'otra';
 
   const most = Math.max(...branches.map((b) => b.campaigns));
@@ -32,18 +36,21 @@ export function BranchTree({ tree: { branches, merged }, current, onPick }: Bran
         <span className={`block ${isCurrent ? 'text-gold-500' : 'text-parchment-300'}`}>{branch.name}</span>
         <span className="block text-xs text-parchment-500">{[!onPick && isCurrent ? 'la vuestra' : null, branch.id === busiest ? 'la más jugada' : null, games(branch.campaigns)].filter(Boolean).join(' · ')}</span>
         {[...facts].map(([name, fact]) => <span key={name} className="block text-sm text-arcane-400 mt-1">{capital(name)}: {fact}</span>)}
-        {isCurrent && branch.recent.length > 0 && (
-          <span className="block text-xs text-parchment-500 mt-2 space-y-1">
-            <span className="block">Lo último que ha pasado{branch.parentId ? ' solo en ella' : ''}:</span>
-            {branch.recent.map((text, i) => <span key={i} className="block pl-3">{text}</span>)}
-          </span>
-        )}
       </>
     );
-    const look = `block w-full text-left p-3 rounded-sm border ${isCurrent ? 'border-gold-500 bg-stone-800' : 'border-stone-600'}`;
-    return onPick
-      ? <button type="button" aria-pressed={isCurrent} onClick={() => onPick(branch.id)} className={`${look} hover:border-gold-500`}>{body}</button>
-      : <div className={look}>{body}</div>;
+    const isOpen = opened.includes(branch.id);
+    return (
+      <div className={`rounded-sm border ${isCurrent ? 'border-gold-500 bg-stone-800' : `border-stone-600 ${onPick ? 'hover:border-gold-500' : ''}`}`}>
+        {onPick
+          ? <button type="button" aria-pressed={isCurrent} onClick={() => onPick(branch.id)} className="block w-full text-left p-3">{body}</button>
+          : <div className="p-3">{body}</div>}
+        {/* Se puede leer sin elegirla, y también con la campaña terminada */}
+        <details open={isOpen} onToggle={({ currentTarget: { open } }) => setOpened((prev) => [...prev.filter((id) => id !== branch.id), ...(open ? [branch.id] : [])])}>
+          <summary className="cursor-pointer px-3 pb-3 text-sm text-arcane-400 hover:text-parchment-300">Su historia y quién gobierna</summary>
+          {isOpen && <div className="px-3 pb-3"><BranchStory branchId={branch.id} tree={tree} token={token} /></div>}
+        </details>
+      </div>
+    );
   }
 
   function level(parentId: string | null): ReactNode {

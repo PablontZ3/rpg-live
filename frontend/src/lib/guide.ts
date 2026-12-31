@@ -391,7 +391,7 @@ export const GUIDE: GuideChapter[] = [
         title: 'Crearla',
         text: [
           'En «Mis Campañas» le pones nombre, descripción, imagen y máximo de jugadores. Eliges si sale en la lista de «Unirse» hasta que empieza o si solo se entra con el código. La contraseña es opcional.',
-          'También eliges el mundo, y no se puede cambiar cuando la crónica ya tiene algo. Si el mundo público se ha dividido, ves sus ramas con lo que ha pasado en cada una y eliges en cuál jugáis. Las campañas creadas antes de que existiera la crónica son privadas.',
+          'También eliges el mundo, y no se puede cambiar cuando la crónica ya tiene algo. Si el mundo público se ha dividido, ves sus ramas y eliges en cuál jugáis. En cada una, «Su historia y quién gobierna» cuenta qué se decidió, por dónde va y quién manda en cada territorio. Las campañas creadas antes de que existiera la crónica son privadas.',
           '«Cerrar» impide que entre más gente sin echar a nadie. «Eliminar» la borra para siempre.',
         ],
       },
@@ -447,7 +447,7 @@ export const GUIDE: GuideChapter[] = [
           'En cada rama solo se sabe y se oye lo que ha pasado en ella, y cada una puede tener su propio rey.',
           'Si algo de «Mientras no jugabais» rompe vuestra historia, pulsa «En nuestra historia no ha pasado» y seguís en una rama aparte. Ya no vale si se lo has contado a los jugadores.',
           'Dos ramas se unen solas cuando dejan de chocar, por ejemplo si el rey acaba muriendo también en la otra. Entonces cada una recibe lo que pasó en la otra.',
-          'Las ves en «Ramas del mundo», debajo de la crónica.',
+          'Las ves en «Ramas del mundo», debajo de la crónica. Ahí también puedes leer la historia de las otras.',
         ],
       },
       {

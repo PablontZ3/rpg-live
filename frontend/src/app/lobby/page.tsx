@@ -604,10 +604,14 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
               </button>
             ))}
           </div>
-          {sharedWorld && tree && tree.branches.length > 1 && (
+          {sharedWorld && tree && (
             <div className="mt-3 space-y-2">
-              <p className="text-sm text-parchment-500">El mundo público se ha dividido: varias partidas hicieron a la vez cosas que no podían pasar juntas. Elige en qué rama jugáis.</p>
-              <BranchTree tree={tree} current={branchId} onPick={(id) => set('branchId', id)} />
+              <p className="text-sm text-parchment-500">
+                {tree.branches.length > 1
+                  ? 'El mundo público se ha dividido: varias partidas hicieron a la vez cosas que no podían pasar juntas. Lee la historia de cada rama y elige en cuál jugáis.'
+                  : 'Jugaréis en este mundo, con lo que ya han hecho en él otras partidas.'}
+              </p>
+              <BranchTree tree={tree} current={branchId} token={token} onPick={(id) => set('branchId', id)} />
             </div>
           )}
         </fieldset>

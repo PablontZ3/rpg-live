@@ -1,4 +1,4 @@
-import { Controller, Get, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { BranchesService } from './branches.service';
 
@@ -11,5 +11,10 @@ export class BranchesController {
   @Get('branches')
   tree() {
     return this.branches.tree();
+  }
+
+  @Get('branches/:id')
+  story(@Param('id') id: string) {
+    return this.branches.story(id);
   }
 }

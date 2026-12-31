@@ -214,8 +214,16 @@ export interface Branch {
   name: string;
   /** En qué choca con la de la que salió */
   splits: { subjectName: string; here: string; there: string }[];
-  recent: string[];
   campaigns: number;
+}
+
+/** Por dónde va una rama, para quien va a jugar en ella */
+export interface BranchStory {
+  /** Lo que en otras acabó distinto. `branches`: en cuáles pasó lo otro */
+  decisions: { about: string; here: string; others: { text: string; branches: string[] }[] }[];
+  story: { id: string; text: string; where: string | null; isOnlyHere: boolean }[]; // de lo más viejo a lo más nuevo
+  older: number; // las que no caben, anteriores a esas
+  rulers: { territory: string; name: string | null; before: string | null; isNew: boolean }[]; // `before`: el de siempre, si ya no es él
 }
 
 /** Las ramas abiertas del mundo público y las últimas que se han unido a otra */

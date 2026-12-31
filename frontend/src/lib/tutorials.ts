@@ -34,7 +34,7 @@ const TUTORIALS = {
     chapter: 'dirigir',
     steps: [
       { target: 'create-campaign', title: 'Dirige tu propia partida', text: 'Crea una campaña y serás su máster. Puede salir en la lista de «Unirse» hasta que empieza, o que solo se entre con el código. También puedes ponerle contraseña.' },
-      { target: 'create-campaign', title: 'En qué mundo se juega', text: 'En el mundo público, lo importante que haga tu grupo se oirá en las demás partidas, y tú recibirás noticias de las suyas. Si se ha dividido en ramas, eliges una; la más jugada va marcada. En el privado, el mundo es solo vuestro.' },
+      { target: 'create-campaign', title: 'En qué mundo se juega', text: 'En el mundo público, lo importante que haga tu grupo se oirá en las demás partidas, y tú recibirás noticias de las suyas. Si se ha dividido en ramas, eliges una: puedes leer antes la historia de cada una, y la más jugada va marcada. En el privado, el mundo es solo vuestro.' },
       { title: 'Comparte el código', text: 'Cada campaña tiene un código, como DRAGON-7248. Quien lo escriba en «Unirse» entra en tu sala de espera.' },
       { title: 'Los botones de cada campaña', text: '«Entrar» abre tu panel de máster. «Cerrar» impide que se una más gente, sin echar a nadie. «Editar» guarda los cambios sola.' },
     ],
