@@ -3,16 +3,16 @@ import { GameEvent, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { ContentService } from '../content/content.service';
 import { PrismaService } from '../prisma.service';
-import { MAIN_BRANCH, branchName, clashesBetween, lostThrones, nextMerge } from '../world/branches.rules';
-import { Outcome } from '../world/chronicle.rules';
+import { MAIN_BRANCH, branchName, clashesBetween, decisionsOf, lostThrones, nextMerge, rulerOf } from '../world/branches.rules';
+import { Figure, Outcome } from '../world/chronicle.rules';
 import { WorldService } from '../world/world.service';
 
 type Tx = Prisma.TransactionClient;
 
-const RECENT = 3; // hazañas de muestra de cada rama
+const STORY = 100; // hazañas que se cuentan de una rama, las últimas
 const MERGES = 5;
 const newestFirst = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
-const deedFields = { id: true, subjectId: true, subjectName: true, outcomeId: true, rulesId: true, ruledId: true, text: true, branches: true, createdAt: true };
+const deedFields = { id: true, subjectId: true, subjectName: true, outcomeId: true, rulesId: true, ruledId: true, text: true, worldX: true, worldY: true, branches: true, createdAt: true };
 
 /** `notices`: lo que sale en la narración de cada máster cuya rama se ha unido, solo para él */
 export interface Merge { from: string; into: string; codes: string[]; notices: { code: string; event: GameEvent }[] }
@@ -39,12 +39,10 @@ export class BranchesService {
     const outcome = (id: string) => outcomes.find((o) => o.id === id);
     const verb = (id: string) => outcome(id)?.name.toLowerCase() ?? 'otra cosa';
     const campaignsIn = (id: string) => playing.find((p) => p.branchId === id)?._count ?? 0;
-    const recent = (id: string, parentId?: string) =>
-      deeds.filter((d) => d.branches.includes(id) && !(parentId && d.branches.includes(parentId))).slice(0, RECENT).map((d) => d.text);
 
     return {
       branches: [
-        { id: MAIN_BRANCH, parentId: null, name: 'Mundo original', splits: [], recent: recent(MAIN_BRANCH), campaigns: campaignsIn(MAIN_BRANCH) },
+        { id: MAIN_BRANCH, parentId: null, name: 'Mundo original', splits: [], campaigns: campaignsIn(MAIN_BRANCH) },
         ...open.map(({ id, parentId, subjectId, subjectName }) => {
           const clashes = clashesBetween(deeds, id, parentId, outcomes);
           const main = clashes.find((c) => c.here.subjectId === subjectId) ?? clashes[0];
@@ -52,14 +50,46 @@ export class BranchesService {
             id, parentId,
             name: main ? branchName(outcome(main.here.outcomeId), main.subjectName) : branchName(undefined, subjectName),
             splits: clashes.map((c) => (c.territoryId
-              ? { subjectName: `Quién gobierna ${this.worlds.world.data.territories.find((t) => t.id === c.territoryId)?.name ?? ''}`, here: c.here.subjectName, there: c.there.subjectName }
+              ? { subjectName: this.throneOf(c.territoryId), here: c.here.subjectName, there: c.there.subjectName }
               : { subjectName: c.subjectName, here: verb(c.here.outcomeId), there: verb(c.there.outcomeId) })),
-            recent: recent(id, parentId),
             campaigns: campaignsIn(id),
           };
         }),
       ],
       merged: merged.map(({ id, subjectName, mergedIntoId, mergedAt }) => ({ id, subjectName, intoId: mergedIntoId, mergedAt })),
+    };
+  }
+
+  /**
+   * Por dónde va una rama: qué se decidió en ella y no en las otras, qué ha pasado (de lo más viejo a lo más
+   * nuevo) y quién gobierna. Como en el árbol, no dice de qué partida viene cada cosa.
+   */
+  async story(id: string) {
+    await this.assertOpen(id);
+    const [open, deeds] = await Promise.all([this.open(this.prisma), this.deeds(this.prisma)]);
+    const [ids, outcomes, { world }] = [[MAIN_BRANCH, ...open.map((b) => b.id)], this.outcomes(), this.worlds];
+    const figures: Figure[] = this.content.findAll('figures');
+    const line = deeds.filter((d) => d.branches.includes(id));
+    // «Aquí no pasó» no es algo que contar: ya sale en lo que se decidió
+    const happened = line.filter((d) => !outcomes.some((o) => o.id === d.outcomeId && o.denies));
+    return {
+      decisions: decisionsOf(deeds, id, ids, outcomes).map(({ subjectName, territoryId, here, others }) => ({
+        about: territoryId ? this.throneOf(territoryId) : subjectName,
+        here: here.text,
+        others: others.map(({ deed, branches }) => ({ text: deed.text, branches })),
+      })),
+      story: happened.slice(0, STORY).reverse().map((d) => ({
+        id: d.id,
+        text: d.text,
+        where: d.worldX === null || d.worldY === null ? null : world.territoryAt({ x: d.worldX, y: d.worldY })?.name ?? null,
+        isOnlyHere: ids.length > 1 && !ids.some((other) => other !== id && d.branches.includes(other)),
+      })),
+      older: Math.max(0, happened.length - STORY),
+      rulers: world.data.territories.map((t) => {
+        const name = rulerOf(line, t.id, figures, outcomes);
+        const usual = figures.find((f) => f.rules && f.territory === t.id)?.name ?? null;
+        return { territory: t.name, name, before: name === usual ? null : usual, isNew: name !== usual };
+      }),
     };
   }
 
@@ -121,6 +151,10 @@ export class BranchesService {
       open = open.filter((b) => b.id !== from);
       merges.push({ from, into, codes: campaigns.map((c) => c.code), notices });
     }
+  }
+
+  private throneOf(territoryId: string) {
+    return `Quién gobierna ${this.worlds.world.data.territories.find((t) => t.id === territoryId)?.name ?? ''}`;
   }
 
   private open(db: Tx) {

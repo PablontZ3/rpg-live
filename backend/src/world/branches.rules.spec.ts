@@ -1,4 +1,4 @@
-import { BranchDeed, SAME_SESSION_MS, clashesBetween, nextMerge, resume, unknownTo, withConsequences, worldScope } from './branches.rules';
+import { BranchDeed, SAME_SESSION_MS, clashesBetween, decisionsOf, nextMerge, resume, unknownTo, withConsequences, worldScope } from './branches.rules';
 
 const outcomes = [{ id: 'dies', leaves: 'dead', dethrones: true }, { id: 'saved', leaves: 'safe' }, { id: 'returns', leaves: 'safe' }, { id: 'rises', leaves: 'up' }];
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 31, 10, minutes));
@@ -17,6 +17,13 @@ describe('las ramas del mundo', () => {
     const deeds = [deed('marta', 'rises', ['main'], 'castrania'), deed('tomas', 'rises', ['b'], 'castrania')];
     expect(clashesBetween(deeds, 'b', 'main', outcomes)).toMatchObject([{ territoryId: 'castrania', subjectName: 'tomas' }]);
     expect(clashesBetween([deed('tomas', 'dies', ['b']), ...deeds], 'b', 'main', outcomes)).toEqual([]);
+  });
+
+  it('lo que se decidió en una rama se compara con todas las demás, sin repetir lo que pasó igual', () => {
+    const deeds = [deed('rey', 'saved', ['b']), deed('rey', 'dies', ['main', 'c']), deed('marta', 'rises', ['c'], 'castrania'), deed('tomas', 'rises', ['main'], 'castrania')];
+    const told = (id: string) => decisionsOf(deeds, id, ['main', 'b', 'c'], outcomes).map((d) => [d.subjectName, d.territoryId, d.others.map((o) => [o.deed.outcomeId, ...o.branches])]);
+    expect(told('b')).toEqual([['rey', null, [['dies', 'main', 'c']]]]);
+    expect(told('c')).toEqual([['marta', 'castrania', [['rises', 'main']]], ['rey', null, [['saved', 'b']]]]);
   });
 
   it('une la más nueva a la más vieja con la que encaja', () => {

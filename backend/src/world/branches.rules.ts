@@ -108,6 +108,29 @@ export function clashesBetween<T extends BranchDeed>(deeds: T[], hereId: string,
   ];
 }
 
+/** Algo que ha acabado distinto en esa rama y en otras, con la hazaña que lo decidió en cada una */
+export interface Decision<T extends BranchDeed = BranchDeed> {
+  subjectName: string;
+  territoryId: string | null;
+  here: T;
+  others: { deed: T; branches: string[] }[];
+}
+
+/** Lo que separa una rama de todas las demás abiertas (`ids`), sin repetir lo que en varias pasó igual */
+export function decisionsOf<T extends BranchDeed>(deeds: T[], id: string, ids: string[], outcomes: Ending[]): Decision<T>[] {
+  const decisions: Decision<T>[] = [];
+  for (const otherId of ids.filter((other) => other !== id)) {
+    for (const { subjectName, territoryId, here, there } of clashesBetween(deeds, id, otherId, outcomes)) {
+      let decision = decisions.find((d) => d.here.id === here.id && d.territoryId === territoryId);
+      if (!decision) decisions.push((decision = { subjectName, territoryId, here, others: [] }));
+      const same = decision.others.find((o) => o.deed.id === there.id);
+      if (same) same.branches.push(otherId);
+      else decision.others.push({ deed: there, branches: [otherId] });
+    }
+  }
+  return decisions;
+}
+
 /**
  * Las coronaciones que dejan de contar al unir dos ramas: si en una el trono está vacío y en la otra no,
  * se queda quien lo tiene, aunque el que cayó en la otra subiera más tarde.

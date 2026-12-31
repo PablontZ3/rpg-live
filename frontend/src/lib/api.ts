@@ -1,5 +1,5 @@
 import { OwnPlace } from './world';
-import { Account, AdventureProgress, CharacterStyle, AuthPayload, ChatMessage, Chronicle, DeedClash, DeedDraft, DiceRollResult, GameEvent, Journey, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState, Whereabouts, WorldPosition, WorldTree } from './types';
+import { Account, AdventureProgress, CharacterStyle, AuthPayload, BranchStory, ChatMessage, Chronicle, DeedClash, DeedDraft, DiceRollResult, GameEvent, Journey, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState, Whereabouts, WorldPosition, WorldTree } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -301,6 +301,7 @@ export const api = {
     request<{ message: string }>(`/campaigns/${campaignId}/places/${placeId}`, { method: 'DELETE' }, token),
   getChronicle: (campaignId: string, token: string): Promise<Chronicle> => request(`/campaigns/${campaignId}/chronicle`, {}, token),
   getBranches: (token: string): Promise<WorldTree> => request('/chronicle/branches', {}, token),
+  getBranchStory: (id: string, token: string): Promise<BranchStory> => request(`/chronicle/branches/${id}`, {}, token),
   /** Con `clash` no se ha apuntado nada: hay que contestar antes */
   recordDeed: (campaignId: string, deed: DeedDraft, token: string) =>
     request<{ message: string; clash?: DeedClash }>(`/campaigns/${campaignId}/deeds`, { method: 'POST', body: JSON.stringify(deed) }, token),
