@@ -1,4 +1,4 @@
-import { BranchDeed, SAME_SESSION_MS, clashesBetween, nextMerge, sessionStart, unknownTo, worldScope } from './branches.rules';
+import { BranchDeed, SAME_SESSION_MS, clashesBetween, nextMerge, resume, unknownTo, worldScope } from './branches.rules';
 
 const outcomes = [{ id: 'dies', leaves: 'dead', dethrones: true }, { id: 'saved', leaves: 'safe' }, { id: 'returns', leaves: 'safe' }, { id: 'rises', leaves: 'up' }];
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 31, 10, minutes));
@@ -35,10 +35,10 @@ describe('las ramas del mundo', () => {
   });
 
   it('un corte corto sigue la sesión; una ausencia larga empieza otra', () => {
-    const left = (ms: number) => new Date(at(0).getTime() + ms);
-    expect(sessionStart({ playingSince: null, masterLeftAt: null }, at(9))).toEqual(at(9));
-    expect(sessionStart({ playingSince: at(0), masterLeftAt: at(5) }, at(9))).toEqual(at(0));
-    expect(sessionStart({ playingSince: at(0), masterLeftAt: at(0) }, left(SAME_SESSION_MS + 1))).toEqual(left(SAME_SESSION_MS + 1));
+    const later = new Date(at(0).getTime() + SAME_SESSION_MS + 1);
+    expect(resume({ playingSince: null, awaySince: at(3), masterLeftAt: null }, at(9))).toEqual({ playingSince: at(9), awaySince: at(3), masterLeftAt: null });
+    expect(resume({ playingSince: at(0), awaySince: null, masterLeftAt: at(5) }, at(9))).toEqual({ playingSince: at(0), awaySince: null, masterLeftAt: null });
+    expect(resume({ playingSince: at(0), awaySince: null, masterLeftAt: at(0) }, later)).toEqual({ playingSince: later, awaySince: at(0), masterLeftAt: null });
   });
 
   it('cada campaña ve lo de su rama, o solo lo suyo', () => {

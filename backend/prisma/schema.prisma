@@ -104,6 +104,7 @@ model Campaign {
   sharedWorld Boolean  @default(false) // true = juega en el mundo público: lo que apunta en la crónica lo encuentran las demás. false = un mundo solo suyo
   branchId    String   @default("main") // en qué rama del mundo público juega (world/branches.rules.ts); "main" es la línea principal
   playingSince DateTime? // desde cuándo está el máster dirigiendo; null = en pausa, terminada o sin empezar. Lo de otros anterior a esto es su pasado
+  awaySince   DateTime? // cuándo dejaron de jugar antes de `playingSince`, para contar lo que pasó mientras; null = es su primera sesión
   masterLeftAt DateTime? // cuándo se fue el máster; null = sigue
   adventure   Json? // aventura preparada en marcha (campaigns/adventure.rules.ts); solo la ve el máster
 

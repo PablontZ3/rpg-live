@@ -36,13 +36,14 @@ export class BranchesService {
     ]);
     const outcomes = this.outcomes();
     const outcome = (id: string) => outcomes.find((o) => o.id === id);
+    const verb = (id: string) => outcome(id)?.name.toLowerCase() ?? 'otra cosa';
     const campaignsIn = (id: string) => playing.find((p) => p.branchId === id)?._count ?? 0;
     const recent = (id: string, parentId?: string) =>
       deeds.filter((d) => d.branches.includes(id) && !(parentId && d.branches.includes(parentId))).slice(0, RECENT).map((d) => d.text);
 
     return {
       branches: [
-        { id: MAIN_BRANCH, parentId: null, name: 'Línea principal', splits: [], recent: recent(MAIN_BRANCH), campaigns: campaignsIn(MAIN_BRANCH) },
+        { id: MAIN_BRANCH, parentId: null, name: 'Mundo original', splits: [], recent: recent(MAIN_BRANCH), campaigns: campaignsIn(MAIN_BRANCH) },
         ...open.map(({ id, parentId, subjectId, subjectName }) => {
           const clashes = clashesBetween(deeds, id, parentId, outcomes);
           const main = clashes.find((c) => c.here.subjectId === subjectId) ?? clashes[0];
@@ -51,7 +52,7 @@ export class BranchesService {
             name: main ? branchName(outcome(main.here.outcomeId), main.subjectName) : branchName(undefined, subjectName),
             splits: clashes.map((c) => (c.territoryId
               ? { subjectName: `Quién gobierna ${this.worlds.world.data.territories.find((t) => t.id === c.territoryId)?.name ?? ''}`, here: c.here.subjectName, there: c.there.subjectName }
-              : { subjectName: c.subjectName, here: outcome(c.here.outcomeId)?.name ?? '', there: outcome(c.there.outcomeId)?.name ?? '' })),
+              : { subjectName: c.subjectName, here: verb(c.here.outcomeId), there: verb(c.there.outcomeId) })),
             recent: recent(id, parentId),
             campaigns: campaignsIn(id),
           };
@@ -93,7 +94,9 @@ export class BranchesService {
       const lost = lostThrones(deeds, from, into, this.outcomes());
       if (lost.length > 0) await tx.deed.updateMany({ where: { id: { in: lost } }, data: { rulesId: null } });
       for (const deed of deeds) if (lost.includes(deed.id)) deed.rulesId = null;
-      const moved = deeds.filter((d) => d.branches.includes(from) && !d.branches.includes(into));
+      // «Aquí no pasó» no se lleva al mundo original: allí o ha pasado o no lo ha hecho nadie
+      const isMoot = (outcomeId: string) => into === MAIN_BRANCH && this.outcomes().some((o) => o.id === outcomeId && o.denies);
+      const moved = deeds.filter((d) => d.branches.includes(from) && !d.branches.includes(into) && !isMoot(d.outcomeId));
       moved.forEach((d) => d.branches.push(into));
       await tx.deed.updateMany({ where: { id: { in: moved.map((d) => d.id) } }, data: { branches: { push: into } } });
       const campaigns = await tx.campaign.findMany({ where: { branchId: { in: [from, into] } }, select: { code: true } });

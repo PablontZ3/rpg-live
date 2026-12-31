@@ -1,6 +1,7 @@
 -- Ramas del mundo público. Lo que ya hay sigue todo en la principal
 -- AlterTable
-ALTER TABLE "campaigns" ADD COLUMN     "branchId" TEXT NOT NULL DEFAULT 'main',
+ALTER TABLE "campaigns" ADD COLUMN     "awaySince" TIMESTAMP(3),
+ADD COLUMN     "branchId" TEXT NOT NULL DEFAULT 'main',
 ADD COLUMN     "masterLeftAt" TIMESTAMP(3),
 ADD COLUMN     "playingSince" TIMESTAMP(3);
 

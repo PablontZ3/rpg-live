@@ -28,6 +28,13 @@ export class ChronicleController {
     return this.chronicle.withdraw(id, req.user.sub, deedId);
   }
 
+  // En su historia no pasó: la campaña sigue en una rama sin eso
+  @UseGuards(DmGuard)
+  @Post('deeds/:deedId/deny')
+  deny(@Req() req, @Param('id') id: string, @Param('deedId') deedId: string) {
+    return this.chronicle.deny(id, req.user.sub, deedId);
+  }
+
   // Contar a los jugadores lo que hizo otro grupo
   @UseGuards(DmGuard)
   @Post('deeds/:deedId/tell')

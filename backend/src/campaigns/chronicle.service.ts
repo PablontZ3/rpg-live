@@ -46,7 +46,8 @@ export class ChronicleService {
       this.prisma.deed.findMany({ where: { campaignId }, orderBy: newestFirst }),
       this.prisma.deedNews.findMany({ where: { campaignId }, orderBy: newestFirst, select: { id: true, deedId: true, text: true, createdAt: true } }),
     ]);
-    const basic = { own: own.map((deed) => this.view(deed)), told: told.map(({ id, text, createdAt }) => ({ id, text, createdAt })) };
+    const isDenial = (deed: Deed) => !!this.outcome(deed.outcomeId)?.denies;
+    const basic = { own: own.filter((deed) => masterId === userId || !isDenial(deed)).map((deed) => this.view(deed)), told: told.map(({ id, text, createdAt }) => ({ id, text, createdAt })) };
     const campaign = await this.campaign(campaignId);
     const listener = readPosition(campaign);
     const session = { campaignId, playingSince: campaign.playingSince, told: new Set(told.flatMap((n) => n.deedId ?? [])) };
@@ -70,9 +71,12 @@ export class ChronicleService {
     const entries = everything.map(entry);
     // De cada uno, lo último que le ha pasado: así está el mundo
     const world = entries.filter((e, i) => entries.findIndex((other) => other.subjectId === e.subjectId) === i);
+    // Lo que cambió desde que lo dejaron hasta que volvieron: ya es su pasado, y su máster debe saberlo
+    const { awaySince, playingSince } = campaign;
+    const meanwhile = awaySince ? entries.filter((e) => !e.isOwn && !e.isTold && !this.outcome(e.outcomeId)?.denies && e.createdAt >= awaySince && !(playingSince && e.createdAt >= playingSince)).map(({ id, text, where }) => ({ id, text, where })) : [];
     const rulers = this.worlds.world.data.territories.filter((t) => settled.some((d) => d.rulesId === t.id || d.subjectId === `figure:${this.usualRuler(t.id)?.id}`)).map((t) => this.rulerIn(settled, t.id, t.name));
     const tree = campaign.sharedWorld ? { branchId: campaign.branchId, ...(await this.branches.tree()) } : null;
-    return { ...basic, ruler, master: { world, rulers, tree, news: entries.filter((e) => !e.isOwn && !e.isTold && e.hoursLeft === 0).slice(0, NEWS) } };
+    return { ...basic, ruler, master: { world, rulers, tree, meanwhile, news: entries.filter((e) => !e.isOwn && !e.isTold && e.hoursLeft === 0 && !this.outcome(e.outcomeId)?.denies).slice(0, NEWS) } };
   }
 
   /** El máster da por hecho algo que ha pasado en su partida, y desde ese momento cuenta en su mundo */
@@ -94,7 +98,7 @@ export class ChronicleService {
       const subject = known ?? this.invented(dto.subjectName, dto.subjectKind, at);
 
       const outcome: Outcome | undefined = this.outcomes().find((o) => o.id === dto.outcomeId);
-      if (!outcome) throw new BadRequestException('Elige qué le pasó.');
+      if (!outcome || outcome.denies) throw new BadRequestException('Elige qué le pasó.');
       const throne = dto.rulesId ? world.data.territories.find((t) => t.id === dto.rulesId) : undefined;
       if (dto.rulesId && !(throne && outcome.crowns)) throw new BadRequestException('Elige qué territorio gobierna ahora.');
       const { clash, without, isSameEnd } = await this.compare(campaign, subject, outcome, throne, dto);
@@ -150,6 +154,38 @@ export class ChronicleService {
     });
   }
 
+  /**
+   * Lo que hizo otra partida rompe la historia de esta: sigue en una rama donde no ha pasado. Solo vale con lo
+   * que ha ocurrido desde que lo dejaron la última vez y no se ha contado; lo anterior ya lo conocían.
+   */
+  async deny(campaignId: string, masterId: string, deedId: string) {
+    const { code } = await this.access.assertMaster({ id: campaignId }, masterId);
+    return this.lock.chronicle(campaignId, async () => {
+      await this.access.assertNotFinished(campaignId);
+      const campaign = await this.campaign(campaignId);
+      const deed = campaign.sharedWorld ? await this.prisma.deed.findFirst({ where: { ...worldScope(campaign), id: deedId } }) : null;
+      if (!deed) throw new NotFoundException('Eso ya no está en la crónica de vuestra rama.');
+      const [line, told] = await Promise.all([
+        this.prisma.deed.findMany({ where: { ...worldScope(campaign), subjectId: deed.subjectId }, orderBy: newestFirst }),
+        this.prisma.deedNews.findMany({ where: { campaignId }, select: { deedId: true } }),
+      ]);
+      const without = unknownTo(line, { campaignId, playingSince: campaign.awaySince ?? campaign.playingSince, told: new Set(told.flatMap((n) => n.deedId ?? [])) });
+      if (!without.some((d) => d.id === deedId)) throw new BadRequestException('Eso ya forma parte de vuestra historia.');
+      const outcome = this.outcomes().find((o) => o.denies)!;
+      const { subjectId, subjectName, subjectKind, worldX, worldY } = deed;
+      const { merges, branch } = await this.prisma.$transaction(async (tx) => {
+        const branch = await this.branches.split(tx, campaignId, campaign.branchId, { id: subjectId, name: subjectName }, without.map((d) => d.id));
+        await tx.deed.create({
+          data: { campaignId, shared: true, branches: [branch], text: `En esta rama no ha pasado: ${deed.text}`, outcomeId: outcome.id, subjectId, subjectName, subjectKind, worldX, worldY, heroes: [] },
+        });
+        return { merges: await this.branches.settle(tx, branch), branch };
+      }, { timeout: 20_000 });
+      this.announce(code);
+      this.announceMerges(merges, code);
+      return { message: merges.some((m) => m.from === branch) ? 'Hecho. Ya había una rama en la que no pasó, y seguís en ella.' : 'Hecho. Seguís en vuestra propia rama, y ahí no ha pasado.' };
+    });
+  }
+
   /** La noticia sale en la narración tal y como se oye donde está el grupo */
   async tell(campaignId: string, masterId: string, deedId: string) {
     const { code } = await this.access.assertMaster({ id: campaignId }, masterId);
@@ -173,7 +209,7 @@ export class ChronicleService {
   // ---------------------------------------------------------------------
 
   private campaign(id: string) {
-    return this.prisma.campaign.findUniqueOrThrow({ where: { id }, select: { id: true, sharedWorld: true, branchId: true, playingSince: true, worldX: true, worldY: true, worldZ: true } });
+    return this.prisma.campaign.findUniqueOrThrow({ where: { id }, select: { id: true, sharedWorld: true, branchId: true, playingSince: true, awaySince: true, worldX: true, worldY: true, worldZ: true } });
   }
 
   /**
@@ -184,7 +220,7 @@ export class ChronicleService {
   private async compare(campaign: Awaited<ReturnType<ChronicleService['campaign']>>, subject: Subject, outcome: Outcome, throne: { id: string; name: string } | undefined, { clash: answer, clashWith }: RecordDeedDto) {
     const outcomes = this.outcomes();
     const line = await this.prisma.deed.findMany({ where: { ...worldScope(campaign), OR: [{ subjectId: subject.id }, ...(throne ? [{ rulesId: throne.id }] : [])] }, orderBy: newestFirst });
-    const about = line.filter((d) => d.subjectId === subject.id);
+    const about = line.filter((d) => d.subjectId === subject.id && !this.outcome(d.outcomeId)?.denies);
     const crownings = throne ? line.filter((d) => d.rulesId === throne.id) : [];
     const problemAfter = (last: Deed | undefined) => outcomeProblem(subject, outcome, last ? this.outcome(last.outcomeId) : null);
 
@@ -201,14 +237,16 @@ export class ChronicleService {
       ? reigning(await this.prisma.deed.findMany({ where: { ...worldScope(campaign), subjectId: rivalId }, orderBy: newestFirst }), throne!.id, outcomes) : null;
 
     const other = unknown.length > 0 && !isSameEnd && !isFollowUp ? unknown[0] : rival;
-    const known = about[unknown.length];
+    const [newest, known] = [about[0], about[unknown.length]];
     if (!other) {
-      const problem = problemAfter(isSameEnd ? known : about[0]);
-      if (problem) throw new BadRequestException(problem);
+      const problem = problemAfter(isSameEnd ? known : newest);
+      // Lo de mientras no jugaban aún se puede dejar fuera de su historia
+      const isRecent = newest && campaign.awaySince && newest.createdAt >= campaign.awaySince && newest.campaignId !== campaign.id;
+      if (problem) throw new BadRequestException(isRecent ? `${problem} Si en vuestra historia no ha pasado, dilo en «Mientras no jugabais».` : problem);
       return { isSameEnd, clash: null, without: null };
     }
     const said = other === rival ? `que ahora gobierna ${other.subjectName} en ${throne!.name}` : `${this.outcome(other.outcomeId)?.noun ?? 'lo que le pasó'} ${ofName(other.subjectName)}`;
-    const clash = { deedId: other.id, text: other.text, said, canFollow: !problemAfter(about[0]) };
+    const clash = { deedId: other.id, text: other.text, said, canFollow: !problemAfter(newest) };
     const isAnswered = clashWith === other.id;
     if (isAnswered && answer === 'after' && clash.canFollow) return { isSameEnd: false, clash: null, without: null };
     const problem = problemAfter(known);

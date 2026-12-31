@@ -118,13 +118,16 @@ export function nextMerge(deeds: BranchDeed[], ids: string[], outcomes: Ending[]
 }
 
 /** «La salvación del rey Rodrik» */
-export function branchName(outcome: Pick<Outcome, 'noun'> | undefined, subjectName: string): string {
+export function branchName(outcome: Pick<Outcome, 'noun' | 'denies'> | undefined, subjectName: string): string {
+  if (outcome?.denies) return `Todo sigue igual para ${subjectName}`;
   const name = outcome ? `${outcome.noun} ${ofName(subjectName)}` : `lo que le pasó a ${subjectName}`.replace(/ a el /, ' al ');
   return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
-/** Cuándo empezó la sesión de juego, ahora que el máster está conectado */
-export function sessionStart({ playingSince, masterLeftAt }: { playingSince: Date | null; masterLeftAt: Date | null }, now: Date): Date {
-  const isBreakOver = masterLeftAt !== null && now.getTime() - masterLeftAt.getTime() > SAME_SESSION_MS;
-  return playingSince && !isBreakOver ? playingSince : now;
+interface PlaySession { playingSince: Date | null; awaySince: Date | null; masterLeftAt: Date | null }
+
+/** La sesión de juego, ahora que el máster está conectado y sin pausa: sigue la de antes o empieza otra */
+export function resume({ playingSince, awaySince, masterLeftAt }: PlaySession, now: Date): PlaySession {
+  if (playingSince && !(masterLeftAt && now.getTime() - masterLeftAt.getTime() > SAME_SESSION_MS)) return { playingSince, awaySince, masterLeftAt: null };
+  return { playingSince: now, awaySince: playingSince ? masterLeftAt : awaySince, masterLeftAt: null };
 }

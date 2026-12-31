@@ -3,7 +3,7 @@ import { OnEvent } from '@nestjs/event-emitter';
 import { PrismaService } from '../prisma.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { RoomService } from '../realtime/room.service';
-import { isPlaying, sessionStart } from '../world/branches.rules';
+import { isPlaying, resume } from '../world/branches.rules';
 
 /**
  * PlaySessionsService
@@ -26,13 +26,13 @@ export class PlaySessionsService implements OnModuleInit {
     const campaign = await this.prisma.campaign.findUnique({ where: { code }, select: { id: true, sharedWorld: true } });
     if (!campaign?.sharedWorld) return;
     await this.lock.campaign(campaign.id, async () => {
-      const now = await this.prisma.campaign.findUnique({ where: { id: campaign.id }, select: { masterId: true, status: true, playingSince: true, masterLeftAt: true } });
+      const now = await this.prisma.campaign.findUnique({ where: { id: campaign.id }, select: { masterId: true, status: true, playingSince: true, awaySince: true, masterLeftAt: true } });
       if (!now) return;
       const { masterId, status, ...session } = now;
       const isHere = this.rooms.isConnected(code, masterId);
-      const next = isHere
-        ? { playingSince: isPlaying(status) ? sessionStart(session, new Date()) : null, masterLeftAt: null }
-        : { playingSince: session.playingSince, masterLeftAt: session.masterLeftAt ?? new Date() };
+      const next = !isHere ? { ...session, masterLeftAt: session.masterLeftAt ?? new Date() }
+        : isPlaying(status) ? resume(session, new Date())
+        : { ...session, masterLeftAt: null };
       if (next.playingSince?.getTime() === session.playingSince?.getTime() && next.masterLeftAt?.getTime() === session.masterLeftAt?.getTime()) return;
       await this.prisma.campaign.update({ where: { id: campaign.id }, data: next });
     });

@@ -9,5 +9,6 @@
   {"id": "found", "name": "Aparece", "noun": "el hallazgo", "kinds": ["thing"], "leaves": "safe"},
   {"id": "vanishes", "name": "Desaparece", "noun": "la desaparición", "kinds": ["person", "group", "thing"], "leaves": "missing", "dethrones": true},
   {"id": "broken", "name": "Se destruye", "noun": "la destrucción", "kinds": ["thing"], "leaves": "broken", "ends": true},
-  {"id": "returns", "name": "Vuelve", "noun": "el regreso", "kinds": ["person", "group", "place", "thing"], "leaves": "safe", "restores": true}
+  {"id": "returns", "name": "Vuelve", "noun": "el regreso", "kinds": ["person", "group", "place", "thing"], "leaves": "safe", "restores": true},
+  {"id": "unchanged", "name": "Sigue como estaba", "noun": "que nada ha cambiado para", "kinds": ["person", "group", "place", "thing"], "leaves": "unchanged", "denies": true}
 ]

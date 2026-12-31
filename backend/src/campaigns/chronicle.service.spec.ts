@@ -197,8 +197,8 @@ describe('las ramas del mundo público', () => {
     expect(await outcomes('b')).toHaveLength(2);
     const { tree } = (await service.read('b', 'mb')).master!;
     expect(tree!.branches.map((b) => [b.name, b.splits])).toEqual([
-      ['Línea principal', []],
-      ['La salvación del rey Rodrik el Joven', [{ subjectName: 'el rey Rodrik el Joven', here: 'Se salva', there: 'Muere' }]],
+      ['Mundo original', []],
+      ['La salvación del rey Rodrik el Joven', [{ subjectName: 'el rey Rodrik el Joven', here: 'se salva', there: 'muere' }]],
     ]);
   });
 
@@ -277,6 +277,41 @@ describe('las ramas del mundo público', () => {
     expect(campaigns.b.branchId).toBe('main');
     campaigns.b.playingSince = null;
     expect(await ruler('b')).toBe('Marta la Roja');
+  });
+
+  it('al volver, el máster ve lo que cambió mientras no jugaban, y nada de lo que pasa ya jugando', async () => {
+    const { service, campaigns, deeds, act } = setUp();
+    await act('a', 'saved', { subjectId: 'place:arcos' });
+    await act('a', 'dies');
+    await act('a', 'falls', { subjectId: 'figure:ysolda' });
+    deeds.forEach((d, i) => { d.createdAt = new Date(Date.now() - (3 - i) * HOUR); });
+    Object.assign(campaigns.b, { awaySince: new Date(Date.now() - 2.5 * HOUR), playingSince: new Date(Date.now() - 1.5 * HOUR) });
+    expect((await service.read('b', 'mb')).master!.meanwhile.map((d) => d.id)).toEqual(['d1']);
+    campaigns.b.playingSince = null; // aún en pausa: también lo último
+    expect((await service.read('b', 'mb')).master!.meanwhile.map((d) => d.id)).toEqual(['d2', 'd1']);
+  });
+
+  it('si lo de mientras no jugaban rompe su historia, sigue en una rama donde no pasó, y se une si allí también pasa', async () => {
+    const { service, campaigns, act } = setUp();
+    await act('a', 'dies');
+    Object.assign(campaigns.b, { awaySince: new Date(Date.now() - HOUR), playingSince: new Date(Date.now() + 1000) });
+    await expect(act('b', 'saved')).rejects.toThrow('Mientras no jugabais');
+    await service.deny('b', 'mb', 'd0');
+    const { tree, meanwhile } = (await service.read('b', 'mb')).master!;
+    expect([tree!.branches[1].name, tree!.branches[1].splits, meanwhile]).toEqual(['Todo sigue igual para el rey Rodrik el Joven', [{ subjectName: 'el rey Rodrik el Joven', here: 'sigue como estaba', there: 'muere' }], []]);
+    expect((await service.read('b', 'jb')).own).toEqual([]);
+    await act('b', 'dies');
+    expect(campaigns.b.branchId).toBe('main');
+  });
+
+  it('lo que ya conocían o se ha contado no se puede dejar fuera', async () => {
+    const { service, campaigns, act } = setUp();
+    await act('a', 'dies');
+    campaigns.b.playingSince = new Date(Date.now() + 1000);
+    await expect(service.deny('b', 'mb', 'd0')).rejects.toThrow('ya forma parte');
+    campaigns.b.awaySince = new Date(Date.now() - HOUR);
+    await service.tell('b', 'mb', 'd0');
+    await expect(service.deny('b', 'mb', 'd0')).rejects.toThrow('ya forma parte');
   });
 
   it('un mundo privado nunca se divide', async () => {

@@ -29,6 +29,7 @@ export interface Outcome {
   restores?: boolean; // …salvo esto
   leaves: string; // cómo lo deja: dos partidas que lo dejan igual no chocan (branches.rules.ts)
   crowns?: boolean; // con esto puede pasar a gobernar un territorio
+  denies?: boolean; // en esta rama no pasó lo que en la otra. No se apunta a mano: lo pone `deny`
   dethrones?: boolean; // si gobernaba, deja de hacerlo
 }
 

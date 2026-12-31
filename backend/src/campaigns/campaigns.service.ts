@@ -146,7 +146,7 @@ export class CampaignsService {
     if (_count.deeds + _count.news > 0) throw new BadRequestException('Esta campaña ya tiene algo en su crónica: no se puede cambiar de mundo ni de rama.');
     if (branchId) await this.branches.assertOpen(branchId);
     // Lo que ya había pasado en el mundo al que llega es su pasado
-    return { playingSince: isPlaying(status) ? new Date() : null };
+    return { playingSince: isPlaying(status) ? new Date() : null, awaySince: null };
   }
 
   private async assertRoomFor(campaignId: string, maxPlayers: number) {
@@ -231,8 +231,10 @@ export class CampaignsService {
     const { count } = await this.lock.campaign(campaignId, async () => {
       const changed = await this.prisma.campaign.updateMany({
         where: { id: campaignId, status: { notIn: ['LOBBY', 'COMBAT'] } },
-        data: { status, ...(isPlaying(status) ? {} : { playingSince: null }) },
+        data: { status },
       });
+      // En pausa, el mundo público sigue sin ellos
+      if (changed.count > 0 && !isPlaying(status)) await this.prisma.campaign.updateMany({ where: { id: campaignId, playingSince: { not: null } }, data: { playingSince: null, awaySince: new Date() } });
       // Al reanudar, lo que hicieron otros durante la pausa ya es el pasado
       if (changed.count > 0 && isPlaying(status)) await this.prisma.campaign.updateMany({ where: { id: campaignId, playingSince: null }, data: { playingSince: new Date() } });
       return changed;
