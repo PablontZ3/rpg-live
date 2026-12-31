@@ -18,7 +18,7 @@ function setUp(at: { x: number; y: number } | null, { fighting = false } = {}) {
     campaign: { findUniqueOrThrow: async () => ({ ...campaign }), update: ({ data }: any) => Object.assign(campaign, data) },
     combat: {
       count: async () => (fighting ? 1 : 0),
-      findFirst: async ({ where }: any) => combats.find((c) => ['worldX', 'worldY', 'worldZ', 'mapZone', 'mapPlace'].every((k) => c[k] === where[k])) ?? null,
+      findFirst: async ({ where }: any) => combats.find((c) => ['worldX', 'worldY', 'worldZ', 'mapZone', 'mapPlace'].every((k) => c[k] === where[k] || (c[k] && where[k]?.not === null))) ?? null,
     },
     gameEvent: { create: ({ data }: any) => { told.push(data.text); return data; } },
     $transaction: (steps: unknown[]) => Promise.all(steps),
@@ -60,6 +60,9 @@ describe('la posición del grupo', () => {
     combats.push({ worldX: 43, worldY: 66, worldZ: 0, mapZone: 'plains', mapPlace: 'street', terrain: ['..'], floor: null });
     expect(await service.battlefield('c', 'm', {})).toMatchObject({ rows: ['..'], isKnown: true });
     expect((await service.battlefield('c', 'm', { place: 'house' })).isKnown).toBe(false);
+    // Si el máster eligió otro sitio, al volver sale ese
+    combats[0].mapPlace = 'cave';
+    expect(await service.battlefield('c', 'm', {})).toMatchObject({ place: 'cave', rows: ['..'], isKnown: true });
     Object.assign(campaign, { worldX: 56, worldY: 60 });
     expect((await service.battlefield('c', 'm', {})).rows).not.toEqual(first.rows);
   });

@@ -42,7 +42,8 @@ export class PositionService {
     await this.access.assertMaster({ id: campaignId }, masterId);
     const target = this.settle({ x, y, z: 0 });
     const from = await this.current(campaignId);
-    return { target: this.worlds.world.describe(target), journey: from && this.worlds.world.journey(from, target, onFoot) };
+    const journey = from && this.worlds.world.journey(from, target, onFoot);
+    return { target: this.worlds.world.describe(target), journey: journey && { ...journey, text: journeyText(journey, 1, !!onFoot) } };
   }
 
   /** Lo pone ahí sin viaje: al empezar, o si el mapa no va con la historia. No se narra */
@@ -94,14 +95,15 @@ export class PositionService {
     await this.access.assertMaster({ id: campaignId }, masterId);
     const at = await this.current(campaignId);
     if (!at) throw new BadRequestException(NOT_PLACED);
-    const here = this.worlds.world.describe(at);
-    const zone = this.content.findById('zones', dto.zone ?? here.zone);
-    const place = this.content.findById('places', dto.place ?? here.site);
+    // Sin elegir ni zona ni sitio vale el último mapa de ese punto, sea cual sea: es donde lucharon
     const last = await this.prisma.combat.findFirst({
-      where: { campaignId, ...storedPosition(at), mapZone: zone.id, mapPlace: place.id, terrain: { not: Prisma.DbNull } },
+      where: { campaignId, ...storedPosition(at), mapZone: dto.zone ?? { not: null }, mapPlace: dto.place ?? { not: null }, terrain: { not: Prisma.DbNull } },
       orderBy: { createdAt: 'desc' },
-      select: { terrain: true, floor: true },
+      select: { terrain: true, floor: true, mapZone: true, mapPlace: true },
     });
+    const here = this.worlds.world.describe(at);
+    const zone = this.content.findById('zones', last?.mapZone ?? dto.zone ?? here.zone);
+    const place = this.content.findById('places', last?.mapPlace ?? dto.place ?? here.site);
     return {
       zone: zone.id as string,
       place: place.id as string,

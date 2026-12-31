@@ -67,6 +67,7 @@ import { FriendlyFire, FriendlyFireDialog } from '@/components/shared/FriendlyFi
 import { LoadingText } from '@/components/shared/Working';
 import { StatusList } from '@/components/shared/StatusList';
 import { Character, CombatParticipant, CombatState, Shop } from '@/lib/types';
+import { whereText } from '@/lib/world';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
 
 // Lazy load componentes pesados que solo se usan condicionalmente
@@ -75,12 +76,17 @@ const CombatGrid = dynamic(() => import('@/components/shared/CombatGrid').then(m
   ssr: false,
 });
 
+const WorldMap = dynamic(() => import('@/components/shared/WorldMap').then(mod => ({ default: mod.WorldMap })), {
+  loading: () => <div className="min-h-[46vh]"><LoadingText text="Cargando el mapa del mundo…" /></div>, // con su alto: en el móvil se baja hasta él antes de que llegue
+  ssr: false,
+});
+
 const SkillTree = dynamic(() => import('@/components/shared/SkillTree').then(mod => ({ default: mod.SkillTree })), {
   loading: () => <LoadingText text="Cargando habilidades…" />,
   ssr: false,
 });
 
-type Tab = 'personaje' | 'inventario' | 'tienda' | 'fabricar' | 'habilidades' | 'nivel' | 'misiones' | 'chat' | 'mapa';
+type Tab = 'personaje' | 'inventario' | 'tienda' | 'fabricar' | 'habilidades' | 'nivel' | 'misiones' | 'chat' | 'mapa' | 'mundo';
 
 /**
  * Interfaz de Jugador (/player/[code])
@@ -381,7 +387,10 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     ...((combatState ? ['mapa', 'habilidades', 'personaje', 'inventario'] : ['personaje', 'inventario', 'habilidades']) as Tab[]),
     ...(shop ? ['tienda' as const] : []),
     ...(canTrade ? ['fabricar' as const] : []),
-    'nivel', 'misiones', 'chat',
+    'nivel', 'misiones',
+    // Peleando no: ya hay un mapa, y las pestañas no caben
+    ...(campaign.position && !combatState ? ['mundo' as const] : []),
+    'chat',
   ];
 
   // Si la pestaña abierta desaparece (acaba el combate, cierra la tienda), se vuelve a la ficha
@@ -627,6 +636,12 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         {tab === 'nivel' && <LevelPanel character={character} inCombat={!!myParticipant} token={token} onChanged={onCharacterChanged} />}
         {tab === 'misiones' && (
           <QuestsTab quests={campaign.quests ?? []} itemTemplates={itemTemplates} />
+        )}
+        {tab === 'mundo' && campaign.position && (
+          <div className="space-y-3">
+            <p className="text-parchment-300">Estáis <strong className="text-gold-500 font-normal">{whereText(campaign.position)}</strong>.</p>
+            <WorldMap position={campaign.position} />
+          </div>
         )}
         {tab === 'chat' && (
           <ChatPanel

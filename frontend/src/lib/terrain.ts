@@ -29,6 +29,8 @@ export interface BattleMap {
 export interface SceneMap extends Omit<BattleMap, 'id'> {
   zone: string;
   place: string;
+  /** De dónde sale, si no es el de la escena de una aventura */
+  source?: string;
 }
 
 /** Una región de backend/content/zones.json: qué terreno hay por allí */

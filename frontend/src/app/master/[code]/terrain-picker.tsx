@@ -23,7 +23,7 @@ interface TerrainPickerProps {
 export function TerrainPicker({ rows, onChange, brush, onBrush, resizable = false, floor = '', onFloor, sceneMap }: TerrainPickerProps) {
   const kinds = useCatalog<Terrain>('terrain');
   const ready = useCatalog<BattleMap>('maps').filter((m) => resizable || sameSize(m.rows, rows));
-  const maps = sceneMap ? [{ ...sceneMap, id: 'scene', name: `${sceneMap.name} (el de la escena)` }, ...ready] : ready;
+  const maps = sceneMap ? [{ ...sceneMap, id: 'scene', name: `${sceneMap.name} (${sceneMap.source ? `el de ${sceneMap.source}` : 'el de la escena'})` }, ...ready] : ready;
   const floors = useCatalog<Floor>('floors');
   const bare = resizable ? BARE_MAP : bareMap(rows[0].length, rows.length);
   const chosen = maps.find((m) => m.rows.join() === rows.join());

@@ -25,6 +25,7 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `maps.json` | [Mapas](#mapas-mapsjson) |
 | `floors.json` | [Suelos](#suelos-floorsjson) |
 | `zones.json`, `places.json` | [Mapas generados](#mapas-generados-zonesjson-y-placesjson) |
+| `world.json` | [El mundo](#el-mundo-worldjson) |
 
 Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría, Carisma y Velocidad). Todo personaje parte de 10 en cada uno.
 
@@ -246,7 +247,7 @@ Lo que sueltan los enemigos al ganar. El máster lo reparte después. Un enemigo
 
 ## Aventuras (`adventures.json`)
 
-Historias ya escritas que el máster dirige desde su panel. `levels` son el nivel mínimo y el máximo del grupo (`[4, 6]`), `cast`, los personajes de la historia, y `scenes`, las escenas en orden. Con `players` (`[1, 2]`: mínimo y máximo de jugadores) la aventura va suelta, fuera de las que se juegan seguidas. En cada una solo `title` y `text` son obligatorios.
+Historias ya escritas que el máster dirige desde su panel. `levels` son el nivel mínimo y el máximo del grupo (`[4, 6]`), `cast`, los personajes de la historia, y `scenes`, las escenas en orden. Con `players` (`[1, 2]`: mínimo y máximo de jugadores) la aventura va suelta, fuera de las que se juegan seguidas. `at` (`{ "x": 43, "y": 66 }`) es dónde pasa en el [mapa del mundo](#el-mundo-worldjson). En cada una solo `title` y `text` son obligatorios.
 
 | Campo de la escena | Qué hace |
 | --- | --- |
@@ -335,7 +336,7 @@ Con qué se pinta el suelo del mapa. Solo es dibujo. `color` es el fondo y `acce
 
 ## Mapas generados (`zones.json` y `places.json`)
 
-El máster elige una zona y un sitio, y sale un mapa al azar. La zona pone el terreno que hay por allí; el sitio, el tamaño, las paredes y cuánto se nota la zona. Los dos llevan `name`, `description` y `features`, que se colocan en orden: primero las del sitio y luego las de la zona.
+El máster elige una zona y un sitio, y sale un mapa al azar; si el grupo está en el mapa del mundo, salen de su posición. La zona pone el terreno que hay por allí; el sitio, el tamaño, las paredes y cuánto se nota la zona. Los dos llevan `name`, `description` y `features`, que se colocan en orden: primero las del sitio y luego las de la zona.
 
 | Campo de `places.json` | Qué hace |
 | --- | --- |
@@ -352,6 +353,21 @@ El máster elige una zona y un sitio, y sale un mapa al azar. La zona pone el te
 | `chance` | Con qué probabilidad sale, de 0 a 1 (siempre si falta) |
 
 El generador descarta cada casilla que partiría el mapa, lo llenaría demasiado o dejaría un paso de una sola, así que puede salir algo menos de lo pedido.
+
+## El mundo (`world.json`)
+
+El mapa en el que se coloca al grupo. **Se genera junto con su dibujo**, así que no conviene editarlo a mano: `rows` y los caminos dejarían de coincidir con la imagen. Las distancias van en días a caballo; `x` crece hacia el este e `y`, hacia el sur.
+
+| Campo | Qué es |
+| --- | --- |
+| `width`, `height` | Lo que mide, en días |
+| `territories` | Reinos y regiones: `symbol` (su letra en `rows`), `name`, `people`, `zone` (de `zones.json`: el terreno de sus peleas) y `label` (dónde va su nombre) |
+| `places` | Lugares: `kind` (`capital`, `city` o `village`), `territory`, `x` e `y` |
+| `routes` | Caminos (`road`) y barcos (`sea`) entre dos lugares: `days` y `path`, por dónde van |
+| `seas` | Nombres del mar, con su `angle` |
+| `rows` | De quién es cada casilla, de norte a sur, con `cellsPerDay` por unidad: `12.3a` son doce de mar y tres del territorio `a` |
+
+Todo lo que se escriba aquí es público: nada que los jugadores no deban saber.
 
 ## Equipo inicial (`classes.json`)
 
