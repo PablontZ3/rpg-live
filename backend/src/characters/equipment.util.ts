@@ -28,6 +28,7 @@ export interface EquippedEffects {
   onWeaponHit: { statusId: string; duration: number }[]; // estados que deja el arma al golpear
   lifeSteal: number; // fracción del daño hecho que vuelve como vida
   regeneration: number; // vida que recupera al empezar cada turno
+  isHeavy: boolean; // si lleva puesto algo pesado
 }
 
 /**
@@ -67,7 +68,7 @@ export function resolveEquippedEffects(
     }
   }
 
-  return { stats, armorBonus, equipmentBonus, weaponDamage, weaponRange, onWeaponHit, lifeSteal, regeneration };
+  return { stats, armorBonus, equipmentBonus, weaponDamage, weaponRange, onWeaponHit, lifeSteal, regeneration, isHeavy: equipped.some((i) => !!i.definition.equipable?.heavy) };
 }
 
 /**

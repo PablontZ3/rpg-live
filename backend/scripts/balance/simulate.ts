@@ -6,6 +6,7 @@
  *   npm run balance -- 300 5 novatos (peor equipo y decisiones a medias)
  *   npm run balance -- 300 5 novatos mapas (cada combate en un mapa de content/maps.json, al azar)
  *   npm run balance -- 300 5 novatos generados (cada combate en un mapa generado, de una zona y un sitio al azar)
+ *   npm run balance -- 300 5 novatos generados formacion (los de cuerpo a cuerpo, delante)
  *   npm run balance -- 60 1,3 novatos aventuras (los combates de content/adventures.json, cada uno en su mapa; con `llano`, sin él)
  */
 import { fork } from 'child_process';
@@ -24,10 +25,11 @@ interface Ally { currentHp: number; weaponDamage: string; accuracy: number }
 interface Encounter { name: string; level: number; players: number; enemies: string[]; party?: string[]; allies?: Ally[]; rows?: string[]; propose?: () => string[] }
 interface Result {
   encounter: string; level: number; players: number; map?: string; won: boolean; stalled: boolean; rounds: number; downs: number;
-  heroes: { classId: string; damage: number; healing: number; down: boolean; turns: number; maxHp: number; mpUsed: number }[];
+  heroes: { classId: string; damage: number; healing: number; down: boolean; turns: number; maxHp: number; mpUsed: number; idle: number; early: number }[];
 }
 
 const MAX_ROUNDS = 60;
+const FRONT_LINE = ['warrior', 'paladin', 'barbarian', 'dark_knight', 'monk', 'rogue'];
 type MapSource = 'mapas' | 'generados' | undefined;
 const mapSource = (): MapSource => (['mapas', 'generados'] as const).find((source) => process.argv.includes(source));
 
@@ -68,6 +70,19 @@ async function heroPool(content: ContentService, level: number, perClass: number
   return pool;
 }
 
+/** Los de cuerpo a cuerpo en la tercera columna y los demás en la primera, como se colocaría un grupo que protege a los suyos */
+function formation(heroes: { id: string; classId: string }[], rows = Array(10).fill('.'.repeat(10))) {
+  const taken = new Set<string>();
+  return Object.fromEntries(heroes.flatMap(({ id, classId }) => {
+    const column = FRONT_LINE.includes(classId) ? 2 : 0;
+    const spots = rows.flatMap((row: string, y: number) => (row[column] === '.' && !taken.has(`${column},${y}`) ? [y] : []));
+    if (spots.length === 0) return [];
+    const y = spots.sort((a, b) => Math.abs(a - rows.length / 2) - Math.abs(b - rows.length / 2))[0];
+    taken.add(`${column},${y}`);
+    return [[id, { x: column, y }]];
+  }));
+}
+
 async function fight(content: ContentService, { propose, ...given }: Encounter, pool: Awaited<ReturnType<typeof heroPool>>, casual: boolean, maps: MapSource): Promise<Result> {
   const encounter = { ...given, enemies: propose?.() ?? given.enemies };
   const game: Game = createGame(content);
@@ -79,7 +94,7 @@ async function fight(content: ContentService, { propose, ...given }: Encounter, 
     game.db.insert('character', { ...hero.character, id, name: `${classId}${i}`, ownerId: id });
     hero.inventory.forEach((item, n) => game.db.insert('inventoryItem', { ...item, id: `${id}-item${n}`, characterId: id }));
     hero.skills.forEach((skill, n) => game.db.insert('characterSkill', { ...skill, id: `${id}-skill${n}`, characterId: id }));
-    return { id, classId, damage: 0, healing: 0, spent: 0, turns: 0, maxHp: hero.character.currentHp, mp: hero.character.currentMp };
+    return { id, name: `${classId}${i}`, classId, damage: 0, healing: 0, spent: 0, turns: 0, idle: 0, early: 0, maxHp: hero.character.currentHp, mp: hero.character.currentMp };
   });
   encounter.enemies.forEach((enemyId, i) => {
     game.db.insert('enemyInstance', { id: `enemy${i}`, enemyId, displayName: `${enemyId}${i}`, currentHp: content.findById('enemies', enemyId).hp, isAlive: true, campaignId: 'campaign' });
@@ -90,19 +105,28 @@ async function fight(content: ContentService, { propose, ...given }: Encounter, 
   });
 
   const map = chooseMap(content, maps);
-  const { id: combatId } = await game.lifecycle.startCombat({ campaignId: 'campaign', characterIds: heroes.map((h) => h.id), enemyInstanceIds: encounter.enemies.map((_, i) => `enemy${i}`), npcIds: encounter.allies?.map((_, i) => `npc${i}`), terrain: encounter.rows ?? map?.rows });
+  const { id: combatId } = await game.lifecycle.startCombat({ campaignId: 'campaign', characterIds: heroes.map((h) => h.id), enemyInstanceIds: encounter.enemies.map((_, i) => `enemy${i}`), npcIds: encounter.allies?.map((_, i) => `npc${i}`), terrain: encounter.rows ?? map?.rows, initialPositions: process.argv.includes('formacion') ? formation(heroes, encounter.rows ?? map?.rows) : undefined });
+  // Golpes que recibe cada uno en la primera ronda: si se llega enseguida a los de atrás
+  const countEarly = ({ turnLog = [] }: any) => {
+    for (const { targetName, round, isAlly, hit } of turnLog) {
+      const hero = heroes.find((h) => h.name === targetName);
+      if (hero && !isAlly && hit !== undefined && round === 1) hero.early++;
+    }
+  };
   let state: any = await game.turns.playUntilCharacterTurn(combatId);
+  countEarly(state);
   while (state.status === 'ACTIVE' && state.round <= MAX_ROUNDS) {
     const hero = heroes.find((h) => h.id === state.participants[state.turnIndex].characterId)!;
     hero.turns++;
     await playTurn(game, combatId, () => hero, casual);
     state = await game.turns.endTurn(combatId);
+    countEarly(state);
   }
   const down = (id: string) => game.db.rows('character').find((c) => c.id === id)!.currentHp <= 0;
   return {
     encounter: encounter.name, level: encounter.level, players: heroes.length, map: map?.name, won: state.outcome === 'victory', stalled: state.status === 'ACTIVE',
     rounds: state.round, downs: heroes.filter((h) => down(h.id)).length,
-    heroes: heroes.map((h) => ({ classId: h.classId, damage: h.damage, healing: h.healing, down: down(h.id), turns: h.turns, maxHp: h.maxHp, mpUsed: h.spent / h.mp })),
+    heroes: heroes.map((h) => ({ classId: h.classId, damage: h.damage, healing: h.healing, down: down(h.id), turns: h.turns, maxHp: h.maxHp, mpUsed: h.spent / h.mp, idle: h.idle / Math.max(1, h.turns), early: h.early })),
   };
 }
 
@@ -156,6 +180,8 @@ function report(results: Result[]) {
   table('Daño por turno', (own, id) => mean(mine(own, id).map((h) => h.damage / Math.max(1, h.turns))).toFixed(1));
   table('Curación por turno', (own, id) => mean(mine(own, id).map((h) => h.healing / Math.max(1, h.turns))).toFixed(1));
   table('Veces que cae', (own, id) => percent(mean(mine(own, id).map((h) => +h.down))));
+  table('Turnos sin llegar a nadie', (own, id) => percent(mean(mine(own, id).map((h) => h.idle))));
+  table('Ataques recibidos en la ronda 1', (own, id) => mean(mine(own, id).map((h) => h.early)).toFixed(2));
   table('Vida máxima', (own, id) => mean(mine(own, id).map((h) => h.maxHp)).toFixed(0));
   table('Recurso gastado', (own, id) => percent(mean(mine(own, id).map((h) => h.mpUsed))));
 }

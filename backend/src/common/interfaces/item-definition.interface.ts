@@ -44,6 +44,7 @@ export interface EquipableDefinition {
   onWeaponHit?: { statusId: string; duration: number }[]; // estados que deja al golpear (solo cuenta en mainHand)
   lifeSteal?: number; // fracción del daño hecho que vuelve como vida, en cualquier ranura
   regeneration?: number; // vida que recupera al empezar cada turno de combate, en cualquier ranura
+  heavy?: boolean; // pesado: frena y resta puntería a quien no es de una clase con `heavyArmor`
   weaponCategory?: string; // sword, dagger, bow, staff, shield, etc.
 }
 

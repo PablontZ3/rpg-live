@@ -958,6 +958,14 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
                     <span className="text-gold-400 font-mono">{STAT_LABELS[showDetailModal.data.mainStat] ?? showDetailModal.data.mainStat}</span>
                     <span className="text-parchment-500">Bonus precisión:</span>
                     <span className="text-gold-400 font-mono">+{showDetailModal.data.accuracyBonus}</span>
+                    <span className="text-parchment-500">Armadura pesada:</span>
+                    <span className="text-gold-400 font-mono">{showDetailModal.data.heavyArmor ? 'sin pegas' : 'le estorba'}</span>
+                    {showDetailModal.data.movementBonus > 0 && (
+                      <>
+                        <span className="text-parchment-500">Movimiento:</span>
+                        <span className="text-gold-400 font-mono">+{showDetailModal.data.movementBonus} {showDetailModal.data.movementBonus === 1 ? 'casilla' : 'casillas'}</span>
+                      </>
+                    )}
                   </div>
                   <p className="text-xs text-parchment-500 mt-2">Modificadores de clase:</p>
                   <p className="text-sm font-mono text-arcane-400">{formatStatMods(showDetailModal.data.statModifiers)}</p>

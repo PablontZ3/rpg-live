@@ -80,6 +80,8 @@ export function getItemStats(item: any, statusTemplates: any[] = []): ItemStat[]
   if (item.equipable?.lifeSteal) stats.push({ label: 'Robo de vida', value: `${Math.round(item.equipable.lifeSteal * 100)} %`, type: 'effect' });
   if (item.equipable?.regeneration) stats.push({ label: 'Regenera', value: `${item.equipable.regeneration} de vida por turno`, type: 'effect' });
 
+  if (item.equipable?.heavy) stats.push({ label: 'Peso', value: 'pesado', type: 'effect' });
+
   // 3. Bonus de armadura (defensa física)
   if (item.equipable?.armorBonus) {
     stats.push({

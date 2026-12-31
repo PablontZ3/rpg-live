@@ -197,6 +197,19 @@ export function enemyWeaponDamage(damage: number): string {
   return damage < 4 ? `1d${Math.max(1, damage)}` : `2d${Math.floor(damage / 2)}`;
 }
 
+/** Quien lleva algo pesado (`equipable.heavy`) sin que su clase sepa llevarlo (`heavyArmor`) */
+export const BURDEN = { accuracy: 1, movement: 1 };
+
+/**
+ * Casillas que se mueve por turno: la mitad de la Velocidad, hacia arriba. Con la
+ * Velocidad entera se cruzaba casi cualquier mapa en la primera ronda y ponerse
+ * delante de alguien no servía de nada. `extra`: lo que suma la clase o resta la armadura.
+ */
+export function movementFor(speed: number, extra = 0): number {
+  if (speed <= 0) return 0;
+  return Math.max(1, Math.ceil(speed / 2) + extra);
+}
+
 /** Iniciativa = Velocidad + d20 */
 export function rollInitiative(speed: number, rng: Rng = Math.random): number {
   return speed + rollDie(20, rng);

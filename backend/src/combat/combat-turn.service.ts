@@ -6,7 +6,7 @@ import { EnemyAiService, EnemyTurnSummary } from './enemy-ai.service';
 import { endsAtFirstBlood } from './combat.pvp';
 import { NPC_STATS, combatOutcome, participantHp } from './combat.sides';
 import { Combatant, Field, groundOf, loadField } from './combat.field';
-import { sortByInitiative } from './combat.formulas';
+import { CoreStats, sortByInitiative } from './combat.formulas';
 import { StatusOwner } from './status-effects.util';
 import { CharactersService } from '../characters/characters.service';
 import { ContentService } from '../content/content.service';
@@ -133,8 +133,8 @@ export class CombatTurnService {
   /** Repone sus acciones y aplica sus estados. `canPlay` es false si pierde el turno */
   private async beginTurn(field: Field, current: Combatant, playedByAi: boolean) {
     const { id: combatId, pvp, participants } = field;
-    const equipped = current.character && this.characters.equippedEffects(current.character); // la velocidad y la regeneración, con el equipo puesto
-    await this.startTurn(current, participants, equipped?.stats.spd);
+    const equipped = current.character ? this.characters.equippedEffects(current.character) : undefined; // la velocidad y la regeneración, con el equipo puesto
+    await this.startTurn(current, participants, equipped);
     let hp = participantHp(current);
     let canPlay = hp > 0;
     let ticks: StatusEffectTick[] = [];
@@ -263,13 +263,13 @@ export class CombatTurnService {
   }
 
   /** Repone las acciones y el movimiento, contando los estados que aceleran o frenan */
-  private async startTurn(p: Combatant, participants: Combatant[], equippedSpeed?: number) {
+  private async startTurn(p: Combatant, participants: Combatant[], equipped?: { stats: CoreStats; extraMovement: number }) {
     const traits = combineStatuses(this.statusesOf(p).map((s) => this.content.findById('status_effects', s.statusId)));
-    const speed = equippedSpeed ?? (p.enemy ? this.content.findById('enemies', p.enemy.enemyId).speed : NPC_STATS.spd);
+    const speed = equipped?.stats.spd ?? (p.enemy ? this.content.findById('enemies', p.enemy.enemyId).speed : NPC_STATS.spd);
     const data = {
       usedMainAction: false,
       usedSecondaryAction: false,
-      movementLeft: turnMovement(speed, traits),
+      movementLeft: turnMovement(speed, traits, equipped?.extraMovement),
       damageSinceTurn: 0,
       // En pie otra vez: si vuelve a caer, empieza la cuenta de cero
       ...(participantHp(p) > 0 ? { deathSuccesses: 0, deathFailures: 0 } : {}),

@@ -3,7 +3,7 @@
  * cambia en un combatiente mientras lleva encima uno o varios estados.
  * Todos los campos son opcionales y se combinan entre sí; ver content/README.md.
  */
-import { CoreStats } from './combat.formulas';
+import { CoreStats, movementFor } from './combat.formulas';
 
 export interface StatusApplication {
   statusId: string;
@@ -100,6 +100,6 @@ export function perTurnAmount({ value = 0, maxHpRatio = 0, maxValue = Infinity }
 }
 
 /** Casillas que puede recorrer un combatiente en su turno */
-export function turnMovement(speed: number, traits: StatusTraits): number {
-  return Math.max(0, speed + (traits.stats.spd ?? 0) + traits.movement);
+export function turnMovement(speed: number, traits: StatusTraits, extra = 0): number {
+  return Math.max(0, movementFor(speed + (traits.stats.spd ?? 0), extra) + traits.movement);
 }

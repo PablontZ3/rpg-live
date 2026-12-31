@@ -132,7 +132,7 @@ function writeAction(action: any): NewEntry | null {
 
   if (action.outOfRange) {
     const missing = action.distanceRemaining > 0 ? `: le ${action.distanceRemaining === 1 ? 'falta' : 'faltan'} ${plural(action.distanceRemaining, 'casilla', 'casillas')}` : '';
-    return { tone: 'info', text: `${actor} no llega hasta ${target}${missing}.${walked && ` Se mueve${walked.slice(8)}.`} Conserva su acción.` };
+    return { tone: 'info', text: `${actor} no llega hasta ${target}${missing}.${walked && ` Se mueve${walked.slice(8)}.`} Conserva su acción y puede acercarse en el mapa.` };
   }
   if (action.isSupport) {
     const self = action.actor.participantId === action.target.participantId;

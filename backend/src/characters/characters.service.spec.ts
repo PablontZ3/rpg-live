@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { CharactersService } from './characters.service';
 
 const skills = [
@@ -24,6 +26,33 @@ describe('getAvailableSkillChoices', () => {
   it('una vez aprendida, la única ya no se puede mejorar', async () => {
     const learned = skills.map((s) => ({ skillId: s.id, rank: 1 }));
     expect(await choices(learned)).toEqual({ fireball: true, invoke_xuen: false });
+  });
+});
+
+describe('equippedEffects', () => {
+  const plate = { id: 'i', itemId: null, equippedSlot: 'armor', definition: { name: 'Placas', equipable: { slot: 'armor', armorBonus: 16, heavy: true } } };
+  const wearing = (klass: object, inventory: object[]) => {
+    const service = new CharactersService({} as any, { findById: () => klass } as any, {} as any, {} as any);
+    return service.equippedEffects({ str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, spd: 10, classId: 'x', inventory } as any);
+  };
+
+  it('lo pesado frena a quien no sabe llevarlo, y solo puesto', () => {
+    expect(wearing({}, [plate])).toMatchObject({ isBurdened: true, movement: 4, armorBonus: 16 });
+    expect(wearing({}, [plate, { ...plate, equippedSlot: 'helmet' }])).toMatchObject({ movement: 4 });
+    expect(wearing({}, [{ ...plate, equippedSlot: null }])).toMatchObject({ isBurdened: false, movement: 5 });
+  });
+
+  it('a una clase de armadura pesada no le quita nada', () => {
+    expect(wearing({ heavyArmor: true, movementBonus: 1 }, [plate])).toMatchObject({ isBurdened: false, movement: 6 });
+  });
+});
+
+describe('contenido', () => {
+  const load = (file: string): any[] => JSON.parse(readFileSync(join(__dirname, '../../content', file), 'utf-8'));
+  it('ninguna clase empieza con algo pesado que no sepa llevar', () => {
+    const heavy = new Set(load('items.json').filter((i) => i.equipable?.heavy).map((i) => i.id));
+    expect(heavy.size).toBeGreaterThan(0);
+    for (const { id, heavyArmor, startingItems } of load('classes.json')) if (!heavyArmor) expect([id, startingItems.filter((i: any) => heavy.has(i.itemId))]).toEqual([id, []]);
   });
 });
 

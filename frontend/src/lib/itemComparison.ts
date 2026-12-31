@@ -59,6 +59,15 @@ export function compareWithWorn(def: any, inventory: any[], itemTemplates: any[]
 /** Mejora algo de lo puesto y no empeora nada */
 export const isPureGain = ({ changes }: ItemComparison) => changes.length > 0 && changes.every((c) => c.delta > 0);
 
+/** Lo que pierde quien lleva algo pesado sin que su clase sepa llevarlo — réplica de BURDEN en backend/src/combat/combat.formulas.ts */
+export const BURDEN_TEXT = 'te mueves 1 casilla menos y tienes −1 para acertar';
+
+/** Por qué algo pesado le estorbaría, o null si no pesa o su clase sabe llevarlo */
+export function heavyWarning(def: any, klass: { heavyArmor?: boolean } | undefined): string | null {
+  if (!def?.equipable?.heavy || !klass || klass.heavyArmor) return null;
+  return `Es pesado y tu clase no está hecha a ello: mientras lleves algo pesado, ${BURDEN_TEXT}.`;
+}
+
 /** Por qué un arma le rendiría menos que otra de su clase, o null si le va bien */
 export function weaponWarning(def: any, character: any, klass: { mainStat?: string } | undefined): string | null {
   if (def?.equipable?.slot !== 'mainHand' || !def.equipable.weaponDamage || !klass?.mainStat) return null;

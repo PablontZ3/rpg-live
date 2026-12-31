@@ -116,6 +116,7 @@ async function buyGear({ content, characters, db }: Game, id: string, classId: s
       .findAll('items')
       .filter((item) => item.equipable && item.price && item.price <= Math.min(left, share) && fitsSlot(item, slot))
       .filter((item) => slot !== 'mainHand' || twoHanded || item.equipable.handedness !== 'two')
+      .filter((item) => klass.heavyArmor || !item.equipable.heavy)
       .filter((item) => worth(item) > now)
       .sort((a, b) => worth(b) - worth(a));
     if (options.length === 0) continue;

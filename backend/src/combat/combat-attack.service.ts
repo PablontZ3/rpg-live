@@ -8,6 +8,7 @@ import { CombatLifecycleService, CombatOutcome, NPC_IN_COMBAT } from './combat-l
 import { OpportunityAttackEvent } from './events/opportunity-attack.event';
 import { TerrainHarm, TerrainHarmEvent } from './events/terrain-harm.event';
 import {
+  BURDEN,
   CoreStats,
   CRIT_DAMAGE_MULTIPLIER,
   abilityModifier,
@@ -16,6 +17,7 @@ import {
   enemyWeaponDamage,
   DefenseType,
   magicalDefense,
+  movementFor,
   physicalDefense,
   resolveCritical,
   rollAttack,
@@ -167,7 +169,7 @@ export class CombatAttackService {
         damageSinceTurn: p.damageSinceTurn,
         mp: c.currentMp,
         classId: c.classId,
-        classAccuracyBonus: klass.accuracyBonus ?? 0,
+        classAccuracyBonus: (klass.accuracyBonus ?? 0) - (equipped.isBurdened ? BURDEN.accuracy : 0),
         classMainStat: klass.mainStat,
         weaponDamage: traits.weaponDamage ?? equipped.weaponDamage,
         weaponRange: traits.weaponDamage ? 1 : equipped.weaponRange,
@@ -526,7 +528,7 @@ export class CombatAttackService {
           combat: { connect: { id: combatId } },
           enemy: { create: { enemyId: template.id, displayName, currentHp: template.hp, campaign: { connect: { id: combat.campaignId } } } },
           initiative,
-          movementLeft: template.speed,
+          movementLeft: movementFor(template.speed),
           posX: cell?.x,
           posY: cell?.y,
           isAlly: actor.isParty,

@@ -3,7 +3,9 @@ import { describeTerrain } from './terrain';
 import { sellPrice } from './economy';
 import { slotName } from './equipment';
 import { groupItems, itemGroup } from './itemGroups';
+import { BURDEN_TEXT } from './itemComparison';
 import { getItemStats } from './itemStats';
+import { movementFor } from './stats';
 import { plain } from './search';
 import { rankStats, signed, STAT_NAMES } from './skills';
 import { describeStatus, isHelpful } from './statusText';
@@ -91,6 +93,8 @@ export function buildCompendium(data: CompendiumData): Entry[] {
       { label: 'Vida', text: `${c.baseHp} al empezar y ${c.hpPerLevel} más por nivel; a las dos cosas se les suma tu modificador de CON` },
       { label: c.resourceName, text: `${c.resourceBaseAtLevel1} al empezar, más tu modificador de ${STAT_NAMES[c.resourceStat] ?? c.resourceStat}, y ${c.resourcePerLevel} más por nivel` },
       !!c.accuracyBonus && { label: 'Para acertar', text: `${signed(c.accuracyBonus)} a todas sus tiradas` },
+      { label: 'Movimiento', text: `${movementFor(10, c.movementBonus)} casillas por turno con 10 de Velocidad` },
+      { label: 'Armadura pesada', text: c.heavyArmor ? 'Sabe llevarla' : `No sabe llevarla: si se la pone, ${BURDEN_TEXT}` },
       { label: 'Empieza con', refs: (c.startingItems ?? []).map(itemRef) },
       { label: 'Oro inicial', text: String(c.startingGold ?? 0) },
       ...skillsByLevel(c).map(([label, ids]): Fact => ({
@@ -178,7 +182,7 @@ export function buildCompendium(data: CompendiumData): Entry[] {
         { label: 'Golpe máximo', text: String(e.damage) },
         { label: 'Defensa', text: String(e.defense) },
         { label: 'Puntería', text: signed(e.accuracy ?? 0) },
-        { label: 'Velocidad', text: String(e.speed) },
+        { label: 'Velocidad', text: `${e.speed}: se mueve ${movementFor(e.speed)} ${movementFor(e.speed) === 1 ? 'casilla' : 'casillas'}` },
         !ally && { label: 'Experiencia', text: `${e.xpReward}, a repartir` },
         { label: 'Habilidades', lines: (e.skills ?? []).map((id: string) => find('skills', id)).filter(Boolean).map((s: any) => `${s.name}: ${s.description}`) },
         !ally && { label: 'Puede soltar', refs: (lootOf(e).items ?? []).map((i: any) => ref('todos-los-objetos', 'items', i.itemId, `${Math.round(i.chance * 100)} %`)) },

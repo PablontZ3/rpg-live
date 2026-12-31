@@ -134,7 +134,11 @@ describe('estados', () => {
 
   it('el movimiento nunca es negativo', () => {
     expect(turnMovement(10, combineStatuses([{ modifiers: { movement: -99 } }]))).toBe(0);
-    expect(turnMovement(10, combineStatuses([{ modifiers: { movement: 4, stats: { spd: 1 } } }]))).toBe(15);
+    expect(turnMovement(10, combineStatuses([{ modifiers: { movement: 4, stats: { spd: 1 } } }]))).toBe(10);
+  });
+
+  it('la armadura que estorba cuenta también con estados', () => {
+    expect(turnMovement(10, combineStatuses([{ modifiers: { movement: 2 } }]), -1)).toBe(6);
   });
 });
 
