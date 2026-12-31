@@ -1,12 +1,15 @@
 'use client';
 
 import { ReactNode, useCallback, useEffect, useState } from 'react';
+import { Fold } from '@/components/shared/Fold';
 import { useAction } from '@/hooks/useAction';
 import { api } from '@/lib/api';
 import { localizeName } from '@/lib/stats';
 
 interface PendingLoot {
   combatId: string;
+  isLost: boolean; // no es de una victoria: se lo quitaron al perder
+  owners?: { characterId: string; gold: number }[]; // cuánto era de cada uno
   gold: number;
   items: { itemId: string; quantity: number }[];
 }
@@ -22,6 +25,7 @@ interface LootPanelProps {
   characters: Person[];
   itemTemplates: any[];
   token: string;
+  defeatId?: string | null; // al contar una derrota pueden haber perdido oro
   combatId?: string; // al acabar uno puede haber botín nuevo
   onChanged: () => void;
 }
@@ -29,10 +33,10 @@ interface LootPanelProps {
 type Rest = 'short' | 'long';
 
 /** Botín de cada victoria, hasta que el máster lo reparte. Lo que suelta cada enemigo está en backend/content/loot.json */
-export function LootPanel({ campaignId, characters, itemTemplates, token, combatId, onChanged }: LootPanelProps) {
+export function LootPanel({ campaignId, characters, itemTemplates, token, combatId, defeatId, onChanged }: LootPanelProps) {
   const [pending, setPending] = useState<PendingLoot[]>([]);
   const load = useCallback(() => { api.getLoot(campaignId, token).then((l: any) => setPending(l)).catch(() => {}); }, [campaignId, token]);
-  useEffect(load, [load, combatId]);
+  useEffect(load, [load, combatId, defeatId]);
   const [rest, setRest] = useState<Rest | ''>(''); // se recuerda para la próxima victoria
   const { run, busy, notice, dismiss } = useAction(() => { load(); onChanged(); });
   useEffect(() => { if (combatId) dismiss(); }, [combatId]); // en el botín siguiente, el reparto anterior parecería el suyo
@@ -52,12 +56,23 @@ export function LootPanel({ campaignId, characters, itemTemplates, token, combat
   }
 
   // Fuera de las pestañas: tras ganar se ve sin buscarlo
-  if (pending.length === 0) return <div className="lg:col-span-3 empty:hidden">{notice}</div>;
-  return (
+  const won = pending.filter((loot) => !loot.isLost);
+  const lost = pending.filter((loot) => loot.isLost);
+  const stolen = lost.length > 0 && !combatId && ( // plegado: puede tardar varias sesiones en volver
+    <Fold title={`Lo que les quitaron: ${lost.reduce((sum, loot) => sum + loot.gold, 0)} de oro`} className="lg:col-span-3">
+      <div className="space-y-4">
+        <p className="text-sm text-parchment-500">Devuélveselo cuando lo recuperen en la historia. Sale lo que perdió cada uno, y puedes cambiarlo.</p>
+        {lost.map((loot) => <LootShares key={loot.combatId} loot={loot} characters={characters} itemTemplates={itemTemplates} busy={busy} onShare={(shares) => run(() => api.distributeLoot(campaignId, loot.combatId, shares, token))} />)}
+      </div>
+    </Fold>
+  );
+  if (won.length === 0) return <div className="lg:col-span-3 space-y-3 empty:hidden">{notice}{stolen}</div>;
+  return <>
+    {stolen}
     <section aria-label="Botín por repartir" className="lg:col-span-3 panel p-4 border-gold-500 space-y-3">
       <h2 className="text-gold-500">Botín por repartir</h2>
       {notice}
-      {pending.map((loot) => (
+      {won.map((loot) => (
         <LootShares key={loot.combatId} loot={loot} characters={characters} itemTemplates={itemTemplates} busy={busy} onShare={(shares) => run(() => share(loot, shares))}>
           {!combatId && (
             <label className="flex flex-wrap items-center gap-2 text-parchment-500">Y después
@@ -71,7 +86,7 @@ export function LootPanel({ campaignId, characters, itemTemplates, token, combat
         </LootShares>
       ))}
     </section>
-  );
+  </>;
 }
 
 /** Propone un reparto a partes iguales entre quienes están; el máster lo cambia antes de darlo */
@@ -80,6 +95,7 @@ function LootShares({ loot, characters, itemTemplates, busy, onShare, children }
   const here = characters.filter((c) => c.here);
   const receivers = here.length > 0 ? here : characters;
   const [gold, setGold] = useState<Record<string, string>>(() => {
+    if (loot.owners) return Object.fromEntries(loot.owners.map((o) => [o.characterId, String(o.gold)]));
     const each = Math.floor(loot.gold / (receivers.length || 1));
     return Object.fromEntries(receivers.map((c, i) => [c.id, String(each + (i < loot.gold - each * receivers.length ? 1 : 0))]));
   });
@@ -105,7 +121,7 @@ function LootShares({ loot, characters, itemTemplates, busy, onShare, children }
 
   function share() {
     const forgotten = [...(left > 0 ? [`${left} de oro`] : []), ...units.filter((_, i) => !owners[i]).map((id) => localizeName(itemTemplates, id))];
-    if (forgotten.length > 0 && !confirm(`Nadie se lleva: ${forgotten.join(', ')}. Se perderá. ¿Repartir así?`)) return;
+    if (forgotten.length > 0 && !confirm(`Nadie se lleva: ${forgotten.join(', ')}. Se perderá. ¿${loot.isLost ? 'Devolverlo' : 'Repartir'} así?`)) return;
     onShare(characters.map((c) => ({
       characterId: c.id,
       gold: goldOf(c.id),
@@ -156,8 +172,8 @@ function LootShares({ loot, characters, itemTemplates, busy, onShare, children }
       })}
       {children}
       <div className="flex flex-wrap gap-2">
-        <button onClick={share} disabled={busy || left < 0} className="btn-primary text-sm disabled:opacity-40">Repartir</button>
-        <button onClick={() => confirm('¿Dejar el botín? No se podrá recuperar.') && onShare([])} disabled={busy} className="btn-secondary text-sm disabled:opacity-40">Dejarlo</button>
+        <button onClick={share} disabled={busy || left < 0} className="btn-primary text-sm disabled:opacity-40">{loot.isLost ? 'Devolver' : 'Repartir'}</button>
+        <button onClick={() => confirm(`¿${loot.isLost ? 'Dar ese oro por perdido' : 'Dejar el botín'}? No se podrá recuperar.`) && onShare([])} disabled={busy} className="btn-secondary text-sm disabled:opacity-40">{loot.isLost ? 'Darlo por perdido' : 'Dejarlo'}</button>
       </div>
     </div>
   );

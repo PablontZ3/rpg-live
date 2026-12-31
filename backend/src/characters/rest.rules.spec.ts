@@ -1,4 +1,4 @@
-import { restedVitals } from './rest.rules';
+import { recovered, restedVitals } from './rest.rules';
 
 const max = { hp: 41, mp: 10 };
 
@@ -14,4 +14,8 @@ describe('descansos', () => {
   it('el corto no levanta a un caído', () => {
     expect(restedVitals('short', { hp: 0, mp: 0 }, max)).toEqual({ hp: 0, mp: 5 });
   });
+});
+
+it('al volver en sí tras una derrota nadie pierde vida', () => {
+  expect([recovered(0, 41, 0.25), recovered(30, 41, 0.25)]).toEqual([11, 30]);
 });

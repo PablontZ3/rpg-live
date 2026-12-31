@@ -324,7 +324,7 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
             </p>
             {mapLine}
             <p className="text-xs text-parchment-700">Se elige cuántos y cuáles según quién esté en pie. Después puedes cambiarlo antes de empezar.</p>
-            <p className="text-xs text-parchment-700">Entre un combate y otro, dales un descanso en «Grupo». Si pierden, haz un descanso largo y prepáralo otra vez con menos dificultad, o sigue la historia desde la derrota.</p>
+            <p className="text-xs text-parchment-700">Entre un combate y otro, dales un descanso en «Grupo». Si pierden, arriba te propondremos cómo sigue la historia. Después puedes preparar el combate otra vez, con menos dificultad si quieres.</p>
             {characters.length < FULL_PARTY && !isForFew && <p className="text-xs text-parchment-700">Sois pocos para lo que viene. Los compañeros luchan solos, suben de fuerza con el grupo y salen ya marcados al preparar el combate.</p>}
             {needed.length > 0 && (
               <button disabled={busy} className="btn-secondary text-sm disabled:opacity-40" onClick={() => run(async () => {

@@ -287,6 +287,10 @@ export const api = {
   /** Dejan el viaje a medias, o lo que les había salido al paso */
   endJourney: (campaignId: string, token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/journey`, { method: 'DELETE' }, token),
+  /** Cómo sigue la historia tras una derrota: lo cuenta y lo aplica */
+  resolveDefeat: (campaignId: string, choice: { defeatId: string; text: string; days: number; goldLoss: number }, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/defeat`, { method: 'POST', body: JSON.stringify(choice) }, token),
+  dismissDefeat: (campaignId: string, token: string) => request<{}>(`/campaigns/${campaignId}/defeat`, { method: 'DELETE' }, token),
   /** Los puntos en los que ya han luchado */
   getBattles: (campaignId: string, token: string): Promise<WorldPosition[]> => request(`/campaigns/${campaignId}/battles`, {}, token),
   /** El mapa de pelea de donde está el grupo, siempre el mismo. Sin zona ni sitio, los que tocan ahí */
