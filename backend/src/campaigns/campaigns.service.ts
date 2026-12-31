@@ -30,7 +30,8 @@ import { CreateQuestDto } from './dto/quest.dto';
 import { Spoils, describeSpoils, isEmpty } from '../economy/loot.rules';
 import { lockCharacters } from '../characters/inventory.util';
 import { readProgress } from './adventure.rules';
-import { WorldService } from '../world/world.service';
+import { readPosition } from '../world/world.service';
+import { PlacesService } from './places.service';
 import { withoutPassword } from './campaign.view';
 
 function randomCode(): string {
@@ -53,7 +54,7 @@ export class CampaignsService {
     private readonly access: AccessService,
     private readonly rooms: RoomService,
     private readonly lock: GameLockService,
-    private readonly worlds: WorldService,
+    private readonly places: PlacesService,
   ) {}
 
   // ---------------------------------------------------------------------
@@ -135,6 +136,7 @@ export class CampaignsService {
 
   /** Con la crónica empezada ya no se cambia de mundo: sacaría a la luz, o borraría de él, lo que ya ha pasado */
   private async assertCanChangeWorld(campaignId: string, sharedWorld: boolean) {
+    if (!sharedWorld && (await this.prisma.campaignPlace.count({ where: { campaignId, shared: true } })) > 0) throw new BadRequestException('Compartes lugares del mapa con el mundo público: deja de compartirlos antes de cambiar de mundo.');
     const { _count, ...before } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { sharedWorld: true, _count: { select: { deeds: true, news: true } } } });
     if (before.sharedWorld !== sharedWorld && _count.deeds + _count.news > 0) throw new BadRequestException('Esta campaña ya tiene algo en su crónica: no se puede cambiar de mundo.');
   }
@@ -183,8 +185,9 @@ export class CampaignsService {
       // 8. Eliminar miembros de la campaña
       await tx.campaignMember.deleteMany({ where: { campaignId } });
 
-      // 9. Eliminar la crónica de un mundo privado. En el público, lo que hizo el grupo ya le ha pasado a los demás
+      // 9. Eliminar la crónica de un mundo privado y los lugares sin compartir. En el público, lo que hizo el grupo ya le ha pasado a los demás
       await tx.deed.deleteMany({ where: { campaignId, shared: false } });
+      await tx.campaignPlace.deleteMany({ where: { campaignId, shared: false } });
 
       // 10. Finalmente, eliminar la campaña
       await tx.campaign.delete({ where: { id: campaignId } });
@@ -598,8 +601,10 @@ export class CampaignsService {
       return { ...m, character: { ...m.character, maxHp: hp, maxMp: mp, modifiers: this.characters.modifiers(m.character) } };
     });
     const { _count, ...rest } = withoutPassword(campaign);
+    const { world, key: placesKey } = await this.places.seenBy(campaign);
+    const at = readPosition(campaign);
     // Con cuánto hay en la crónica, la pantalla sabe si enseñarla y cuándo volver a pedirla (ChronicleService)
-    return { ...rest, position: this.worlds.whereabouts(campaign), chronicleSize: _count.deeds + _count.news, members };
+    return { ...rest, position: at && world.describe(at), placesKey, chronicleSize: _count.deeds + _count.news, members };
   }
 
   /**

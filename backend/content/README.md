@@ -364,7 +364,7 @@ El mapa en el que se coloca al grupo. **Se genera junto con su dibujo**, así qu
 | --- | --- |
 | `width`, `height` | Lo que mide, en días |
 | `territories` | Reinos y regiones: `symbol` (su letra en `rows`), `name`, `people`, `zone` (de `zones.json`: el terreno de sus peleas) y `label` (dónde va su nombre) |
-| `places` | Lugares: `kind` (`capital`, `city` o `village`), `territory`, `x` e `y` |
+| `places` | Lugares: `kind` (`capital`, `city`, `village`, `hamlet`, `inn`, `tower`, `ruin` o `site`), `territory`, `x`, `y` y, si se quiere, `text`: qué tiene de particular, en una frase. `name` y `text` sí se pueden cambiar a mano; el `id`, no: puede estar en la crónica de alguna partida |
 | `routes` | Caminos (`road`) y barcos (`sea`) entre dos lugares: `days` y `path`, por dónde van |
 | `seas` | Nombres del mar, con su `angle` |
 | `rows` | De quién es cada casilla, de norte a sur, con `cellsPerDay` por unidad: `12.3a` son doce de mar y tres del territorio `a` |

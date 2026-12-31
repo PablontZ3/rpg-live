@@ -25,7 +25,7 @@ function setUp(at: { x: number; y: number } | null, { fighting = false } = {}) {
   };
   const access: any = { assertMaster: async () => ({ code: 'X' }), assertNotFinished: async () => undefined };
   const lock: any = { campaign: (_id: string, action: () => unknown) => action() };
-  const service = new PositionService(prisma, content, new WorldService(content), access, lock, { emit: jest.fn() } as any);
+  const service = new PositionService(prisma, content, new WorldService(content), { worldOf: async () => world } as any, access, lock, { emit: jest.fn() } as any);
   return { service, campaign, combats, told };
 }
 

@@ -1,20 +1,27 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import { Fold } from '@/components/shared/Fold';
 import { SearchBox } from '@/components/shared/SearchBox';
 import { WorldMap } from '@/components/shared/WorldMap';
 import { useAction } from '@/hooks/useAction';
-import { useCatalog } from '@/hooks/useCatalog';
+import { useWorld } from '@/hooks/usePlaces';
 import { api } from '@/lib/api';
+import { canDiscard } from '@/lib/discard';
 import { matches } from '@/lib/search';
 import { Journey, Whereabouts, WorldPosition } from '@/lib/types';
-import { LEVELS, PLACE_KINDS, Point, WorldData, pointAfter, whereText } from '@/lib/world';
+import { LEVELS, OwnPlace, PLACE_KINDS, Point, pointAfter, whereText } from '@/lib/world';
+import { PlaceDraft, PlaceForm } from './place-form';
 
 interface WorldPanelProps {
   campaignId: string;
   position: Whereabouts | null;
   /** Por qué ahora no se puede mover al grupo, o null */
   blocked: string | null;
+  /** Los que han puesto los másteres y ve esta campaña */
+  places: OwnPlace[];
+  isShared: boolean;
+  finished: boolean;
   token: string;
   onChanged: () => void;
 }
@@ -23,8 +30,9 @@ const FOUND = 6;
 const choice = (on: boolean) => `px-3 py-2 rounded-sm border text-sm disabled:opacity-40 ${on ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-600 text-parchment-300 hover:border-stone-500'}`;
 
 /** El mapa del mundo del máster: dónde está el grupo, adónde va y cuánto tarda */
-export function WorldPanel({ campaignId, position, blocked, token, onChanged }: WorldPanelProps) {
-  const [world] = useCatalog<WorldData>('world');
+export function WorldPanel({ campaignId, position, blocked, places, isShared, finished, token, onChanged }: WorldPanelProps) {
+  const world = useWorld(places);
+  const [draft, setDraft] = useState<PlaceDraft | null>(null);
   const [query, setQuery] = useState('');
   const [target, setTarget] = useState<Point | null>(null);
   const [onFoot, setOnFoot] = useState(false);
@@ -61,7 +69,25 @@ export function WorldPanel({ campaignId, position, blocked, token, onChanged }: 
   const journey = seen?.journey && seen.journey.days >= 0.05 ? seen.journey : null;
   const route = useMemo(() => journey && { path: journey.path, stop: stopAfter === null ? undefined : pointAfter(journey, stopAfter) }, [journey, stopAfter]);
   const longest = journey ? Math.ceil(journey.days) : 0;
+  const mine = places.filter((p) => p.isOwn);
+  const put = seen?.target.placeId ? places.find((p) => p.id === seen.target.placeId) : undefined; // si lo que se mira lo puso un máster
   const isHere = !!seen && !!position && seen.target.x === position.x && seen.target.y === position.y;
+
+  /** Mirar otro punto cierra el lugar a medio escribir */
+  function look(at: Point | null) {
+    if (draft && !canDiscard(!!draft.name.trim() || !!draft.text.trim())) return;
+    setDraft(null);
+    setTarget(at);
+  }
+
+  function savePlace(shared: boolean) {
+    if (!draft || !target) return;
+    run(async () => {
+      const result = await api.savePlace(campaignId, { ...draft, ...target, shared }, token);
+      setDraft(null);
+      return result;
+    });
+  }
 
   return (
     <div className="space-y-3">
@@ -77,7 +103,7 @@ export function WorldPanel({ campaignId, position, blocked, token, onChanged }: 
           <ul className="flex flex-wrap gap-2">
             {found.map(({ key, name, detail, at }) => (
               <li key={key}>
-                <button type="button" onClick={() => { setTarget(at); setQuery(''); }} className="text-left px-3 py-2 rounded-sm border border-stone-600 text-sm text-parchment-300 hover:border-gold-500">
+                <button type="button" onClick={() => { look(at); setQuery(''); }} className="text-left px-3 py-2 rounded-sm border border-stone-600 text-sm text-parchment-300 hover:border-gold-500">
                   {name}<span className="block text-xs text-parchment-700">{detail}</span>
                 </button>
               </li>
@@ -87,14 +113,19 @@ export function WorldPanel({ campaignId, position, blocked, token, onChanged }: 
         )}
       </div>
 
-      <WorldMap position={position} target={target} route={route} battles={battles} onPick={setTarget} />
+      <WorldMap position={position} target={target} route={route} battles={battles} places={places} onPick={look} />
 
       {error && <p role="alert" className="text-sm text-ember-400">{error}</p>}
       {target && seen && (
         <div data-tour="world-target" className="border border-stone-600 rounded-sm p-3 space-y-3">
           <div className="flex items-start gap-3">
-            <p className="text-parchment-100 mr-auto first-letter:uppercase">{seen.target.text}</p>
-            <button type="button" onClick={() => setTarget(null)} aria-label="Quitar la marca" className="text-xl leading-none text-parchment-700 hover:text-parchment-300">×</button>
+            <div className="mr-auto">
+              <p className="text-parchment-100 first-letter:uppercase">{seen.target.text}</p>
+              {seen.target.about && <p className="text-sm text-parchment-300">{seen.target.about}</p>}
+              {put && !put.isOwn && <p className="text-xs text-parchment-500">Lo ha puesto otra partida del mundo público.</p>}
+              {put?.isOwn && <p className="text-xs text-parchment-500">{put.shared ? 'Es vuestro, y lo ven las demás partidas del mundo público.' : 'Es vuestro, y solo se ve en esta partida.'}</p>}
+            </div>
+            <button type="button" onClick={() => look(null)} aria-label="Quitar la marca" className="text-xl leading-none text-parchment-700 hover:text-parchment-300">×</button>
           </div>
           {isHere && <p className="text-sm text-parchment-500">El grupo ya está ahí.</p>}
           {position && !isHere && (
@@ -121,7 +152,31 @@ export function WorldPanel({ campaignId, position, blocked, token, onChanged }: 
             </div>
           )}
           {journey && <p className="text-xs text-parchment-700">Al viajar, los jugadores lo leen en la narración. Al colocarlos, no.</p>}
+          {!draft && !finished && !seen.target.placeId && seen.target.territory && (
+            <button type="button" onClick={() => setDraft({ name: '', kind: 'village', text: '' })} className="btn-secondary text-sm">Poner un lugar aquí</button>
+          )}
+          {!draft && !finished && put?.isOwn && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => setDraft({ id: put.id, name: put.name, kind: put.kind, text: put.text ?? '' })} className="btn-secondary text-sm">Cambiar este lugar</button>
+              <button type="button" disabled={busy} onClick={() => confirm(`¿Quitar ${put.name} del mapa?${put.shared ? ' También desaparecerá del de las demás partidas.' : ''}`) && run(() => api.removePlace(campaignId, put.id, token))} className="text-sm text-parchment-700 hover:text-ember-400 disabled:opacity-40">Quitarlo</button>
+            </div>
+          )}
+          {draft && <PlaceForm draft={draft} onDraft={setDraft} isShared={isShared} busy={busy} onSave={savePlace} onCancel={() => setDraft(null)} />}
         </div>
+      )}
+
+      {mine.length > 0 && (
+        <Fold title="Vuestros lugares" count={mine.length}>
+          <ul className="flex flex-wrap gap-2">
+            {mine.map((p) => (
+              <li key={p.id}>
+                <button type="button" onClick={() => look({ x: p.x, y: p.y })} className="text-left px-3 py-2 rounded-sm border border-stone-600 text-sm text-parchment-300 hover:border-gold-500">
+                  {p.name}<span className="block text-xs text-parchment-700">{PLACE_KINDS[p.kind]}{p.shared && ', compartido'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Fold>
       )}
 
       {position && (

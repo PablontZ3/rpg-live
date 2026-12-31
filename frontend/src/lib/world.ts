@@ -6,9 +6,14 @@ export interface Point { x: number; y: number }
 export interface WorldPlace extends Point {
   id: string;
   name: string;
-  kind: 'capital' | 'city' | 'village';
+  kind: 'capital' | 'city' | 'village' | 'hamlet' | 'inn' | 'tower' | 'ruin' | 'site';
   territory: string;
+  /** Qué tiene de particular */
+  text?: string;
 }
+
+/** Un lugar que ha puesto un máster: el de esta campaña (`isOwn`) o uno que comparte otro */
+export interface OwnPlace extends WorldPlace { isOwn: boolean; shared: boolean }
 
 /** Lo que dibuja la web de backend/content/world.json. Una unidad del mapa es un día a caballo */
 export interface WorldData {
@@ -26,7 +31,11 @@ export interface WorldData {
   rows: string[];
 }
 
-export const PLACE_KINDS: Record<WorldPlace['kind'], string> = { capital: 'capital', city: 'ciudad', village: 'pueblo' };
+export const PLACE_KINDS: Record<WorldPlace['kind'], string> = {
+  capital: 'capital', city: 'ciudad', village: 'pueblo', hamlet: 'aldea', inn: 'posada', tower: 'torre', ruin: 'ruina', site: 'lugar',
+};
+/** Los que puede poner un máster: cada territorio ya tiene su capital */
+export const OWN_KINDS: WorldPlace['kind'][] = ['village', 'hamlet', 'inn', 'tower', 'ruin', 'city', 'site'];
 
 export const LEVELS = [
   { z: 0, name: 'Superficie' },

@@ -1,3 +1,4 @@
+import { OwnPlace } from './world';
 import { Account, AdventureProgress, CharacterStyle, AuthPayload, ChatMessage, Chronicle, DeedDraft, DiceRollResult, GameEvent, Journey, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, StartingState, Whereabouts, WorldPosition } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
@@ -288,6 +289,13 @@ export const api = {
   /** El mapa de pelea de donde está el grupo, siempre el mismo. Sin zona ni sitio, los que tocan ahí */
   getBattlefield: (campaignId: string, token: string, site?: { zone: string; place: string }): Promise<{ zone: string; place: string; rows: string[]; floor: string | null; isKnown: boolean }> =>
     request(`/campaigns/${campaignId}/battlefield${site ? `?${new URLSearchParams(site)}` : ''}`, {}, token),
+  /** Los lugares que han puesto los másteres y ve esta campaña */
+  getPlaces: (campaignId: string, token: string): Promise<OwnPlace[]> => request(`/campaigns/${campaignId}/places`, {}, token),
+  /** Con `id`, cambia uno que ya está; de sitio no se mueve */
+  savePlace: (campaignId: string, { id, ...place }: { id?: string; name: string; kind: string; text: string; x: number; y: number; shared: boolean }, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/places${id ? `/${id}` : ''}`, { method: id ? 'PUT' : 'POST', body: JSON.stringify(place) }, token),
+  removePlace: (campaignId: string, placeId: string, token: string) =>
+    request<{ message: string }>(`/campaigns/${campaignId}/places/${placeId}`, { method: 'DELETE' }, token),
   getChronicle: (campaignId: string, token: string): Promise<Chronicle> => request(`/campaigns/${campaignId}/chronicle`, {}, token),
   recordDeed: (campaignId: string, deed: DeedDraft, token: string) =>
     request<{ message: string }>(`/campaigns/${campaignId}/deeds`, { method: 'POST', body: JSON.stringify(deed) }, token),

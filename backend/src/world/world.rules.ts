@@ -4,7 +4,11 @@
  * content/world.json. Una unidad del mapa es un día a caballo; `x` crece hacia
  * el este e `y`, hacia el sur. La altura va aparte.
  */
-export type PlaceKind = 'capital' | 'city' | 'village';
+export const PLACE_KINDS = ['capital', 'city', 'village', 'hamlet', 'inn', 'tower', 'ruin', 'site'] as const;
+export type PlaceKind = (typeof PLACE_KINDS)[number];
+
+/** Con qué sitio de places.json se pelea en cada tipo de lugar; en los demás, en la calle */
+const SITES: Partial<Record<PlaceKind, string>> = { inn: 'house', tower: 'house', ruin: 'dungeon', site: 'clearing' };
 
 export interface Territory {
   id: string;
@@ -25,6 +29,8 @@ export interface WorldPlace {
   territory: string;
   x: number;
   y: number;
+  /** Qué tiene de particular, en una frase */
+  text?: string;
 }
 
 export interface Route {
@@ -68,6 +74,8 @@ export interface Journey {
 export interface Whereabouts extends Position {
   /** El lugar en el que se está justo, o null */
   placeId: string | null;
+  /** Qué tiene de particular ese lugar, o null */
+  about: string | null;
   territory: string | null;
   /** «Valtor (Valtoria)» o «a 2 días de Valtor, en el camino a Arcos (Valtoria)» */
   text: string;
@@ -110,12 +118,20 @@ export class World {
   private readonly bySymbol: Map<string, Territory>;
   private readonly byId: Map<string, Territory>;
   private readonly placeIndex: Map<string, number>;
+  /** Los lugares a los que llega un camino o un barco. Una aldea que solo está al lado de uno no cuenta */
+  private readonly linked: Set<string>;
 
-  constructor(readonly data: WorldData) {
-    this.rows = data.rows.map(unpack);
+  constructor(readonly data: WorldData, rows?: string[]) {
+    this.rows = rows ?? data.rows.map(unpack);
     this.bySymbol = new Map(data.territories.map((t) => [t.symbol, t]));
     this.byId = new Map(data.territories.map((t) => [t.id, t]));
     this.placeIndex = new Map(data.places.map((p, i) => [p.id, i]));
+    this.linked = new Set(data.routes.flatMap((r) => [r.from, r.to]));
+  }
+
+  /** El mismo mundo con más lugares: los que han puesto los másteres */
+  with(places: WorldPlace[]): World {
+    return places.length === 0 ? this : new World({ ...this.data, places: [...this.data.places, ...places] }, this.rows);
   }
 
   has({ x, y }: Point): boolean {
@@ -133,7 +149,7 @@ export class World {
     return near && gap(near, at) <= AT_PLACE ? near : null;
   }
 
-  private nearest(at: Point): WorldPlace | null {
+  nearest(at: Point): WorldPlace | null {
     return this.data.places.reduce<WorldPlace | null>((best, p) => (!best || gap(p, at) < gap(best, at) ? p : best), null);
   }
 
@@ -186,10 +202,11 @@ export class World {
     return {
       ...at,
       placeId: place?.id ?? null,
+      about: place?.text ?? null,
       territory: territory?.name ?? null,
       text: where + level,
       zone: at.z < 0 ? 'underground' : territory?.zone ?? 'coast',
-      site: at.z < 0 ? 'cave' : at.z > 0 ? 'house' : place ? 'street' : road && land ? 'clearing' : 'open_field',
+      site: at.z < 0 ? 'cave' : at.z > 0 ? 'house' : place ? SITES[place.kind] ?? 'street' : road && land ? 'clearing' : 'open_field',
     };
   }
 
@@ -232,14 +249,20 @@ export class World {
       if (spot.route.by === 'sea') return null; // un barco no recoge a nadie a medio camino
       return this.lineOfTravel(at, spot.at) === 'field' ? { days: this.straight(at, spot.at, 'field'), by: 'field' as Means } : null;
     };
+    // El lugar en el que se está, si de él sale algún camino. Desde los demás se va como desde un punto cualquiera
+    const crossroads = (at: Point) => {
+      const place = this.placeAt(at);
+      return place && this.linked.has(place.id) ? place : null;
+    };
     [start, end].forEach((at, i) => {
       const node = [FROM, TO][i];
-      const place = this.placeAt(at);
+      const place = crossroads(at);
       if (place) {
         link(node, this.placeIndex.get(place.id)!, 0, 'road', [at, place]);
         return;
       }
       places.forEach((p, index) => {
+        if (!this.linked.has(p.id)) return;
         const by = this.lineOfTravel(at, p);
         if (by) link(node, index, this.straight(at, p, by), by, [at, p]);
       });
@@ -253,7 +276,7 @@ export class World {
         link(join, this.placeIndex.get(spot.route.to)!, (1 - spot.share) * spot.route.days, spot.route.by, [spot.at, ...points.slice(spot.segment + 1)]);
       }
     });
-    if (!this.placeAt(start) || !this.placeAt(end)) {
+    if (!crossroads(start) || !crossroads(end)) {
       const by = this.lineOfTravel(start, end);
       if (by) link(FROM, TO, this.straight(start, end, by), by, [start, end]);
       // Los dos en el mismo camino: sin ir hasta una punta y volver
@@ -345,6 +368,7 @@ export function worldProblems(worlds: WorldData[], zoneIds: string[]): string[] 
       ...(territories.size < data.territories.length || symbols.size <= data.territories.length ? ['hay territorios con el mismo id o la misma letra'] : []),
       ...(places.size < data.places.length ? ['hay lugares con el mismo id'] : []),
       ...data.territories.filter((t) => !zoneIds.includes(t.zone)).map((t) => `"${t.id}": no existe la zona "${t.zone}"`),
+      ...data.places.filter((p) => !PLACE_KINDS.includes(p.kind)).map((p) => `"${p.id}": \`kind\` tiene que ser uno de ${PLACE_KINDS.join(', ')}`),
       ...data.places.filter((p) => !territories.has(p.territory)).map((p) => `"${p.id}": no existe el territorio "${p.territory}"`),
       ...data.places.filter((p) => !world.has(p) || !world.territoryAt(p)).map((p) => `"${p.id}" no está en tierra`),
       ...data.routes.filter((r) => !places.has(r.from) || !places.has(r.to) || !(r.days > 0) || r.path.length < 2).map((r) => `la ruta de "${r.from}" a "${r.to}" está mal`),

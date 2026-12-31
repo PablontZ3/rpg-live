@@ -113,6 +113,7 @@ export interface WorldPosition { x: number; y: number; z: number }
 /** Lo que hay donde está el grupo. Lo calcula el servidor (backend/src/world/world.rules.ts) */
 export interface Whereabouts extends WorldPosition {
   placeId: string | null;
+  about: string | null; // qué tiene de particular ese lugar
   territory: string | null;
   text: string;
   zone: string; // de zones.json
@@ -140,6 +141,7 @@ export interface Campaign {
   members: CampaignMember[];
   position: Whereabouts | null; // dónde está el grupo en el mapa del mundo
   sharedWorld: boolean; // en el mundo público, con las hazañas de los demás grupos
+  placesKey: string; // al cambiar, hay que volver a pedir los lugares de los másteres
   chronicleSize: number; // hazañas propias y noticias contadas
 }
 

@@ -399,7 +399,9 @@ export const GUIDE: GuideChapter[] = [
         title: 'El mapa del mundo',
         list: [
           'En «Mundo», busca una ciudad por su nombre o toca un punto del mapa, y pulsa «Colocar aquí». Los jugadores verán dónde están en su pestaña «mundo».',
-          'Se arrastra y se amplía con el ratón o con dos dedos. De lejos se ven los reinos; de cerca, las ciudades, los pueblos y los caminos.',
+          'Se arrastra y se amplía con el ratón o con dos dedos. De lejos se ven los reinos; más cerca, las ciudades y los caminos, y de cerca, los pueblos, las aldeas, las posadas, las torres y las ruinas.',
+          'Para poner un lugar vuestro, toca un punto en tierra y pulsa «Poner un lugar aquí»: nombre, qué es y qué tiene de particular. Sale en verde azulado, y lo cambias o lo quitas tocándolo.',
+          'En el mundo público eliges si ese lugar es «Solo en esta partida» o si quieres «Compartirlo con todos»: entonces sale en el mapa de las demás partidas, sin decir de quién es.',
           'Para viajar, elige el destino: ves la ruta y cuántos días tardan a caballo o a pie, con los barcos que haga falta coger. Con la barra los dejas a medio camino. El viaje sale en la narración.',
           '«Colocar ahí sin viajar» los pone en el sitio sin contarlo.',
           'Debajo eliges si están en la superficie, bajo tierra o en un piso alto. Cambia el mapa de sus peleas.',

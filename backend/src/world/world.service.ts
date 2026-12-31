@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ContentService } from '../content/content.service';
-import { Position, Whereabouts, World, battleSeed } from './world.rules';
+import { Position, World, battleSeed } from './world.rules';
 
 /** Las columnas con la posición, iguales en `Campaign` y en `Combat` */
 export interface StoredPosition { worldX: number | null; worldY: number | null; worldZ: number }
@@ -20,12 +20,6 @@ export class WorldService {
     const [data] = this.content.findAll('world');
     if (this.built?.data !== data) this.built = new World(data);
     return this.built!;
-  }
-
-  /** null = el máster no ha puesto al grupo en el mapa */
-  whereabouts(row: StoredPosition): Whereabouts | null {
-    const at = readPosition(row);
-    return at && this.world.describe(at);
   }
 
   battleSeed(at: Position): string {

@@ -70,6 +70,33 @@ describe('el mundo', () => {
     expect(world.along(trip, trip.days + 5)).toEqual({ x: at('Sahira').x, y: at('Sahira').y });
   });
 
+  it('a los pueblos se llega, y se tarda lo mismo a la ida que a la vuelta', () => {
+    const small = data.places.filter((p: any) => p.text);
+    expect(small.length).toBeGreaterThan(80);
+    for (const place of small) {
+      const [there, back] = [world.journey(at('Valtor'), place), world.journey(place, at('Valtor'))];
+      expect({ id: place.id, days: there?.days.toFixed(3) }).toEqual({ id: place.id, days: back?.days.toFixed(3) });
+    }
+    // Parar en uno del camino no alarga el viaje
+    const [first, second] = [world.journey(at('Muralla'), at('Veteranos'))!, world.journey(at('Veteranos'), at('Castra'))!];
+    expect(first.days + second.days).toBeCloseTo(world.journey(at('Muralla'), at('Castra'))!.days);
+  });
+
+  it('cada territorio tiene pueblos, y ninguno se confunde con el de al lado', () => {
+    for (const t of data.territories) expect({ id: t.id, enough: data.places.filter((p: any) => p.territory === t.id && p.text).length >= 3 }).toEqual({ id: t.id, enough: true });
+    for (const place of data.places) expect(world.describe({ ...place, z: 0 }).placeId).toBe(place.id);
+    expect(world.describe({ ...at('El Peaje'), z: 0 })).toMatchObject({ site: 'house', about: expect.stringContaining('Cobran') });
+  });
+
+  it('con los lugares de un máster, el resto del mundo no cambia', () => {
+    const mine = { id: 'mio', name: 'Aldea Mía', kind: 'hamlet' as const, territory: 'valtoria', x: 47, y: 70, text: 'Es nuestra.' };
+    const ours = world.with([mine]);
+    expect(ours.describe(ground(47.2, 70))).toMatchObject({ placeId: 'mio', x: 47, y: 70, text: 'Aldea Mía (Valtoria)', about: 'Es nuestra.' });
+    expect(world.describe(ground(47.2, 70)).placeId).toBeNull();
+    expect(ours.journey(at('Valtor'), mine)!.days).toBeCloseTo(world.journey(at('Valtor'), mine)!.days);
+    expect(ours.journey(at('Valtor'), at('Sahira'))!.days).toBe(world.journey(at('Valtor'), at('Sahira'))!.days);
+  });
+
   it('dice los días', () => {
     expect([0.3, 1.2, 13.6].map(daysText)).toEqual(['menos de un día', '1 día', '14 días']);
   });

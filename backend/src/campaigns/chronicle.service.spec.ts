@@ -50,7 +50,7 @@ function setUp() {
     assertNotFinished: async () => undefined,
   };
   const lock: any = { chronicle: (_id: string, action: () => unknown) => action() };
-  const service = new ChronicleService(prisma, content, new WorldService(content), access, lock, { emit: jest.fn() } as any);
+  const service = new ChronicleService(prisma, content, { worldOf: async () => new WorldService(content).world } as any, access, lock, { emit: jest.fn() } as any);
   const kill = (campaign: string, extra: object = {}) => service.record(campaign, `m${campaign}`, { text: 'El rey ha muerto en su trono', subjectId: 'figure:rodrik', outcomeId: 'dies', characterIds: [`c${campaign}`], ...extra });
   return { service, campaigns, deeds, told, kill };
 }

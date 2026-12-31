@@ -6,15 +6,18 @@ import { SearchBox } from '@/components/shared/SearchBox';
 import { LoadingText } from '@/components/shared/Working';
 import { useAction } from '@/hooks/useAction';
 import { useCatalog } from '@/hooks/useCatalog';
+import { useWorld } from '@/hooks/usePlaces';
 import { api } from '@/lib/api';
 import { canDiscard } from '@/lib/discard';
 import { matches } from '@/lib/search';
 import { Adventure, Character, Chronicle, ChronicleEntry, SubjectKind, Whereabouts } from '@/lib/types';
-import { PLACE_KINDS, WorldData, whereText } from '@/lib/world';
+import { OwnPlace, PLACE_KINDS, whereText } from '@/lib/world';
 
 interface ChroniclePanelProps {
   campaignId: string;
   isShared: boolean;
+  /** Los que han puesto los másteres: también les pueden pasar cosas */
+  places: OwnPlace[];
   chronicle: Chronicle | null;
   error: string | null;
   position: Whereabouts | null;
@@ -33,6 +36,8 @@ interface Draft { subject: Subject | null; outcomeId: string; text: string; plac
 const KINDS: { kind: SubjectKind; name: string }[] = [
   { kind: 'person', name: 'Una persona' }, { kind: 'group', name: 'Un grupo' }, { kind: 'place', name: 'Un lugar' }, { kind: 'thing', name: 'Una cosa' },
 ];
+const isCity = (kind: string) => kind === 'capital' || kind === 'city';
+const PLACE_GROUPS = [{ label: 'Ciudades', has: isCity }, { label: 'Pueblos y otros sitios', has: (kind: string) => !isCity(kind) }];
 const FOUND = 8;
 const MAX_DEED = 400;
 const field = 'w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm';
@@ -40,7 +45,7 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 const waitText = (hours: number) => (hours <= 1 ? 'Os llega en menos de una hora' : hours < 48 ? `Os llega en unas ${hours} horas` : `Os llega en unos ${Math.round(hours / 24)} días`);
 
 /** Lo que cambia en el mundo: apuntar lo que hace el grupo y contar lo que hacen los demás */
-export function ChroniclePanel({ campaignId, isShared, chronicle, error, position, characters, quests, finished, token, onChanged }: ChroniclePanelProps) {
+export function ChroniclePanel({ campaignId, isShared, places, chronicle, error, position, characters, quests, finished, token, onChanged }: ChroniclePanelProps) {
   const adventures = useCatalog<Adventure>('adventures');
   const outcomes = useCatalog<Outcome>('outcomes');
   const { run, busy, notice } = useAction(onChanged);
@@ -93,6 +98,7 @@ export function ChroniclePanel({ campaignId, isShared, chronicle, error, positio
             onDraft={setDraft}
             outcomes={outcomes}
             world={world}
+            places={places}
             position={position}
             characters={characters}
             busy={busy}
@@ -173,6 +179,7 @@ interface DeedFormProps {
   onDraft: (draft: Draft) => void;
   outcomes: Outcome[];
   world: ChronicleEntry[];
+  places: OwnPlace[];
   position: Whereabouts | null;
   characters: Character[];
   busy: boolean;
@@ -180,9 +187,9 @@ interface DeedFormProps {
   onSave: (deed: Parameters<typeof api.recordDeed>[1]) => void;
 }
 
-function DeedForm({ draft, onDraft, outcomes, world: chronicled, position, characters, busy, onCancel, onSave }: DeedFormProps) {
+function DeedForm({ draft, onDraft, outcomes, world: chronicled, places, position, characters, busy, onCancel, onSave }: DeedFormProps) {
   const figures = useCatalog<Figure>('figures');
-  const [map] = useCatalog<WorldData>('world');
+  const map = useWorld(places);
   const [query, setQuery] = useState('');
   const set = (change: Partial<Draft>) => onDraft({ ...draft, ...change });
 
@@ -263,7 +270,11 @@ function DeedForm({ draft, onDraft, outcomes, world: chronicled, position, chara
         <span>Dónde</span>
         <select value={draft.placeId} onChange={(e) => set({ placeId: e.target.value })} className={`${field} text-parchment-100`}>
           <option value="">{subject?.id && subject.kind === 'place' ? `En ${subject.name}` : position ? `Donde está el grupo: ${whereText(position)}` : 'Donde vive a quien le pasa, si se sabe'}</option>
-          {[...(map?.places ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          {PLACE_GROUPS.map(({ label, has }) => (
+            <optgroup key={label} label={label}>
+              {(map?.places ?? []).filter((p) => has(p.kind)).sort((a, b) => a.name.localeCompare(b.name)).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </optgroup>
+          ))}
         </select>
       </label>
 
