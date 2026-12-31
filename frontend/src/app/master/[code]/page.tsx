@@ -1659,7 +1659,7 @@ function EventLogItem({ event, members, itemTemplates, token, onResolve, onCance
   return (
     <li className="border-l-2 border-stone-700 pl-3">
       <p className="text-parchment-300 text-sm">{event.text}</p>
-      {recipients && <p className="text-xs text-parchment-700">Solo para {recipients}</p>}
+      {(recipients || event.type === 'SYSTEM') && <p className="text-xs text-parchment-700">Solo para {recipients ?? 'ti'}</p>}
       {event.resolution && <p className="text-xs text-arcane-400 mt-1">Resuelto: {event.resolution}</p>}
       {event.cancelled && <p className="text-xs text-parchment-700 mt-1">Cancelada</p>}
       {isPending && (

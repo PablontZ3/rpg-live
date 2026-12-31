@@ -19,6 +19,7 @@ export interface BranchDeed {
   subjectName: string;
   outcomeId: string;
   rulesId: string | null;
+  ruledId?: string | null;
   branches: string[];
   createdAt: Date;
 }
@@ -77,6 +78,7 @@ export function reigning<T extends BranchDeed>(line: T[], territoryId: string, o
 /** Quién gobierna un territorio en esa línea: el último que subió al trono, o el de siempre. null = nadie, o no se sabe */
 export function rulerOf(line: BranchDeed[], territoryId: string, figures: Figure[], outcomes: Ending[]): string | null {
   if (line.some((d) => d.rulesId === territoryId)) return reigning(line, territoryId, outcomes)?.subjectName ?? null;
+  if (line.some((d) => d.ruledId === territoryId)) return null; // al de siempre ya lo echó alguien que tampoco sigue
   const usual = figures.find((f) => f.rules && f.territory === territoryId);
   const last = line.find((d) => d.subjectId === `figure:${usual?.id}`);
   return usual && !(last && hasLost(last, outcomes)) ? usual.name : null;
