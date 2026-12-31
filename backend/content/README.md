@@ -266,7 +266,7 @@ Historias ya escritas que el máster dirige desde su panel. `levels` son el nive
 { "difficulty": "balanced", "enemies": ["goblin", "goblin_archer"], "leader": "goblin_shaman" }
 ```
 
-En el mapa, el grupo sale por la izquierda y los enemigos, por la derecha. No dejes pasos de una sola casilla: un caído ahí separaría a los demás y el combate no acabaría. `npm test` lo comprueba.
+En el mapa, el grupo sale por la izquierda y los enemigos, por la derecha. No dejes pasos de una sola casilla: un caído ahí separaría a los demás mientras tira para levantarse. `npm test` lo comprueba.
 
 Cada personaje del `cast` lleva `id`, `name`, `description` (notas del máster), `portraitId` y, si puede luchar junto al grupo, `hp`, `weaponDamage` y `accuracy`.
 

@@ -6,6 +6,7 @@ import { CharactersService } from '../characters/characters.service';
 import { resolveItemDefinition } from '../characters/equipment.util';
 import { UsableEffect } from '../common/interfaces/item-definition.interface';
 import { CombatAttackService } from './combat-attack.service';
+import { CombatMovementService } from './combat-movement.service';
 import { CombatLifecycleService, CombatOutcome } from './combat-lifecycle.service';
 import { groundOf } from './combat.field';
 import { cellFarthestFrom, manhattan } from './combat.grid';
@@ -56,6 +57,7 @@ export class CombatItemsService {
     private readonly attack: CombatAttackService,
     private readonly lifecycle: CombatLifecycleService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly movement: CombatMovementService,
   ) {}
 
   async useItem(characterId: string, inventoryItemId: string, targetId?: string) {
@@ -159,7 +161,11 @@ export class CombatItemsService {
         const hp = Math.max(1, Math.round((ally.maxHp * usable.hpPercent) / 100));
         return {
           message: `${ally.other} vuelve a levantarse con ${hp} de vida.`,
-          apply: () => this.setHp(ally.owner, hp, !combat),
+          apply: async () => {
+            await this.setHp(ally.owner, hp, !combat);
+            const risen = combat?.participants.find((p) => p.npcId && p.npcId === ctx.targetId); // de los personajes se entera por su vida
+            if (risen) await this.movement.makeRoom(risen.id);
+          },
         };
       }
       case 'teleport': {

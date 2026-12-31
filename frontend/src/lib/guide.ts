@@ -194,7 +194,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'El mapa',
         text: [
-          'Cada uno sale con su retrato o su dibujo. Los enemigos van en rojo y con ▲; los NPC y las criaturas de vuestro bando, con ◆; los personajes, sin símbolo. Los caídos están en gris y con ✕. El borde dorado marca de quién es el turno.',
+          'Cada uno sale con su retrato o su dibujo. Los enemigos van en rojo y con ▲; los NPC y las criaturas de vuestro bando, con ◆; los personajes, sin símbolo. Los caídos están en gris y con ✕: sobre quien aún tira para levantarse se pasa, pero no se para; a los demás se les pasa y se para por encima. El borde dorado marca de quién es el turno.',
           'Las distancias se cuentan en horizontal y en vertical, así que en diagonal son 2 casillas. Se rodea a quien está en pie: no se le atraviesa.',
           'Para moverte, toca una casilla iluminada. Al atacar a alguien que está lejos te acercas solo; si no te llega el movimiento, te avisa y no gastas nada. Las armas a distancia, como los arcos, disparan sin acercarse.',
         ],

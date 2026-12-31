@@ -88,7 +88,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **El arma decide el alcance** (`equipable.range` en `items.json`): un arco dispara a 6 casillas sin acercarse
 - **El movimiento en combate tiene dos modalidades**:
   - **Automático**: Al atacar, el sistema acerca al atacante si puede llegar; si no llega, informa "fuera de alcance", no se mueve y NO gasta el turno. Si para llegar tuviera que alejarse de un enemigo adyacente, se rechaza y se le explica
-  - **Se anda casilla a casilla rodeando a quien está en pie** (`combat.grid.ts`); por encima de un personaje o NPC caído se pasa, pero no se acaba; un enemigo caído no estorba. `frontend/src/lib/grid.ts` replica ese cálculo para iluminar las casillas alcanzables: si cambia uno, cambia el otro
+  - **Se anda casilla a casilla rodeando a quien está en pie** (`combat.grid.ts`); por encima de un personaje caído que aún tira para levantarse se pasa, pero no se acaba. Los demás caídos no estorban (`combat.sides.ts:holdsCell`): dos en una puerta dejaban el combate sin fin. Quien vuelve en pie con su casilla ocupada sale en la libre más cercana (`makeRoom`). `frontend/src/lib/grid.ts` replica ese cálculo para iluminar las casillas alcanzables: si cambia uno, cambia el otro
   - **Manual**: Durante tu turno, puedes hacer clic en una celda del mapa para moverte manualmente (solo en celdas vacías, dentro de tu rango de movimiento).
 - **Ataques de oportunidad**: Cuando un personaje se mueve alejándose de un enemigo adyacente (distancia Manhattan ≤1 antes, >1 después), el enemigo ejecuta un ataque gratuito (sin gastar su turno). El jugador recibe un diálogo de confirmación antes de provocarlo.
 - **La puntería de un enemigo es `accuracy`** en `enemies.json`: se suma a sus tiradas y crece con su nivel.
@@ -136,7 +136,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - **Suelo** (`Combat.floor`, id de `floors.json`; `null` = liso): solo es dibujo. Lo pone la zona o el sitio al generar, y el máster lo cambia en `TerrainPicker`. Lo dibuja `CellBackground`
 - **Mapas generados** (`combat.mapgen.ts`, `GET /encounters/map`; en pantalla, `map-generator.tsx`): la zona (`zones.json`) pone el terreno y el sitio (`places.json`), el tamaño, las paredes y cuánto entra de la zona
   - La misma semilla da siempre el mismo mapa. Hoy es al azar; cuando el grupo tenga una posición en el mundo, la zona, el sitio y la semilla saldrán de ella. Cambiar el generador o esos JSON cambia los mapas de cada semilla
-  - Nunca deja un paso de una sola casilla (`hasBottleneck`): un personaje caído ahí separaría a los que quedan y el combate no acabaría. `npm test` lo comprueba con todas las combinaciones
+  - Nunca deja un paso de una sola casilla (`hasBottleneck`): un personaje caído ahí separaría a los que quedan hasta que dejara de tirar para levantarse. `npm test` lo comprueba con todas las combinaciones
 - **Movimiento manual**: Click en celda vacía durante tu turno (valida distancia vs `movementLeft`)
 - **Detección de oportunidades**: `combat-movement.service.ts:manualMove` busca enemigos adyacentes antes del movimiento y ejecuta ataques si te alejas
 - **Visualización**: Componente `CombatGrid` (`frontend/src/components/shared/CombatGrid.tsx`) muestra el mapa con el dibujo de cada uno (`ParticipantIcon`) y, en la esquina, el símbolo de su bando: ◆ NPC y criaturas aliadas, ▲ enemigos, nada en los personajes. Los caídos salen en gris con ✕. Como solo caben unas letras, `lib/combat.ts:mapNames` quita lo que comparten dos nombres («Eco de Lúcia» y «Eco de Kesh»)

@@ -41,7 +41,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
 
   function getParticipantAt(x: number, y: number) {
     const here = participants.filter((p) => p.posX === x && p.posY === y);
-    return here.find((p) => (participantEntity(p)?.currentHp ?? 0) > 0) ?? here[0]; // quien está en pie tapa al enemigo caído
+    return here.find((p) => (participantEntity(p)?.currentHp ?? 0) > 0) ?? here[0]; // quien está en pie tapa al caído
   }
 
   return (
@@ -72,7 +72,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
           const isDead = entity && (entity.currentHp ?? 0) <= 0;
           const change = participant && changes?.hp[participant.id];
           const objective = objectives?.find((o) => o.posX === x && o.posY === y && o.done < o.needed);
-          const isClickable = !!onCellClick && !participant && !!reachable?.has(cellKey(x, y));
+          const isClickable = !!onCellClick && !!reachable?.has(cellKey(x, y));
 
           const inArea = !!area?.cells.has(cellKey(x, y));
           const terrain = ground?.at({ x, y });
@@ -87,7 +87,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                 isCurrentTurn
                   ? 'border-gold-500 bg-gold-900/30'
                   : isDead
-                  ? 'border-stone-700 bg-stone-950'
+                  ? isClickable ? 'border-arcane-600 bg-arcane-600/20 hover:bg-arcane-600/40 cursor-pointer hover:border-arcane-400' : 'border-stone-700 bg-stone-950'
                   : team
                   ? team.cell
                   : participant
@@ -110,7 +110,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
             >
               {/* Detrás de lo demás, y encima el color que tendría la casilla: que se vea quién hay y adónde se llega */}
               {ground && <CellBackground ground={ground} x={x} y={y} />}
-              {(terrain || ground?.floor) && <span aria-hidden className={`absolute inset-0 -z-10 ${participant ? 'bg-stone-950/60' : inArea ? 'bg-ember-600/40' : isClickable ? 'bg-arcane-400/40 hover:bg-arcane-400/60' : ''}`} />}
+              {(terrain || ground?.floor) && <span aria-hidden className={`absolute inset-0 -z-10 ${participant && !(isDead && isClickable) ? 'bg-stone-950/60' : inArea ? 'bg-ember-600/40' : isClickable ? 'bg-arcane-400/40 hover:bg-arcane-400/60' : ''}`} />}
               {!!change && <span key={changes!.beat} aria-hidden className={`absolute inset-0 z-20 flex items-center justify-center font-bold text-sm sm:text-lg text-parchment-100 pointer-events-none opacity-0 animate-hit ${change < 0 ? 'bg-ember-500/80' : 'bg-arcane-500/80'}`}>{change < 0 ? `−${-change}` : `+${change}`}</span>}
               {objective && <span aria-label={`Objetivo: ${objective.name}`} className={`text-gold-500 leading-none ${participant ? 'absolute top-0 left-0 z-10 p-px text-[10px] bg-stone-950/80' : 'text-lg sm:text-2xl'}`}>⚑</span>}
               {participant && (

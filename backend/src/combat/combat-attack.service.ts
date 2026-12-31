@@ -845,11 +845,13 @@ export class CombatAttackService {
     else if (target.kind === 'enemy') await this.prisma.enemyInstance.update({ where: { id: target.refId }, data });
     else await this.prisma.npcInstance.update({ where: { id: target.refId }, data: { currentHp: hp } });
     if (hp <= 0) await clearStatusEffects(this.prisma, this.ownerOf(target));
+    const hasRisen = hp > 0 && target.hp <= 0;
     // Al caer o levantarse, la cuenta de la salvación empieza de cero
     if (target.kind === 'character' && hp > 0 !== target.hp > 0) {
       await this.prisma.combatParticipant.update({ where: { id: target.participantId }, data: { deathSuccesses: 0, deathFailures: 0 } });
     }
     target.hp = hp;
+    if (hasRisen) await this.movement.makeRoom(target.participantId);
   }
 
   /** El máster pone un estado con los turnos justos que elige, o lo quita con 0. Devuelve la frase para el registro */

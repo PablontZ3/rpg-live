@@ -126,6 +126,9 @@ export const wayOutText = (p: CombatParticipant) => (p.leftAs === 'surrendered' 
 /** Quien ha fallado las tres salvaciones: ya no tira, pero puede animar */
 export const isOut = (p: CombatParticipant) => !!p.character && !isStanding(p) && p.team == null && (p.deathFailures ?? 0) >= 3;
 
+/** Nadie más puede acabar en su casilla. Réplica de backend/src/combat/combat.sides.ts:holdsCell */
+export const holdsCell = (p: CombatParticipant) => isStanding(p) || (!!p.character && p.team == null && !isOut(p));
+
 /** Quién se lleva los golpes que le dirijan, si sigue en pie y a su lado */
 export function guardianOf(p: CombatParticipant, participants: CombatParticipant[]): CombatParticipant | undefined {
   return participants.find((g) => g.id === p.guardedById && isStanding(g) && distanceBetween(g, p) <= 1);

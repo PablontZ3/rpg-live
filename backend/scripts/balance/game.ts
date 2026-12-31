@@ -28,9 +28,10 @@ export function createGame(content: ContentService) {
   const attack = new CombatAttackService(prisma, content, characters, movement, lifecycle);
   const ai = new EnemyAiService(prisma, content, attack, movement);
   const turns = new CombatTurnService(prisma, lifecycle, new StatusEffectsService(prisma, content), ai, content, characters, rooms);
-  const items = new CombatItemsService(prisma, content, characters, attack, lifecycle, events);
+  const items = new CombatItemsService(prisma, content, characters, attack, lifecycle, events, movement);
   events.on('combat.opportunityAttack', (event) => attack.handleOpportunityAttack(event));
   events.on('combat.terrainHarm', (event) => attack.handleTerrainHarm(event));
+  events.on('character.vitalsChanged', (event) => movement.handleVitalsChanged(event));
   db.insert('campaign', { id: 'campaign', code: 'SIM', masterId: 'master', status: 'EXPLORATION' });
   return { db, content, characters, lifecycle, movement, attack, turns, items };
 }
