@@ -5,7 +5,8 @@ import { AccessService } from '../access/access.service';
 import { ContentService } from '../content/content.service';
 import { PrismaService } from '../prisma.service';
 import { GameLockService } from '../realtime/game-lock.service';
-import { Figure, Hero, Outcome, Subject, SubjectKind, findSubject, newsReach, newsText, ofName, outcomeProblem, ownSubjectId } from '../world/chronicle.rules';
+import { Clock, Figure, Hero, Outcome, Subject, SubjectKind, findSubject, newsReach, newsText, ofName, outcomeProblem, ownSubjectId } from '../world/chronicle.rules';
+import { dateText, daysSince } from '../world/calendar.rules';
 import { Point, World } from '../world/world.rules';
 import { readPosition } from '../world/world.service';
 import { endState, isParallel, reigning, rulerOf, unknownTo, withConsequences, worldScope } from '../world/branches.rules';
@@ -49,13 +50,14 @@ export class ChronicleService {
       this.prisma.deedNews.findMany({ where: { campaignId }, orderBy: newestFirst, select: { id: true, deedId: true, text: true, createdAt: true } }),
     ]);
     const isDenial = (deed: Deed) => !!this.outcome(deed.outcomeId)?.denies;
-    const basic = { own: own.filter((deed) => masterId === userId || !isDenial(deed)).map((deed) => this.view(deed, map)), told: told.map(({ id, text, createdAt }) => ({ id, text, createdAt })) };
     const campaign = await this.campaign(campaignId);
+    const clock = await this.clock(campaign);
+    const dateOf = (deed: Deed) => dateText(campaign.days - clock.daysSince(deed.createdAt), this.content.findAll('calendar')[0]);
+    const basic = { own: own.filter((deed) => masterId === userId || !isDenial(deed)).map((deed) => ({ ...this.view(deed, map), date: dateOf(deed) })), told: told.map(({ id, text, createdAt }) => ({ id, text, createdAt })) };
     const listener = readPosition(campaign);
     const session = { campaignId, playingSince: campaign.playingSince, told: new Set(told.flatMap((n) => n.deedId ?? [])) };
     const line = await this.prisma.deed.findMany({ where: worldScope(campaign), orderBy: newestFirst });
-    const now = new Date();
-    const isKnown = (deed: Deed) => deed.campaignId === campaignId || session.told.has(deed.id) || this.hear(deed, map, listener, now).hoursLeft === 0;
+    const isKnown = (deed: Deed) => deed.campaignId === campaignId || session.told.has(deed.id) || this.hear(deed, map, listener, clock).daysLeft === 0;
     // Ni lo que otra partida cambia mientras juegan ni lo que aún no se sabe donde están
     const settled = line.filter((deed) => !isParallel(deed, session) && isKnown(deed));
     const place = listener && map.placeAt(listener);
@@ -68,9 +70,9 @@ export class ChronicleService {
 
     const entry = (deed: Deed) => {
       const isOwn = deed.campaignId === campaignId;
-      const { news, hoursLeft } = this.hear(deed, map, listener, now);
+      const { news, daysLeft } = this.hear(deed, map, listener, clock);
       const known = heroesOf(deed).filter((h) => members.some((m) => m.userId === h.ownerId)).map((h) => h.name);
-      return { ...this.view(deed, map), isOwn, isTold: session.told.has(deed.id), isParallel: isParallel(deed, session), hoursLeft: isOwn ? 0 : Math.ceil(hoursLeft), news: isOwn ? null : news, knownHere: isOwn ? [] : known };
+      return { ...this.view(deed, map), isOwn, isTold: session.told.has(deed.id), isParallel: isParallel(deed, session), daysLeft: isOwn ? 0 : Math.ceil(daysLeft), news: isOwn ? null : news, knownHere: isOwn ? [] : known };
     };
     const entries = everything.map(entry);
     // De cada uno, lo último que le ha pasado: así está el mundo
@@ -82,7 +84,7 @@ export class ChronicleService {
     // Lo que le pasó antes a alguien de quien este grupo ya ha apuntado algo no es noticia: su historia dice otra cosa
     const isOutdated = (e: { subjectId: string; createdAt: Date }) => own.some((d) => d.subjectId === e.subjectId && d.createdAt >= e.createdAt);
     const tree = campaign.sharedWorld ? { branchId: campaign.branchId, ...(await this.branches.tree()) } : null;
-    return { ...basic, ruler, master: { world, rulers, tree, meanwhile, news: entries.filter((e) => !e.isOwn && !e.isTold && e.hoursLeft === 0 && !isOutdated(e) && !this.outcome(e.outcomeId)?.denies).slice(0, NEWS) } };
+    return { ...basic, ruler, master: { world, rulers, tree, meanwhile, news: entries.filter((e) => !e.isOwn && !e.isTold && e.daysLeft === 0 && !isOutdated(e) && !this.outcome(e.outcomeId)?.denies).slice(0, NEWS) } };
   }
 
   /** El máster da por hecho algo que ha pasado en su partida, y desde ese momento cuenta en su mundo */
@@ -204,7 +206,7 @@ export class ChronicleService {
       if (!deed) throw new NotFoundException('Esa noticia ya no está en la crónica.');
       if (deed.campaignId === campaignId) throw new BadRequestException('Eso lo hizo este grupo: ya lo saben.');
       if ((await this.prisma.deedNews.count({ where: { campaignId, deedId } })) > 0) throw new BadRequestException('Esa noticia ya se la has contado.');
-      const { news: text } = this.hear(deed, await this.places.worldOf(campaignId), readPosition(campaign), new Date());
+      const { news: text } = this.hear(deed, await this.places.worldOf(campaignId), readPosition(campaign), await this.clock(campaign));
       const [, event] = await this.prisma.$transaction([
         this.prisma.deedNews.create({ data: { campaignId, deedId, text } }),
         this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text } }),
@@ -217,7 +219,13 @@ export class ChronicleService {
   // ---------------------------------------------------------------------
 
   private campaign(id: string) {
-    return this.prisma.campaign.findUniqueOrThrow({ where: { id }, select: { id: true, sharedWorld: true, branchId: true, playingSince: true, awaySince: true, worldX: true, worldY: true, worldZ: true } });
+    return this.prisma.campaign.findUniqueOrThrow({ where: { id }, select: { id: true, sharedWorld: true, branchId: true, playingSince: true, awaySince: true, masterLeftAt: true, days: true, worldX: true, worldY: true, worldZ: true } });
+  }
+
+  /** El tiempo que ha pasado en esa partida: para ella, las noticias corren al paso de su calendario */
+  private async clock({ id, playingSince, masterLeftAt }: { id: string; playingSince: Date | null; masterLeftAt: Date | null }): Promise<Clock> {
+    const log = await this.prisma.dayPassed.findMany({ where: { campaignId: id }, select: { days: true, createdAt: true } });
+    return { now: new Date(), playingSince, masterLeftAt, daysSince: (when) => daysSince(log, when) };
   }
 
   /**
@@ -320,13 +328,13 @@ export class ChronicleService {
     });
   }
 
-  private hear(deed: Deed, world: World, listener: Point | null, now: Date) {
+  private hear(deed: Deed, world: World, listener: Point | null, clock: Clock) {
     const at = placeOf(deed);
-    const reach = newsReach({ at, when: deed.createdAt }, listener, now);
+    const reach = newsReach({ at, when: deed.createdAt }, listener, clock);
     // Sin desenlace conocido no hay rumor que valga: se cuenta lo que escribió su máster
     const outcome = this.outcome(deed.outcomeId);
     const news = newsText({ ...deed, heroes: heroesOf(deed) }, outcome ?? { id: '', name: '', noun: 'algo que le pasó a alguien cerca', kinds: [], leaves: '' }, reach, at && this.nameAt(at, world));
-    return { news, hoursLeft: reach.hoursLeft };
+    return { news, daysLeft: reach.daysLeft };
   }
 
   private nameAt(at: Point, world: World): string {

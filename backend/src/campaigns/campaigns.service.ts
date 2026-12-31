@@ -23,7 +23,7 @@ import { isSplit, receivedBy } from './scenes';
 import { GameLockService } from '../realtime/game-lock.service';
 import { RoomService } from '../realtime/room.service';
 import { AwardDto } from './dto/award.dto';
-import { RestType, restedVitals } from '../characters/rest.rules';
+import { RestType } from '../characters/rest.rules';
 import { npcVitals } from './npc.rules';
 import { nextEnemyName } from './enemy-names';
 import { CreateQuestDto } from './dto/quest.dto';
@@ -32,6 +32,7 @@ import { lockCharacters } from '../characters/inventory.util';
 import { readProgress } from './adventure.rules';
 import { readPosition } from '../world/world.service';
 import { PlacesService } from './places.service';
+import { TimeService } from './time.service';
 import { withoutPassword } from './campaign.view';
 import { BranchesService } from './branches.service';
 import { isPlaying } from '../world/branches.rules';
@@ -58,6 +59,7 @@ export class CampaignsService {
     private readonly lock: GameLockService,
     private readonly places: PlacesService,
     private readonly branches: BranchesService,
+    private readonly time: TimeService,
   ) {}
 
   // ---------------------------------------------------------------------
@@ -305,35 +307,25 @@ export class CampaignsService {
   // Descansos
   // ---------------------------------------------------------------------
 
-  /** Descansa todo el grupo, esté conectado o no. Quien pelea en otra campaña se queda como está */
-  async rest(campaignId: string, masterId: string, type: RestType) {
+  /** Descansa todo el grupo, esté conectado o no. Quien pelea en otra campaña se queda como está. El largo deja pasar los días */
+  async rest(campaignId: string, masterId: string, type: RestType, days = 1) {
     const { code } = await this.assertMaster(campaignId, masterId);
-    const members = await this.prisma.campaignMember.findMany({
-      where: { campaignId, kicked: false, characterId: { not: null } },
-      select: { characterId: true, character: { select: { name: true } } },
-    });
-    if (members.length === 0) throw new BadRequestException('Todavía no hay personajes en la campaña.');
+    const party = await this.time.party(campaignId);
+    if (party.length === 0) throw new BadRequestException('Todavía no hay personajes en la campaña.');
 
-    return this.lock.characters(members.map((m) => m.characterId!), async () => {
+    return this.lock.characters(party.map((c) => c.id), async () => {
       await this.access.assertNotFinished(campaignId);
-      const fights = await this.prisma.combatParticipant.findMany({
-        where: { characterId: { in: members.map((m) => m.characterId!) }, combat: { status: 'ACTIVE' } },
-        select: { characterId: true, combat: { select: { campaignId: true } } },
-      });
-      if (fights.some((f) => f.combat.campaignId === campaignId)) throw new BadRequestException('No se puede descansar en mitad de un combate.');
-
-      const busy = members.filter((m) => fights.some((f) => f.characterId === m.characterId));
-      const resting = members.filter((m) => !busy.includes(m));
-      for (const { characterId } of resting) await this.characters.rest(characterId!, type);
-
-      if (resting.length > 0) await this.restNpcs(campaignId, type);
-
-      const skipped = busy.length > 0 ? ` ${busy.map((m) => m.character!.name).join(', ')}: en un combate de otra campaña, no descansa.` : '';
-      if (resting.length === 0) throw new BadRequestException(`Nadie puede descansar ahora.${skipped}`);
+      if ((await this.prisma.combat.count({ where: { campaignId, status: 'ACTIVE' } })) > 0) throw new BadRequestException('No se puede descansar en mitad de un combate.');
+      const { rested, busy } = await this.time.rest(campaignId, party, type);
+      const skipped = busy.length > 0 ? ` ${busy.map((c) => c.name).join(', ')}: en un combate de otra campaña, no descansa.` : '';
+      if (rested === 0) throw new BadRequestException(`Nadie puede descansar ahora.${skipped}`);
       const text = type === 'long'
-        ? 'El grupo hace un descanso largo: recupera toda la vida y el recurso, y los caídos se levantan.'
+        ? `${days > 1 ? `Pasan ${days} días y el grupo descansa` : 'El grupo hace un descanso largo'}: recupera toda la vida y el recurso, y los caídos se levantan.`
         : 'El grupo hace un descanso corto: quien está en pie recupera la mitad de la vida, y todos, la mitad del recurso.';
-      const event = await this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: text + skipped } });
+      const [event] = await this.prisma.$transaction([
+        this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: text + skipped } }),
+        ...(type === 'long' ? this.time.pass(campaignId, days) : []),
+      ]);
       this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
       this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
       return { message: text + skipped };
@@ -418,14 +410,6 @@ export class CampaignsService {
       this.eventEmitter.emit('lobby.campaignChanged', { campaignCode });
       return { message: text };
     });
-  }
-
-  private async restNpcs(campaignId: string, type: RestType) {
-    const npcs = await this.prisma.npcInstance.findMany({ where: { campaignId, currentHp: { not: null }, maxHp: { not: null } } });
-    for (const { id, currentHp, maxHp } of npcs) {
-      const { hp } = restedVitals(type, { hp: currentHp!, mp: 0 }, { hp: maxHp!, mp: 0 });
-      if (hp !== currentHp) await this.prisma.npcInstance.update({ where: { id }, data: { currentHp: hp } });
-    }
   }
 
   // ---------------------------------------------------------------------
@@ -619,7 +603,7 @@ export class CampaignsService {
     const { world, key: placesKey } = await this.places.seenBy(campaign);
     const at = readPosition(campaign);
     // Con cuánto hay en la crónica, la pantalla sabe si enseñarla y cuándo volver a pedirla (ChronicleService)
-    return { ...rest, position: at && world.describe(at), placesKey, chronicleSize: _count.deeds + _count.news, members };
+    return { ...rest, date: this.time.date(campaign.days), position: at && world.describe(at), placesKey, chronicleSize: _count.deeds + _count.news, members };
   }
 
   /**
@@ -629,12 +613,12 @@ export class CampaignsService {
   async findForUser(code: string, userId: string) {
     const campaign = await this.findByCode(code, userId);
     if (campaign.masterId === userId) {
-      const { adventure } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaign.id }, select: { adventure: true } });
+      const { adventure, journey } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaign.id }, select: { adventure: true, journey: true } });
       const kickedMembers = await this.prisma.campaignMember.findMany({
         where: { campaignId: campaign.id, kicked: true },
         select: { userId: true, user: { select: { displayName: true } } },
       });
-      return { ...campaign, kickedMembers, adventure };
+      return { ...campaign, kickedMembers, adventure, journey };
     }
     // La descripción de un NPC son notas del máster
     if (campaign.members.some((m) => m.userId === userId)) return { ...campaign, npcs: campaign.npcs.map((npc) => ({ ...npc, description: null })) };

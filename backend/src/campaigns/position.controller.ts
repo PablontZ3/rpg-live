@@ -30,6 +30,11 @@ export class PositionController {
     return this.position.travel(id, req.user.sub, dto);
   }
 
+  @Delete('journey')
+  endJourney(@Req() req, @Param('id') id: string) {
+    return this.position.endJourney(id, req.user.sub);
+  }
+
   @Get('battles')
   battles(@Req() req, @Param('id') id: string) {
     return this.position.battles(id, req.user.sub);

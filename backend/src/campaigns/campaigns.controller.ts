@@ -99,7 +99,7 @@ export class CampaignsController {
   @UseGuards(AuthGuard('jwt'), DmGuard)
   @Post(':id/rest')
   rest(@Req() req, @Param('id') id: string, @Body() dto: RestDto) {
-    return this.campaigns.rest(id, req.user.sub, dto.type);
+    return this.campaigns.rest(id, req.user.sub, dto.type, dto.days);
   }
 
   // Experiencia y oro para cada jugador conectado

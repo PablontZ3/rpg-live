@@ -9,9 +9,12 @@ import { NPC_PORTRAIT, customizationProblems } from '../characters/customization
 import { economyProblems } from '../economy/economy.rules';
 import { lootProblems } from '../economy/loot.rules';
 import { adventureProblems, companionProblems } from './adventures.rules';
+import { habitatProblems } from '../campaigns/encounter.rules';
 import { voiceProblems } from './voices.rules';
 import { mapgenProblems } from '../combat/combat.mapgen';
 import { chronicleProblems } from '../world/chronicle.rules';
+import { calendarProblems } from '../world/calendar.rules';
+import { travelProblems } from '../world/travel.rules';
 import { worldProblems } from '../world/world.rules';
 import { mapProblems, terrainKindProblems } from '../combat/combat.terrain';
 
@@ -28,7 +31,7 @@ import { mapProblems, terrainKindProblems } from '../combat/combat.terrain';
  * clase/raza esparcidos), añadir contenido nuevo es solo editar el JSON.
  */
 
-export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons' | 'adventures' | 'companions' | 'voices' | 'terrain' | 'maps' | 'zones' | 'places' | 'floors' | 'world' | 'origins' | 'faiths' | 'figures' | 'outcomes';
+export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons' | 'adventures' | 'companions' | 'voices' | 'terrain' | 'maps' | 'zones' | 'places' | 'floors' | 'world' | 'origins' | 'faiths' | 'figures' | 'outcomes' | 'calendar' | 'travel_events';
 
 const FILES: Record<ContentType, string> = {
   races: 'races.json',
@@ -56,6 +59,8 @@ const FILES: Record<ContentType, string> = {
   faiths: 'faiths.json',
   figures: 'figures.json',
   outcomes: 'outcomes.json',
+  calendar: 'calendar.json',
+  travel_events: 'travel_events.json',
 };
 
 @Injectable()
@@ -87,6 +92,8 @@ export class ContentService implements OnModuleInit {
     faiths: new Map(),
     figures: new Map(),
     outcomes: new Map(),
+    calendar: new Map(),
+    travel_events: new Map(),
   };
 
   onModuleInit() {
@@ -127,6 +134,7 @@ export class ContentService implements OnModuleInit {
     const known = { territories: this.findAll('world').flatMap((w) => w.territories.map((t: any) => t.id)), races: [...this.indexes.races.keys()] };
     for (const problem of originProblems(this.findAll('origins'), this.findAll('faiths'), known)) this.logger.warn(problem);
     for (const problem of iconProblems(this.findAll('icons'), this.findAll('enemies'))) this.logger.warn(problem);
+    for (const problem of habitatProblems(this.findAll('enemies'), this.findAll('zones'), this.findAll('places'))) this.logger.warn(problem);
     const economy = { items: this.findAll('items'), shops: this.findAll('shops'), recipes: this.findAll('recipes'), classes: this.findAll('classes') };
     for (const problem of economyProblems(economy)) this.logger.warn(problem);
     for (const problem of lootProblems(this.findAll('loot'), this.findAll('enemies'), this.findAll('items'))) this.logger.warn(problem);
@@ -135,6 +143,7 @@ export class ContentService implements OnModuleInit {
     for (const problem of voiceProblems(this.findAll('voices'), this.findAll('enemies').map((e) => e.category))) this.logger.warn(problem);
     for (const problem of [...terrainKindProblems(this.findAll('terrain')), ...mapProblems(this.findAll('maps'), this.findAll('terrain')), ...mapgenProblems(this.findAll('zones'), this.findAll('places'), this.findAll('terrain')), ...worldProblems(this.findAll('world'), this.findAll('zones').map((z) => z.id))]) this.logger.warn(problem);
     for (const problem of chronicleProblems({ worlds: this.findAll('world'), figures: this.findAll('figures'), outcomes: this.findAll('outcomes') }, this.findAll('adventures'))) this.logger.warn(problem);
+    for (const problem of [...calendarProblems(this.findAll('calendar')), ...travelProblems(this.findAll('travel_events'), this.findAll('zones').map((z) => z.id), this.findAll('enemies').map((e) => e.category))]) this.logger.warn(problem);
     for (const type of ['maps', 'zones', 'places'] as const) {
       for (const { id, floor } of this.findAll(type)) if (floor && !this.indexes.floors.has(floor)) this.logger.warn(`${FILES[type]}, "${id}": no existe el suelo "${floor}"`);
     }

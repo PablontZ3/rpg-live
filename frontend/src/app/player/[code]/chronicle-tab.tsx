@@ -26,7 +26,7 @@ export function ChronicleTab({ campaignId, asks, token }: ChronicleTabProps) {
             {own.map((deed) => (
               <li key={deed.id} className="border-l-2 border-gold-600 pl-3">
                 <p className="text-parchment-100">{deed.text}</p>
-                <p className="text-xs text-parchment-500">{[deed.where, deed.heroes.join(', ')].filter(Boolean).join(' · ')}</p>
+                <p className="text-xs text-parchment-500">{[deed.date, deed.where, deed.heroes.join(', ')].filter(Boolean).join(' · ')}</p>
               </li>
             ))}
           </ul>

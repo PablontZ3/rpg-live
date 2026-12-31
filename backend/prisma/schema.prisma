@@ -106,6 +106,8 @@ model Campaign {
   playingSince DateTime? // desde cuándo está el máster dirigiendo; null = en pausa, terminada o sin empezar. Lo de otros anterior a esto es su pasado
   awaySince   DateTime? // cuándo dejaron de jugar antes de `playingSince`, para contar lo que pasó mientras; null = es su primera sesión
   masterLeftAt DateTime? // cuándo se fue el máster; null = sigue
+  days        Float    @default(0) // los que han pasado en la partida desde que empezó (world/calendar.rules.ts)
+  journey     Json? // el viaje que tienen a medias (OpenJourney, world/travel.rules.ts); solo lo ve el máster
   adventure   Json? // aventura preparada en marcha (campaigns/adventure.rules.ts); solo la ve el máster
 
   masterId String
@@ -131,6 +133,7 @@ model Campaign {
   deeds        Deed[]
   news         DeedNews[]
   places       CampaignPlace[]
+  daysPassed   DayPassed[]
 
   @@index([masterId])
   @@index([status])
@@ -514,6 +517,18 @@ model Deed {
   @@index([subjectId])
   @@index([campaignId])
   @@map("deeds")
+}
+
+/// Cada vez que pasa el tiempo en una partida: un viaje o un descanso. Con la hora de verdad se sabe cuántos días han pasado desde que ocurrió algo en otra
+model DayPassed {
+  id         String   @id @default(uuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  days       Float
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId, createdAt])
+  @@map("days_passed")
 }
 
 /// Una rama del mundo público, separada de otra porque dos partidas hicieron a la vez cosas que chocan. La principal, "main", no tiene fila

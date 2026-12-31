@@ -8,9 +8,12 @@ import { PrismaService } from '../prisma.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { Journey, Position, World, daysText } from '../world/world.rules';
 import { WorldService, readPosition, storedPosition } from '../world/world.service';
+import { OpenJourney, nextIncident, pickEvent } from '../world/travel.rules';
 import { PlacesService } from './places.service';
+import { TimeService } from './time.service';
 import { BattlefieldDto, LookDto, PositionDto, TravelDto } from './dto/position.dto';
 
+const asJson = (journey: OpenJourney | null) => (journey ? (journey as unknown as Prisma.InputJsonValue) : Prisma.DbNull);
 const NOT_PLACED = 'Primero coloca al grupo en el mapa del mundo.';
 
 /** «14 días a caballo», «3 días a pie y 11 en barco» */
@@ -37,6 +40,7 @@ export class PositionService {
     private readonly access: AccessService,
     private readonly lock: GameLockService,
     private readonly eventEmitter: EventEmitter2,
+    private readonly time: TimeService,
   ) {}
 
   /** Qué hay en ese punto y, si el grupo ya está en el mapa, cómo se llega. No mueve a nadie */
@@ -51,30 +55,65 @@ export class PositionService {
 
   /** Lo pone ahí sin viaje: al empezar, o si el mapa no va con la historia. No se narra */
   async place(campaignId: string, masterId: string, dto: PositionDto) {
-    return this.move(campaignId, masterId, async (_from, world) => this.settle(world, dto), ({ text }) => ({ message: `El grupo está ahora ${text.startsWith('a ') || text.startsWith('en ') ? '' : 'en '}${text}.` }));
+    return this.move(campaignId, masterId, (world) => this.settle(world, dto), (text) => `El grupo está ahora ${text.startsWith('a ') || text.startsWith('en ') ? '' : 'en '}${text}.`);
   }
 
   async remove(campaignId: string, masterId: string) {
-    return this.move(campaignId, masterId, async () => null, () => ({ message: 'El grupo ya no está en el mapa.' }));
+    return this.move(campaignId, masterId, () => null, () => 'El grupo ya no está en el mapa.');
   }
 
-  /** El viaje se cuenta en la narración, para que todos sepan cuánto han tardado */
-  async travel(campaignId: string, masterId: string, { x, y, onFoot, days }: TravelDto) {
-    let gone = '';
-    let arrives = false;
-    return this.move(campaignId, masterId, async (from, world) => {
+  /**
+   * El viaje se cuenta en la narración, para que todos sepan cuánto han tardado. Pasan esos días y, si se
+   * pide, duermen por el camino y puede salirles algo al paso: entonces se paran ahí, y queda lo que falta.
+   */
+  async travel(campaignId: string, masterId: string, { x, y, onFoot, days, rests = false, encounters = false }: TravelDto) {
+    const { code } = await this.access.assertMaster({ id: campaignId }, masterId);
+    const party = rests ? await this.time.party(campaignId) : [];
+    return this.lock.characters(party.map((c) => c.id), async () => {
+      const world = await this.movable(campaignId);
+      const { from, open } = await this.whereabouts(campaignId);
       if (!from) throw new BadRequestException(NOT_PLACED);
       const target = this.settle(world, { x, y, z: 0 });
       const journey = world.journey(from, target, onFoot);
       if (!journey) throw new BadRequestException('No hay forma de llegar hasta ahí. Si la historia lo pide, colócalos directamente.');
       if (journey.days < 0.05) throw new BadRequestException('El grupo ya está ahí.');
-      arrives = !days || days >= journey.days;
-      gone = journeyText(journey, arrives ? 1 : days! / journey.days, onFoot);
-      return arrives ? target : world.settle({ ...world.along(journey, days!), z: 0 });
-    }, ({ text, placeId }) => ({
-      message: `El grupo viaja ${gone} y ${arrives && placeId ? `llega a ${text}` : `se detiene ${placeId ? 'en ' : ''}${text}`}.`,
-      travels: true,
-    }));
+
+      const limit = Math.min(journey.days, days ?? journey.days);
+      const incident = encounters ? nextIncident(journey, limit) : null;
+      const spent = incident ? this.onTheWay(world, journey, incident.day, limit) : limit;
+      const at = spent < journey.days ? world.settle({ ...world.along(journey, spent), z: 0 }) : target;
+      const arrives = at.x === target.x && at.y === target.y;
+      const position = world.describe(at);
+      const seen = open && open.to.x === target.x && open.to.y === target.y ? open.seen : [];
+      const event = incident && pickEvent(this.content.findAll('travel_events'), incident.by, position.zone, seen);
+      const left: OpenJourney | null = arrives && !event ? null : {
+        to: { x: target.x, y: target.y }, name: world.describe(target).text, daysLeft: arrives ? 0 : Math.max(0, journey.days - spent),
+        onFoot, rests, encounters, eventId: event?.id ?? null, since: new Date().toISOString(), seen: event ? [...seen, event.id] : seen,
+      };
+
+      const slept = rests && spent >= 1 && party.length > 0 ? await this.time.rest(campaignId, party, 'long') : null;
+      const rested = !slept || slept.rested === 0 ? '' : ' Duermen por el camino, y están descansados.';
+      const message = `El grupo viaja ${journeyText(journey, spent / journey.days, onFoot)} y ${arrives && position.placeId ? `llega a ${position.text}` : `se detiene ${position.placeId ? 'en ' : ''}${position.text}`}.${rested}`;
+      const [told] = await this.prisma.$transaction([
+        this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: message } }),
+        this.prisma.campaign.update({ where: { id: campaignId }, data: { ...storedPosition(at), openShopId: null, journey: asJson(left) } }),
+        ...this.time.pass(campaignId, spent),
+      ]);
+      this.eventEmitter.emit('narrative.raised', { campaignCode: code, event: told });
+      this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
+      return { message: event ? `${message} Algo les sale al paso: «${event.name}».` : message, position, journey: left };
+    }, campaignId);
+  }
+
+  /** Dan por acabado el viaje a medias, y con él lo que les había salido al paso */
+  async endJourney(campaignId: string, masterId: string) {
+    const { code } = await this.access.assertMaster({ id: campaignId }, masterId);
+    return this.lock.campaign(campaignId, async () => {
+      await this.access.assertNotFinished(campaignId);
+      await this.prisma.campaign.update({ where: { id: campaignId }, data: { journey: Prisma.DbNull } });
+      this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
+      return { message: 'El viaje se queda ahí.' };
+    });
   }
 
   /** Dónde ha luchado ya el grupo, para volver justo a ese punto */
@@ -114,37 +153,46 @@ export class PositionService {
     };
   }
 
+  /** Lo que sale al paso ocurre en el camino, no en medio de un pueblo: si justo pasaban por uno, un poco antes o después */
+  private onTheWay(world: World, journey: Journey, day: number, limit: number): number {
+    const inPlace = (d: number) => !!world.describe(world.settle({ ...world.along(journey, d), z: 0 })).placeId;
+    return [0, 0.7, -0.7, 1.4, -1.4].map((shift) => day + shift).find((d) => d > 0.05 && d < limit && !inPlace(d)) ?? day;
+  }
+
   private settle(world: World, at: Position): Position {
     if (!world.has(at)) throw new BadRequestException('Ese punto está fuera del mapa.');
     return world.settle(at);
   }
 
   private async current(campaignId: string): Promise<Position | null> {
-    return readPosition(await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { worldX: true, worldY: true, worldZ: true } }));
+    return (await this.whereabouts(campaignId)).from;
   }
 
-  /** `next` decide a dónde y `tell` lo cuenta, los dos dentro de la cola de la campaña. Un viaje se narra y deja atrás la tienda abierta */
-  private async move(
-    campaignId: string,
-    masterId: string,
-    next: (from: Position | null, world: World) => Promise<Position | null>,
-    tell: (at: { text: string; placeId: string | null }) => { message: string; travels?: boolean },
-  ) {
+  private async whereabouts(campaignId: string) {
+    const campaign = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { worldX: true, worldY: true, worldZ: true, journey: true } });
+    return { from: readPosition(campaign), open: campaign.journey as unknown as OpenJourney | null };
+  }
+
+  /** El mundo por el que se mueven, si ahora se les puede mover */
+  private async movable(campaignId: string): Promise<World> {
+    await this.access.assertNotFinished(campaignId);
+    if ((await this.prisma.combat.count({ where: { campaignId, status: 'ACTIVE' } })) > 0) throw new BadRequestException('En mitad de un combate no se puede mover al grupo por el mundo.');
+    return this.places.worldOf(campaignId);
+  }
+
+  /** Colocar o quitar del mapa: ni se narra ni pasa el tiempo. `next` decide a dónde, dentro de la cola de la campaña */
+  private async move(campaignId: string, masterId: string, next: (world: World) => Position | null, tell: (text: string) => string) {
     const { code } = await this.access.assertMaster({ id: campaignId }, masterId);
     return this.lock.campaign(campaignId, async () => {
-      await this.access.assertNotFinished(campaignId);
-      if ((await this.prisma.combat.count({ where: { campaignId, status: 'ACTIVE' } })) > 0) throw new BadRequestException('En mitad de un combate no se puede mover al grupo por el mundo.');
-      const world = await this.places.worldOf(campaignId);
-      const at = await next(await this.current(campaignId), world);
+      const world = await this.movable(campaignId);
+      const at = next(world);
       const position = at && world.describe(at);
-      const { message, travels } = tell(position ?? { text: '', placeId: null });
-      const [, event] = await this.prisma.$transaction([
-        this.prisma.campaign.update({ where: { id: campaignId }, data: { ...(at ? storedPosition(at) : { worldX: null, worldY: null, worldZ: 0 }), ...(travels ? { openShopId: null } : {}) } }),
-        ...(travels ? [this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: message } })] : []),
-      ]);
-      if (event) this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
+      const { from } = await this.whereabouts(campaignId);
+      // Cambiar solo de altura no deja el viaje: pueden estar en una cueva del camino
+      const stays = !!at && !!from && at.x === from.x && at.y === from.y;
+      await this.prisma.campaign.update({ where: { id: campaignId }, data: { ...(at ? storedPosition(at) : { worldX: null, worldY: null, worldZ: 0 }), ...(stays ? {} : { journey: Prisma.DbNull }) } });
       this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
-      return { message, position };
+      return { message: tell(position?.text ?? ''), position };
     });
   }
 }

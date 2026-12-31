@@ -9,13 +9,19 @@ import { useWorld } from '@/hooks/usePlaces';
 import { api } from '@/lib/api';
 import { canDiscard } from '@/lib/discard';
 import { matches } from '@/lib/search';
-import { Journey, Whereabouts, WorldPosition } from '@/lib/types';
+import { AbilityCheck, Character, CheckRequest, GameEvent, Journey, OpenJourney, Whereabouts, WorldPosition } from '@/lib/types';
 import { LEVELS, OwnPlace, PLACE_KINDS, Point, pointAfter, whereText } from '@/lib/world';
+import { OpenJourneyBox } from './journey-box';
 import { PlaceDraft, PlaceForm } from './place-form';
 
 interface WorldPanelProps {
   campaignId: string;
   position: Whereabouts | null;
+  date: string;
+  journey: OpenJourney | null;
+  characters: Character[];
+  events: GameEvent[];
+  checks: AbilityCheck[];
   /** Por qué ahora no se puede mover al grupo, o null */
   blocked: string | null;
   /** Los que han puesto los másteres y ve esta campaña */
@@ -23,6 +29,9 @@ interface WorldPanelProps {
   isShared: boolean;
   finished: boolean;
   token: string;
+  onNarrate: (text: string) => boolean;
+  onRequestCheck: (check: CheckRequest) => boolean;
+  onEnemiesPlaced: (enemyInstanceIds: string[]) => void;
   onChanged: () => void;
 }
 
@@ -30,12 +39,14 @@ const FOUND = 6;
 const choice = (on: boolean) => `px-3 py-2 rounded-sm border text-sm disabled:opacity-40 ${on ? 'border-gold-500 bg-stone-800 text-gold-500' : 'border-stone-600 text-parchment-300 hover:border-stone-500'}`;
 
 /** El mapa del mundo del máster: dónde está el grupo, adónde va y cuánto tarda */
-export function WorldPanel({ campaignId, position, blocked, places, isShared, finished, token, onChanged }: WorldPanelProps) {
+export function WorldPanel({ campaignId, position, date, journey: open, characters, events, checks, blocked, places, isShared, finished, token, onNarrate, onRequestCheck, onEnemiesPlaced, onChanged }: WorldPanelProps) {
   const world = useWorld(places);
   const [draft, setDraft] = useState<PlaceDraft | null>(null);
   const [query, setQuery] = useState('');
   const [target, setTarget] = useState<Point | null>(null);
   const [onFoot, setOnFoot] = useState(false);
+  const [rests, setRests] = useState(true);
+  const [encounters, setEncounters] = useState(false);
   const [seen, setSeen] = useState<{ target: Whereabouts; journey: Journey | null } | null>(null); // lo que hay en `target`
   const [stopAfter, setStopAfter] = useState<number | null>(null); // días; null = hasta el final
   const [battles, setBattles] = useState<WorldPosition[]>([]);
@@ -92,10 +103,16 @@ export function WorldPanel({ campaignId, position, blocked, places, isShared, fi
   return (
     <div className="space-y-3">
       <p className="text-sm text-parchment-300">
-        {position ? <>El grupo está <strong className="text-gold-500 font-normal">{whereText(position)}</strong>.</> : 'El grupo aún no está en el mapa. Busca un lugar o toca un punto, y colócalo.'}
+        {position ? <>El grupo está <strong className="text-gold-500 font-normal">{whereText(position)}</strong>.</> : 'El grupo aún no está en el mapa. Busca un lugar o toca un punto, y colócalo.'} <span className="text-parchment-500">Es el {date}.</span>
       </p>
       {blocked && <p className="text-sm text-parchment-500">{blocked}</p>}
       {notice}
+      {open && position && (
+        <OpenJourneyBox
+          campaignId={campaignId} journey={open} position={position} characters={characters} events={events} checks={checks} blocked={!!blocked} token={token}
+          onNarrate={onNarrate} onRequestCheck={onRequestCheck} onEnemiesPlaced={onEnemiesPlaced} onChanged={onChanged}
+        />
+      )}
 
       <div data-tour="world-search" className="space-y-2">
         <SearchBox label="Buscar una ciudad, un pueblo o un territorio" value={query} onChange={setQuery} />
@@ -143,15 +160,23 @@ export function WorldPanel({ campaignId, position, blocked, places, isShared, fi
                   <input type="range" min={1} max={longest} value={stopAfter ?? longest} onChange={(e) => setStopAfter(Number(e.target.value) >= longest ? null : Number(e.target.value))} className="block w-full mt-2 accent-gold-500" />
                 </label>
               )}
+              {journey && (
+                <div className="space-y-2 text-sm text-parchment-300">
+                  <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" checked={rests} onChange={(e) => setRests(e.target.checked)} className="mt-1 accent-gold-500" />
+                    <span>Duermen por el camino<span className="block text-xs text-parchment-500">Si viajan un día o más, llegan con toda la vida.</span></span></label>
+                  <label className="flex items-start gap-2 cursor-pointer"><input type="checkbox" checked={encounters} onChange={(e) => setEncounters(e.target.checked)} className="mt-1 accent-gold-500" />
+                    <span>Con encuentros por el camino<span className="block text-xs text-parchment-500">Si les sale algo al paso, se paran ahí y decides qué ocurre.</span></span></label>
+                </div>
+              )}
             </>
           )}
           {!isHere && (
             <div className="flex flex-wrap gap-2">
-              {journey && <button type="button" disabled={busy || !!blocked} onClick={() => run(() => api.travel(campaignId, { ...target, onFoot, days: stopAfter ?? undefined }, token))} className="btn-primary text-sm disabled:opacity-40">Viajar</button>}
+              {journey && <button type="button" disabled={busy || !!blocked} onClick={() => run(() => api.travel(campaignId, { ...target, onFoot, days: stopAfter ?? undefined, rests, encounters }, token))} className="btn-primary text-sm disabled:opacity-40">Viajar</button>}
               <button type="button" disabled={busy || !!blocked} onClick={() => run(() => api.setPosition(campaignId, { ...target, z: 0 }, token))} className={`${position ? 'btn-secondary' : 'btn-primary'} text-sm disabled:opacity-40`}>{position ? 'Colocar ahí sin viajar' : 'Colocar aquí'}</button>
             </div>
           )}
-          {journey && <p className="text-xs text-parchment-700">Al viajar, los jugadores lo leen en la narración. Al colocarlos, no.</p>}
+          {journey && <p className="text-xs text-parchment-700">Al viajar, los jugadores lo leen en la narración y pasan los días. Al colocarlos, no.</p>}
           {!draft && !finished && !seen.target.placeId && seen.target.territory && (
             <button type="button" onClick={() => setDraft({ name: '', kind: 'village', text: '' })} className="btn-secondary text-sm">Poner un lugar aquí</button>
           )}

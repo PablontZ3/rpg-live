@@ -62,7 +62,8 @@ export interface Point { x: number; y: number }
 export interface Position extends Point { z: number }
 export const LEVELS = [-1, 0, 1];
 
-type Means = 'road' | 'field' | 'sea';
+export const MEANS = ['road', 'field', 'sea'] as const;
+export type Means = (typeof MEANS)[number];
 export interface Leg { by: Means; to: string | null; days: number }
 export interface Journey {
   days: number;

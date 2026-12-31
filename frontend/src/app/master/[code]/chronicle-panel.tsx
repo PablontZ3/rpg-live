@@ -44,7 +44,7 @@ const FOUND = 8;
 const MAX_DEED = 400;
 const field = 'w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm';
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const waitText = (hours: number) => (hours <= 1 ? 'Os llega en menos de una hora' : hours < 48 ? `Os llega en unas ${hours} horas` : `Os llega en unos ${Math.round(hours / 24)} días`);
+const waitText = (days: number) => (days <= 1 ? 'Os llega en un día' : `Os llega en unos ${days} días`);
 
 /** Lo que cambia en el mundo: apuntar lo que hace el grupo y contar lo que hacen los demás */
 export function ChroniclePanel({ campaignId, isShared, places, chronicle, error, position, characters, quests, finished, token, onChanged }: ChroniclePanelProps) {
@@ -155,7 +155,7 @@ export function ChroniclePanel({ campaignId, isShared, places, chronicle, error,
                 <li key={deed.id} className="flex items-start gap-3 text-sm">
                   <div className="mr-auto">
                     <p className="text-parchment-100">{deed.text}</p>
-                    <p className="text-xs text-parchment-500">{[`${capital(deed.subjectName)}: ${outcomeName(deed.outcomeId).toLowerCase()}`, deed.where, deed.heroes.join(', ')].filter(Boolean).join(' · ')}</p>
+                    <p className="text-xs text-parchment-500">{[`${capital(deed.subjectName)}: ${outcomeName(deed.outcomeId).toLowerCase()}`, deed.date, deed.where, deed.heroes.join(', ')].filter(Boolean).join(' · ')}</p>
                   </div>
                   <button
                     type="button"
@@ -182,7 +182,7 @@ export function ChroniclePanel({ campaignId, isShared, places, chronicle, error,
                   <p className="text-gold-500">{capital(entry.subjectName)} <span className="text-parchment-500">{outcomeName(entry.outcomeId).toLowerCase()}</span></p>
                   <p className="text-parchment-300">{entry.text}</p>
                   <p className="text-xs text-parchment-500">
-                    {[entry.where, entry.heroes.join(', '), entry.isOwn ? 'lo hicisteis vosotros' : entry.isTold ? 'ya se lo has contado' : entry.hoursLeft > 0 ? waitText(entry.hoursLeft) : null].filter(Boolean).join(' · ')}
+                    {[entry.where, entry.heroes.join(', '), entry.isOwn ? 'lo hicisteis vosotros' : entry.isTold ? 'ya se lo has contado' : entry.daysLeft > 0 ? waitText(entry.daysLeft) : null].filter(Boolean).join(' · ')}
                   </p>
                   <KnownHere names={entry.knownHere} />
                 </li>

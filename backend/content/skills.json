@@ -6270,5 +6270,41 @@
     "description": "Una lluvia de esquirlas que hiere alrededor y hace sangrar.",
     "upgradeable": false,
     "maxRank": 1
+  },
+  {
+    "id": "guard_wall",
+    "name": "Cerrar la Guardia",
+    "owner": "soldier",
+    "type": "secondary",
+    "target": "self",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "fortified",
+        "duration": 2
+      }
+    ],
+    "description": "Levanta el escudo y no deja hueco: +4 de armadura durante 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "throw_net",
+    "name": "Lanzar Red",
+    "owner": "city_guard",
+    "type": "secondary",
+    "target": "enemy",
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "rooted",
+        "duration": 2
+      }
+    ],
+    "description": "Una red de las de atrapar ladrones: quien no la esquive no puede moverse durante 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
   }
 ]

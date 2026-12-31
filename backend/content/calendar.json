@@ -1,0 +1,12 @@
+[
+  {
+    "id": "velmara",
+    "year": 1150,
+    "seasons": [
+      { "name": "primavera", "days": 90 },
+      { "name": "verano", "days": 90 },
+      { "name": "otoño", "days": 90 },
+      { "name": "invierno", "days": 90 }
+    ]
+  }
+]

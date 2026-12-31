@@ -35,6 +35,16 @@ export class TravelDto extends PointDto {
   @IsNumber({ allowNaN: false, allowInfinity: false })
   @Min(0.1)
   days?: number;
+
+  /** Duermen por el camino: con un día de viaje o más, lo recuperan todo */
+  @IsOptional()
+  @IsBoolean()
+  rests?: boolean;
+
+  /** Les puede salir algo al paso, y entonces el viaje se para ahí */
+  @IsOptional()
+  @IsBoolean()
+  encounters?: boolean;
 }
 
 /** Sin decirlos, los que tocan por la posición del grupo */

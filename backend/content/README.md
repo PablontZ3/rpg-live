@@ -27,6 +27,8 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `floors.json` | [Suelos](#suelos-floorsjson) |
 | `zones.json`, `places.json` | [Mapas generados](#mapas-generados-zonesjson-y-placesjson) |
 | `world.json` | [El mundo](#el-mundo-worldjson) |
+| `calendar.json` | [Calendario](#calendario-calendarjson) |
+| `travel_events.json` | [Sucesos de viaje](#sucesos-de-viaje-travel_eventsjson) |
 | `figures.json`, `outcomes.json` | [La crónica](#la-crónica-figuresjson-y-outcomesjson) |
 
 Los atributos son `str`, `dex`, `con`, `int`, `wis`, `cha` y `spd` (Fuerza, Destreza, Constitución, Inteligencia, Sabiduría, Carisma y Velocidad). Todo personaje parte de 10 en cada uno.
@@ -128,6 +130,7 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 | `icon` | Su dibujo en el mapa y en las listas: un id de [`icons.json`](#iconos-iconsjson). Si falta, sale una calavera |
 | `category` | Sección del catálogo del máster. Una nueva aparece sola |
 | `level` | Nivel del grupo para el que está pensado. Lo ve el máster |
+| `habitats` | Dónde vive: ids de `zones.json` y los `habitat` de `places.json` (`street`, `dungeon`, `underground`). De ahí salen «Los de por aquí» y las peleas de los viajes. Obligatorio, menos en las invocaciones |
 | `hp` | Vida |
 | `damage` | Su golpe máximo: con 12 tira 2d6, también en sus hechizos y sus curas. Mejor par: con 13 también tira 2d6 |
 | `defense` | Su protección. Los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4 |
@@ -336,6 +339,24 @@ Uno nuevo funciona sin tocar código, pero en pantalla sale con un color y su in
 
 Con qué se pinta el suelo del mapa. Solo es dibujo. `color` es el fondo y `accent`, el de las marcas; que sean apagados, porque encima van nombres. `pattern` es el dibujo: `tufts`, `dots`, `cracks`, `bricks`, `slabs` o `planks`. Los mapas, las zonas y los sitios eligen el suyo con `floor`; en uno generado, el del sitio gana al de la zona.
 
+## Calendario (`calendar.json`)
+
+Un solo elemento: `year`, el año en que empiezan las campañas, y `seasons`, las estaciones en orden, cada una con `name` y `days`.
+
+## Sucesos de viaje (`travel_events.json`)
+
+Lo que puede salirle al grupo por el camino. En cada viaje se evita repetir. El servidor comprueba al arrancar que hay al menos uno para cada zona y forma de viajar.
+
+| Campo | Qué hace |
+| --- | --- |
+| `text` | Lo que se lee a los jugadores |
+| `hint` | Opcional. Nota para el máster |
+| `by` | Por dónde van: `road` (camino), `field` (campo a través) o `sea` (barco). Si falta, por tierra |
+| `zones` | Ids de `zones.json` en las que puede salir. Si falta, en todas |
+| `check` | Opcional. Tirada: `label`, `stat`, `difficulty`, y `success` y `failure`, lo que ocurre |
+| `fight` | Opcional. Dificultad del combate (`easy`, `balanced` o `hard`), con enemigos de ese lugar |
+| `foes` | Opcional. De qué categorías de `enemies.json`, si el texto lo da a entender. Si ahí no hay de esas para el nivel del grupo, vienen de otro sitio |
+
 ## Mapas generados (`zones.json` y `places.json`)
 
 El máster elige una zona y un sitio, y sale un mapa al azar; si el grupo está en el mapa del mundo, salen de su posición. La zona pone el terreno que hay por allí; el sitio, el tamaño, las paredes y cuánto se nota la zona. Los dos llevan `name`, `description` y `features`, que se colocan en orden: primero las del sitio y luego las de la zona.
@@ -344,6 +365,7 @@ El máster elige una zona y un sitio, y sale un mapa al azar; si el grupo está 
 | --- | --- |
 | `width`, `height` | Casillas que mide, de 6 a 16 |
 | `zoneShare` | De 0 (dentro no se nota la zona) a 1 |
+| `habitat` | Qué enemigos hay ahí, sea cual sea la zona. Si falta, los de la zona |
 
 | Campo de cada `features` | Qué hace |
 | --- | --- |

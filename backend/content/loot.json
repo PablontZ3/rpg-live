@@ -9,6 +9,16 @@
     { "itemId": "spider_silk", "chance": 0.1 },
     { "itemId": "bandages", "chance": 0.1 }
   ] },
+  { "id": "humans", "category": "Humanos", "goldPerXp": 0.4, "items": [
+    { "itemId": "health_potion", "chance": 0.2 },
+    { "itemId": "mana_potion", "chance": 0.1 },
+    { "itemId": "healing_herb", "chance": 0.25 },
+    { "itemId": "iron_ingot", "chance": 0.25 },
+    { "itemId": "dagger", "chance": 0.06 },
+    { "itemId": "leather_armor", "chance": 0.06 },
+    { "itemId": "spider_silk", "chance": 0.1 },
+    { "itemId": "bandages", "chance": 0.1 }
+  ] },
   { "id": "beasts", "category": "Bestias", "goldPerXp": 0.15, "items": [
     { "itemId": "beast_fang", "chance": 0.4 },
     { "itemId": "wolf_pelt", "chance": 0.3 },

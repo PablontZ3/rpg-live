@@ -126,6 +126,29 @@ export interface Journey {
   path: [number, number, number][]; // x, y y los días que se llevan al llegar ahí
 }
 
+/** Lo que puede pasar por el camino (backend/content/travel_events.json) */
+export interface TravelEvent {
+  id: string;
+  name: string;
+  text: string;
+  hint?: string;
+  check?: { label: string; stat: string; difficulty: number; success: string; failure: string };
+  fight?: string; // dificultad del combate
+  foes?: string[]; // de qué categorías, si se sabe
+}
+
+/** El viaje que el grupo tiene a medias. Con `daysLeft` 0 ya han llegado, y falta lo que les ha salido al paso */
+export interface OpenJourney {
+  to: { x: number; y: number };
+  name: string;
+  daysLeft: number;
+  onFoot: boolean;
+  rests: boolean;
+  encounters: boolean;
+  eventId: string | null;
+  since: string;
+}
+
 export interface Campaign {
   id: string;
   code: string;
@@ -140,6 +163,8 @@ export interface Campaign {
   openShopId: string | null; // tienda que el máster tiene abierta
   members: CampaignMember[];
   position: Whereabouts | null; // dónde está el grupo en el mapa del mundo
+  date: string; // qué día es en la partida: «día 12 de primavera de 1150»
+  journey?: OpenJourney | null; // el viaje a medias; solo le llega al máster
   sharedWorld: boolean; // en el mundo público, con las hazañas de los demás grupos
   placesKey: string; // al cambiar, hay que volver a pedir los lugares de los másteres
   chronicleSize: number; // hazañas propias y noticias contadas
@@ -160,6 +185,7 @@ export interface Deed {
   createdAt: string;
   where: string | null;
   heroes: string[];
+  date?: string; // qué día era en la partida; solo en las propias
 }
 
 /** La misma, como la ve el máster de cualquier partida de ese mundo */
@@ -167,7 +193,7 @@ export interface ChronicleEntry extends Deed {
   isOwn: boolean;
   isTold: boolean;
   isParallel: boolean; // otra partida lo hizo mientras esta jugaba, y no se ha contado: si choca con lo suyo, el mundo se divide
-  hoursLeft: number; // horas de verdad que faltan para que la noticia llegue al grupo
+  daysLeft: number; // días de la partida que faltan para que la noticia llegue al grupo
   news: string | null; // como se oye donde están; null si lo hicieron ellos
   knownHere: string[]; // personajes que salen en ella y cuyo jugador está en esta partida
 }

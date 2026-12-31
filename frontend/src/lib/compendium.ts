@@ -12,7 +12,7 @@ import { describeStatus, isHelpful } from './statusText';
  * Los catálogos de la guía: clases, razas, enemigos, objetos... Todo sale de los
  * JSON de backend/content, así que lo que se añada allí aparece aquí solo.
  */
-export const COMPENDIUM_FILES = ['classes', 'races', 'backgrounds', 'skills', 'enemies', 'items', 'recipes', 'status_effects', 'shops', 'loot', 'terrain', 'origins', 'faiths'] as const;
+export const COMPENDIUM_FILES = ['classes', 'races', 'backgrounds', 'skills', 'enemies', 'items', 'recipes', 'status_effects', 'shops', 'loot', 'terrain', 'origins', 'faiths', 'zones', 'places'] as const;
 export type CompendiumData = Record<(typeof COMPENDIUM_FILES)[number], any[]>;
 
 export type CatalogId = 'clases' | 'razas' | 'trasfondos' | 'origenes' | 'creencias' | 'habilidades' | 'enemigos' | 'todos-los-objetos' | 'recetas' | 'estados' | 'terreno';
@@ -166,6 +166,9 @@ export function buildCompendium(data: CompendiumData): Entry[] {
   // Lo que invoca un jugador es de los suyos: no destripa nada
   const summoned = new Set(data.classes.flatMap((c) => skillsByLevel(c).flatMap(([, ids]) => ids)).flatMap((id) => summonRefs(find('skills', id)?.effects).map((r) => r.id)));
 
+  // `habitats` son zonas o tipos de sitio (`habitat` en places.json)
+  const habitatName = (id: string) => (find('zones', id)?.name ?? data.places.find((p) => p.habitat === id)?.name ?? id).toLowerCase();
+
   const enemies = [...data.enemies]
     .sort((a, b) => (a.category ?? '').localeCompare(b.category ?? '', 'es') || a.level - b.level || byName(a, b))
     .map((e): Entry => {
@@ -185,6 +188,7 @@ export function buildCompendium(data: CompendiumData): Entry[] {
         summary: [`Nivel ${e.level}`, BEHAVIORS[e.behavior]?.name].filter(Boolean).join(' · '),
         facts: facts(
           { label: 'Cómo pelea', text: BEHAVIORS[e.behavior]?.how },
+          !!e.habitats?.length && { label: 'Dónde vive', text: e.habitats.map(habitatName).join(', ') },
           { label: 'Alcance', text: (e.range ?? 1) > 1 ? `Ataca a ${e.range} casillas` : 'Tiene que estar a tu lado para pegar' },
           !!e.ignoresTerrain && { label: 'Terreno', text: `No le afecta: ${e.ignoresTerrain.map((id: string) => (find('terrain', id)?.name ?? id).toLowerCase()).join(', ')}` },
           ...(ally ? numbers : []),

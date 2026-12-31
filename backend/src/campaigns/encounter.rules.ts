@@ -27,6 +27,20 @@ export interface EnemyOption {
   level?: number;
   xpReward: number;
   behavior?: string;
+  /** Dónde se le encuentra: ids de zones.json y `habitat` de places.json */
+  habitats?: string[];
+}
+
+/** Qué enemigos hay en un punto: en la calle, bajo techo o bajo tierra manda el sitio; al aire libre, la zona */
+export const habitatOf = (zoneId: string, place: { habitat?: string }) => place.habitat ?? zoneId;
+
+/** Errores típicos al escribir `habitats` a mano */
+export function habitatProblems(enemies: (EnemyOption & { id: string })[], zones: { id: string }[], places: { habitat?: string }[]): string[] {
+  const known = new Set([...zones.map((z) => z.id), ...places.flatMap((p) => p.habitat ?? [])]);
+  return enemies.filter((e) => e.xpReward > 0).flatMap(({ id, habitats }) => [
+    ...(habitats?.length ? [] : ['necesita `habitats`: sin él no sale en «Los de por aquí»']),
+    ...(habitats ?? []).filter((h) => !known.has(h)).map((h) => `no existe el hábitat "${h}"`),
+  ].map((problem) => `enemies.json, "${id}": ${problem}`));
 }
 
 /**
@@ -41,6 +55,15 @@ export function difficultyOf(enemyXp: number, levels: number[]): Difficulty | 'd
   if (ratio < 0.75) return 'easy';
   if (ratio < 1.15) return 'balanced';
   return ratio < 1.4 ? 'hard' : 'deadly';
+}
+
+/** La primera lista de la que sale un combate de esa dificultad; si ninguna llega, lo más parecido de la primera que tenga algo */
+export function proposeFrom(lists: EnemyOption[][], levels: number[], difficulty: Difficulty, random: () => number = Math.random): string[] {
+  const proposals = lists.map((options) => {
+    const ids = proposeEnemies(options, levels, difficulty, random);
+    return { ids, fits: difficultyOf(ids.reduce((sum, id) => sum + options.find((o) => o.id === id)!.xpReward, 0), levels) === difficulty };
+  }).filter(({ ids }) => ids.length > 0);
+  return (proposals.find((p) => p.fits) ?? proposals[0])?.ids ?? [];
 }
 
 /**
@@ -65,7 +88,8 @@ export function proposeEnemies(options: EnemyOption[], levels: number[], difficu
     const near = group.filter((e) => (e.level ?? 0) >= Math.max(...levels) / 2);
     return near.length >= ENOUGH_KINDS ? near : group;
   };
-  const groups = [...byCategory.values()].map(worthy);
+  // Cada categoría sale tanto como tipos tenga: en una calle, más gente que zombis
+  const groups = [...byCategory.values()].map(worthy).flatMap((group) => group.map(() => group));
   if (groups.length === 0) return leader ? [leader.id] : [];
 
   const heals = (enemy: EnemyOption) => enemy.behavior === 'support';

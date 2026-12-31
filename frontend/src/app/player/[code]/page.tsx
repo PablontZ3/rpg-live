@@ -644,7 +644,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         )}
         {tab === 'mundo' && (
           <div className="space-y-3">
-            {campaign.position && <p className="text-parchment-300">Estáis <strong className="text-gold-500 font-normal">{whereText(campaign.position)}</strong>.</p>}
+            {campaign.position && <p className="text-parchment-300">Estáis <strong className="text-gold-500 font-normal">{whereText(campaign.position)}</strong>. <span className="text-parchment-500">Es el {campaign.date}.</span></p>}
             {campaign.position?.about && <p className="text-sm text-parchment-500">{campaign.position.about}</p>}
             {campaign.position && <WorldMap position={campaign.position} places={places} />}
             {campaign.position && <p className="text-xs text-parchment-700">Toca un lugar para saber qué hay.</p>}

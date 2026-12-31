@@ -37,14 +37,14 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `customization.json` | 145 | 77 retratos, 13 colores, 25 títulos y 30 rasgos: solo narrativos |
 | `origins.json` | 31 | De dónde viene un personaje: los 27 territorios del mapa y cuatro que no salen en él. Solo historia |
 | `faiths.json` | 24 | En qué cree. Solo historia |
-| `icons.json` | 127 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
-| `enemies.json` | 126 | 117 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
+| `icons.json` | 137 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
+| `enemies.json` | 136 | 127 enemigos en 10 categorías (Humanoides, Humanos, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
 | `items.json` | 290 | 102 armas (con 17 escudos y otros objetos de mano secundaria), 50 armaduras (con 21 yelmos), 61 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros |
-| `skills.json` | 301 | 205 de las clases (166 mejorables y 39 únicas) y 96 solo de enemigos |
+| `skills.json` | 303 | 205 de las clases (166 mejorables y 39 únicas) y 98 solo de enemigos |
 | `status_effects.json` | 43 | Estados alterados |
 | `shops.json` | 8 | Tiendas que abre el máster |
 | `recipes.json` | 69 | Recetas de fabricación |
-| `loot.json` | 49 | Botín: 9 categorías y 40 enemigos con ficha propia |
+| `loot.json` | 50 | Botín: 10 categorías y 40 enemigos con ficha propia |
 | `adventures.json` | 10 | Aventuras preparadas para el máster, de seis escenas cada una: ocho que se encadenan y dos sueltas |
 | `companions.json` | 3 | Compañeros para los grupos de uno o dos en las aventuras |
 | `voices.json` | 10 | Voces con las que se lee a los NPC y a los enemigos |
@@ -54,6 +54,8 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `zones.json` | 10 | Zonas para generar mapas: qué terreno hay en cada una |
 | `places.json` | 6 | Tipos de sitio para generar mapas: casa, calle, campo abierto… |
 | `world.json` | 1 | El mundo, Velmara: 27 territorios, 176 lugares (110 son pueblos, aldeas, posadas, torres y ruinas), 91 rutas y de quién es cada casilla. Es generado: no se edita a mano |
+| `calendar.json` | 1 | El calendario: en qué año empiezan las campañas y las estaciones |
+| `travel_events.json` | 32 | Lo que puede salirle al paso al grupo en un viaje, 12 con pelea |
 | `figures.json` | 29 | Personajes y grupos conocidos a los que les pueden pasar cosas en la crónica |
 | `outcomes.json` | 12 | Qué les puede pasar: muere, pierde su poder, vuelve… |
 
@@ -118,7 +120,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Toda la XP pasa por `characters.service.ts:dmAdjustXp`** (máster, misiones y victorias), que al subir de nivel da los puntos y suma la vida y el recurso que gana el máximo, sin curar lo demás: una misión no debe valer por un descanso largo. No levanta a un caído. La recompensa de una misión se entrega una sola vez aunque se reabra (`Quest.rewardGranted`).
 - **Cada punto gastado se anota con el nivel que lo dio** (`PointSpend`, reglas en `characters/points.rules.ts`), empezando por el nivel más bajo con puntos sin gastar. Bajar de nivel deshace justo lo de los niveles perdidos, atributos y rangos de habilidad, y al volver a subir se reparten de nuevo. Todo lo que gaste o devuelva puntos debe escribir ahí. Los personajes anteriores (`pointsTracked: false`) reciben un historial aproximado al arrancar (`guessed`). Se ve en `PointHistory`, en la ficha del jugador y en la del máster
 - **Reiniciar puntos** (`resetPoints`): el jugador recupera todos los gastados. Solo fuera de combate y con vida y recurso al máximo; si no, serviría para curarse
-- **Descanso del grupo** (`POST /campaigns/:id/rest`, reglas en `characters/rest.rules.ts`): el corto devuelve la mitad y no levanta a los caídos; el largo lo devuelve todo y los levanta. También a los NPC. No se puede en combate
+- **Descanso del grupo** (`POST /campaigns/:id/rest`, reglas en `characters/rest.rules.ts`): el corto devuelve la mitad y no levanta a los caídos; el largo lo devuelve todo, los levanta y hace pasar los días que diga el máster. También a los NPC. No se puede en combate
 - **Dar experiencia, oro y objetos a todo el grupo** (`POST /campaigns/:id/award`, `PartyAward`): lo recibe quien está presente, igual que una misión, y sale en la narración
 - **Los atributos no se reparten en pleno combate** (`allocateStatPoint`): subir Constitución curaría
 - **El modificador de atributo se frena por encima de 20** (+1 cada 4 puntos): los atributos no tienen tope y sin eso, a nivel 20, el principal acertaría siempre
@@ -169,6 +171,8 @@ El combate se desarrolla en un mapa de cuadrícula:
 - **Los pueblos** y demás sitios pequeños son los `places` con `text`. De ellos no sale ninguna ruta: se llega como a un punto cualquiera (`World.journey`), y por eso no alargan los viajes ni cambian los días entre ciudades
 - **Lugares de los másteres** (`CampaignPlace`, `campaigns/places.service.ts`): los ve solo su campaña o, si juega en el mundo público y su máster lo comparte, las de su rama (`CampaignPlace.branches`, que `split` y `settle` llevan igual que `Deed.branches`). Con lugares compartidos no se cambia de mundo ni de rama. Cualquier cosa de una campaña que mire el mapa usa `PlacesService.worldOf` (o `seenBy`), nunca `WorldService.world`. Van en `GameLockService.chronicle`. La web los pide con `usePlaces` al cambiar `campaign.placesKey`, y `useWorld` los junta con el catálogo. A otras partidas no se les dice de quién son
 - `Campaign.worldX`, `worldY` y `worldZ` (`null` = sin colocar) solo los cambia `campaigns/position.service.ts`: colocar, viajar o quitar del mapa, solo el máster, nunca en combate ni con la campaña terminada. Viajar se narra y cierra la tienda abierta; colocar, no. Es una sola posición para todo el grupo, también con dos escenas. A la web le llega como `campaign.position`, ya con su texto
+- **Viajar gasta días** (`Campaign.days`) y, si el máster lo marca, descansan (`rests`) y puede salirles algo al paso (`encounters`). Qué día y qué suceso lo deciden las reglas puras de `world/travel.rules.ts`; el grupo se para ahí, y lo que falta queda en `Campaign.journey`, que solo recibe el máster. Colocar al grupo en otro punto lo borra; cambiar de altura, no. En pantalla, `journey-box.tsx`
+- **El calendario** (`calendar.json`, `world/calendar.rules.ts`): los días pasan solo por `TimeService.pass` (viajes y descansos largos, que duran los días que elija el máster), que además los apunta en `DayPassed` con su momento de verdad, porque de ahí salen las noticias. A la web le llega ya escrito, como `campaign.date`
 - **El mapa de pelea de cada punto** (`GET /campaigns/:id/battlefield`): el del último combate que hubo ahí (`Combat.worldX…`, `mapZone`, `mapPlace`, `terrain`) o, si no hubo, uno generado que en ese punto sale siempre igual. `EncounterModal` lo pone de entrada; el de la escena de una aventura va por delante
 - `at`, en las aventuras, es dónde pasan: `AdventurePlace` ofrece llevar allí al grupo
 - En pantalla, `WorldMap` (compartido; se mueve y se amplía, y enseña más nombres cuanto más cerca), `master/[code]/world-panel.tsx` (con `place-form.tsx`) y la pestaña Mundo del jugador, que no sale en combate
@@ -178,7 +182,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `Campaign.sharedWorld`: `true` = mundo público, compartido por todas las que lo son; `false` = uno solo para esa campaña. No tiene que ver con `visibility`, que es quién puede unirse. Se elige al crearla y no cambia si la crónica ya tiene algo (`changeWorld`)
 - **`Deed` es la ficha de una hazaña**: a quién (`subjectId`), qué (`outcomeId`), dónde y quién estuvo, como era ese día. Con el mismo `subjectId` se sabe si dos partidas chocan. Reglas puras en `world/chronicle.rules.ts`; lo demás, en `campaigns/chronicle.service.ts`
 - **Nada cambia una partida por sí solo**: cada hazaña la da por hecha su máster y cada noticia la cuenta el suyo (`tell`, que la guarda en `DeedNews`). Después de un desenlace con `ends`, solo vale otro con `restores`
-- La noticia corre 5 unidades del mapa por hora de verdad. A 30 o menos llega con nombres; más lejos, como un rumor que describe a los personajes. Sin saber la distancia, rumor inmediato
+- La noticia corre 3 unidades del mapa por día de la partida mientras juega, y 5 por hora de verdad mientras no (`newsReach`), para que al volver haya novedades. A 30 o menos llega con nombres; más lejos, como un rumor que describe a los personajes. Sin saber la distancia, rumor inmediato
 - **A otras partidas nunca les llega la campaña ni la cuenta de nadie.** El jugador ve solo lo suyo y lo que le han contado; el máster, además, qué personajes de una noticia son de alguien de su mesa (`knownHere`)
 - Las hazañas públicas sobreviven a su campaña (`campaignId` queda `null`); las privadas se borran con ella
 - **Las ramas del mundo público** (`world/branches.rules.ts`, puro, y `campaigns/branches.service.ts`): `Campaign.branchId` dice en cuál juega (`main`, el mundo original, no tiene fila en `Branch`) y `Deed.branches`, en cuáles ha pasado cada hazaña. Para leer lo que ve una campaña, usa siempre `worldScope`
@@ -198,7 +202,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `SavedEncounter` es del máster, no de la campaña: guarda `enemyId` y, solo si se lo puso él, el nombre (`campaigns/encounters.service.ts`, `/encounters`). Al colocarlo salen con toda la vida y marcados para el combate
 - A un enemigo que está luchando no se le cambia el nombre ni se le quita; "Quitar todos" lo respeta
 - Los números de los repetidos (Goblin 2), también entre las invocaciones, salen de `campaigns/enemy-names.ts`. En pantalla, `encounter-enemies.tsx`
-- **Dificultad según el grupo** (`campaigns/encounter.rules.ts`): compara lo que suma el `xpReward` de los enemigos con `jugadores × 100 × (2 × nivel − 1) ÷ 6` (el doble a nivel 1). `/encounters/propose` busca enemigos de una categoría para esa cuenta, mezclando hasta cuatro tipos y dos curanderos (`behavior: "support"`) y sin enemigos por debajo de la mitad del nivel del grupo si hay tres tipos a su altura, sin colocarlos, y `/encounters/place` los coloca. `frontend/src/lib/encounters.ts` replica la estimación: si cambia uno, cambia el otro. En pantalla, `encounter-proposal.tsx`
+- **Dificultad según el grupo** (`campaigns/encounter.rules.ts`): compara lo que suma el `xpReward` de los enemigos con `jugadores × 100 × (2 × nivel − 1) ÷ 6` (el doble a nivel 1). `/encounters/propose` busca enemigos de una categoría para esa cuenta, mezclando hasta cuatro tipos y dos curanderos (`behavior: "support"`) y sin enemigos por debajo de la mitad del nivel del grupo si hay tres tipos a su altura, sin colocarlos, y `/encounters/place` los coloca. Con `zone` y `place` solo salen los que viven ahí (`habitats` en `enemies.json`, `encounter.rules.ts:habitatOf`): es lo que propone de entrada, «Los de por aquí», si se sabe dónde pelean. `frontend/src/lib/encounters.ts` replica la estimación: si cambia uno, cambia el otro. En pantalla, `encounter-proposal.tsx`
 
 ## Aventuras preparadas
 
