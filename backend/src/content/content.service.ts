@@ -174,12 +174,18 @@ export class ContentService implements OnModuleInit {
     this.indexes[type] = map;
   }
 
+  /** `type` puede venir de la dirección, así que hay que mirar que exista */
+  private indexOf(type: ContentType): Map<string, any> {
+    if (!Object.keys(FILES).includes(type)) throw new NotFoundException('No existe ese tipo de contenido.');
+    return this.indexes[type];
+  }
+
   findAll(type: ContentType): any[] {
-    return Array.from(this.indexes[type].values());
+    return Array.from(this.indexOf(type).values());
   }
 
   findById(type: ContentType, id: string): any {
-    const item = this.indexes[type].get(id);
+    const item = this.indexOf(type).get(id);
     if (!item) throw new NotFoundException(`No existe contenido "${id}" de tipo "${type}"`);
     return item;
   }

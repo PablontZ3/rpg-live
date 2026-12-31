@@ -162,7 +162,7 @@ const TUTORIALS = {
       { target: 'combat-grid', title: 'Muévete', text: 'En tu turno, toca una casilla iluminada. Puedes hacerlo en varias veces mientras te quede movimiento. En diagonal son 2 casillas.' },
       { target: 'combat-grid', title: 'Mira el terreno', text: 'Si hay muros, agua o lava, debajo del mapa pone qué hace cada uno. Los muros también paran las flechas y los hechizos. Antes de pisar lava te preguntamos.' },
       { title: 'Cuidado al alejarte', text: 'Si te apartas de un enemigo que tienes al lado, te pega gratis. Te lo preguntamos antes.' },
-      { target: 'player-tabs', title: 'Para atacar', text: 'Ve a la pestaña «habilidades». Si el objetivo está lejos, te acercas solo mientras te llegue el movimiento.' },
+      { target: 'player-tabs', title: 'Para atacar', text: 'En el ordenador tienes los botones al lado del mapa; en el móvil, en la pestaña «habilidades». Toca a un enemigo en el mapa para apuntarle. Si el objetivo está lejos, te acercas solo mientras te llegue el movimiento.' },
       { target: 'combat-now', title: 'Lo que acaba de pasar', text: 'Los turnos de los enemigos salen aquí de uno en uno. En «Ritmo» eliges lo deprisa que van y, mientras pasan, «Saltar» los enseña todos. Cuando te toca, debajo se resume qué te ha pasado.' },
       { target: 'combat-feed', title: 'El registro', text: 'Todo el combate por rondas, con lo último abajo y lo tuyo resaltado. Toca una línea para ver su tirada.' },
     ],

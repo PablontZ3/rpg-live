@@ -91,6 +91,12 @@ export const changesIn = (adventure: Adventure, { results }: AdventureProgress, 
     })
     .filter((change) => change.scene === scene + 1);
 
+/** Quién sale con ventaja en el combate de la escena. Si se la han ganado los dos bandos, se anula (`null`) */
+export function advantageIn(changes: SceneChange[]): SceneChange['initiative'] | null {
+  const sides = new Set(changes.flatMap((change) => change.initiative ?? []));
+  return sides.size > 1 ? null : [...sides][0];
+}
+
 /** Lo que se cuenta a los jugadores al acabar */
 export function adventureSummary(adventure: Adventure, { results }: AdventureProgress, characters: { name: string; level: number }[]): string {
   const scenes = adventure.scenes.map((scene, i) => ({ scene, result: results[i] ?? {} }));

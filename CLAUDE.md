@@ -116,7 +116,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Objetivos** (`Combat.objectives`, reglas en `combat.objectives.ts`): los pone el máster, y cada intento gasta la acción principal. Cumplirlos no acaba el combate
 - **Bandos**: `isPartySide` (`combat.sides.ts`). Las criaturas invocadas por un jugador son `EnemyInstance` con `isAlly`; las invocadas no dan XP y desaparecen al acabar el combate.
 - **Se puede atacar a cualquiera menos a uno mismo**, también a un aliado (`combat.sides.ts:canStrike`), y la pantalla pide confirmación (`FriendlyFireDialog`). Un aliado solo recibe si es el objetivo elegido: las áreas, la IA y los ataques de oportunidad siguen yendo contra el enemigo (`isFoe`)
-- **El objetivo se elige en un desplegable** (`TargetSelect`), con el enemigo más cercano por defecto
+- **El objetivo se elige en un desplegable** (`TargetSelect`) o tocándolo en el mapa (`CombatGrid.onPick`), con el enemigo más cercano por defecto
 - **Una habilidad de área se enseña antes de usarla**: el botón dice el tamaño y a quién más alcanza, y `AreaPreviewDialog` ilumina las casillas y pide confirmar. `frontend/src/lib/combat.ts:alsoStruck` replica a quién golpea `resolveDamageSkill`: si cambia uno, cambia el otro. Las de `area: "all"` se usan sin ese paso
 - **La Velocidad del equipo cuenta** en la iniciativa y el movimiento: usa `equippedEffects` (`stats.spd` y `movement`), nunca `character.spd`
 - **Se mueven la mitad de su Velocidad** (`combat.formulas.ts:movementFor`, replicada en `frontend/src/lib/stats.ts`), también los enemigos: con la Velocidad entera se llegaba a cualquiera en la primera ronda. Las clases de cuerpo a cuerpo tienen una casilla más (`movementBonus` en `classes.json`), porque son las que más turnos pierden acercándose
@@ -216,7 +216,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 
 - `content/adventures.json`: historias por escenas (texto, nota del máster, personajes, decisión, tirada, misión, recompensa, tienda y combate). En pantalla, `master/[code]/adventure-panel.tsx`. Usa los mismos eventos y peticiones que hacerlo a mano
 - El combate de una escena es una dificultad y una lista de enemigos posibles; `/encounters/propose` elige cuántos con `enemyIds` y `leaderId`, y `EncounterModal` se abre con ellos marcados (`placedEnemies`)
-- **Las decisiones y tiradas cambian escenas** con `changes`, `onSuccess` y `onFailure` (`SceneChange`): dificultad, ventaja de iniciativa, saltarse el combate o texto añadido. Lo calcula `lib/adventures.ts:changesIn`
+- **Las decisiones y tiradas cambian escenas** con `changes`, `onSuccess` y `onFailure` (`SceneChange`): dificultad, ventaja de iniciativa, saltarse el combate o texto añadido. Lo calcula `lib/adventures.ts:changesIn`. Si los dos bandos ganan la ventaja, se anula (`advantageIn`)
 - **Las que llevan `players` van sueltas**: fuera de la cadena, y para ese número de jugadores («El velatorio de Casilda», para uno o dos; «El torneo de la espada prestada», con duelos). Una escena con `duel` abre el encuentro «Entre jugadores» con sus reglas puestas
 - **Cada una tiene su continuación** (`after`): lo que se juega en un mundo donde la original ya ocurrió. Solo trae la historia; niveles, sitio, combates, mapas y recompensas los hereda al cargarse (`adventures.rules.ts:withSequels`). Quien lea `adventures.json` sin pasar por `ContentService` debe usar `withSequels` o saltárselas
   - La web propone la que toca según la crónica (`lib/adventures.ts:alreadyHappened`) o las misiones de la campaña, y el máster puede elegir la otra
@@ -405,6 +405,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 - **Aviso de turno**: `useTurnAlert` hace sonar, vibrar y cambia el título de la pestaña; `TurnSoundButton` lo silencia
 - **Compañeros**: `PartyPanel` enseña su vida y nivel; los miembros de una campaña traen `maxHp` y `maxMp` (`findByCode`)
 - **Listas que crecen por abajo** (chat, dados): `useScrollToLatest`
+- **Datos imposibles**: lo que la base de datos rechaza (el carácter nulo, medio emoji) es un 400 con `common/bad-input.ts`, que también quita los avisos en inglés de `class-validator`
 - **Avisos**: toda acción que pueda fallar enseña el motivo (`components/shared/Notices.tsx`). Los fallos de los sockets de sala y narración llegan por `actionError`, y la pérdida de conexión por `connectionLost`, del hook `useCampaignSocket`.
 - **Rueda de carga**: lo que tarda más de 0,3 segundos la enseña sola. Las peticiones que cambian algo la activan en `lib/api.ts` y las acciones de combate, en `useCampaignSocket` (`acting`, que además apaga los botones hasta que contesta el servidor). Para otra cosa lenta, `startActivity` de `lib/activity.ts`; una sección que carga usa `LoadingText`, nunca el texto de lista vacía
 
@@ -520,7 +521,7 @@ El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raz
 
 ## Pantallas de la partida
 
-- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones, mundo (con el grupo colocado en el mapa o algo en la crónica) y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y el contenido de la pestaña pasan por delante de lo demás (`UP_FRONT`); en su turno, los botones van antes que lo que ha pasado (`LAST`). Allí las pestañas son una fila fija abajo, y `openTab` lleva hasta su contenido; fuera del combate, Fabricar y, si el máster la abre, Tienda
+- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones, mundo (con el grupo colocado en el mapa o algo en la crónica) y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y el contenido de la pestaña pasan por delante de lo demás (`UP_FRONT`); en su turno, los botones van antes que lo que ha pasado (`LAST`). Allí las pestañas son una fila fija abajo, y `openTab` lleva hasta su contenido. **En el ordenador (desde `lg`), Mapa lleva al lado los botones de atacar y terminar el turno** (`skillsTab`, que es el mismo contenido de Habilidades), la narración pasa al final y el mapa se encoge para caber a lo alto (`CombatGrid`): se juega el turno entero sin cambiar de pestaña ni bajar; fuera del combate, Fabricar y, si el máster la abre, Tienda
 - **Máster** (`/master/[code]`), por pestañas (`TABS`): Historia (aventura preparada, narrativa, tiradas y misiones), Mundo, Combate y Grupo (descanso, premios, NPC y tienda). En pantallas anchas, jugadores, chat y dados van siempre a la derecha; en el móvil, en Grupo y en Chat y dados. Si el tutorial señala algo de otra pestaña, `TOUR_TABS` la abre. Las aventuras y las tiendas se eligen en un desplegable. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
 - En combate, el máster tiene el mapa junto a los participantes; en el móvil lo despliega con "Ver Mapa"
 

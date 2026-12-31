@@ -17,6 +17,7 @@ import { ObjectiveSetup } from './combat.objectives';
 import { CombatLogEvent, trimAction } from './combat.log';
 import { ABSENT_AFTER_MS, RoomService } from '../realtime/room.service';
 import { WsJwtGuard } from '../realtime/ws-jwt.guard';
+import { badInputMessage } from '../common/bad-input';
 import { AccessService } from '../access/access.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { authenticateAndJoinRoom } from '../realtime/socket-auth.util';
@@ -90,7 +91,7 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
       return await action();
     } catch (error: any) {
       const isExpected = error instanceof HttpException;
-      client.emit('exception', { message: isExpected ? error.message : 'No se pudo realizar esa acción.' });
+      client.emit('exception', { message: isExpected ? error.message : badInputMessage(error) ?? 'No se pudo realizar esa acción.' });
       // Un fallo de verdad (la base de datos, por ejemplo) ha podido dejar un turno a medias
       if (!isExpected && client.data.campaignCode) this.retryUnblock(client.data.campaignCode);
       if (!isExpected) console.error(`[${event}] Error:`, error?.message, error?.stack);

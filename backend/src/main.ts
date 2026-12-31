@@ -7,6 +7,7 @@ import { AppModule } from './app.module';
 import { isAllowedOrigin } from './common/cors';
 import { serveWeb } from './common/serve-web';
 import { CompressedIoAdapter } from './realtime/compressed-io.adapter';
+import { validationException } from './common/bad-input';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 // El de .env.example: con él, cualquiera podría fabricarse una sesión
@@ -32,7 +33,7 @@ async function bootstrap() {
       exposedHeaders: ['Idempotent-Replay'],
     }),
   );
-  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true, exceptionFactory: validationException }));
   app.setGlobalPrefix('api');
 
   // Configuración de Swagger/OpenAPI

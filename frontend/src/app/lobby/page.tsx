@@ -609,7 +609,10 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
         <textarea placeholder="Descripción" value={description} onChange={(e) => set('description', e.target.value)} onBlur={saveOnBlur} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 h-20" />
         <input placeholder="URL de imagen (opcional)" value={imageUrl} onChange={(e) => set('imageUrl', e.target.value)} onBlur={saveOnBlur} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <input type="number" min={1} max={20} placeholder="Máx. jugadores" value={maxPlayers} onChange={(e) => set('maxPlayers', e.target.value)} onBlur={saveOnBlur} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
+          <label className="flex items-center gap-2 text-sm text-parchment-500">
+            Máx. jugadores
+            <input type="number" min={1} max={20} value={maxPlayers} onChange={(e) => set('maxPlayers', e.target.value)} onBlur={saveOnBlur} className="flex-1 min-w-0 bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-base text-parchment-100" />
+          </label>
           <select aria-label="Quién puede unirse" value={visibility} onChange={(e) => set('visibility', e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
             <option value="PUBLIC">Sale en «Unirse»</option>
             <option value="PRIVATE">Solo con el código</option>

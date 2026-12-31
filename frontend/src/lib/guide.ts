@@ -158,7 +158,7 @@ export const GUIDE: GuideChapter[] = [
           'Habilidades: tu árbol y, en combate, tus ataques.',
           'Nivel: repartir puntos de atributo.',
           'Misiones y chat.',
-          'Mapa: solo en combate.',
+          'Mapa: solo en combate. En el ordenador lleva al lado los botones de atacar y terminar el turno, así que juegas el turno entero sin salir de ahí.',
           'Mundo: dónde estáis, qué hay en esa ciudad, vuestras hazañas y las noticias que os han contado. Sale cuando hay algo de eso.',
           'Fabricar: cuando no hay combate. Tienda: solo si el máster ha abierto una.',
           'En el móvil están abajo, en una fila que se desliza hacia los lados.',
@@ -200,7 +200,7 @@ export const GUIDE: GuideChapter[] = [
         text: [
           'Cada uno sale con su retrato o su dibujo. Los enemigos van en rojo y con ▲; los NPC y las criaturas de vuestro bando, con ◆; los personajes, sin símbolo. Los caídos están en gris y con ✕: sobre quien aún tira para levantarse se pasa, pero no se para; a los demás se les pasa y se para por encima. El borde dorado marca de quién es el turno.',
           'Las distancias se cuentan en horizontal y en vertical, así que en diagonal son 2 casillas. Se rodea a quien está en pie: no se le atraviesa.',
-          'Para moverte, toca una casilla iluminada. Al atacar a alguien que está lejos te acercas solo; si no te llega el movimiento, te avisa y no gastas nada. Las armas a distancia, como los arcos, disparan sin acercarse.',
+          'Para moverte, toca una casilla iluminada. Para elegir a quién atacas o curas, tócalo en el mapa o búscalo en el desplegable de los ataques. Al atacar a alguien que está lejos te acercas solo; si no te llega el movimiento, te avisa y no gastas nada. Las armas a distancia, como los arcos, disparan sin acercarse.',
           'Con 10 de Velocidad son 5 casillas, y las clases que pelean de cerca tienen una más. Tu ficha dice cuántas son las tuyas. Si no llegas a nadie, acércate en el mapa y aprovecha la acción para defenderte o proteger a alguien.',
           'Los enemigos tampoco cruzan el mapa de una vez: poneos delante de quien aguanta menos y tardarán más en alcanzarlo.',
         ],

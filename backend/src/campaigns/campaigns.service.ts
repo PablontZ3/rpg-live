@@ -333,7 +333,8 @@ export class CampaignsService {
   }
 
   /** Experiencia, oro y objetos para cada uno de los que están, sin pasar por una misión */
-  async award(campaignId: string, masterId: string, { xp = 0, gold = 0, items = [] }: AwardDto) {
+  async award(campaignId: string, masterId: string, dto: AwardDto) {
+    const { xp, gold, items } = { xp: dto.xp ?? 0, gold: dto.gold ?? 0, items: dto.items ?? [] };
     const { code } = await this.assertMaster(campaignId, masterId);
     if (xp === 0 && gold === 0 && items.length === 0) throw new BadRequestException('Escribe cuánta experiencia o cuánto oro das.');
     const playing = await this.prisma.campaignMember.findMany({ where: { campaignId, kicked: false, characterId: { not: null } }, select: { characterId: true } });
@@ -728,7 +729,8 @@ export class CampaignsService {
     if (member.characterId) await this.access.assertNotInCombat(member.characterId, message, campaignId);
   }
 
-  setReady(campaignId: string, userId: string, isReady: boolean) {
+  async setReady(campaignId: string, userId: string, isReady: boolean) {
+    if (typeof isReady !== 'boolean') throw new BadRequestException('Di si estás listo o no.');
     return this.prisma.campaignMember.update({
       where: { campaignId_userId: { campaignId, userId } },
       data: { isReady },

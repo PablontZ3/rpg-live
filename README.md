@@ -324,7 +324,7 @@ rpg-live/
 - **Crítico**: x1,5 de daño, con un 20 natural o por la probabilidad que da la Destreza
 - **La Armadura solo decide si impacta**: no resta nada al daño. Algunos estados sí lo reducen o lo absorben
 - **Dos tipos de habilidad**: `damageSource: "weapon"` (arma + dado extra) y `damageSource: "stat"` (solo stat + dado)
-- **Objetivo**: se elige en un desplegable, con el enemigo más cercano por defecto. También se puede atacar a un aliado, con confirmación; las áreas solo alcanzan a los enemigos
+- **Objetivo**: se elige tocándolo en el mapa o en un desplegable, con el enemigo más cercano por defecto. También se puede atacar a un aliado, con confirmación; las áreas solo alcanzan a los enemigos
 - **Movimiento táctico**: Automático al atacar, manual por clic en mapa
 - **Defenderse o proteger**: en vez de atacar, recibe la mitad de daño o colócate junto a un aliado y llévate sus golpes hasta tu próximo turno
 - **Caer a 0**: cada turno tiras 1d20; tres éxitos (10 o más) te levantan y tres fallos te dejan a la espera de un compañero
