@@ -22,6 +22,8 @@ export interface TravelEvent {
   check?: { label: string; stat: string; difficulty: number; success: string; failure: string };
   /** Hay pelea, con los enemigos de esa zona */
   fight?: Difficulty;
+  /** De qué categorías de enemies.json, si el texto lo da a entender */
+  foes?: string[];
 }
 
 /** El viaje que un grupo tiene a medias (`Campaign.journey`) */
@@ -72,13 +74,14 @@ export function pickEvent(events: TravelEvent[], by: Means, zone: string, seen: 
 }
 
 /** Errores típicos al editar travel_events.json a mano */
-export function travelProblems(events: TravelEvent[], zoneIds: string[]): string[] {
+export function travelProblems(events: TravelEvent[], zoneIds: string[], categories: string[]): string[] {
   return [
-    ...events.flatMap(({ id, name, text, by, zones, check, fight }) => [
+    ...events.flatMap(({ id, name, text, by, zones, check, fight, foes }) => [
       ...(name && text ? [] : ['necesita `name` y `text`']),
       ...((by ?? []).filter((b) => !MEANS.includes(b)).map((b) => `\`by\` no puede ser "${b}": ${MEANS.join(', ')}`)),
       ...((zones ?? []).filter((z) => !zoneIds.includes(z)).map((z) => `no existe la zona "${z}"`)),
       ...(fight && !DIFFICULTIES.includes(fight) ? [`\`fight\` tiene que ser ${DIFFICULTIES.join(', ')}`] : []),
+      ...((foes ?? []).filter((c) => !categories.includes(c)).map((c) => `no hay enemigos de la categoría "${c}"`)),
       ...(check && !(check.label && STATS.includes(check.stat) && check.difficulty >= 1 && check.difficulty <= 30 && check.success && check.failure) ? ['a `check` le falta algo: `label`, `stat`, `difficulty`, `success` y `failure`'] : []),
     ].map((problem) => `travel_events.json, "${id}": ${problem}`)),
     ...zoneIds.flatMap((zone) => MEANS.filter((by) => !pickEvent(events, by, zone, [])).map((by) => `travel_events.json: no hay nada que pueda pasar en "${zone}" yendo por "${by}"`)),

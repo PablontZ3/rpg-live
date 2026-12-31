@@ -42,10 +42,10 @@ export function OpenJourneyBox({ campaignId, journey, position, characters, even
   const passed = asked && !asked.isOpen && asked.rolls.length > 0 ? isCheckPassed(asked) : null;
   const rollers = check ? usualRollers({ ...check }, characters) : [];
 
-  const prepare = (difficulty: string) => run(async () => {
+  const prepare = ({ fight, foes }: TravelEvent) => run(async () => {
     if (standing.length === 0) throw new Error('No hay ningún personaje en pie para luchar.');
     for (const id of placed) await api.removeEnemy(campaignId, id, token).catch(() => {}); // al repetirlo sobran los de antes, si siguen ahí
-    const { enemyIds }: any = await api.proposeEncounter({ campaignId, characterIds: standing.map((c) => c.id), difficulty, zone: position.zone, place: position.site }, token);
+    const { enemyIds }: any = await api.proposeEncounter({ campaignId, characterIds: standing.map((c) => c.id), difficulty: fight!, categories: foes, zone: position.zone, place: position.site }, token);
     const { enemyInstanceIds }: any = await api.placeEnemies(campaignId, enemyIds, token);
     setPlaced(enemyInstanceIds);
     onEnemiesPlaced(enemyInstanceIds);
@@ -73,7 +73,7 @@ export function OpenJourneyBox({ campaignId, journey, position, characters, even
               )}
             </div>
           )}
-          {event.fight && <button type="button" disabled={blocked || busy} onClick={() => prepare(event.fight!)} className="btn-secondary text-sm disabled:opacity-40">Preparar el combate</button>}
+          {event.fight && <button type="button" disabled={blocked || busy} onClick={() => prepare(event)} className="btn-secondary text-sm disabled:opacity-40">Preparar el combate</button>}
         </div>
       )}
       {notice}

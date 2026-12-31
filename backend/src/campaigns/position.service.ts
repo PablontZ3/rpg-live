@@ -78,8 +78,9 @@ export class PositionService {
       if (!journey) throw new BadRequestException('No hay forma de llegar hasta ahí. Si la historia lo pide, colócalos directamente.');
       if (journey.days < 0.05) throw new BadRequestException('El grupo ya está ahí.');
 
-      const incident = encounters ? nextIncident(journey, days) : null;
-      const spent = Math.min(journey.days, incident?.day ?? days ?? journey.days);
+      const limit = Math.min(journey.days, days ?? journey.days);
+      const incident = encounters ? nextIncident(journey, limit) : null;
+      const spent = incident ? this.onTheWay(world, journey, incident.day, limit) : limit;
       const at = spent < journey.days ? world.settle({ ...world.along(journey, spent), z: 0 }) : target;
       const arrives = at.x === target.x && at.y === target.y;
       const position = world.describe(at);
@@ -150,6 +151,12 @@ export class PositionService {
       floor: (last ? last.floor : place.floor ?? zone.floor ?? null) as string | null,
       isKnown: !!last,
     };
+  }
+
+  /** Lo que sale al paso ocurre en el camino, no en medio de un pueblo: si justo pasaban por uno, un poco antes o después */
+  private onTheWay(world: World, journey: Journey, day: number, limit: number): number {
+    const inPlace = (d: number) => !!world.describe(world.settle({ ...world.along(journey, d), z: 0 })).placeId;
+    return [0, 0.7, -0.7, 1.4, -1.4].map((shift) => day + shift).find((d) => d > 0.05 && d < limit && !inPlace(d)) ?? day;
   }
 
   private settle(world: World, at: Position): Position {

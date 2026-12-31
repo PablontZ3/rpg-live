@@ -77,12 +77,21 @@ describe('la posición del grupo', () => {
     const { journey } = await service.travel('c', 'm', { ...place('arcos'), onFoot: false, encounters: true });
     expect(journey).toMatchObject({ to: { x: 56, y: 60 }, name: 'Arcos (Valtoria)', encounters: true });
     expect(content.findAll('travel_events').map((e: any) => e.id)).toContain(journey!.eventId);
-    expect(campaign.days).toBeLessThan(1);
+    expect(campaign.days).toBeGreaterThan(0.6); // en el camino: a menos de eso seguirían en Valtor
+    expect(campaign.days).toBeLessThan(2);
     random.mockReturnValue(0.9);
     await service.travel('c', 'm', { ...place('arcos'), onFoot: false, encounters: true });
     expect(campaign.journey).toBeNull();
     expect(campaign.days).toBeCloseTo(14, 0);
     random.mockRestore();
+  });
+
+  it('lo que sale al paso ocurre en el camino, no en un pueblo', async () => {
+    for (let i = 0; i < 40; i++) {
+      const { service } = setUp(place('valtor'));
+      const { position, journey } = await service.travel('c', 'm', { ...place('castra'), onFoot: true, encounters: true });
+      if (journey?.eventId) expect(position.placeId).toBeNull();
+    }
   });
 
   it('colocarlos en otro sitio deja el viaje; bajar a una cueva del camino, no', async () => {

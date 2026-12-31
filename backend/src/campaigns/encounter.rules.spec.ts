@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { DIFFICULTIES, difficultyOf, habitatOf, habitatProblems, partyBudget, proposeEnemies } from './encounter.rules';
+import { DIFFICULTIES, difficultyOf, habitatOf, habitatProblems, partyBudget, proposeEnemies, proposeFrom } from './encounter.rules';
 
 const enemies = JSON.parse(readFileSync(join(__dirname, '../../content/enemies.json'), 'utf8'));
 const adventures = JSON.parse(readFileSync(join(__dirname, '../../content/adventures.json'), 'utf8'));
@@ -118,5 +118,13 @@ describe('dificultad de un encuentro', () => {
 
   it('nunca propone invocaciones ni falla si no hay enemigos', () => {
     expect(proposeEnemies([{ id: 'x', xpReward: 0 }], [1], 'easy')).toEqual([]);
+  });
+
+  it('si ahí no hay de los que pide el suceso, los trae de otro sitio con la dificultad pedida', () => {
+    const humans = enemies.filter((e: any) => e.category === 'Humanos');
+    const party = [1, 1, 1];
+    const ids = proposeFrom([humans.filter((e: any) => e.habitats.includes('volcano')), humans], party, 'balanced');
+    expect(difficultyOf(xp(ids), party)).toBe('balanced');
+    expect(proposeFrom([[], []], party, 'balanced')).toEqual([]);
   });
 });

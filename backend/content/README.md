@@ -355,6 +355,7 @@ Lo que puede salirle al grupo por el camino. En cada viaje se evita repetir. El 
 | `zones` | Ids de `zones.json` en las que puede salir. Si falta, en todas |
 | `check` | Opcional. Tirada: `label`, `stat`, `difficulty`, y `success` y `failure`, lo que ocurre |
 | `fight` | Opcional. Dificultad del combate (`easy`, `balanced` o `hard`), con enemigos de ese lugar |
+| `foes` | Opcional. De qué categorías de `enemies.json`, si el texto lo da a entender. Si ahí no hay de esas para el nivel del grupo, vienen de otro sitio |
 
 ## Mapas generados (`zones.json` y `places.json`)
 

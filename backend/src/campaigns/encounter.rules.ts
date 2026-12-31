@@ -57,6 +57,15 @@ export function difficultyOf(enemyXp: number, levels: number[]): Difficulty | 'd
   return ratio < 1.4 ? 'hard' : 'deadly';
 }
 
+/** La primera lista de la que sale un combate de esa dificultad; si ninguna llega, lo más parecido de la primera que tenga algo */
+export function proposeFrom(lists: EnemyOption[][], levels: number[], difficulty: Difficulty, random: () => number = Math.random): string[] {
+  const proposals = lists.map((options) => {
+    const ids = proposeEnemies(options, levels, difficulty, random);
+    return { ids, fits: difficultyOf(ids.reduce((sum, id) => sum + options.find((o) => o.id === id)!.xpReward, 0), levels) === difficulty };
+  }).filter(({ ids }) => ids.length > 0);
+  return (proposals.find((p) => p.fits) ?? proposals[0])?.ids ?? [];
+}
+
 /**
  * Un grupo de enemigos de una misma categoría que se acerca a la dificultad
  * pedida. Lista vacía si no hay ninguno que sirva. `leader` va siempre, una vez,

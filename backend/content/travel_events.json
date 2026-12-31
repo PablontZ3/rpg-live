@@ -12,7 +12,8 @@
       "success": "Oís la tos, y luego otra. Sabéis dónde están antes de que ellos sepan que lo sabéis.",
       "failure": "Cuando alguien se agacha a mover el tronco, ya es tarde: salen de los dos lados."
     },
-    "fight": "balanced"
+    "fight": "balanced",
+    "foes": ["Humanos"]
   },
   {
     "id": "toll",
@@ -27,7 +28,8 @@
       "success": "Se miran entre ellos y alguien baja la cuerda. «Pasad. Pero no lo contéis.»",
       "failure": "«Pues entonces lo cogemos nosotros», dice el del cartel, y suelta la cuerda."
     },
-    "fight": "easy"
+    "fight": "easy",
+    "foes": ["Humanos"]
   },
   {
     "id": "tracks",
@@ -77,7 +79,8 @@
     "name": "Lo que huye de algo",
     "by": ["field"],
     "text": "Pasa corriendo a vuestro lado una manada entera de animales, sin miraros. Detrás viene lo que los asusta.",
-    "fight": "balanced"
+    "fight": "balanced",
+    "foes": ["Bestias", "Elementales", "Aberraciones", "No-muertos", "Dragones", "Plantas"]
   },
   {
     "id": "caravan_attack",
@@ -85,7 +88,8 @@
     "by": ["road"],
     "text": "Tres carretas en círculo, una ardiendo. Quienes las defienden os han visto llegar y gritan algo que se entiende en cualquier idioma.",
     "hint": "Si los ayudan, los mercaderes lo agradecerán: puedes dar oro u objetos en «Dar a todo el grupo».",
-    "fight": "balanced"
+    "fight": "balanced",
+    "foes": ["Humanos", "Humanoides"]
   },
   {
     "id": "boarders",
@@ -93,7 +97,8 @@
     "by": ["sea"],
     "text": "Un barco sin bandera se os acerca por el lado del sol. Cuando se ve cuántos van en cubierta, los garfios ya están en el aire.",
     "hint": "El combate es en cubierta: puedes pintar agua a los lados del mapa al preparar el combate.",
-    "fight": "balanced"
+    "fight": "balanced",
+    "foes": ["Humanos"]
   },
   {
     "id": "deep_thing",
@@ -108,7 +113,8 @@
       "success": "Nadie respira. La sombra pasa por debajo durante mucho rato, y se va.",
       "failure": "Alguien suelta el aire. Los golpes suben por el costado del barco."
     },
-    "fight": "hard"
+    "fight": "hard",
+    "foes": ["Bestias", "Elementales", "Aberraciones", "No-muertos", "Dragones", "Plantas"]
   },
   {
     "id": "sand_ambush",
@@ -116,7 +122,8 @@
     "by": ["road", "field"],
     "zones": ["desert"],
     "text": "Hay una duna que hace un rato estaba a la izquierda. Ahora está delante, y más cerca.",
-    "fight": "balanced"
+    "fight": "balanced",
+    "foes": ["Bestias", "Elementales", "Aberraciones", "No-muertos", "Dragones", "Plantas"]
   },
   {
     "id": "ice_crack",
@@ -124,7 +131,8 @@
     "by": ["road", "field"],
     "zones": ["ice"],
     "text": "Cruzáis un lago helado. Debajo de vuestros pies, algo oscuro sigue el mismo camino, a vuestro paso.",
-    "fight": "balanced"
+    "fight": "balanced",
+    "foes": ["Bestias", "Elementales", "Aberraciones", "No-muertos", "Dragones", "Plantas"]
   },
   {
     "id": "storm",

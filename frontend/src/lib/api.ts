@@ -337,7 +337,7 @@ export const api = {
   saveEncounter: (data: { name: string; campaignId: string; enemyInstanceIds: string[] }, token: string) =>
     request('/encounters', { method: 'POST', body: JSON.stringify(data) }, token),
   deleteEncounter: (id: string, token: string) => request(`/encounters/${id}`, { method: 'DELETE' }, token),
-  proposeEncounter: (data: { campaignId: string; characterIds: string[]; difficulty: string; category?: string; enemyIds?: string[]; leaderId?: string; zone?: string; place?: string }, token: string) =>
+  proposeEncounter: (data: { campaignId: string; characterIds: string[]; difficulty: string; category?: string; enemyIds?: string[]; leaderId?: string; zone?: string; place?: string; categories?: string[] }, token: string) =>
     request('/encounters/propose', { method: 'POST', body: JSON.stringify(data) }, token),
   /** Con la misma semilla sale siempre el mismo mapa */
   generateMap: (zone: string, place: string, seed: string, token: string): Promise<{ rows: string[]; floor: string | null }> =>

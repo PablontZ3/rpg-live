@@ -5,7 +5,7 @@ import { AccessService } from '../access/access.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { GenerateMapDto, PlaceEnemiesDto, ProposeEncounterDto, SaveEncounterDto } from './dto/encounter.dto';
 import { generateMap } from '../combat/combat.mapgen';
-import { habitatOf, proposeEnemies } from './encounter.rules';
+import { habitatOf, proposeEnemies, proposeFrom } from './encounter.rules';
 import { isNumbered, nextEnemyName } from './enemy-names';
 
 const MAX_SAVED = 50;
@@ -95,11 +95,15 @@ export class EncountersService {
     });
     if (members.length !== ids.length) throw new NotFoundException('Alguno de esos personajes ya no está en la campaña.');
     const habitat = dto.zone && dto.place ? habitatOf(this.content.findById('zones', dto.zone).id, this.content.findById('places', dto.place)) : null;
-    const options = dto.enemyIds
-      ? [...new Set(dto.enemyIds)].map((id) => ({ ...this.content.findById('enemies', id), category: undefined })) // se mezclan entre sí
-      : this.content.findAll('enemies').filter((e: any) => (!dto.category || e.category === dto.category) && (!habitat || e.habitats?.includes(habitat)));
+    const all: any[] = this.content.findAll('enemies');
+    const wanted = (e: any) => (!dto.category || e.category === dto.category) && (!dto.categories?.length || dto.categories.includes(e.category));
+    const local = (e: any) => !habitat || e.habitats?.includes(habitat);
+    const levels = members.map((m) => m.character!.level);
     const leader = dto.leaderId ? this.content.findById('enemies', dto.leaderId) : undefined;
-    const enemyIds = proposeEnemies(options as any[], members.map((m) => m.character!.level), dto.difficulty, Math.random, leader);
+    const enemyIds = dto.enemyIds
+      ? proposeEnemies([...new Set(dto.enemyIds)].map((id) => ({ ...this.content.findById('enemies', id), category: undefined })), levels, dto.difficulty, Math.random, leader) // se mezclan entre sí
+      // Unos bandidos pueden salir en cualquier parte: si ahí no hay de ese tipo, vienen de fuera
+      : proposeFrom([all.filter((e) => wanted(e) && local(e)), ...(dto.categories?.length ? [all.filter(wanted)] : [])], levels, dto.difficulty);
     if (enemyIds.length === 0) throw new BadRequestException(dto.enemyIds ? 'Estos enemigos son demasiado fuertes para el nivel del grupo.' : 'No hay enemigos de ese tipo para el nivel del grupo. Prueba con otro.');
     return { enemyIds };
   }
