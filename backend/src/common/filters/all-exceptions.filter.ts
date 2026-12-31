@@ -2,6 +2,7 @@ import { ExceptionFilter, Catch, ArgumentsHost, HttpException, HttpStatus } from
 import { Request, Response } from 'express';
 import * as fs from 'fs';
 import * as path from 'path';
+import { badInputMessage } from '../bad-input';
 
 /** Las contraseñas que se escriben mal también son contraseñas: no van al log */
 function withoutSecrets(body: unknown) {
@@ -36,9 +37,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
+    const badInput = badInputMessage(exception);
     const status =
       exception instanceof HttpException
         ? exception.getStatus()
+        : badInput
+        ? HttpStatus.BAD_REQUEST
         : HttpStatus.INTERNAL_SERVER_ERROR;
 
     const message =
@@ -48,7 +52,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         ? exception.message
         : 'Unknown error';
     // El detalle de un fallo inesperado (rutas, consultas...) se queda en el log
-    const publicMessage = exception instanceof HttpException ? message : 'Algo ha fallado en el servidor. Inténtalo otra vez.';
+    const publicMessage = exception instanceof HttpException ? message : badInput ?? 'Algo ha fallado en el servidor. Inténtalo otra vez.';
 
     const stack =
       exception instanceof Error
@@ -77,7 +81,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     }
 
     // En internet el disco se borra en cada reinicio: los fallos graves van también a la consola
-    if (status >= 500) console.error(`${request.method} ${request.url}: ${stack}`);
+    if (status >= 500 || badInput) console.error(`${request.method} ${request.url}: ${stack}`);
 
     // Enviar respuesta al cliente
     response.status(status).json({

@@ -6,7 +6,7 @@ import { LoadingText } from '@/components/shared/Working';
 import { useAction } from '@/hooks/useAction';
 import { useCatalog } from '@/hooks/useCatalog';
 import { useAdventureProgress } from '@/hooks/useAdventureProgress';
-import { adventureSummary, alreadyHappened, changesIn, checkOf, decisionOf, deedOf, isCheckPassed, isFinished, lifeLostBy, settledResults, startAdventure, usualRollers } from '@/lib/adventures';
+import { advantageIn, adventureSummary, alreadyHappened, changesIn, checkOf, decisionOf, deedOf, isCheckPassed, isFinished, lifeLostBy, settledResults, startAdventure, usualRollers } from '@/lib/adventures';
 import { api } from '@/lib/api';
 import { Companion, FULL_PARTY, companionStrength, missingCompanions, outgrownCompanions } from '@/lib/companions';
 import { DIFFICULTIES } from '@/lib/encounters';
@@ -187,7 +187,7 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
     if (boss) await api.renameEnemy(campaignId, boss, leaderName, token);
     markDone('encounter');
     update((now) => now && { ...now, placed: { scene: index, enemyInstanceIds } });
-    onEnemiesPlaced(enemyInstanceIds, [...changes].reverse().find((c) => c.initiative)?.initiative, scene.map);
+    onEnemiesPlaced(enemyInstanceIds, advantageIn(changes) ?? undefined, scene.map);
   });
 
   const deed = deedOf(adventure);
@@ -253,6 +253,7 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
       {changes.length > 0 && (
         <ul aria-label="Por lo que ha pasado" className="text-sm text-arcane-400 border-l-2 border-arcane-500 pl-3 space-y-1">
           {changes.map((change, i) => <li key={i}>{change.note}</li>)}
+          {advantageIn(changes) === null && <li>Una ventaja anula la otra: nadie sale con ella.</li>}
         </ul>
       )}
 

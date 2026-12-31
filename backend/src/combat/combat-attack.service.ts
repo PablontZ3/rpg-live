@@ -877,7 +877,9 @@ export class CombatAttackService {
   /** El máster sube o baja la vida de un combatiente, también para levantar a un caído */
   async dmAdjustHp(participantId: string, delta: number) {
     if (!Number.isSafeInteger(delta)) throw new BadRequestException('La cantidad debe ser un número entero.');
-    const { leftAs } = await this.prisma.combatParticipant.findUniqueOrThrow({ where: { id: participantId }, select: { leftAs: true } });
+    const { leftAs, combat } = await this.prisma.combatParticipant.findUniqueOrThrow({ where: { id: participantId }, select: { leftAs: true, combat: { select: { status: true } } } });
+    // Si acaba justo antes, difundirlo otra vez dejaría en pantalla un combate que ya no existe
+    if (combat.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
     if (leftAs) throw new BadRequestException('Ya no está en el combate.');
     const target = await this.snapshot(participantId);
     const before = target.hp;

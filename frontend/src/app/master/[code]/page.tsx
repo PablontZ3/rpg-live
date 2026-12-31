@@ -543,7 +543,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       </section>
       <section data-tour="m-combat" className={`panel p-4 ${inTab('combate')}`}>
         <div className="flex items-center justify-between gap-3 mb-3">
-          <h2 className="text-parchment-300">Combate activo</h2>
+          <h2 className="text-parchment-300">{combatState ? 'Combate activo' : 'Combate'}</h2>
           {combatState && <TutorialButton id="master-combate" />}
         </div>
         {combatState && <TutorialOffer id="master-combate" className="mb-3" />}
@@ -572,7 +572,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             onAdjustHp={(participantId: string, delta: number) => dmAdjustHp(participantId, combatState.id, delta)}
             maxHpOf={(p: CombatParticipant) => p.character
               ? members.find((m: any) => m.character?.id === p.character!.id)?.character.maxHp
-              : p.enemy ? enemyTemplates.find((t) => t.id === p.enemy!.enemyId)?.hp : p.startHp}
+              : p.enemy ? enemyTemplates.find((t) => t.id === p.enemy!.enemyId)?.hp
+              : campaign.npcs?.find((npc: any) => npc.id === p.npc?.id)?.maxHp}
             onEnemyLeaves={(p: CombatParticipant, how: 'surrendered' | 'fled') => {
               const what = how === 'surrendered' ? 'se rinde' : 'huye';
               if (confirm(`¿${participantName(p)} ${what}? Deja el combate y cuenta como vencido${how === 'fled' ? ', pero se lleva su botín' : ''}.`)) dmEnemyLeaves(p.id, how);
@@ -1058,6 +1059,7 @@ function PlayerDetailModal({ campaignId, finished, inCombat, member, token, item
   const mpChange = useQuantity(1_000_000, 10);
   const [itemId, setItemId] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const once = useOnce();
 
   if (!member?.character) return null;
   const c = member.character;
@@ -1085,7 +1087,6 @@ function PlayerDetailModal({ campaignId, finished, inCombat, member, token, item
     }
   }
 
-  const once = useOnce();
   const grant = () => once(async () => {
     if (!itemId) return;
     setError(null);

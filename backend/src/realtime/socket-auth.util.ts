@@ -2,6 +2,7 @@ import { HttpException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Socket } from 'socket.io';
 import { AccessService, CampaignRole } from '../access/access.service';
+import { badInputMessage } from '../common/bad-input';
 import { RoomService } from './room.service';
 
 /**
@@ -91,7 +92,7 @@ export async function authenticateAndJoinRoom(
 
 function emitSocketError(client: Socket, error: unknown) {
   if (!(error instanceof HttpException)) console.error('[Socket] Error:', error);
-  const message = error instanceof HttpException ? error.message : 'No se pudo realizar esa acción.';
+  const message = error instanceof HttpException ? error.message : badInputMessage(error) ?? 'No se pudo realizar esa acción.';
   client.emit('exception', { message });
 }
 

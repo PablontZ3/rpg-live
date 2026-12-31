@@ -5,6 +5,7 @@
 @layer base {
   html {
     @apply bg-stone-950 text-parchment-100;
+    color-scheme: dark; /* barras de desplazamiento, flechas de los números y desplegables, también en Firefox */
   }
   body {
     @apply bg-stone-950 bg-stone-texture font-body antialiased;

@@ -21,6 +21,9 @@ interface CombatGridProps {
   /** Muros, agua, lava... (`useGround`) */
   ground?: Ground;
   onCellClick?: (x: number, y: number) => void;
+  /** A quién se apunta, y tocar a otro que esté en pie para apuntarle a él */
+  target?: string;
+  onPick?: (participantId: string) => void;
   /** El máster está pintando el terreno: se puede tocar cualquier casilla o arrastrar por ellas */
   onPaint?: (x: number, y: number) => void;
   objectives?: CombatObjective[] | null;
@@ -32,7 +35,7 @@ interface CombatGridProps {
   marked?: Set<string>;
 }
 
-export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, onPaint, objectives, changes, area, marked, ground }: CombatGridProps) {
+export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, target, onPick, onPaint, objectives, changes, area, marked, ground }: CombatGridProps) {
   const { width, height } = ground ?? { width: 10, height: 10 };
   const isWide = width > 10; // en el móvil, las casillas quedan pequeñas para el nombre: se deja solo el dibujo
   const own = participants.find((p) => p.id === ownParticipantId);
@@ -51,7 +54,8 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
         className="grid gap-0.5 sm:gap-1 bg-stone-950 p-1 sm:p-2 rounded-sm border border-stone-700 mx-auto"
         style={{
           gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))`,
-          maxWidth: `${Math.max(500, width * 42)}px`,
+          // En el ordenador, que quepa entero a lo alto junto a los botones
+          maxWidth: `min(${Math.max(500, width * 42)}px, max(340px, (100vh - 370px) * ${width / height}))`,
           aspectRatio: `${width} / ${height}`
         }}
       >
@@ -74,6 +78,8 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
           const objective = objectives?.find((o) => o.posX === x && o.posY === y && o.done < o.needed);
           const isClickable = !!onCellClick && !!reachable?.has(cellKey(x, y));
 
+          const isPickable = !!onPick && !!participant && !isDead && participant.id !== ownParticipantId;
+
           const inArea = !!area?.cells.has(cellKey(x, y));
           const terrain = ground?.at({ x, y });
           const isStruck = !!participant && !!area?.struck.has(participant.id);
@@ -81,7 +87,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
           return (
             <div
               key={idx}
-              onClick={isClickable ? () => onCellClick(x, y) : undefined}
+              onClick={isClickable ? () => onCellClick(x, y) : isPickable ? () => onPick(participant.id) : undefined}
               {...(onPaint && paintWith(() => onPaint(x, y)))}
               className={`relative isolate aspect-square min-w-0 overflow-hidden rounded-sm flex flex-col items-center justify-center text-xs font-mono border ${
                 isCurrentTurn
@@ -101,7 +107,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
                   : inArea
                   ? 'border-ember-600 bg-ember-600/30'
                   : 'border-stone-800 bg-stone-900'
-              } ${onPaint ? 'cursor-crosshair select-none hover:border-gold-500' : ''} ${marked?.has(cellKey(x, y)) ? 'ring-2 ring-gold-500' : ''} ${isWide && participant && participant.id === ownParticipantId ? 'max-sm:ring-1 max-sm:ring-parchment-100' : ''} ${isStruck ? 'ring-2 ring-gold-500 !bg-ember-600/50' : ''}`}
+              } ${isPickable ? 'cursor-pointer' : ''} ${participant && participant.id === target ? 'ring-2 ring-parchment-300' : ''} ${onPaint ? 'cursor-crosshair select-none hover:border-gold-500' : ''} ${marked?.has(cellKey(x, y)) ? 'ring-2 ring-gold-500' : ''} ${isWide && participant && participant.id === ownParticipantId ? 'max-sm:ring-1 max-sm:ring-parchment-100' : ''} ${isStruck ? 'ring-2 ring-gold-500 !bg-ember-600/50' : ''}`}
               title={
                 participant
                   ? `${name} (${entity?.currentHp} HP) en (${x}, ${y})`
