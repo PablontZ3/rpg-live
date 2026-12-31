@@ -53,6 +53,15 @@ export class ProposeEncounterDto {
   @IsString()
   category?: string;
 
+  /** Solo los que viven en esa zona y ese sitio. Van juntos */
+  @IsOptional()
+  @IsString()
+  zone?: string;
+
+  @IsOptional()
+  @IsString()
+  place?: string;
+
   /** Solo entre estos, aunque sean de categorías distintas (las aventuras) */
   @IsOptional()
   @IsArray()

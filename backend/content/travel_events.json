@@ -1,0 +1,346 @@
+[
+  {
+    "id": "roadblock",
+    "name": "Un tronco en el camino",
+    "by": ["road"],
+    "text": "Un tronco cruza el camino de lado a lado. El corte es limpio, de hacha, y todavía huele a resina. Entre la maleza alguien intenta no toser.",
+    "hint": "Si oyen la emboscada, dales ventaja de iniciativa al preparar el combate.",
+    "check": {
+      "label": "Oír a quien espera escondido",
+      "stat": "wis",
+      "difficulty": 12,
+      "success": "Oís la tos, y luego otra. Sabéis dónde están antes de que ellos sepan que lo sabéis.",
+      "failure": "Cuando alguien se agacha a mover el tronco, ya es tarde: salen de los dos lados."
+    },
+    "fight": "balanced"
+  },
+  {
+    "id": "toll",
+    "name": "Un peaje que no existía ayer",
+    "by": ["road"],
+    "text": "Han puesto una cuerda entre dos estacas y un cartel mal escrito que pide «lo que llebéis». Los que cobran llevan armas buenas y botas de otras personas.",
+    "hint": "Pueden pagar, convencerlos o negarse. Solo hay pelea si no se entienden.",
+    "check": {
+      "label": "Pasar sin pagar y sin pelear",
+      "stat": "cha",
+      "difficulty": 13,
+      "success": "Se miran entre ellos y alguien baja la cuerda. «Pasad. Pero no lo contéis.»",
+      "failure": "«Pues entonces lo cogemos nosotros», dice el del cartel, y suelta la cuerda."
+    },
+    "fight": "easy"
+  },
+  {
+    "id": "tracks",
+    "name": "Huellas encima de las vuestras",
+    "by": ["field"],
+    "text": "Al volver la vista atrás veis vuestras huellas en el suelo. Y encima, otras, que las siguen desde hace horas.",
+    "check": {
+      "label": "Leer las huellas",
+      "stat": "int",
+      "difficulty": 12,
+      "success": "Son recientes, y sabéis cuántos son. Os da tiempo a elegir dónde esperarlos.",
+      "failure": "No entendéis lo que veis hasta que lo que os sigue deja de esconderse."
+    },
+    "fight": "balanced"
+  },
+  {
+    "id": "camp_attack",
+    "name": "Ruido en la segunda guardia",
+    "text": "El fuego casi se ha apagado. Quien está de guardia oye un paso, luego nada, y luego muchos pasos a la vez.",
+    "hint": "Es de noche y los pilla durmiendo: puedes dar la ventaja de iniciativa a los enemigos.",
+    "fight": "balanced"
+  },
+  {
+    "id": "wounded",
+    "name": "Alguien pide ayuda",
+    "text": "Una voz pide ayuda desde una zanja. Es una persona con la pierna rota, y no deja de mirar algo a vuestra espalda.",
+    "hint": "Lo que la ha dejado así sigue cerca. Si la salvan, puede ser un NPC que conoce la zona.",
+    "fight": "easy"
+  },
+  {
+    "id": "lair",
+    "name": "Huesos bien ordenados",
+    "by": ["field"],
+    "text": "Llegáis a un claro lleno de huesos. No están tirados: alguien, o algo, los ha colocado por tamaño. Falta sitio para unos cuantos más.",
+    "hint": "Pueden dar un rodeo sin hacer ruido.",
+    "check": {
+      "label": "Rodear la guarida sin hacer ruido",
+      "stat": "dex",
+      "difficulty": 13,
+      "success": "Os vais pisando donde pisa el de delante. Nada se mueve detrás.",
+      "failure": "Cruje un hueso. Hay una respiración muy larga, y después ninguna."
+    },
+    "fight": "hard"
+  },
+  {
+    "id": "hunted_beast",
+    "name": "Lo que huye de algo",
+    "by": ["field"],
+    "text": "Pasa corriendo a vuestro lado una manada entera de animales, sin miraros. Detrás viene lo que los asusta.",
+    "fight": "balanced"
+  },
+  {
+    "id": "caravan_attack",
+    "name": "Una caravana en apuros",
+    "by": ["road"],
+    "text": "Tres carretas en círculo, una ardiendo. Quienes las defienden os han visto llegar y gritan algo que se entiende en cualquier idioma.",
+    "hint": "Si los ayudan, los mercaderes lo agradecerán: puedes dar oro u objetos en «Dar a todo el grupo».",
+    "fight": "balanced"
+  },
+  {
+    "id": "boarders",
+    "name": "Una vela sin bandera",
+    "by": ["sea"],
+    "text": "Un barco sin bandera se os acerca por el lado del sol. Cuando se ve cuántos van en cubierta, los garfios ya están en el aire.",
+    "hint": "El combate es en cubierta: puedes pintar agua a los lados del mapa al preparar el combate.",
+    "fight": "balanced"
+  },
+  {
+    "id": "deep_thing",
+    "name": "Algo golpea el casco",
+    "by": ["sea"],
+    "text": "Un golpe bajo la quilla. Luego otro, más despacio, como quien llama a una puerta. La tripulación deja de remar.",
+    "hint": "Si no hacen ruido puede que se marche.",
+    "check": {
+      "label": "Aguantar en silencio",
+      "stat": "con",
+      "difficulty": 12,
+      "success": "Nadie respira. La sombra pasa por debajo durante mucho rato, y se va.",
+      "failure": "Alguien suelta el aire. Los golpes suben por el costado del barco."
+    },
+    "fight": "hard"
+  },
+  {
+    "id": "sand_ambush",
+    "name": "La duna que se mueve",
+    "by": ["road", "field"],
+    "zones": ["desert"],
+    "text": "Hay una duna que hace un rato estaba a la izquierda. Ahora está delante, y más cerca.",
+    "fight": "balanced"
+  },
+  {
+    "id": "ice_crack",
+    "name": "Sombras bajo el hielo",
+    "by": ["road", "field"],
+    "zones": ["ice"],
+    "text": "Cruzáis un lago helado. Debajo de vuestros pies, algo oscuro sigue el mismo camino, a vuestro paso.",
+    "fight": "balanced"
+  },
+  {
+    "id": "storm",
+    "name": "Una tormenta de las que se recuerdan",
+    "zones": ["forest", "plains", "coast", "swamp", "mountain", "jungle"],
+    "text": "El cielo se cierra en un momento. La lluvia cae de lado y ya no se ve el camino.",
+    "hint": "Si fallan, pasa un día más: haz un descanso largo en «Grupo».",
+    "check": {
+      "label": "Encontrar refugio a tiempo",
+      "stat": "wis",
+      "difficulty": 12,
+      "success": "Dais con una cabaña de pastores, seca y con leña. Alguien ha dejado sal y una nota: «Reponed lo que gastéis».",
+      "failure": "Pasáis la noche calados debajo de una roca, y al día siguiente nadie tiene fuerzas para seguir."
+    }
+  },
+  {
+    "id": "broken_bridge",
+    "name": "El puente ya no está",
+    "by": ["road"],
+    "text": "Del puente quedan los dos extremos. El agua baja con prisa y arrastra una puerta entera.",
+    "check": {
+      "label": "Cruzar con una cuerda",
+      "stat": "str",
+      "difficulty": 12,
+      "success": "Tendéis la cuerda y pasáis de uno en uno. Solo se pierde un sombrero.",
+      "failure": "La corriente se lleva un fardo, y al que lo sujetaba lo sacáis por los pelos."
+    }
+  },
+  {
+    "id": "peddler",
+    "name": "La carreta de las cosas perdidas",
+    "by": ["road"],
+    "text": "Os cruzáis con una vendedora que solo lleva cosas que otros han perdido: un guante, una llave, una carta sin abrir. «Algo de aquí es vuestro», dice, y espera.",
+    "hint": "Puedes abrir una tienda en «Grupo» o dar un objeto inventado a uno de ellos."
+  },
+  {
+    "id": "pilgrims",
+    "name": "Peregrinos que cantan mal",
+    "by": ["road"],
+    "text": "Un grupo de peregrinos os hace sitio junto a su fuego. Cantan fatal y cocinan muy bien. A cambio de la cena piden una historia que sea verdad.",
+    "hint": "Buen momento para que un personaje cuente algo suyo, o para que sepan qué se dice por ahí."
+  },
+  {
+    "id": "messenger",
+    "name": "Un jinete con prisa",
+    "by": ["road"],
+    "text": "Un mensajero os adelanta al galope, y al rato lo encontráis sentado en el suelo: el caballo no puede más. Lleva una carta con sello y le quedan dos días para entregarla.",
+    "hint": "Si lo ayudan, les deberá un favor. Lo que dice la carta lo decides tú."
+  },
+  {
+    "id": "shrine",
+    "name": "Una capilla vacía",
+    "by": ["road", "field"],
+    "text": "Al borde del camino hay una capilla con la vela encendida. No hay nadie, no hay huellas, y la cera está recién caída.",
+    "check": {
+      "label": "Entender a quién se reza aquí",
+      "stat": "int",
+      "difficulty": 12,
+      "success": "Reconocéis los signos. Quien la cuida viene cada noche, y dejáis algo en su nombre.",
+      "failure": "No reconocéis nada. Al salir, la vela se apaga sola."
+    }
+  },
+  {
+    "id": "fog",
+    "name": "Niebla y dos caminos",
+    "zones": ["forest", "plains", "coast", "swamp", "mountain", "jungle", "ice"],
+    "text": "La niebla baja tanto que no os veis las manos. El camino se divide en dos y el poste indicador está girando.",
+    "check": {
+      "label": "Seguir el camino bueno",
+      "stat": "wis",
+      "difficulty": 13,
+      "success": "Alguien se fija en el musgo, en el viento o en pura suerte, y acertáis.",
+      "failure": "Tras horas andando, volvéis a encontrar el mismo poste. Sigue girando."
+    }
+  },
+  {
+    "id": "lost_child",
+    "name": "Alguien que no quiere volver",
+    "by": ["road"],
+    "text": "Una criatura de unos ocho años os sigue desde hace un rato. Dice que va a la guerra. Lleva una cacerola en la cabeza.",
+    "check": {
+      "label": "Convencerla de volver a casa",
+      "stat": "cha",
+      "difficulty": 11,
+      "success": "Acepta que la guerra puede esperar a después de cenar. Su pueblo está cerca y os reciben con pan.",
+      "failure": "Echa a correr. Tardáis media tarde en alcanzarla, y tiene muy buena puntería con las piedras."
+    }
+  },
+  {
+    "id": "ruined_inn",
+    "name": "La posada que se cerró desde dentro",
+    "by": ["road", "field"],
+    "text": "Una posada abandonada con las ventanas clavadas por dentro. En la mesa hay seis platos puestos, y uno está limpio.",
+    "hint": "Si quieres que haya algo dentro, prepara un encuentro en «Combate»."
+  },
+  {
+    "id": "stars",
+    "name": "Una noche clara",
+    "text": "Por una vez no hay viento ni prisa. Desde aquí se ve lo que habéis recorrido, y también lo que falta.",
+    "hint": "Pregunta a cada uno en qué piensa su personaje antes de dormir."
+  },
+  {
+    "id": "rockslide",
+    "name": "La ladera se viene abajo",
+    "by": ["road", "field"],
+    "zones": ["mountain", "volcano"],
+    "text": "Primero caen piedrecitas. Luego, un silencio. Luego, media montaña.",
+    "check": {
+      "label": "Apartarse a tiempo",
+      "stat": "dex",
+      "difficulty": 13,
+      "success": "Os pegáis a la pared y os pasa por encima, con un ruido que tardaréis en olvidar.",
+      "failure": "Salís vivos, pero llenos de golpes y con el camino cortado detrás."
+    }
+  },
+  {
+    "id": "mirage",
+    "name": "Agua donde no la hay",
+    "by": ["road", "field"],
+    "zones": ["desert"],
+    "text": "A lo lejos brilla un lago con palmeras y gente que os saluda. Lleváis horas andando hacia él y sigue igual de lejos.",
+    "check": {
+      "label": "No perder el rumbo",
+      "stat": "con",
+      "difficulty": 12,
+      "success": "Bebéis poco, andáis de noche y el lago se queda atrás, saludando.",
+      "failure": "Cuando os dais cuenta de que no existe, el agua que lleváis tampoco."
+    }
+  },
+  {
+    "id": "quicksand",
+    "name": "El suelo no aguanta",
+    "by": ["road", "field"],
+    "zones": ["swamp", "jungle"],
+    "text": "Un paso en falso y la pierna entra hasta la rodilla. El siguiente, hasta la cintura.",
+    "check": {
+      "label": "Sacar a quien se hunde",
+      "stat": "str",
+      "difficulty": 13,
+      "success": "Una rama, dos manos y un tirón: sale sin una bota.",
+      "failure": "Lo sacáis tarde y con medio pantano dentro."
+    }
+  },
+  {
+    "id": "blizzard",
+    "name": "Blanco por todas partes",
+    "by": ["road", "field"],
+    "zones": ["ice"],
+    "text": "La ventisca borra el cielo, el suelo y a quien va delante. Solo queda la cuerda que os une.",
+    "check": {
+      "label": "No soltar la cuerda",
+      "stat": "con",
+      "difficulty": 13,
+      "success": "Nadie suelta. Cuando para, estáis donde teníais que estar.",
+      "failure": "La cuerda llega vacía. Tardáis horas en encontraros, y nadie siente los dedos."
+    }
+  },
+  {
+    "id": "ash_rain",
+    "name": "Llueve ceniza",
+    "by": ["road", "field"],
+    "zones": ["volcano"],
+    "text": "Empieza a caer ceniza, muy despacio, como si nevara. Está caliente. Los animales ya se han ido.",
+    "check": {
+      "label": "Aguantar la nube",
+      "stat": "con",
+      "difficulty": 12,
+      "success": "Un trapo mojado en la cara y paso corto. Salís grises, pero salís.",
+      "failure": "Tosís hasta la noche y dormís poco."
+    }
+  },
+  {
+    "id": "ghost_miners",
+    "name": "Golpes de pico",
+    "by": ["road", "field"],
+    "zones": ["mountain"],
+    "text": "Al pasar junto a una mina se oyen picos trabajando, a buen ritmo. La entrada lleva años tapiada.",
+    "hint": "Si van a mirar y quieres pelea, prepara un encuentro en «Combate»."
+  },
+  {
+    "id": "calm",
+    "name": "Tres días sin viento",
+    "by": ["sea"],
+    "text": "La vela cuelga como un trapo. El agua es un plato. La tripulación empieza a contar los barriles y a miraros raro.",
+    "check": {
+      "label": "Mantener el ánimo a bordo",
+      "stat": "cha",
+      "difficulty": 12,
+      "success": "Alguien saca unos dados, alguien canta, y el viento vuelve cuando ya nadie lo esperaba.",
+      "failure": "Hay una pelea por un cazo de agua, y no será la última hasta tocar tierra."
+    }
+  },
+  {
+    "id": "sea_storm",
+    "name": "Mar de fondo",
+    "by": ["sea"],
+    "text": "Las olas llegan antes que la tormenta. El capitán ata el timón, se ata él y os aconseja lo mismo.",
+    "check": {
+      "label": "Ayudar con las velas",
+      "stat": "dex",
+      "difficulty": 13,
+      "success": "Recogéis la vela mayor justo a tiempo. El capitán os llama por vuestro nombre por primera vez.",
+      "failure": "La vela se rasga de arriba abajo, y un cabo suelto se lleva a dos por delante."
+    }
+  },
+  {
+    "id": "bottle",
+    "name": "Una botella en el agua",
+    "by": ["sea"],
+    "text": "Alguien pesca una botella con un papel dentro. Dice: «No vayáis». No dice adónde."
+  },
+  {
+    "id": "dolphins",
+    "name": "Compañía",
+    "by": ["sea"],
+    "text": "Unos delfines acompañan al barco toda la mañana. La cocinera jura que uno de ellos entiende lo que se le dice, y que no le gusta la sopa.",
+    "hint": "Una escena tranquila: pregunta quién habla con el delfín."
+  }
+]

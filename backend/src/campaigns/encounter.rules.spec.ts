@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { DIFFICULTIES, difficultyOf, partyBudget, proposeEnemies } from './encounter.rules';
+import { DIFFICULTIES, difficultyOf, habitatOf, habitatProblems, partyBudget, proposeEnemies } from './encounter.rules';
 
 const enemies = JSON.parse(readFileSync(join(__dirname, '../../content/enemies.json'), 'utf8'));
 const adventures = JSON.parse(readFileSync(join(__dirname, '../../content/adventures.json'), 'utf8'));
@@ -39,6 +39,22 @@ describe('dificultad de un encuentro', () => {
         expect(Math.max(...chosen.map((e) => e.level ?? 0))).toBeLessThanOrEqual(level + 2);
       }
     }
+  });
+
+  it('en cada zona y cada sitio hay enemigos para cualquier nivel, y solo los de allí', () => {
+    const [zones, places] = ['zones', 'places'].map((type) => JSON.parse(readFileSync(join(__dirname, `../../content/${type}.json`), 'utf8')));
+    expect(habitatProblems(enemies, zones, places)).toEqual([]);
+    const habitats = new Set<string>(zones.flatMap((z: any) => places.map((p: any) => habitatOf(z.id, p))));
+    for (const habitat of habitats) {
+      const options = enemies.filter((e: any) => e.habitats?.includes(habitat));
+      for (let level = 1; level <= 20; level++) {
+        for (const size of [3, 5]) {
+          const party = Array(size).fill(level);
+          for (const difficulty of DIFFICULTIES) expect([habitat, level, size, difficultyOf(xp(proposeEnemies(options, party, difficulty)), party)]).toEqual([habitat, level, size, difficulty]);
+        }
+      }
+    }
+    expect(enemies.find((e: any) => e.id === 'goblin').habitats).not.toContain('street');
   });
 
   it('a un grupo de nivel alto no le propone enemigos de relleno', () => {

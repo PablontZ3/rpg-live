@@ -5,7 +5,7 @@ import { AccessService } from '../access/access.service';
 import { GameLockService } from '../realtime/game-lock.service';
 import { GenerateMapDto, PlaceEnemiesDto, ProposeEncounterDto, SaveEncounterDto } from './dto/encounter.dto';
 import { generateMap } from '../combat/combat.mapgen';
-import { proposeEnemies } from './encounter.rules';
+import { habitatOf, proposeEnemies } from './encounter.rules';
 import { isNumbered, nextEnemyName } from './enemy-names';
 
 const MAX_SAVED = 50;
@@ -94,9 +94,10 @@ export class EncountersService {
       select: { character: { select: { level: true } } },
     });
     if (members.length !== ids.length) throw new NotFoundException('Alguno de esos personajes ya no está en la campaña.');
+    const habitat = dto.zone && dto.place ? habitatOf(this.content.findById('zones', dto.zone).id, this.content.findById('places', dto.place)) : null;
     const options = dto.enemyIds
       ? [...new Set(dto.enemyIds)].map((id) => ({ ...this.content.findById('enemies', id), category: undefined })) // se mezclan entre sí
-      : this.content.findAll('enemies').filter((e: any) => !dto.category || e.category === dto.category);
+      : this.content.findAll('enemies').filter((e: any) => (!dto.category || e.category === dto.category) && (!habitat || e.habitats?.includes(habitat)));
     const leader = dto.leaderId ? this.content.findById('enemies', dto.leaderId) : undefined;
     const enemyIds = proposeEnemies(options as any[], members.map((m) => m.character!.level), dto.difficulty, Math.random, leader);
     if (enemyIds.length === 0) throw new BadRequestException(dto.enemyIds ? 'Estos enemigos son demasiado fuertes para el nivel del grupo.' : 'No hay enemigos de ese tipo para el nivel del grupo. Prueba con otro.');

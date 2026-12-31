@@ -27,6 +27,20 @@ export interface EnemyOption {
   level?: number;
   xpReward: number;
   behavior?: string;
+  /** Dónde se le encuentra: ids de zones.json y `habitat` de places.json */
+  habitats?: string[];
+}
+
+/** Qué enemigos hay en un punto: en la calle, bajo techo o bajo tierra manda el sitio; al aire libre, la zona */
+export const habitatOf = (zoneId: string, place: { habitat?: string }) => place.habitat ?? zoneId;
+
+/** Errores típicos al escribir `habitats` a mano */
+export function habitatProblems(enemies: (EnemyOption & { id: string })[], zones: { id: string }[], places: { habitat?: string }[]): string[] {
+  const known = new Set([...zones.map((z) => z.id), ...places.flatMap((p) => p.habitat ?? [])]);
+  return enemies.filter((e) => e.xpReward > 0).flatMap(({ id, habitats }) => [
+    ...(habitats?.length ? [] : ['necesita `habitats`: sin él no sale en «Los de por aquí»']),
+    ...(habitats ?? []).filter((h) => !known.has(h)).map((h) => `no existe el hábitat "${h}"`),
+  ].map((problem) => `enemies.json, "${id}": ${problem}`));
 }
 
 /**

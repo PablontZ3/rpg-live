@@ -19,8 +19,9 @@ function setUp() {
   const news: any[] = [];
   const told: Record<string, string[]> = {};
   const branches: any[] = [];
+  const days: any[] = [];
   const places: any[] = [];
-  for (const id of Object.keys(campaigns)) Object.assign(campaigns[id], { id, code: id, masterId: `m${id}` });
+  for (const id of Object.keys(campaigns)) Object.assign(campaigns[id], { days: 0, id, code: id, masterId: `m${id}` });
   const fits = (row: any, where: any): boolean => Object.entries(where).every(([key, value]: [string, any]) =>
     key === 'OR' ? value.some((w: any) => fits(row, w))
     : key === 'NOT' ? !fits(row, value)
@@ -56,6 +57,7 @@ function setUp() {
       },
     },
     quest: { count: async () => 1 },
+    dayPassed: { findMany: async ({ where }: any) => days.filter((d) => fits(d, where)) },
     campaignPlace: { updateMany: async (args: any) => change(places, args) },
     deed: {
       findMany: async ({ where }: any) => newest().filter((d) => fits(d, where)).map((d) => ({ ...d, branches: [...d.branches] })),
@@ -88,7 +90,7 @@ function setUp() {
   /** Lo mismo, contestando a la pregunta si choca */
   const answer = async (campaign: string, clash: 'after' | 'instead', outcomeId: string, extra: object = {}) => act(campaign, outcomeId, { ...extra, clash, clashWith: (await act(campaign, outcomeId, extra)).clash.deedId });
   const playing = (...ids: string[]) => ids.forEach((id) => { campaigns[id].playingSince = new Date(Date.now() - HOUR); });
-  return { service, campaigns, deeds, branches, places, told, kill, act, answer, playing };
+  return { service, days, campaigns, deeds, branches, places, told, kill, act, answer, playing };
 }
 
 describe('la crónica entre campañas', () => {
@@ -131,11 +133,23 @@ describe('la crónica entre campañas', () => {
     await kill('a', { placeId: 'valtor' });
     Object.assign(campaigns.b, { worldX: 143, worldY: 66 });
     const before = (await service.read('b', 'mb')).master!;
-    expect([before.news.length, before.world[0].hoursLeft]).toEqual([0, 20]);
+    expect([before.news.length, before.world[0].daysLeft]).toEqual([0, 34]);
     deeds[0].createdAt = new Date(Date.now() - 21 * HOUR);
     const [news] = (await service.read('b', 'mb')).master!.news;
     expect(news.news).toContain('rumor');
     expect(news.news).not.toContain('Héroe a');
+  });
+
+  it('un viaje de semanas acerca la noticia, y lo que hicieron lleva su fecha', async () => {
+    const { service, campaigns, days, kill, playing } = setUp();
+    playing('b');
+    await kill('a', { placeId: 'valtor' });
+    Object.assign(campaigns.b, { worldX: 143, worldY: 66, days: 40 });
+    expect((await service.read('b', 'mb')).master!.news).toEqual([]);
+    days.push({ campaignId: 'b', days: 40, createdAt: new Date(Date.now() + 1) });
+    expect((await service.read('b', 'mb')).master!.news).toHaveLength(1);
+    campaigns.a.days = 95;
+    expect((await service.read('a', 'ma')).own[0].date).toBe('día 6 de verano de 1150');
   });
 
   it('no enseña de qué campaña ni de qué cuenta viene', async () => {

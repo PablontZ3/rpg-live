@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { World } from '../world/world.rules';
 import { WorldService } from '../world/world.service';
+import { TimeService } from './time.service';
 import { PositionService, journeyText } from './position.service';
 
 const read = (type: string) => JSON.parse(readFileSync(join(__dirname, '../../content', `${type}.json`), 'utf-8'));
@@ -11,22 +12,30 @@ const place = (id: string) => world.data.places.find((p) => p.id === id)!;
 
 /** Una campaña en memoria, con sus combates */
 function setUp(at: { x: number; y: number } | null, { fighting = false } = {}) {
-  const campaign: any = { worldX: at?.x ?? null, worldY: at?.y ?? null, worldZ: 0 };
+  const campaign: any = { worldX: at?.x ?? null, worldY: at?.y ?? null, worldZ: 0, days: 0, journey: null };
   const combats: any[] = [];
   const told: string[] = [];
   const prisma: any = {
-    campaign: { findUniqueOrThrow: async () => ({ ...campaign }), update: ({ data }: any) => Object.assign(campaign, data) },
+    campaign: { findUniqueOrThrow: async () => ({ ...campaign }), update: ({ data: { days, journey, ...data } }: any) => Object.assign(campaign, data, journey === undefined ? {} : { journey: journey?.to ? journey : null }, days ? { days: campaign.days + days.increment } : {}) },
     combat: {
       count: async () => (fighting ? 1 : 0),
       findFirst: async ({ where }: any) => combats.find((c) => ['worldX', 'worldY', 'worldZ', 'mapZone', 'mapPlace'].every((k) => c[k] === where[k] || (c[k] && where[k]?.not === null))) ?? null,
     },
+    dayPassed: { create: ({ data }: any) => data },
     gameEvent: { create: ({ data }: any) => { told.push(data.text); return data; } },
     $transaction: (steps: unknown[]) => Promise.all(steps),
   };
   const access: any = { assertMaster: async () => ({ code: 'X' }), assertNotFinished: async () => undefined };
-  const lock: any = { campaign: (_id: string, action: () => unknown) => action() };
-  const service = new PositionService(prisma, content, new WorldService(content), { worldOf: async () => world } as any, access, lock, { emit: jest.fn() } as any);
-  return { service, campaign, combats, told };
+  const lock: any = { campaign: (_id: string, action: () => unknown) => action(), characters: (_ids: string[], action: () => unknown) => action() };
+  const rested: string[] = [];
+  const characters: any = { rest: async (id: string, type: string) => { rested.push(`${id} ${type}`); } };
+  Object.assign(prisma, {
+    campaignMember: { findMany: async () => [{ character: { id: 'kael', name: 'Kael' } }] },
+    combatParticipant: { findMany: async () => [] },
+    npcInstance: { findMany: async () => [] },
+  });
+  const service = new PositionService(prisma, content, new WorldService(content), { worldOf: async () => world } as any, access, lock, { emit: jest.fn() } as any, new TimeService(prisma, content, characters));
+  return { service, rested, campaign, combats, told };
 }
 
 describe('la posición del grupo', () => {
@@ -53,6 +62,37 @@ describe('la posición del grupo', () => {
     const { service, told } = setUp(place('valtor'));
     await service.travel('c', 'm', { ...place('arcos'), onFoot: true, days: 6 });
     expect(told).toEqual(['El grupo viaja 6 días a pie y se detiene a 3 días de Valtor, en el camino a Arcos (Valtoria).']);
+  });
+
+  it('pasan los días del viaje, y durmiendo por el camino se recuperan', async () => {
+    const { service, campaign, rested, told } = setUp(place('valtor'));
+    await service.travel('c', 'm', { ...place('arcos'), onFoot: false, rests: true });
+    expect([campaign.days, campaign.journey, rested]).toEqual([14, null, ['kael long']]);
+    expect(told[0]).toContain('Duermen por el camino');
+  });
+
+  it('si algo les sale al paso se paran, y pueden seguir hasta llegar', async () => {
+    const { service, campaign } = setUp(place('valtor'));
+    const random = jest.spyOn(Math, 'random').mockReturnValue(0.05);
+    const { journey } = await service.travel('c', 'm', { ...place('arcos'), onFoot: false, encounters: true });
+    expect(journey).toMatchObject({ to: { x: 56, y: 60 }, name: 'Arcos (Valtoria)', encounters: true });
+    expect(content.findAll('travel_events').map((e: any) => e.id)).toContain(journey!.eventId);
+    expect(campaign.days).toBeLessThan(1);
+    random.mockReturnValue(0.9);
+    await service.travel('c', 'm', { ...place('arcos'), onFoot: false, encounters: true });
+    expect(campaign.journey).toBeNull();
+    expect(campaign.days).toBeCloseTo(14, 0);
+    random.mockRestore();
+  });
+
+  it('colocarlos en otro sitio deja el viaje; bajar a una cueva del camino, no', async () => {
+    const { service, campaign } = setUp(place('valtor'));
+    await service.travel('c', 'm', { ...place('arcos'), onFoot: false, days: 6 });
+    expect(campaign.journey).toMatchObject({ eventId: null, daysLeft: 8 });
+    await service.place('c', 'm', { x: campaign.worldX, y: campaign.worldY, z: -1 });
+    expect(campaign.journey).not.toBeNull();
+    await service.place('c', 'm', { ...place('valtor'), z: 0 });
+    expect(campaign.journey).toBeNull();
   });
 
   it('no se mueve en pleno combate, ni viaja sin estar en el mapa, ni sale de él', async () => {

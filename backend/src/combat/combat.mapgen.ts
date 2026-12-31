@@ -38,6 +38,8 @@ export interface Zone {
 export interface Place extends Zone, MapSize {
   /** Cuánto se nota la zona dentro, de 0 a 1 */
   zoneShare: number;
+  /** Qué enemigos hay aquí (`habitats` en enemies.json). Sin él, los de la zona */
+  habitat?: string;
 }
 
 /** Lo que tiene que quedar libre: si no, no caben los combatientes */

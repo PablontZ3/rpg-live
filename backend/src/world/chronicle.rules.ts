@@ -53,7 +53,9 @@ export interface Hero {
 
 interface ChronicleContent { worlds: WorldData[]; figures: Figure[]; outcomes: Outcome[] }
 
-/** Lo que corre una noticia en una hora de verdad, en días a caballo: cruza el mundo entero en menos de dos días */
+/** Lo que corre una noticia en un día de la partida, en días a caballo: va de boca en boca más deprisa que un viajero */
+const NEWS_PER_DAY = 3;
+/** Y en una hora de verdad mientras no juegan: el mundo sigue sin ellos y se cruza entero en menos de dos días */
 const NEWS_PER_HOUR = 5;
 /** A menos de esto se sabe quién fue y qué pasó; más lejos llega como un rumor */
 const KNOWN_WITHIN = 30;
@@ -109,16 +111,32 @@ export interface Reach {
   /** null = no se sabe a qué distancia pasó */
   distance: number | null;
   isKnown: boolean;
-  /** Horas de verdad que faltan para que llegue; 0 = ya ha llegado */
-  hoursLeft: number;
+  /** Días de la partida que faltan para que llegue; 0 = ya ha llegado */
+  daysLeft: number;
+}
+
+/** El tiempo de quien escucha */
+export interface Clock {
+  now: Date;
+  /** Desde cuándo están jugando y, si el máster se ha ido, hasta cuándo; null = no están jugando */
+  playingSince: Date | null;
+  masterLeftAt?: Date | null;
+  /** Días que han pasado en su partida desde ese momento */
+  daysSince: (when: Date) => number;
+}
+
+/** Horas de verdad desde ese momento, sin contar las que llevan jugando: en esas manda el calendario de la partida */
+function hoursAway(when: Date, { now, playingSince, masterLeftAt }: Clock): number {
+  const played = playingSince ? Math.max(0, (masterLeftAt ?? now).getTime() - Math.max(when.getTime(), playingSince.getTime())) : 0;
+  return Math.max(0, now.getTime() - when.getTime() - played) / 3_600_000;
 }
 
 /** Cómo llega la noticia a donde está un grupo. Si no está en el mapa, o no se sabe dónde pasó, llega ya, pero como rumor */
-export function newsReach(happened: { at: Point | null; when: Date }, listener: Point | null, now: Date): Reach {
-  if (!happened.at || !listener) return { distance: null, isKnown: false, hoursLeft: 0 };
+export function newsReach(happened: { at: Point | null; when: Date }, listener: Point | null, clock: Clock): Reach {
+  if (!happened.at || !listener) return { distance: null, isKnown: false, daysLeft: 0 };
   const distance = gap(happened.at, listener);
-  const passed = (now.getTime() - happened.when.getTime()) / 3_600_000;
-  return { distance, isKnown: distance <= KNOWN_WITHIN, hoursLeft: distance <= HERE ? 0 : Math.max(0, distance / NEWS_PER_HOUR - passed) };
+  const covered = hoursAway(happened.when, clock) * NEWS_PER_HOUR + clock.daysSince(happened.when) * NEWS_PER_DAY;
+  return { distance, isKnown: distance <= KNOWN_WITHIN, daysLeft: distance <= HERE ? 0 : Math.max(0, (distance - covered) / NEWS_PER_DAY) };
 }
 
 const list = (names: string[]) => new Intl.ListFormat('es', { type: 'conjunction' }).format(names);
