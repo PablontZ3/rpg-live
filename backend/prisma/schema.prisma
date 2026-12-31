@@ -101,6 +101,7 @@ model Campaign {
   worldX      Float? // dónde está el grupo en el mapa del mundo (world/world.rules.ts); null = sin colocar
   worldY      Float?
   worldZ      Int      @default(0) // -1 bajo tierra, 0 en la superficie, 1 en un piso alto
+  sharedWorld Boolean  @default(false) // true = juega en el mundo público: lo que apunta en la crónica lo encuentran las demás. false = un mundo solo suyo
   adventure   Json? // aventura preparada en marcha (campaigns/adventure.rules.ts); solo la ve el máster
 
   masterId String
@@ -123,6 +124,8 @@ model Campaign {
   quests       Quest[]
   diceRolls    DiceRoll[]
   checks       AbilityCheck[]
+  deeds        Deed[]
+  news         DeedNews[]
 
   @@index([masterId])
   @@index([status])
@@ -478,6 +481,45 @@ model GameEvent {
   createdAt  DateTime      @default(now())
 
   @@map("game_events")
+}
+
+/// Algo que un grupo ha cambiado en el mundo (world/chronicle.rules.ts). Entra en la crónica cuando lo confirma su máster
+model Deed {
+  id          String    @id @default(uuid())
+  campaignId  String?
+  campaign    Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull) // null = se borró la campaña, y en el mundo público lo hecho sigue hecho
+  shared      Boolean // pasó en el mundo público
+  text        String // como lo contaría otro
+  subjectId   String // a quién o a qué le pasó: "figure:rodrik", "place:valtor", "territory:valtoria" u "own:…", inventado por un máster
+  subjectName String
+  subjectKind String // "person" | "group" | "place" | "thing"
+  outcomeId   String // qué le pasó (content/outcomes.json)
+  worldX      Float? // dónde; null = no se sabe
+  worldY      Float?
+  heroes      Json // quiénes lo hicieron, como eran entonces (Hero[]): el personaje puede cambiar o borrarse
+  questId     String? // la misión de la que salió, para no proponerla otra vez
+  createdAt   DateTime  @default(now())
+
+  told DeedNews[]
+
+  @@index([shared, createdAt])
+  @@index([subjectId])
+  @@index([campaignId])
+  @@map("deeds")
+}
+
+/// La noticia de lo que hizo otro grupo, tal y como el máster la contó en su partida
+model DeedNews {
+  id         String   @id @default(uuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  deedId     String?
+  deed       Deed?    @relation(fields: [deedId], references: [id], onDelete: SetNull) // null = quien lo apuntó lo retiró; lo contado, contado está
+  text       String
+  createdAt  DateTime @default(now())
+
+  @@unique([campaignId, deedId])
+  @@map("deed_news")
 }
 
 model Quest {

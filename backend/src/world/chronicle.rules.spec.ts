@@ -1,0 +1,66 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
+import { Hero, Outcome, chronicleProblems, findSubject, newsReach, newsText, ofName, outcomeProblem, ownSubjectId } from './chronicle.rules';
+
+const read = (type: string) => JSON.parse(readFileSync(join(__dirname, '../../content', `${type}.json`), 'utf-8'));
+const content = { worlds: read('world'), figures: read('figures'), outcomes: read('outcomes') as Outcome[] };
+const outcome = (id: string) => content.outcomes.find((o) => o.id === id)!;
+const king = findSubject('figure:rodrik', content)!;
+const kael: Hero = { characterId: 'k', ownerId: 'fabio', name: 'Kael', race: 'Enano', className: 'Guerrero', appearance: 'Barba roja y un ojo de cristal.' };
+
+describe('la crónica del mundo', () => {
+  it('los JSON no tienen errores, y todas las aventuras dejan algo en ella', () => {
+    expect(chronicleProblems(content, read('adventures'))).toEqual([]);
+    for (const { id, scenes } of read('adventures')) expect([id, scenes.some((s: any) => s.quest?.deed)]).toEqual([id, true]);
+    expect(new Set(content.figures.map((f: any) => f.id)).size).toBe(content.figures.length);
+  });
+
+  it('avisa de lo que no existe', () => {
+    const quest = (deed: object) => [{ id: 'x', scenes: [{ quest: { deed: { text: 'T', subjectId: 'figure:rodrik', outcome: 'dies', ...deed } } }] }] as any;
+    expect(chronicleProblems(content, quest({}))).toEqual([]);
+    expect(chronicleProblems(content, quest({ subjectId: 'figure:nadie' }))).toHaveLength(1);
+    expect(chronicleProblems(content, quest({ outcome: 'ruined' }))).toHaveLength(1);
+    expect(chronicleProblems({ ...content, figures: [{ ...content.figures[0], place: 'nada', territory: 'nada' }] }, [])).toHaveLength(2);
+    expect(chronicleProblems({ ...content, outcomes: content.outcomes.filter((o) => !o.restores) }, []).length).toBeGreaterThan(0);
+  });
+
+  it('a un muerto ya no le pasa nada, salvo volver', () => {
+    expect(outcomeProblem(king, outcome('dies'), null)).toBeNull();
+    expect(outcomeProblem(king, outcome('dies'), outcome('falls'))).toBeNull();
+    expect(outcomeProblem(king, outcome('dies'), outcome('dies'))).toContain('la muerte del rey Rodrik el Joven');
+    expect(outcomeProblem(king, outcome('rises'), outcome('dies'))).not.toBeNull();
+    expect(outcomeProblem(king, outcome('returns'), outcome('dies'))).toBeNull();
+    expect(outcomeProblem(king, outcome('ruined'), null)).not.toBeNull();
+  });
+
+  it('el mismo inventado en el mismo territorio es el mismo', () => {
+    expect(ownSubjectId('El Alcalde Fermín', 'person', 'harvenia')).toBe(ownSubjectId('alcalde fermin ', 'person', 'harvenia'));
+    expect(ownSubjectId('Alcalde', 'person', 'harvenia')).not.toBe(ownSubjectId('Alcalde', 'person', 'qasira'));
+    expect(ownSubjectId('¿?', 'person', null)).toBeNull();
+  });
+
+  it('la noticia tarda más cuanto más lejos, y de lejos llega como rumor', () => {
+    const when = new Date('2026-12-31T10:00:00Z');
+    const after = (hours: number) => new Date(when.getTime() + hours * 3_600_000);
+    const happened = { at: { x: 100, y: 100 }, when };
+    expect(newsReach(happened, { x: 100, y: 100 }, when)).toEqual({ distance: 0, isKnown: true, hoursLeft: 0 });
+    expect(newsReach(happened, { x: 120, y: 100 }, after(1))).toEqual({ distance: 20, isKnown: true, hoursLeft: 3 });
+    expect(newsReach(happened, { x: 120, y: 100 }, after(4)).hoursLeft).toBe(0);
+    expect(newsReach(happened, { x: 200, y: 100 }, after(19))).toMatchObject({ isKnown: false, hoursLeft: 1 });
+    expect(newsReach({ at: null, when }, { x: 1, y: 1 }, when)).toEqual({ distance: null, isKnown: false, hoursLeft: 0 });
+  });
+
+  it('de cerca se saben los nombres; de lejos, solo cómo eran', () => {
+    const deed = { text: 'El rey ha caído en su trono.', subjectName: king.name, heroes: [kael] };
+    const near = newsText(deed, outcome('dies'), { distance: 10, isKnown: true, hoursLeft: 0 }, 'Castra');
+    expect(near).toBe('Llegan noticias de Castra. El rey ha caído en su trono. Se habla de Kael.');
+    const far = newsText(deed, outcome('dies'), { distance: 90, isKnown: false, hoursLeft: 0 }, 'Castra');
+    expect(far).toBe('Llega un rumor de lejos, de Castra: se habla de la muerte del rey Rodrik el Joven. Nadie sabe su nombre, pero en el rumor sale alguien con pinta de guerrero enano («Barba roja y un ojo de cristal»).');
+    expect(newsText({ ...deed, heroes: [] }, outcome('dies'), { distance: null, isKnown: false, hoursLeft: 0 }, null)).toContain('Nadie sabe quién estuvo detrás.');
+  });
+
+  it('junta bien el «de»', () => {
+    expect(ofName('el sultán')).toBe('del sultán');
+    expect(ofName('la reina Ysolda')).toBe('de la reina Ysolda');
+  });
+});

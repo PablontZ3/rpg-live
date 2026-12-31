@@ -85,6 +85,7 @@ export class CampaignsService {
         imageUrl: dto.imageUrl,
         maxPlayers: dto.maxPlayers ?? 6,
         visibility: dto.visibility ?? 'PUBLIC',
+        sharedWorld: dto.sharedWorld ?? false,
         passwordHash,
         code,
         masterId,
@@ -122,6 +123,7 @@ export class CampaignsService {
     // En la misma cola que unirse: nadie ocupa una plaza que se está quitando
     const campaign = await this.lock.campaign(campaignId, async () => {
       if (dto.maxPlayers !== undefined) await this.assertRoomFor(campaignId, dto.maxPlayers);
+      if (dto.sharedWorld !== undefined) await this.assertCanChangeWorld(campaignId, dto.sharedWorld);
       return this.prisma.campaign.update({ where: { id: campaignId }, data });
     });
 
@@ -129,6 +131,12 @@ export class CampaignsService {
     this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
 
     return withoutPassword(campaign);
+  }
+
+  /** Con la crónica empezada ya no se cambia de mundo: sacaría a la luz, o borraría de él, lo que ya ha pasado */
+  private async assertCanChangeWorld(campaignId: string, sharedWorld: boolean) {
+    const { _count, ...before } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaignId }, select: { sharedWorld: true, _count: { select: { deeds: true, news: true } } } });
+    if (before.sharedWorld !== sharedWorld && _count.deeds + _count.news > 0) throw new BadRequestException('Esta campaña ya tiene algo en su crónica: no se puede cambiar de mundo.');
   }
 
   private async assertRoomFor(campaignId: string, maxPlayers: number) {
@@ -175,7 +183,10 @@ export class CampaignsService {
       // 8. Eliminar miembros de la campaña
       await tx.campaignMember.deleteMany({ where: { campaignId } });
 
-      // 9. Finalmente, eliminar la campaña
+      // 9. Eliminar la crónica de un mundo privado. En el público, lo que hizo el grupo ya le ha pasado a los demás
+      await tx.deed.deleteMany({ where: { campaignId, shared: false } });
+
+      // 10. Finalmente, eliminar la campaña
       await tx.campaign.delete({ where: { id: campaignId } });
     }));
 
@@ -576,6 +587,7 @@ export class CampaignsService {
         npcs: { orderBy: { name: 'asc' } },
         events: { where: master ? {} : receivedBy(viewer ?? null), orderBy: { createdAt: 'desc' }, take: 20 },
         quests: true,
+        _count: { select: { deeds: true, news: true } },
       },
     });
     if (!campaign) throw new NotFoundException(`No existe ninguna campaña con código "${code}".`);
@@ -585,7 +597,9 @@ export class CampaignsService {
       const { hp, mp } = this.characters.maxVitals(m.character);
       return { ...m, character: { ...m.character, maxHp: hp, maxMp: mp, modifiers: this.characters.modifiers(m.character) } };
     });
-    return { ...withoutPassword(campaign), position: this.worlds.whereabouts(campaign), members };
+    const { _count, ...rest } = withoutPassword(campaign);
+    // Con cuánto hay en la crónica, la pantalla sabe si enseñarla y cuándo volver a pedirla (ChronicleService)
+    return { ...rest, position: this.worlds.whereabouts(campaign), chronicleSize: _count.deeds + _count.news, members };
   }
 
   /**

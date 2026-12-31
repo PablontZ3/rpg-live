@@ -304,6 +304,7 @@ function UnifiedHub() {
                   <p className="text-xs font-mono text-parchment-500 mb-3">
                     {c._count?.members ?? 0}/{c.maxPlayers ?? '∞'} jugadores · Máster: {c.master?.displayName}
                   </p>
+                  <p className="text-xs text-parchment-500 mb-3">{c.sharedWorld ? 'Mundo público: lo que haga vuestro grupo puede oírse en otras partidas.' : 'Mundo privado: lo que pase se queda en esta partida.'}</p>
                   <button onClick={() => handleJoin(c.code)} disabled={!joinCharacterId} className="btn-secondary text-sm disabled:opacity-40">Unirse ({c.code})</button>
                 </div>
               ))}
@@ -433,7 +434,7 @@ function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
   const toggleOpen = () => run(() => (campaign.isOpen ? api.closeCampaign(campaign.id, token) : api.openCampaign(campaign.id, token)));
 
   function remove() {
-    if (!confirm(`¿Eliminar la campaña "${campaign.name}"? Esta acción no se puede deshacer.`)) return;
+    if (!confirm(`¿Eliminar la campaña "${campaign.name}"?${campaign.sharedWorld ? ' Lo que hizo su grupo sigue contándose en el mundo público.' : ''} Esta acción no se puede deshacer.`)) return;
     run(() => api.deleteCampaign(campaign.id, token));
   }
 
@@ -451,7 +452,7 @@ function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
       </div>
       <p className="text-xs text-parchment-700 my-2">{campaign.description ?? 'Sin descripción'}</p>
       <p className="text-xs font-mono text-parchment-500 mb-3">
-        {campaign._count?.members ?? 0}/{campaign.maxPlayers ?? '∞'} jugadores · {STATUS_NAMES[campaign.status] ?? campaign.status} · {campaign.visibility === 'PUBLIC' ? 'Pública' : 'Privada'}
+        {campaign._count?.members ?? 0}/{campaign.maxPlayers ?? '∞'} jugadores · {STATUS_NAMES[campaign.status] ?? campaign.status} · {campaign.sharedWorld ? 'Mundo público' : 'Mundo privado'} · {campaign.visibility === 'PUBLIC' ? 'Sale en «Unirse»' : 'Solo con código'}
       </p>
       <div className="flex gap-2 text-xs flex-wrap">
         <button onClick={onEnter} className="btn-primary px-3 py-1">Entrar</button>
@@ -466,6 +467,11 @@ function CampaignCard({ campaign, token, onChanged, onEdit, onEnter }: any) {
 
 const SAVE_DELAY_MS = 700;
 
+const WORLDS = [
+  { shared: true, title: 'Mundo público', text: 'Lo importante que hagáis lo oirán las demás partidas, y os llegarán noticias de las suyas.' },
+  { shared: false, title: 'Mundo privado', text: 'Un mundo de cero, solo para vosotros. Nada sale ni entra.' },
+];
+
 /** Al crear, se guarda con el botón. Al editar (`initial`), cada campo se guarda solo al dejar de escribir; la contraseña, al salir de ella. */
 function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
   // Lo último que se sabe guardado, para enviar solo lo que cambia
@@ -475,13 +481,14 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
     imageUrl: initial?.imageUrl ?? '',
     maxPlayers: initial?.maxPlayers ?? 6,
     visibility: initial?.visibility ?? 'PUBLIC',
+    sharedWorld: initial?.sharedWorld ?? null, // al crear hay que elegirlo
     password: '',
   });
   const [form, setForm] = useState<Record<string, any>>(saved.current);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState(0);
-  const { name, description, imageUrl, password, maxPlayers, visibility } = form;
-  const set = (key: string, value: string) => {
+  const { name, description, imageUrl, password, maxPlayers, visibility, sharedWorld } = form;
+  const set = (key: string, value: string | boolean) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setError(null);
   };
@@ -543,8 +550,9 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
   const once = useOnce();
   const create = () => once(async () => {
     setError(null);
+    if (sharedWorld === null) return setError('Elige en qué mundo se juega.');
     try {
-      const data: any = { name, description, imageUrl, maxPlayers: Number(maxPlayers), visibility };
+      const data: any = { name, description, imageUrl, maxPlayers: Number(maxPlayers), visibility, sharedWorld };
       if (password) data.password = password;
       const result: any = await api.createCampaign(data, token);
       // Si el usuario fue promocionado a MASTER, actualizar token automáticamente
@@ -575,11 +583,22 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
         <input placeholder="URL de imagen (opcional)" value={imageUrl} onChange={(e) => set('imageUrl', e.target.value)} onBlur={saveOnBlur} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <input type="number" min={1} max={20} placeholder="Máx. jugadores" value={maxPlayers} onChange={(e) => set('maxPlayers', e.target.value)} onBlur={saveOnBlur} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-          <select value={visibility} onChange={(e) => set('visibility', e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
-            <option value="PUBLIC">Pública (listada)</option>
-            <option value="PRIVATE">Privada (solo por código)</option>
+          <select aria-label="Quién puede unirse" value={visibility} onChange={(e) => set('visibility', e.target.value)} className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2">
+            <option value="PUBLIC">Sale en «Unirse»</option>
+            <option value="PRIVATE">Solo con el código</option>
           </select>
         </div>
+        <fieldset data-tour="campaign-world">
+          <legend className="text-sm text-parchment-500 mb-2">En qué mundo se juega</legend>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {WORLDS.map(({ shared, title, text }) => (
+              <button key={title} type="button" aria-pressed={sharedWorld === shared} onClick={() => set('sharedWorld', shared)} className={`flex flex-col text-left p-3 rounded-sm border ${sharedWorld === shared ? 'border-gold-500 bg-stone-800' : 'border-stone-600 hover:border-stone-500'}`}>
+                <span className={`block ${sharedWorld === shared ? 'text-gold-500' : 'text-parchment-300'}`}>{title}</span>
+                <span className="block text-xs text-parchment-500 mt-1">{text}</span>
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <input type="password" placeholder={initial ? 'Nueva contraseña (vacío = no cambiarla)' : 'Contraseña (opcional)'} value={password} onChange={(e) => set('password', e.target.value)} onBlur={() => { if (initial) saveNow(true); }} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
         {error && <p role="alert" className="text-ember-400 text-sm">{error}</p>}
         {initial ? (
@@ -590,7 +609,7 @@ function CampaignFormModal({ token, initial, onClose, onSaved }: any) {
         ) : (
           <div className="flex gap-2 justify-end pt-2">
             <button onClick={onClose} className="btn-secondary">Cancelar</button>
-            <button onClick={create} className="btn-primary">Guardar</button>
+            <button onClick={create} disabled={sharedWorld === null} className="btn-primary disabled:opacity-40">Guardar</button>
           </div>
         )}
       </div>

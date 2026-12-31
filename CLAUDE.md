@@ -54,6 +54,8 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `zones.json` | 10 | Zonas para generar mapas: qué terreno hay en cada una |
 | `places.json` | 6 | Tipos de sitio para generar mapas: casa, calle, campo abierto… |
 | `world.json` | 1 | El mundo, Velmara: 27 territorios, 70 lugares, 91 rutas y de quién es cada casilla. Es generado: no se edita a mano |
+| `figures.json` | 29 | Personajes y grupos conocidos a los que les pueden pasar cosas en la crónica |
+| `outcomes.json` | 11 | Qué les puede pasar: muere, pierde su poder, vuelve… |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
 
@@ -167,7 +169,19 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `Campaign.worldX`, `worldY` y `worldZ` (`null` = sin colocar) solo los cambia `campaigns/position.service.ts`: colocar, viajar o quitar del mapa, solo el máster, nunca en combate ni con la campaña terminada. Viajar se narra; colocar, no. Es una sola posición para todo el grupo, también con dos escenas. A la web le llega como `campaign.position`, ya con su texto
 - **El mapa de pelea de cada punto** (`GET /campaigns/:id/battlefield`): el del último combate que hubo ahí (`Combat.worldX…`, `mapZone`, `mapPlace`, `terrain`) o, si no hubo, uno generado que en ese punto sale siempre igual. `EncounterModal` lo pone de entrada; el de la escena de una aventura va por delante
 - `at`, en las aventuras, es dónde pasan: `AdventurePlace` ofrece llevar allí al grupo
-- En pantalla, `WorldMap` (compartido; se mueve y se amplía, y enseña más nombres cuanto más cerca), `master/[code]/world-panel.tsx` y la pestaña Mundo del jugador, que solo sale con el grupo colocado y sin combate
+- En pantalla, `WorldMap` (compartido; se mueve y se amplía, y enseña más nombres cuanto más cerca), `master/[code]/world-panel.tsx` y la pestaña Mundo del jugador, que no sale en combate
+
+## La crónica: mundo público o privado
+
+- `Campaign.sharedWorld`: `true` = mundo público, compartido por todas las que lo son; `false` = uno solo para esa campaña. No tiene que ver con `visibility`, que es quién puede unirse. Se elige al crearla y no cambia si la crónica ya tiene algo (`assertCanChangeWorld`)
+- **`Deed` es la ficha de una hazaña**: a quién (`subjectId`), qué (`outcomeId`), dónde y quién estuvo, como era ese día. Con el mismo `subjectId` se sabe si dos partidas chocan. Reglas puras en `world/chronicle.rules.ts`; lo demás, en `campaigns/chronicle.service.ts`
+- **Nada cambia una partida por sí solo**: cada hazaña la da por hecha su máster y cada noticia la cuenta el suyo (`tell`, que la guarda en `DeedNews`). Después de un desenlace con `ends`, solo vale otro con `restores`
+- La noticia corre 5 unidades del mapa por hora de verdad. A 30 o menos llega con nombres; más lejos, como un rumor que describe a los personajes. Sin saber la distancia, rumor inmediato
+- **A otras partidas nunca les llega la campaña ni la cuenta de nadie.** El jugador ve solo lo suyo y lo que le han contado; el máster, además, qué personajes de una noticia son de alguien de su mesa (`knownHere`)
+- Las hazañas públicas sobreviven a su campaña (`campaignId` queda `null`); las privadas se borran con ella
+- Todo cambio va en `GameLockService.chronicle`, que además pone en fila a las campañas del mundo público
+- `quest.deed`, en las aventuras, es la hazaña que se propone al completar esa misión
+- En pantalla, `master/[code]/chronicle-panel.tsx` y `player/[code]/chronicle-tab.tsx`, con `useChronicle`
 
 ## Encuentros guardados
 
@@ -474,7 +488,7 @@ El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raz
 
 ## Pantallas de la partida
 
-- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones, mundo (si el máster ha colocado al grupo) y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y el contenido de la pestaña pasan por delante de lo demás (`UP_FRONT`). Allí las pestañas son una fila fija abajo, y `openTab` lleva hasta su contenido; fuera del combate, Fabricar y, si el máster la abre, Tienda
+- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones, mundo (con el grupo colocado en el mapa o algo en la crónica) y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y el contenido de la pestaña pasan por delante de lo demás (`UP_FRONT`). Allí las pestañas son una fila fija abajo, y `openTab` lleva hasta su contenido; fuera del combate, Fabricar y, si el máster la abre, Tienda
 - **Máster** (`/master/[code]`), por pestañas (`TABS`): Historia (aventura preparada, narrativa, tiradas y misiones), Mundo, Combate y Grupo (descanso, premios, NPC y tienda). En pantallas anchas, jugadores, chat y dados van siempre a la derecha; en el móvil, en Grupo y en Chat y dados. Si el tutorial señala algo de otra pestaña, `TOUR_TABS` la abre. Las aventuras y las tiendas se eligen en un desplegable. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
 - En combate, el máster tiene el mapa junto a los participantes; en el móvil lo despliega con "Ver Mapa"
 

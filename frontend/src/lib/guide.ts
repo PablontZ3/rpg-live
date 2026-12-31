@@ -36,7 +36,7 @@ export const GUIDE: GuideChapter[] = [
         title: 'Para jugar',
         list: [
           'Crea un personaje en la pestaña «Personajes» del lobby.',
-          'Ve a «Unirse», elige ese personaje y escribe el código que te haya pasado el máster, o entra en una campaña pública.',
+          'Ve a «Unirse», elige ese personaje y escribe el código que te haya pasado el máster, o entra en una de la lista.',
           'En la sala de espera, márcate como preparado. El máster empieza cuando lo estén todos.',
         ],
       },
@@ -110,7 +110,8 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Unirse',
         text: [
-          'En «Unirse», elige primero el personaje. Luego escribe el código, o pega el enlace que te hayan pasado, o elige una campaña pública. Las públicas solo salen en la lista hasta que empiezan; después se entra con el código, si el máster la mantiene abierta.',
+          'En «Unirse», elige primero el personaje. Luego escribe el código, o pega el enlace que te hayan pasado, o elige una de la lista. Solo salen ahí hasta que empiezan; después se entra con el código, si el máster la mantiene abierta.',
+          'Cada campaña dice en qué mundo se juega. En el público, lo que haga tu personaje puede contarse en otras partidas, y no se te pregunta antes. En el privado, se queda en la vuestra.',
           'Una vez dentro, no puedes cambiar de personaje. El máster sí puede cambiártelo por otro de los tuyos.',
         ],
       },
@@ -157,7 +158,7 @@ export const GUIDE: GuideChapter[] = [
           'Nivel: repartir puntos de atributo.',
           'Misiones y chat.',
           'Mapa: solo en combate.',
-          'Mundo: dónde estáis, si el máster os ha colocado en el mapa.',
+          'Mundo: dónde estáis, vuestras hazañas y las noticias que os han contado. Sale cuando hay algo de eso.',
           'Fabricar: cuando no hay combate. Tienda: solo si el máster ha abierto una.',
           'En el móvil están abajo, en una fila que se desliza hacia los lados.',
         ],
@@ -389,7 +390,8 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Crearla',
         text: [
-          'En «Mis Campañas» le pones nombre, descripción, imagen y máximo de jugadores. Pública sale en la lista de «Unirse» hasta que empieza; privada, solo con el código. La contraseña es opcional en las dos.',
+          'En «Mis Campañas» le pones nombre, descripción, imagen y máximo de jugadores. Eliges si sale en la lista de «Unirse» hasta que empieza o si solo se entra con el código. La contraseña es opcional.',
+          'También eliges el mundo, y no se puede cambiar cuando la crónica ya tiene algo. Las campañas creadas antes de que existiera la crónica son privadas.',
           '«Cerrar» impide que entre más gente sin echar a nadie. «Eliminar» la borra para siempre.',
         ],
       },
@@ -406,10 +408,23 @@ export const GUIDE: GuideChapter[] = [
         ],
       },
       {
+        title: 'La crónica: mundo público o privado',
+        list: [
+          'Está en «Mundo», debajo del mapa. Cuando el grupo haga algo que cambie el mundo, pulsa «Apuntar una hazaña»: a quién o a qué le ha pasado, qué, cómo se contará y quién estuvo. Nada cuenta hasta que pulsas «Dar por hecho».',
+          'Al completar la misión de una aventura preparada, te propone la hazaña ya escrita.',
+          'En el mundo público, las demás partidas la irán sabiendo. Cerca de donde pasó llega pronto y con nombres; lejos tarda horas de verdad y llega como un rumor que describe a los personajes sin nombrarlos.',
+          'Las noticias de otros grupos te llegan solo a ti. «Contar a los jugadores» las lee en la narración y las guarda en su pestaña «mundo». Si quien las protagonizó juega en tu mesa, te avisa.',
+          'Nada de lo que hacen otros cambia tu partida por sí solo: si el rey ha muerto en otra mesa, tú decides cuándo y cómo se nota.',
+          'Quien ha muerto, o una ciudad en ruinas, ya no admite otra hazaña en ese mundo, salvo que vuelva.',
+          '«Retirar» quita una hazaña apuntada por error. Lo que otra partida ya haya contado, allí se queda.',
+          'En el mundo privado la crónica funciona igual, pero solo con lo vuestro.',
+        ],
+      },
+      {
         title: 'Tu panel',
         list: [
           'Historia: la aventura preparada, contar lo que pasa y plantear decisiones, pedir una tirada y las misiones.',
-          'Mundo: dónde está el grupo y adónde viaja.',
+          'Mundo: dónde está el grupo, adónde viaja y la crónica.',
           'Combate: preparar un encuentro y dirigirlo, con el mapa. Se abre sola al empezar.',
           'Grupo: el descanso, lo que das a todos a la vez, separar al grupo, los NPC y la tienda.',
           'A la derecha, siempre a la vista: los jugadores, el chat y los dados. Pulsa un nombre para abrir su ficha.',

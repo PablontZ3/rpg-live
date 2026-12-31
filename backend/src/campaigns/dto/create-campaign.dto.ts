@@ -23,6 +23,10 @@ export class CreateCampaignDto {
 
   @IsOptional() @IsEnum(CampaignVisibility)
   visibility?: CampaignVisibility;
+
+  /** true = en el mundo público, con las demás partidas; si no, en uno solo suyo */
+  @IsOptional() @IsBoolean()
+  sharedWorld?: boolean;
 }
 
 export class UpdateCampaignDto {
@@ -33,6 +37,7 @@ export class UpdateCampaignDto {
   @IsOptional() @IsInt({ message: PLAYERS }) @Min(1, { message: PLAYERS }) @Max(20, { message: PLAYERS }) maxPlayers?: number;
   @IsOptional() @IsEnum(CampaignVisibility) visibility?: CampaignVisibility;
   @IsOptional() @IsBoolean() isOpen?: boolean;
+  @IsOptional() @IsBoolean() sharedWorld?: boolean;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) location?: string;
 }
 
