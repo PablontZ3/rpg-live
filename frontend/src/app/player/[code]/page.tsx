@@ -643,7 +643,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           <div className="space-y-3">
             {campaign.position && <p className="text-parchment-300">Estáis <strong className="text-gold-500 font-normal">{whereText(campaign.position)}</strong>.</p>}
             {campaign.position && <WorldMap position={campaign.position} />}
-            <ChronicleTab campaignId={campaign.id} size={campaign.chronicleSize} token={token} />
+            <ChronicleTab campaignId={campaign.id} asks={`${campaign.chronicleSize} ${campaign.branchId} ${campaign.position?.text}`} token={token} />
           </div>
         )}
         {tab === 'chat' && (

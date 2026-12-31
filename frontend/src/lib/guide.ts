@@ -391,7 +391,7 @@ export const GUIDE: GuideChapter[] = [
         title: 'Crearla',
         text: [
           'En «Mis Campañas» le pones nombre, descripción, imagen y máximo de jugadores. Eliges si sale en la lista de «Unirse» hasta que empieza o si solo se entra con el código. La contraseña es opcional.',
-          'También eliges el mundo, y no se puede cambiar cuando la crónica ya tiene algo. Las campañas creadas antes de que existiera la crónica son privadas.',
+          'También eliges el mundo, y no se puede cambiar cuando la crónica ya tiene algo. Si el mundo público se ha dividido, ves sus ramas con lo que ha pasado en cada una y eliges en cuál jugáis. Las campañas creadas antes de que existiera la crónica son privadas.',
           '«Cerrar» impide que entre más gente sin echar a nadie. «Eliminar» la borra para siempre.',
         ],
       },
@@ -415,9 +415,23 @@ export const GUIDE: GuideChapter[] = [
           'En el mundo público, las demás partidas la irán sabiendo. Cerca de donde pasó llega pronto y con nombres; lejos tarda horas de verdad y llega como un rumor que describe a los personajes sin nombrarlos.',
           'Las noticias de otros grupos te llegan solo a ti. «Contar a los jugadores» las lee en la narración y las guarda en su pestaña «mundo». Si quien las protagonizó juega en tu mesa, te avisa.',
           'Nada de lo que hacen otros cambia tu partida por sí solo: si el rey ha muerto en otra mesa, tú decides cuándo y cómo se nota.',
+          'Si alguien sube al poder, di qué territorio gobierna. Desde entonces es quien manda allí para todos los que juegan en vuestra rama.',
           'Quien ha muerto, o una ciudad en ruinas, ya no admite otra hazaña en ese mundo, salvo que vuelva.',
           '«Retirar» quita una hazaña apuntada por error. Lo que otra partida ya haya contado, allí se queda.',
           'En el mundo privado la crónica funciona igual, pero solo con lo vuestro.',
+        ],
+      },
+      {
+        title: 'Las ramas del mundo público',
+        list: [
+          'Lo que hacen otras partidas mientras no jugáis es el pasado de vuestro mundo. Al volver, «Mientras no jugabais» te lo resume.',
+          'Se deja de jugar al poner la campaña en pausa o cuando el máster lleva media hora sin estar conectado.',
+          'Si dos partidas juegan a la vez y hacen algo que choca, como matar a un rey y salvarlo, el mundo se divide. Antes de apuntarlo te avisa y tú decides. Si puede haber pasado después, también puedes contarlo así, sin dividir nada.',
+          'Si no choca, no pasa nada: cada uno en su punta del mapa sigue en el mismo mundo. Tampoco si las dos hacen lo mismo; correrán dos versiones de quién fue.',
+          'En cada rama solo se sabe y se oye lo que ha pasado en ella, y cada una puede tener su propio rey.',
+          'Si algo de «Mientras no jugabais» rompe vuestra historia, pulsa «En nuestra historia no ha pasado» y seguís en una rama aparte. Ya no vale si se lo has contado a los jugadores.',
+          'Dos ramas se unen solas cuando dejan de chocar, por ejemplo si el rey acaba muriendo también en la otra. Entonces cada una recibe lo que pasó en la otra.',
+          'Las ves en «Ramas del mundo», debajo de la crónica.',
         ],
       },
       {

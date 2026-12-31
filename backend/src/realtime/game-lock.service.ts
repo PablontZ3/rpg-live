@@ -28,6 +28,11 @@ export class GameLockService {
     return this.lock.run([`campaign:${campaignId}`, 'chronicle'], action);
   }
 
+  /** Elegir rama: que no se una a otra mientras tanto */
+  branches<T>(action: () => Promise<T>): Promise<T> {
+    return this.lock.run(['chronicle'], action);
+  }
+
   /**
    * Lo que cambia a unos personajes. Como pueden jugar en varias campañas, se
    * espera también a lo que esté pasando en cualquiera de ellas.

@@ -1,13 +1,14 @@
 [
-  {"id": "dies", "name": "Muere", "noun": "la muerte", "kinds": ["person"], "ends": true},
-  {"id": "falls", "name": "Pierde su poder", "noun": "la caída", "kinds": ["person", "group"]},
-  {"id": "rises", "name": "Toma el poder", "noun": "el ascenso", "kinds": ["person", "group"]},
-  {"id": "saved", "name": "Se salva", "noun": "la salvación", "kinds": ["person", "group", "place"]},
-  {"id": "conquered", "name": "Cambia de manos", "noun": "la conquista", "kinds": ["place"]},
-  {"id": "ruined", "name": "Queda en ruinas", "noun": "la ruina", "kinds": ["place"], "ends": true},
-  {"id": "dissolved", "name": "Se deshace", "noun": "el final", "kinds": ["group"], "ends": true},
-  {"id": "found", "name": "Aparece", "noun": "el hallazgo", "kinds": ["thing"]},
-  {"id": "vanishes", "name": "Desaparece", "noun": "la desaparición", "kinds": ["person", "group", "thing"]},
-  {"id": "broken", "name": "Se destruye", "noun": "la destrucción", "kinds": ["thing"], "ends": true},
-  {"id": "returns", "name": "Vuelve", "noun": "el regreso", "kinds": ["person", "group", "place", "thing"], "restores": true}
+  {"id": "dies", "name": "Muere", "noun": "la muerte", "kinds": ["person"], "leaves": "dead", "ends": true, "dethrones": true},
+  {"id": "falls", "name": "Pierde su poder", "noun": "la caída", "kinds": ["person", "group"], "leaves": "down", "dethrones": true},
+  {"id": "rises", "name": "Toma el poder", "noun": "el ascenso", "kinds": ["person", "group"], "leaves": "up", "crowns": true},
+  {"id": "saved", "name": "Se salva", "noun": "la salvación", "kinds": ["person", "group", "place"], "leaves": "safe"},
+  {"id": "conquered", "name": "Cambia de manos", "noun": "la conquista", "kinds": ["place"], "leaves": "taken"},
+  {"id": "ruined", "name": "Queda en ruinas", "noun": "la ruina", "kinds": ["place"], "leaves": "ruined", "ends": true},
+  {"id": "dissolved", "name": "Se deshace", "noun": "el final", "kinds": ["group"], "leaves": "gone", "ends": true, "dethrones": true},
+  {"id": "found", "name": "Aparece", "noun": "el hallazgo", "kinds": ["thing"], "leaves": "safe"},
+  {"id": "vanishes", "name": "Desaparece", "noun": "la desaparición", "kinds": ["person", "group", "thing"], "leaves": "missing", "dethrones": true},
+  {"id": "broken", "name": "Se destruye", "noun": "la destrucción", "kinds": ["thing"], "leaves": "broken", "ends": true},
+  {"id": "returns", "name": "Vuelve", "noun": "el regreso", "kinds": ["person", "group", "place", "thing"], "leaves": "safe", "restores": true},
+  {"id": "unchanged", "name": "Sigue como estaba", "noun": "que nada ha cambiado para", "kinds": ["person", "group", "place", "thing"], "leaves": "unchanged", "denies": true}
 ]

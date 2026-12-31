@@ -16,6 +16,7 @@ export interface Figure {
   kind: SubjectKind;
   territory: string;
   place: string;
+  rules?: boolean; // gobierna su territorio mientras la crónica no diga otra cosa
 }
 
 /** Qué le puede pasar a alguien o a algo */
@@ -26,6 +27,10 @@ export interface Outcome {
   kinds: SubjectKind[];
   ends?: boolean; // después ya no le puede pasar nada más…
   restores?: boolean; // …salvo esto
+  leaves: string; // cómo lo deja: dos partidas que lo dejan igual no chocan (branches.rules.ts)
+  crowns?: boolean; // con esto puede pasar a gobernar un territorio
+  denies?: boolean; // en esta rama no pasó lo que en la otra. No se apunta a mano: lo pone `deny`
+  dethrones?: boolean; // si gobernaba, deja de hacerlo
 }
 
 export interface Subject {
@@ -147,7 +152,8 @@ export function chronicleProblems({ worlds, figures, outcomes }: ChronicleConten
       ...(world.places.some((p) => p.id === f.place) ? [] : [`no existe el lugar "${f.place}"`]),
       ...(world.territories.some((t) => t.id === f.territory) ? [] : [`no existe el territorio "${f.territory}"`]),
     ].map((problem) => `figures.json, "${f.id}": ${problem}`)),
-    ...outcomes.filter((o) => !o.name || !o.noun || !o.kinds?.length || !o.kinds.every(isKind)).map((o) => `outcomes.json, "${o.id}": necesita \`name\`, \`noun\` y \`kinds\` (${SUBJECT_KINDS.join(', ')})`),
+    ...world.territories.filter((t) => figures.filter((f) => f.rules && f.territory === t.id).length > 1).map((t) => `figures.json: "${t.id}" tiene más de uno con \`rules\``),
+    ...outcomes.filter((o) => !o.name || !o.noun || !o.leaves || !o.kinds?.length || !o.kinds.every(isKind)).map((o) => `outcomes.json, "${o.id}": necesita \`name\`, \`noun\`, \`leaves\` y \`kinds\` (${SUBJECT_KINDS.join(', ')})`),
     ...SUBJECT_KINDS.filter((kind) => outcomes.some((o) => o.ends && o.kinds?.includes(kind)) && !outcomes.some((o) => o.restores && o.kinds?.includes(kind))).map((kind) => `outcomes.json: a "${kind}" se le puede acabar, pero nada lo devuelve`),
     ...adventures.flatMap((adventure) => (adventure.scenes ?? []).flatMap(({ quest }) => {
       if (!quest?.deed) return [];
