@@ -32,24 +32,24 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | Archivo | Cuántos | Qué |
 | --- | --- | --- |
 | `classes.json` | 17 | Clases, con equipo inicial y árbol de habilidades |
-| `races.json` | 14 | Razas |
-| `backgrounds.json` | 20 | Trasfondos: suman atributos y cambian el equipo inicial |
-| `customization.json` | 136 | 77 retratos, 13 colores, 22 títulos y 24 rasgos: solo narrativos |
-| `icons.json` | 117 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
-| `enemies.json` | 116 | 107 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
-| `items.json` | 282 | 99 armas (con 17 escudos y otros objetos de mano secundaria), 47 armaduras (con 20 yelmos), 61 accesorios, 34 consumibles, 19 materiales, 12 objetos de misión y 10 tesoros |
+| `races.json` | 16 | Razas |
+| `backgrounds.json` | 24 | Trasfondos: suman atributos y cambian el equipo inicial |
+| `customization.json` | 145 | 77 retratos, 13 colores, 25 títulos y 30 rasgos: solo narrativos |
+| `icons.json` | 127 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
+| `enemies.json` | 126 | 117 enemigos en 9 categorías (Humanoides, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
+| `items.json` | 290 | 102 armas (con 17 escudos y otros objetos de mano secundaria), 50 armaduras (con 21 yelmos), 61 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros |
 | `skills.json` | 301 | 205 de las clases (166 mejorables y 39 únicas) y 96 solo de enemigos |
 | `status_effects.json` | 43 | Estados alterados |
 | `shops.json` | 8 | Tiendas que abre el máster |
-| `recipes.json` | 63 | Recetas de fabricación |
-| `loot.json` | 42 | Botín: 9 categorías y 33 enemigos con ficha propia |
+| `recipes.json` | 69 | Recetas de fabricación |
+| `loot.json` | 49 | Botín: 9 categorías y 40 enemigos con ficha propia |
 | `adventures.json` | 10 | Aventuras preparadas para el máster, de seis escenas cada una: ocho que se encadenan y dos sueltas |
 | `companions.json` | 3 | Compañeros para los grupos de uno o dos en las aventuras |
 | `voices.json` | 10 | Voces con las que se lee a los NPC y a los enemigos |
 | `terrain.json` | 6 | Lo que puede haber en una casilla del mapa: muro, roca, árbol, mueble, agua y lava |
 | `maps.json` | 8 | Mapas de combate ya hechos |
 | `floors.json` | 10 | Suelos con los que se pinta el mapa: solo dibujo |
-| `zones.json` | 8 | Zonas para generar mapas: qué terreno hay en cada una |
+| `zones.json` | 10 | Zonas para generar mapas: qué terreno hay en cada una |
 | `places.json` | 6 | Tipos de sitio para generar mapas: casa, calle, campo abierto… |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
@@ -442,7 +442,7 @@ Hay **9 slots**:
 La creación de personaje en `/lobby` usa un asistente de 6 pasos:
 
 1. **Nombre**: Input con validación y autoenfoque
-2. **Raza**: Tarjetas visuales de 14 razas con preview de stats, flavor text y modal de detalles
+2. **Raza**: Tarjetas visuales de 16 razas con preview de stats, flavor text y modal de detalles
 3. **Clase**: Tarjetas visuales de 17 clases con HP, recurso, stats y modal de detalles
 4. **Trasfondo**: Tarjetas de `content/backgrounds.json` con los atributos, objetos y oro que cambia sobre la clase elegida
 5. **Aspecto** (opcional): retrato, color, título y apariencia

@@ -183,5 +183,41 @@
     "statModifiers": { "con": 1, "dex": 1 },
     "items": [{"itemId": "travel_ration", "quantity": 3}, {"itemId": "antidote"}],
     "gold": 10
+  },
+  {
+    "id": "barefoot_pilgrim",
+    "name": "Peregrino Descalzo",
+    "description": "Hiciste descalzo el camino de diez días, como manda la tradición del Sur, y no supiste parar. A nadie le niegas agua.",
+    "flavor": "Los zapatos se gastan. Los pies aprenden.",
+    "statModifiers": { "wis": 1, "con": 1 },
+    "items": [{ "itemId": "travel_ration", "quantity": 2 }, { "itemId": "bandages" }],
+    "gold": 20
+  },
+  {
+    "id": "ice_singer",
+    "name": "Cantor del Hielo",
+    "description": "En el Norte se canta al mar para que las ballenas lleven la canción hasta su dios. Tú eras una de esas voces.",
+    "flavor": "Si el hielo cruje a tiempo, es que le ha gustado.",
+    "statModifiers": { "cha": 1, "wis": 1 },
+    "items": [{ "itemId": "moonstone" }],
+    "gold": 20
+  },
+  {
+    "id": "dead_carver",
+    "name": "Tallador de Difuntos",
+    "description": "En el Este los muertos descansan en los árboles, tallados en la madera. Aprendiste a escuchar mientras trabajabas.",
+    "flavor": "No les pongas cara de pena. Ya la traen ellos.",
+    "statModifiers": { "int": 1, "dex": 1 },
+    "items": [{ "itemId": "living_wood" }],
+    "gold": 20
+  },
+  {
+    "id": "rescoldo_miner",
+    "name": "Minero del Rescoldo",
+    "description": "Bajabas a por la piedra que brilla como si respirara. Viste lo que les pasa a quienes la prueban, y te fuiste.",
+    "flavor": "Allí abajo nunca hacía frío. Eso era lo malo.",
+    "statModifiers": { "con": 1, "str": 1 },
+    "items": [{ "itemId": "iron_ingot", "quantity": 2 }, { "itemId": "burn_salve" }],
+    "gold": 10
   }
 ]

@@ -426,5 +426,59 @@
     "itemId": "sovereign_scepter",
     "gold": 370,
     "ingredients": [{"itemId": "storm_scepter"}, {"itemId": "void_essence"}]
+  },
+  {
+    "id": "blue_glass_helm",
+    "itemId": "blue_glass_helm",
+    "gold": 140,
+    "ingredients": [
+      { "itemId": "blue_glass", "quantity": 2 },
+      { "itemId": "iron_ingot", "quantity": 2 }
+    ]
+  },
+  {
+    "id": "blue_glass_armor",
+    "itemId": "blue_glass_armor",
+    "gold": 870,
+    "ingredients": [
+      { "itemId": "half_plate", "quantity": 1 },
+      { "itemId": "blue_glass", "quantity": 5 }
+    ]
+  },
+  {
+    "id": "rescoldo_blade",
+    "itemId": "rescoldo_blade",
+    "gold": 170,
+    "ingredients": [
+      { "itemId": "knight_blade", "quantity": 1 },
+      { "itemId": "rescoldo_shard", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "rescoldo_stiletto",
+    "itemId": "rescoldo_stiletto",
+    "gold": 700,
+    "ingredients": [
+      { "itemId": "rescoldo_shard", "quantity": 1 },
+      { "itemId": "iron_ingot", "quantity": 2 }
+    ]
+  },
+  {
+    "id": "rescoldo_staff",
+    "itemId": "rescoldo_staff",
+    "gold": 190,
+    "ingredients": [
+      { "itemId": "scholar_staff", "quantity": 1 },
+      { "itemId": "rescoldo_shard", "quantity": 1 }
+    ]
+  },
+  {
+    "id": "rescoldo_plate",
+    "itemId": "rescoldo_plate",
+    "gold": 490,
+    "ingredients": [
+      { "itemId": "half_plate", "quantity": 1 },
+      { "itemId": "rescoldo_shard", "quantity": 2 }
+    ]
   }
 ]

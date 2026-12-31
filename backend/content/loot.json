@@ -198,5 +198,35 @@
     { "itemId": "troll_blood", "chance": 0.6, "quantity": 2 },
     { "itemId": "beast_fang", "chance": 1, "quantity": 4 },
     { "itemId": "crown_jewel", "chance": 0.15 }
+  ] },
+  { "id": "changed_miner", "enemyId": "changed_miner", "items": [
+    { "itemId": "iron_ingot", "chance": 0.4 },
+    { "itemId": "moonstone", "chance": 0.12 }
+  ] },
+  { "id": "changed_beast", "enemyId": "changed_beast", "items": [
+    { "itemId": "beast_fang", "chance": 0.5, "quantity": 2 },
+    { "itemId": "elemental_core", "chance": 0.1 }
+  ] },
+  { "id": "rescoldo_starved", "enemyId": "rescoldo_starved", "items": [
+    { "itemId": "rescoldo_shard", "chance": 0.1 },
+    { "itemId": "greater_health_potion", "chance": 0.2 }
+  ] },
+  { "id": "rescoldo_colossus", "enemyId": "rescoldo_colossus", "items": [
+    { "itemId": "rescoldo_shard", "chance": 0.4 },
+    { "itemId": "elemental_core", "chance": 0.3 }
+  ] },
+  { "id": "drow_stalker", "enemyId": "drow_stalker", "items": [
+    { "itemId": "poison_vial", "chance": 0.3 },
+    { "itemId": "health_potion", "chance": 0.2 },
+    { "itemId": "spider_silk", "chance": 0.2 }
+  ] },
+  { "id": "drow_weaver", "enemyId": "drow_weaver", "items": [
+    { "itemId": "spider_silk", "chance": 0.6, "quantity": 2 },
+    { "itemId": "greater_mana_potion", "chance": 0.3 },
+    { "itemId": "moonstone", "chance": 0.3 }
+  ] },
+  { "id": "frost_giant", "enemyId": "frost_giant", "items": [
+    { "itemId": "blue_glass", "chance": 0.5, "quantity": 2 },
+    { "itemId": "greater_health_potion", "chance": 0.25 }
   ] }
 ]

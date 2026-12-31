@@ -81,5 +81,26 @@
       { "terrain": "rock", "shape": "patch", "amount": 0.1, "size": [1, 3] },
       { "terrain": "water", "shape": "patch", "amount": 0.08, "size": [3, 6] }
     ]
+  },
+  {
+    "id": "jungle",
+    "name": "Selva",
+    "floor": "grass",
+    "description": "Grupos de árboles que cierran la vista y, a menudo, un río ancho.",
+    "features": [
+      { "terrain": "water", "shape": "river", "size": [1, 2], "chance": 0.5 },
+      { "terrain": "tree", "shape": "patch", "amount": 0.2, "size": [2, 4] },
+      { "terrain": "rock", "shape": "scatter", "amount": 0.02 }
+    ]
+  },
+  {
+    "id": "ice",
+    "name": "Hielo",
+    "floor": "snow",
+    "description": "Nieve abierta, bloques de hielo y agujeros por los que asoma el agua helada.",
+    "features": [
+      { "terrain": "water", "shape": "patch", "amount": 0.08, "size": [2, 5] },
+      { "terrain": "rock", "shape": "patch", "amount": 0.1, "size": [1, 4] }
+    ]
   }
 ]
