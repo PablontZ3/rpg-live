@@ -13,7 +13,7 @@ import { skillRequiredLevel } from '../combat/combat.skills';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
 import { StyleField, styleError } from './customization.rules';
 import { startingKit } from './background.rules';
-import { RestType, restedVitals } from './rest.rules';
+import { RestType, recovered, restedVitals } from './rest.rules';
 import { PointKind, guessStatOrder, levelsOfNextPoints, missingSkillPoints } from './points.rules';
 import { clearStatusEffects } from '../combat/status-effects.util';
 import { addItem, lockCharacters, startingInventory } from './inventory.util';
@@ -371,6 +371,13 @@ export class CharactersService implements OnApplicationBootstrap {
     const character = await this.findById(characterId);
     const { hp, mp } = restedVitals(type, { hp: character.currentHp, mp: character.currentMp }, this.maxVitals(character));
     return this.setVitals(characterId, { currentHp: hp, currentMp: mp });
+  }
+
+  /** Vuelve en sí con al menos esa parte de la vida y del recurso; nunca pierde lo que tuviera */
+  async recover(characterId: string, share: number) {
+    const character = await this.findById(characterId);
+    const { hp, mp } = this.maxVitals(character);
+    return this.setVitals(characterId, { currentHp: recovered(character.currentHp, hp, share), currentMp: recovered(character.currentMp, mp, share) });
   }
 
   /** Reservado al DM: devolver o quitar recurso (maná, furia...), ej. tras un descanso */

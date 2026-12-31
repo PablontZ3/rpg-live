@@ -29,6 +29,7 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `zones.json`, `places.json` | [Mapas generados](#mapas-generados-zonesjson-y-placesjson) |
 | `world.json` | [El mundo](#el-mundo-worldjson) |
 | `calendar.json` | [Calendario](#calendario-calendarjson) |
+| `defeats.json` | [Salidas tras una derrota](#salidas-tras-una-derrota-defeatsjson) |
 | `travel_events.json` | [Sucesos de viaje](#sucesos-de-viaje-travel_eventsjson) |
 | `figures.json`, `outcomes.json` | [La crónica](#la-crónica-figuresjson-y-outcomesjson) |
 
@@ -368,6 +369,22 @@ Lo que puede salirle al grupo por el camino. En cada viaje se evita repetir. El 
 | `check` | Opcional. Tirada: `label`, `stat`, `difficulty`, y `success` y `failure`, lo que ocurre |
 | `fight` | Opcional. Dificultad del combate (`easy`, `balanced` o `hard`), con enemigos de ese lugar |
 | `foes` | Opcional. De qué categorías de `enemies.json`, si el texto lo da a entender. Si ahí no hay de esas para el nivel del grupo, vienen de otro sitio |
+
+## Salidas tras una derrota (`defeats.json`)
+
+Qué puede pasarle al grupo cuando caen todos. El máster elige una y puede cambiar el texto, los días y el oro.
+
+| Campo | Qué hace |
+| --- | --- |
+| `description` | Una frase para el máster |
+| `text` | Lo que se lee a los jugadores |
+| `hint` | Opcional. Nota para el máster, para después |
+| `foes` | Tras qué categorías de `enemies.json` encaja. Si falta, tras cualquiera; tiene que haber al menos una así |
+| `check` | Opcional. Tirada para seguir: `label`, `stat`, `difficulty`, `success` y `failure` |
+| `recovery` | Con qué parte de la vida y del recurso vuelven en sí, hasta 1 |
+| `days` | Días que pasan, de 0 a 90 |
+| `goldLoss` | Qué parte de su oro pierde cada uno, de 0 a 1. Se guarda por si lo recuperan |
+| `refuge` | `true` = despiertan en el lugar habitado más cercano, si están en el mapa del mundo |
 
 ## Mapas generados (`zones.json` y `places.json`)
 

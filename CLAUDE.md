@@ -58,6 +58,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `world.json` | 1 | El mundo, Velmara: 27 territorios, 176 lugares (110 son pueblos, aldeas, posadas, torres y ruinas), 91 rutas y de quién es cada casilla. Es generado: no se edita a mano |
 | `calendar.json` | 1 | El calendario: en qué año empiezan las campañas y las estaciones |
 | `travel_events.json` | 32 | Lo que puede salirle al paso al grupo en un viaje, 12 con pelea |
+| `defeats.json` | 10 | Qué le pasa al grupo tras perder un combate: tres valen siempre y siete, según el enemigo |
 | `figures.json` | 29 | Personajes y grupos conocidos a los que les pueden pasar cosas en la crónica |
 | `outcomes.json` | 12 | Qué les puede pasar: muere, pierde su poder, vuelve… |
 
@@ -481,6 +482,11 @@ Hay **9 slots**:
 - Frontend: `player/[code]/shop-panel.tsx`, `crafting-panel.tsx`, `item-actions.tsx` y `master/[code]/shop-control.tsx`. El hook `useAction` muestra el resultado de una acción y evita el doble toque
 
 **Botín y recompensas**: al ganar, `combat-lifecycle.service.ts` tira `content/loot.json` (reglas en `economy/loot.rules.ts`) y lo deja en `Combat.loot` hasta que el máster lo reparte, una sola vez (`loot.service.ts`, `POST /campaigns/:id/loot/:combatId`; en pantalla, `loot-panel.tsx`, encima de las pestañas, que propone un reparto entre los conectados y puede hacer descansar al grupo después). Las misiones dan XP, oro y objetos a cada uno (`grantQuestReward`). Los dos entregan con `characters.service.ts:grantSpoils`
+
+**Tras una derrota**: al cerrar el combate, `Campaign.defeat` guarda que hay una por resolver (solo la recibe el máster). Él elige una salida de `defeats.json` y retoca texto, días y oro (`campaigns/defeat.service.ts`, reglas en `defeat.rules.ts`, `POST` y `DELETE /campaigns/:id/defeat`; en pantalla, `defeat-panel.tsx`, encima de las pestañas)
+- Se aplica una sola vez y solo a quienes lucharon, NPC incluidos. `recovery` nunca quita vida. Empezar otro combate borra la derrota pendiente
+- El oro perdido se queda en `Combat.loot` de esa derrota, con `owners`, hasta que el máster lo devuelve desde `LootPanel` («Lo que les quitaron»)
+- Con `refuge` despiertan en el lugar habitado más cercano (`World.refuge`), salvo con el grupo en dos escenas
 
 **Curar fuera de combate**: `POST /characters/:id/skills/:skillId/use` gasta el recurso y aplica solo las curas de la habilidad, a quien esté en la misma escena y a los NPC con vida, que no están en ninguna. Las pociones, igual. En pantalla, `healing-panel.tsx`
 

@@ -256,7 +256,7 @@ export const GUIDE: GuideChapter[] = [
         text: [
           'En cada turno tuyo se hace sola una tirada de salvación, con un dado de 20. Con 10 o más es un éxito; con menos, un fallo. Un 1 cuenta como dos fallos, y un 20 te levanta en el acto.',
           'Con tres éxitos te levantas con un 10 % de tu vida y actúas a partir del turno siguiente. Con tres fallos dejas de tirar, y un compañero tiene que reanimarte con una habilidad o un objeto. Mientras tanto puedes animar a uno de los tuyos una vez por ronda, aunque no sea tu turno: acertará mejor en su próximo turno.',
-          'El personaje nunca se borra. Si caéis todos, habéis perdido el combate, y el máster puede levantaros con un descanso largo o curándoos.',
+          'El personaje nunca se borra. Si caéis todos, habéis perdido el combate, pero la historia sigue: el máster cuenta qué os pasa y con cuánta vida volvéis en sí. Puede costaros días u oro, que quizá podáis recuperar.',
         ],
       },
       {
@@ -470,7 +470,7 @@ export const GUIDE: GuideChapter[] = [
           'Los enemigos se eligen según cuántos sois y vuestro nivel, así que la misma aventura vale para tres que para siete. «Preparar el combate» lo deja todo marcado, con el mapa de esa escena ya puesto, y tú pulsas «Iniciar combate» cuando quieras.',
           'Si sois uno o dos, las escenas de combate te ofrecen añadir compañeros hasta ser tres. Luchan solos, crecen con el grupo y salen ya marcados al preparar el combate. Quedan en «NPC», y ahí los puedes quitar.',
           'Cada una pasa en un lugar del mapa del mundo. Si el grupo no está allí, un botón lo lleva.',
-          'En una tirada sale marcado quien mejor la hace, o todos si les toca a todos, y puedes cambiarlo. Si es una trampa, un botón quita la vida a quienes fallan. Si el grupo pierde un combate, haz un descanso largo y prepáralo otra vez con menos dificultad, o cuenta qué pasa tras la derrota.',
+          'En una tirada sale marcado quien mejor la hace, o todos si les toca a todos, y puedes cambiarlo. Si es una trampa, un botón quita la vida a quienes fallan. Si el grupo pierde un combate, elige qué les pasa y prepáralo otra vez cuando estén listos, con menos dificultad si quieres.',
           'Cuando preguntas qué hacen, sus votos salen en la misma escena y ahí pulsas lo que ocurre. Lo que deciden y lo que consiguen en las tiradas cambia las escenas siguientes: te lo dice una nota y el combate se prepara ya con ello. En la última puedes completar la misión y contar un resumen con lo que decidieron, lo que intentaron y los combates que ganaron.',
           'Nada es obligatorio: sáltate escenas, repítelas o inventa por el medio. Por dónde vas se guarda en la campaña, así que puedes seguir desde otro dispositivo. Al dejarla te pregunta si quitas también a sus personajes.',
         ],
@@ -483,6 +483,7 @@ export const GUIDE: GuideChapter[] = [
           'Si se les ocurre algo que no estaba en la decisión, añádelo en ella con «Añadir opción». Si ya no viene a cuento, «Cancelar decisión».',
           'Si llega la pelea, prepara un encuentro.',
           'Al ganar, reparte el botín y, si quieres, descansad a la vez. En «Grupo» puedes dar experiencia y oro a todo el grupo cuando se lo gane de otra forma.',
+          'Si pierden, elige cómo sigue la historia en el aviso que sale arriba del todo.',
           'Dales un descanso, abre una tienda si llegan a un pueblo y completa la misión.',
         ],
       },
@@ -577,6 +578,15 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Botín',
         text: ['Tras una victoria aparece «Botín por repartir» encima de todo, con una propuesta a partes iguales entre los conectados. Los objetos iguales van en una línea: repártelos, dáselos todos a uno o elige uno a uno. Elige también si luego descansáis y pulsa «Repartir». Lo que no asignes a nadie se pierde.'],
+      },
+      {
+        title: 'Si pierden el combate',
+        text: [
+          'Cuando caen todos, arriba del todo eliges qué pasa: huyen, los recoge alguien, caen presos, les roban... Salen primero las que van con los enemigos que los han vencido. Cambia el texto, los días que pasan y el oro que pierden, y pulsa «Contarlo y seguir».',
+          'Vuelven en sí quienes han luchado, NPC incluidos, con la parte de la vida que diga cada salida. Si los recoge alguien y el grupo está en el mapa del mundo, despiertan en el pueblo o la ciudad más cercana. Con el grupo separado en dos escenas, no se mueven.',
+          'Después te queda una idea para seguir y, a veces, una tirada. El oro perdido se guarda en «Lo que les quitaron»: devuélveselo si lo recuperan.',
+          'Si prefieres contarlo tú, pulsa «Lo cuento a mi manera». El aviso también se va al empezar otro combate.',
+        ],
       },
       {
         title: 'Descanso',

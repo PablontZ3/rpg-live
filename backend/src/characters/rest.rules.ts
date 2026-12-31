@@ -17,3 +17,6 @@ export function restedVitals(type: RestType, current: Vitals, max: Vitals): Vita
   const recover = (now: number, top: number) => Math.max(now, Math.min(top, now + Math.ceil(top * SHORT_REST_RECOVERY)));
   return { hp: current.hp <= 0 ? 0 : recover(current.hp, max.hp), mp: recover(current.mp, max.mp) };
 }
+
+/** Con qué queda quien vuelve en sí tras una derrota. Nunca quita: si ya lo han curado de otra forma, sigue como estaba */
+export const recovered = (now: number, max: number, share: number) => Math.max(now, Math.ceil(max * share));

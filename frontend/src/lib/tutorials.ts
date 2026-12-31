@@ -234,6 +234,7 @@ const TUTORIALS = {
       { target: 'c-objective', title: 'Objetivos', text: 'Además de pelear, pueden tener que golpear una campana o cerrar un portal. Cada intento gasta la acción principal.' },
       { target: 'c-controls', title: 'Si se atasca', text: '«Forzar avance de turno» pasa al siguiente. «Finalizar combate» lo corta sin vencedor y sin experiencia.' },
       { title: 'Al ganar', text: 'La experiencia se reparte sola entre los conectados. El botín te espera arriba del todo, encima de las pestañas, para que lo repartas.' },
+      { title: 'Si pierden', text: 'En ese mismo sitio eliges qué les pasa: huir, caer presos, que alguien los recoja... La historia sigue, y ellos vuelven en sí.' },
     ],
   },
   'master-jugador': {

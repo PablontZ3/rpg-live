@@ -613,12 +613,12 @@ export class CampaignsService {
   async findForUser(code: string, userId: string) {
     const campaign = await this.findByCode(code, userId);
     if (campaign.masterId === userId) {
-      const { adventure, journey } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaign.id }, select: { adventure: true, journey: true } });
+      const { adventure, journey, defeat } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: campaign.id }, select: { adventure: true, journey: true, defeat: true } });
       const kickedMembers = await this.prisma.campaignMember.findMany({
         where: { campaignId: campaign.id, kicked: true },
         select: { userId: true, user: { select: { displayName: true } } },
       });
-      return { ...campaign, kickedMembers, adventure, journey };
+      return { ...campaign, kickedMembers, adventure, journey, defeat };
     }
     // La descripción de un NPC son notas del máster
     if (campaign.members.some((m) => m.userId === userId)) return { ...campaign, npcs: campaign.npcs.map((npc) => ({ ...npc, description: null })) };

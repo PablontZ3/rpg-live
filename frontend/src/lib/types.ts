@@ -149,6 +149,29 @@ export interface OpenJourney {
   since: string;
 }
 
+/** Una forma de seguir la historia tras perder un combate (backend/content/defeats.json) */
+export interface Defeat {
+  id: string;
+  name: string;
+  description: string;
+  text: string;
+  hint?: string;
+  foes?: string[]; // tras qué enemigos encaja; sin decirlo, tras cualquiera
+  check?: TravelEvent['check'];
+  recovery: number; // de 0 a 1, igual que `goldLoss`
+  days: number;
+  goldLoss: number;
+  refuge?: boolean; // despiertan en el pueblo más cercano del mapa
+}
+
+/** La última derrota, hasta que se resuelve o empieza otro combate */
+export interface OpenDefeat {
+  combatId: string;
+  foes: string[];
+  defeatId: string | null; // null = el máster aún no ha elegido
+  since: string;
+}
+
 export interface Campaign {
   id: string;
   code: string;

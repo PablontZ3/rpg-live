@@ -1,0 +1,138 @@
+[
+  {
+    "id": "escape",
+    "name": "Huyen a duras penas",
+    "description": "Salen de allí arrastrándose unos a otros. Conservan todo, pero no han ganado nada.",
+    "text": "No recordáis quién gritó primero que corrierais. Recordáis el peso de un compañero al hombro, el ruido a la espalda y, al cabo de mucho, el silencio. Os habéis escapado. Ellos siguen ahí.",
+    "hint": "Los enemigos saben ahora quiénes son y cómo luchan. Si vuelven, que lo encuentren todo distinto: más guardia, otra puerta, una trampa.",
+    "recovery": 0.25,
+    "days": 0,
+    "goldLoss": 0
+  },
+  {
+    "id": "rescued",
+    "name": "Alguien los recoge",
+    "description": "Los encuentra quien menos esperaban, y los cuida hasta que se tienen en pie. Le deben una.",
+    "text": "Primero hay una manta que huele a humo. Después, una voz que no conocéis: «Quietos. Lleváis días hablando en sueños». Os ha lavado las heridas y no ha preguntado nada. Todavía.",
+    "hint": "Decide quién es y qué va a pedirles. Un favor pequeño que se complica funciona mejor que uno enorme.",
+    "recovery": 1,
+    "days": 3,
+    "goldLoss": 0,
+    "refuge": true
+  },
+  {
+    "id": "lost_time",
+    "name": "El mundo no espera",
+    "description": "Tardan mucho en reponerse, y mientras tanto los enemigos consiguen lo que buscaban.",
+    "text": "Cuando por fin os sostienen las piernas, ha cambiado la luz de la tarde. Han pasado días. Lo que vinisteis a impedir ya ha ocurrido, y nadie os lo reprocha en voz alta.",
+    "hint": "Cuenta qué han logrado los enemigos en ese tiempo y qué se puede salvar aún. La misión sigue, pero ya es otra.",
+    "recovery": 1,
+    "days": 10,
+    "goldLoss": 0
+  },
+  {
+    "id": "captured",
+    "name": "Caen presos",
+    "description": "Los atan y se los llevan con vida, porque les sirven más así.",
+    "foes": ["Humanoides", "Humanos", "Demonios"],
+    "text": "Os despierta el frío de la piedra. Tenéis las manos atadas y la bolsa mucho más ligera. Al otro lado de los barrotes, alguien discute en voz baja cuánto valéis.",
+    "hint": "Conservan su equipo en la ficha: si quieres que les falte, pídeles que se lo quiten hasta que lo encuentren. El oro lo puedes devolver cuando lo recuperen.",
+    "check": {
+      "label": "Soltarse sin que los oigan",
+      "stat": "dex",
+      "difficulty": 13,
+      "success": "La cuerda cede con un chasquido que tapa la risa del guardia. Tenéis las manos libres, y él aún no lo sabe.",
+      "failure": "La cuerda aguanta. El guardia se acerca, la aprieta otra vuelta y se queda mirándoos, ahora sin sueño."
+    },
+    "recovery": 0.5,
+    "days": 1,
+    "goldLoss": 0.5
+  },
+  {
+    "id": "robbed",
+    "name": "Les roban y los dejan tirados",
+    "description": "Les vacían los bolsillos y se van. No valían ni el esfuerzo de rematarlos.",
+    "foes": ["Humanoides", "Humanos"],
+    "text": "Lo último que oísteis fue una risa y el tintineo de vuestras propias monedas. Ahora solo se oyen los pájaros. Os han dado la vuelta a los bolsillos con mucho cuidado y a vosotros, con ninguno.",
+    "hint": "Quien roba deja rastro: huellas, un comprador, uno que habla de más en una posada. Si dan con ellos, devuélveles el oro.",
+    "check": {
+      "label": "Encontrar por dónde se han ido",
+      "stat": "wis",
+      "difficulty": 12,
+      "success": "Iban cargados y con prisa. Las huellas van juntas, y una de las monedas se les ha caído por el camino.",
+      "failure": "Hay huellas en todas direcciones, y las que parecían buenas acaban en un arroyo."
+    },
+    "recovery": 0.25,
+    "days": 0,
+    "goldLoss": 0.25
+  },
+  {
+    "id": "bargain",
+    "name": "Los dejan vivir, con una condición",
+    "description": "El que manda para el último golpe. Quiere algo que ellos pueden darle.",
+    "foes": ["Humanoides", "Humanos", "Demonios", "Dragones"],
+    "text": "El golpe que esperabais no llega. Quien manda ha levantado una mano y os mira como se mira una herramienta. «Todavía no», dice. «Hay una cosa que podéis hacer por mí».",
+    "hint": "Que pida algo que no quieran hacer, pero que puedan discutir. Negarse también tiene que ser posible, con sus consecuencias.",
+    "check": {
+      "label": "Regatear las condiciones",
+      "stat": "cha",
+      "difficulty": 14,
+      "success": "Se lo piensa más de lo que le gustaría. Acepta quitar lo peor del trato.",
+      "failure": "Sonríe. «No estáis en posición de pedir nada», y añade una condición más."
+    },
+    "recovery": 0.25,
+    "days": 0,
+    "goldLoss": 0
+  },
+  {
+    "id": "lair",
+    "name": "Los arrastran a la guarida",
+    "description": "Los guardan para más tarde, y más tarde aún no ha llegado.",
+    "foes": ["Bestias", "Plantas", "Aberraciones", "Dragones"],
+    "text": "Despertáis sobre algo que cruje. Son huesos, y algunos llevan botas. Está oscuro, huele a cerrado y a dulce, y muy cerca algo grande respira despacio, dormido.",
+    "hint": "Es una huida en silencio. En la guarida puede haber cosas de los que llegaron antes, y quizá alguno que siga vivo.",
+    "check": {
+      "label": "Salir sin despertarlo",
+      "stat": "dex",
+      "difficulty": 13,
+      "success": "Un paso, y otro, y otro. Cuando notáis el aire en la cara, detrás sigue sonando la misma respiración.",
+      "failure": "Una costilla se parte bajo un pie. La respiración se corta."
+    },
+    "recovery": 0.25,
+    "days": 1,
+    "goldLoss": 0
+  },
+  {
+    "id": "left_for_dead",
+    "name": "Los dan por muertos",
+    "description": "Al enemigo dejan de interesarle en cuanto dejan de moverse.",
+    "foes": ["Bestias", "No-muertos", "Elementales", "Constructos", "Plantas"],
+    "text": "Lo que os derribó no comprobó si respirabais. Se quedó quieto un rato y luego siguió con lo suyo, como si nunca hubierais estado. La lluvia os despierta a uno detrás de otro.",
+    "hint": "Tienen una ventaja que antes no tenían: ya no los esperan. Si vuelven pronto, dales iniciativa.",
+    "recovery": 0.25,
+    "days": 1,
+    "goldLoss": 0
+  },
+  {
+    "id": "marked",
+    "name": "Vuelven, pero marcados",
+    "description": "Se levantan solos, y no debería ser posible. Algo se ha venido con ellos.",
+    "foes": ["No-muertos", "Demonios", "Aberraciones"],
+    "text": "Os levantáis a la vez, sin que nadie os ayude. No duele, y eso es lo raro. En la muñeca de cada uno hay una señal oscura que antes no estaba, y las cinco o seis palabras que os vienen a la boca no son vuestras.",
+    "hint": "La marca es solo historia: no cambia ninguna cifra. Sirve para que el enemigo los encuentre, les hable en sueños o les pida cuentas más adelante.",
+    "recovery": 0.5,
+    "days": 0,
+    "goldLoss": 0
+  },
+  {
+    "id": "tribute",
+    "name": "Pagan con su tesoro",
+    "description": "El dragón los deja ir, más ligeros. Su montón ha crecido un poco.",
+    "foes": ["Dragones"],
+    "text": "Una garra os empuja hacia la salida con más cuidado del que merecéis. Detrás, vuestras monedas ya ruedan montaña abajo entre otras miles. «Volved», dice la voz, divertida, «cuando tengáis más».",
+    "hint": "El dragón no olvida una moneda ni una cara. Si reúnen a quien pueda vencerlo, el oro sigue ahí: devuélveselo.",
+    "recovery": 0.25,
+    "days": 0,
+    "goldLoss": 0.5
+  }
+]

@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { CharactersService } from '../characters/characters.service';
 import { RestType, restedVitals } from '../characters/rest.rules';
 import { ContentService } from '../content/content.service';
@@ -17,10 +18,10 @@ export class TimeService {
   }
 
   /** Las dos escrituras que hacen que pasen días, para meterlas en la transacción de quien los gasta */
-  pass(campaignId: string, days: number) {
+  pass(campaignId: string, days: number, db: Prisma.TransactionClient = this.prisma) {
     return [
-      this.prisma.campaign.update({ where: { id: campaignId }, data: { days: { increment: days } } }),
-      this.prisma.dayPassed.create({ data: { campaignId, days } }),
+      db.campaign.update({ where: { id: campaignId }, data: { days: { increment: days } } }),
+      db.dayPassed.create({ data: { campaignId, days } }),
     ];
   }
 
