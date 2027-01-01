@@ -10,6 +10,7 @@ Cada archivo es una lista, y cada elemento lleva un `id` único, un `name` y, ca
 | `races.json` | [Razas](#razas-racesjson) |
 | `backgrounds.json` | [Trasfondos](#trasfondos-backgroundsjson) |
 | `origins.json`, `faiths.json` | [Origen y fe](#origen-y-fe-originsjson-y-faithsjson) |
+| `proficiencies.json` | [Pericias](#pericias-proficienciesjson) |
 | `customization.json` | [Personalización](#personalización-customizationjson) |
 | `skills.json` | [Habilidades](#habilidades-skillsjson) |
 | `status_effects.json` | [Estados](#estados-status_effectsjson) |
@@ -276,7 +277,7 @@ Historias ya escritas que el máster dirige desde su panel. `levels` son el nive
 | `hint` | Nota que solo ve el máster |
 | `cast` | Quién aparece, por su `id` en el `cast` de la aventura: el máster lo crea como NPC con un botón |
 | `options` | Decisión: dos opciones o más, con `label`, `text` (qué ocurre, para contarlo) y `changes` |
-| `check` | Tirada: `label`, `stat`, `difficulty` (de 1 a 40) y qué pasa en `success` y `failure`. `onSuccess` y `onFailure` son listas de cambios. La hace quien mejor tiene ese atributo, salvo con `everyone: true`. `lifeLost` es la parte de la vida máxima que pierde quien falla (`0.25`), con un botón del máster |
+| `check` | Tirada: `label`, `proficiency` (id de `proficiencies.json`), `stat` (el de esa pericia), `difficulty` (de 1 a 40) y qué pasa en `success` y `failure`. `onSuccess` y `onFailure` son listas de cambios. La hace quien más fácil lo tiene, contando su ventaja, salvo con `everyone: true`. `lifeLost` es la parte de la vida máxima que pierde quien falla (`0.25`), con un botón del máster |
 | `quest` | Misión: `title`, `description` y, si se quiere, `xpReward`, `goldReward` e `itemRewards`. Con `deed` (`text`, `subjectId`, `outcome`), al completarla propone esa hazaña para [la crónica](#la-crónica-figuresjson-y-outcomesjson) |
 | `reward` | Lo que se da a cada uno: `text` (de dónde sale) y `xpReward`, `goldReward` o `itemRewards` |
 | `shopId` | Tienda de `shops.json` que se abre |
@@ -381,7 +382,7 @@ Lo que puede salirle al grupo por el camino. En cada viaje se evita repetir, y s
 | `hint` | Opcional. Nota para el máster |
 | `by` | Por dónde van: `road` (camino), `field` (campo a través) o `sea` (barco). Si falta, por tierra |
 | `zones` | Ids de `zones.json` en las que puede salir. Si falta, en todas |
-| `check` | Opcional. Tirada: `label`, `stat`, `difficulty`, y `success` y `failure`, lo que ocurre |
+| `check` | Opcional. Tirada: `label`, `proficiency`, `stat`, `difficulty`, y `success` y `failure`, lo que ocurre |
 | `fight` | Opcional. Dificultad del combate (`easy`, `balanced` o `hard`), con enemigos de ese lugar |
 | `site` | Opcional. Dónde se pelea, si no es donde dice el mapa del mundo: `place`, un id de `places.json` (`{ "place": "deck" }`), y, si hace falta, `zone`, uno de `zones.json` |
 | `foes` | Opcional. De qué categorías de `enemies.json`, si el texto lo da a entender. Si ahí no hay de esas para el nivel del grupo, vienen de otro sitio |
@@ -396,7 +397,7 @@ Qué puede pasarle al grupo cuando caen todos. El máster elige una y puede camb
 | `text` | Lo que se lee a los jugadores |
 | `hint` | Opcional. Nota para el máster, para después |
 | `foes` | Tras qué categorías de `enemies.json` encaja. Si falta, tras cualquiera; tiene que haber al menos una así |
-| `check` | Opcional. Tirada para seguir: `label`, `stat`, `difficulty`, `success` y `failure` |
+| `check` | Opcional. Tirada para seguir: `label`, `proficiency`, `stat`, `difficulty`, `success` y `failure` |
 | `recovery` | Con qué parte de la vida y del recurso vuelven en sí, hasta 1 |
 | `days` | Días que pasan, de 0 a 90 |
 | `goldLoss` | Qué parte de su oro pierde cada uno, de 0 a 1. Se guarda por si lo recuperan |
@@ -481,6 +482,7 @@ El jugador elige uno al crear el personaje, y antes de confirmar ve con qué emp
 | `items` | `[{ "itemId", "quantity" }]` que se añaden al equipo de la clase. Se colocan antes que él: si los dos dan un yelmo, el del trasfondo va puesto y el otro a la mochila |
 | `replaceItems` | `[{ "itemId", "with" }]`: si la clase da `itemId`, se cambia por `with`, que debe ir en la misma ranura. Con las demás clases no hace nada |
 | `gold` | Se suma al `startingGold` de la clase |
+| `advantages`, `disadvantages` | En qué [pericias](#pericias-proficienciesjson) tira con ventaja y en cuáles con desventaja. Todos dan dos y una |
 
 ```json
 {
@@ -498,7 +500,7 @@ Para cambiar un arma usa `replaceItems`, no `items`, y elige otra que use el mis
 
 ## Origen y fe (`origins.json` y `faiths.json`)
 
-De dónde viene el personaje y en qué cree. **Son solo historia**: si algo debe dar ventaja, va en los trasfondos. Los dos llevan `name`, `region` (agrupa en pantalla) y `description`. Los orígenes, además:
+De dónde viene el personaje y en qué cree. **Son solo historia**: si algo debe dar ventaja, va en los trasfondos o en los rasgos. Los dos llevan `name`, `region` (agrupa en pantalla) y `description`. Los orígenes, además:
 
 | Campo | Qué hace |
 | --- | --- |
@@ -508,16 +510,22 @@ De dónde viene el personaje y en qué cree. **Son solo historia**: si algo debe
 
 Todo esto es público. Cuenta lo que cree la gente, no lo que ocurrió de verdad, y no nombres a quien gobierna: puede cambiar durante las partidas.
 
+## Pericias (`proficiencies.json`)
+
+De qué es cada tirada que pide el máster: Acrobacias, Historia, Persuasión… Cada una lleva `name`, `description` y `stat`, el atributo que suma. En pantalla se llaman «pericias» porque «Habilidades» son las de combate. Los trasfondos y los rasgos dicen en cuáles hay ventaja (dos dados y cuenta el mejor) o desventaja (cuenta el peor).
+
+Una nueva sale sola en los desplegables y en la ficha. `npm test` comprueba que alguna tirada ya escrita la use.
+
 ## Personalización (`customization.json`)
 
-Lo que el jugador elige para dar carácter a su personaje, al crearlo o después. **Nada de esto cambia las reglas**: si algo debe dar ventaja, va en los trasfondos. Cada opción lleva un `type`:
+Lo que el jugador elige para dar carácter a su personaje, al crearlo o después. Solo los rasgos cambian algo: dan ventaja o desventaja en las tiradas. Cada opción lleva un `type`:
 
 | `type` | Campos propios |
 | --- | --- |
 | `portrait` | `category` agrupa en pantalla. `path` es el atributo `d` de un SVG de 512×512 de un solo trazado, que se pinta con el color del personaje. `suggestedFor` (opcional) son ids de clase o de raza: salen los primeros, y el primero que tenga la clase es el retrato de quien no ha elegido ninguno. `"npc"` marca el de los NPC a los que el máster no les ha puesto otro |
 | `color` | `hex`, claro para que se lea sobre fondo oscuro |
 | `title` | `minLevel` (opcional): desde qué nivel se puede elegir. Quien ya lo lleva no lo pierde si baja de nivel. Mejor sin género: "Voluntad de Hierro" |
-| `trait` | `category` y `description`. Cada personaje elige hasta 3 |
+| `trait` | `description` y `category`, que debe ser `Virtudes`, `Defectos` o `Manías`: cada personaje elige uno de cada. `advantages` y `disadvantages` son ids de [pericias](#pericias-proficienciesjson): una virtud da una ventaja; un defecto, una desventaja, y una manía, una de cada |
 
 ```json
 { "id": "title_dragons", "type": "title", "name": "Matadragones", "minLevel": 15 }

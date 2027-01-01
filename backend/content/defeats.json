@@ -40,7 +40,8 @@
     "check": {
       "label": "Soltarse sin que los oigan",
       "stat": "dex",
-      "difficulty": 13,
+      "proficiency": "sleight_of_hand",
+      "difficulty": 14,
       "success": "La cuerda cede con un chasquido que tapa la risa del guardia. Tenéis las manos libres, y él aún no lo sabe.",
       "failure": "La cuerda aguanta. El guardia se acerca, la aprieta otra vuelta y se queda mirándoos, ahora sin sueño."
     },
@@ -58,7 +59,8 @@
     "check": {
       "label": "Encontrar por dónde se han ido",
       "stat": "wis",
-      "difficulty": 12,
+      "proficiency": "survival",
+      "difficulty": 13,
       "success": "Iban cargados y con prisa. Las huellas van juntas, y una de las monedas se les ha caído por el camino.",
       "failure": "Hay huellas en todas direcciones, y las que parecían buenas acaban en un arroyo."
     },
@@ -76,7 +78,8 @@
     "check": {
       "label": "Regatear las condiciones",
       "stat": "cha",
-      "difficulty": 14,
+      "proficiency": "persuasion",
+      "difficulty": 15,
       "success": "Se lo piensa más de lo que le gustaría. Acepta quitar lo peor del trato.",
       "failure": "Sonríe. «No estáis en posición de pedir nada», y añade una condición más."
     },
@@ -94,7 +97,8 @@
     "check": {
       "label": "Salir sin despertarlo",
       "stat": "dex",
-      "difficulty": 13,
+      "proficiency": "stealth",
+      "difficulty": 14,
       "success": "Un paso, y otro, y otro. Cuando notáis el aire en la cara, detrás sigue sonando la misma respiración.",
       "failure": "Una costilla se parte bajo un pie. La respiración se corta."
     },

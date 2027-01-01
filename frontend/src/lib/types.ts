@@ -34,7 +34,7 @@ export interface CoreStats {
   int: number; wis: number; cha: number; spd: number;
 }
 
-/** Origen y fe (content/origins.json y faiths.json), aspecto y personalidad (content/customization.json): solo narrativos */
+/** Origen y fe (content/origins.json y faiths.json), aspecto y personalidad (content/customization.json). Solo los rasgos cambian algo: las tiradas */
 export interface CharacterStyle {
   portraitId: string | null;
   colorId: string | null;
@@ -133,7 +133,7 @@ export interface TravelEvent {
   name: string;
   text: string;
   hint?: string;
-  check?: { label: string; stat: string; difficulty: number; success: string; failure: string };
+  check?: { label: string; stat: string; proficiency?: string; difficulty: number; success: string; failure: string };
   fight?: string; // dificultad del combate
   foes?: string[]; // de qué categorías, si se sabe
   site?: { place: string; zone?: string }; // dónde ocurre, si no es donde dice el mapa del mundo
@@ -341,18 +341,22 @@ export interface AbilityCheck {
   id: string;
   label: string;
   stat: string;
+  proficiencyId?: string | null; // null = solo el atributo
+  edges?: Record<string, 'advantage' | 'disadvantage'> | null; // lo que ha dado el máster a cada personaje
   difficulty: number | null; // null = el máster no la enseña
   hidden: boolean;
   characterIds: string[];
   recipientIds?: string[]; // qué jugadores la ven; vacío = todos
   isOpen: boolean;
-  rolls: { id: string; characterId: string; characterName: string; die: number; modifier: number; success: boolean }[];
+  rolls: { id: string; characterId: string; characterName: string; die: number; otherDie?: number | null; edge?: 'advantage' | 'disadvantage' | null; reason?: string | null; modifier: number; success: boolean }[];
   createdAt: string;
 }
 
 export interface CheckRequest {
   label: string;
   stat: string;
+  proficiencyId?: string | null;
+  edges?: Record<string, 'advantage' | 'disadvantage'>;
   difficulty: number;
   hidden: boolean;
   secret?: boolean; // solo la ven quienes tiran y el máster
@@ -439,6 +443,7 @@ export interface CombatObjective {
   id: string;
   name: string;
   stat: string | null; // null = sale siempre
+  proficiencyId?: string | null;
   difficulty: number | null;
   needed: number;
   done: number;
@@ -574,7 +579,7 @@ export interface AdventureScene {
   hint?: string; // solo para el máster
   cast?: string[];
   options?: { label: string; text?: string; changes?: SceneChange[] }[];
-  check?: { label: string; stat: string; difficulty: number; everyone?: boolean; lifeLost?: number; success: string; failure: string; onSuccess?: SceneChange[]; onFailure?: SceneChange[] };
+  check?: { label: string; stat: string; proficiency?: string; difficulty: number; everyone?: boolean; lifeLost?: number; success: string; failure: string; onSuccess?: SceneChange[]; onFailure?: SceneChange[] };
   quest?: { title: string; description: string; deed?: { text: string; subjectId: string; outcome: string } } & Reward; // `deed`: lo que propone apuntar en la crónica al completarla
   reward?: { text: string } & Reward; // para cada uno de los que están
   shopId?: string;

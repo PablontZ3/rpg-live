@@ -9,7 +9,7 @@ import { campaignCode } from '@/lib/campaignCode';
 import { canDiscard } from '@/lib/discard';
 import { api } from '@/lib/api';
 import { Character, StartingState } from '@/lib/types';
-import { EMPTY_STYLE } from '@/lib/customization';
+import { EMPTY_STYLE, useCustomization } from '@/lib/customization';
 import { localizeName } from '@/lib/stats';
 import { STAT_LABELS } from '@/lib/itemStats';
 import { CampaignImage } from '@/components/shared/CampaignImage';
@@ -17,6 +17,8 @@ import { StartingSummary } from '@/components/shared/StartingSummary';
 import { CharacterEditModal } from '@/components/shared/CharacterEditModal';
 import { CharacterPortrait } from '@/components/shared/CharacterPortrait';
 import { CharacterTitle } from '@/components/shared/CharacterBio';
+import { EdgeList, EdgeSummary } from '@/components/shared/Proficiencies';
+import { missingTraits } from '@/lib/proficiencies';
 import { LookFields, PersonalityFields } from '@/components/shared/StyleFields';
 import { OriginFields } from '@/components/shared/OriginFields';
 import { useFaiths, useOrigins } from '@/lib/origins';
@@ -361,6 +363,7 @@ function CharacterCard({ character, token, races, classes, backgrounds, onChange
     }
   }
 
+  const missing = missingTraits(useCustomization(), character.traitIds);
   const race = races.find((r: any) => r.id === character.raceId);
   const klass = classes.find((c: any) => c.id === character.classId);
 
@@ -378,6 +381,7 @@ function CharacterCard({ character, token, races, classes, backgrounds, onChange
         </div>
       </div>
       {character.appearance && <p className="text-xs italic text-parchment-500 mt-1 line-clamp-2" title={character.appearance}>{character.appearance}</p>}
+      {missing && <p className="text-xs text-gold-500 mt-2">Le falta elegir {missing}: dan ventaja o desventaja en las tiradas. Están en «Personalizar».</p>}
       <div className="flex gap-1 mt-2 text-xs">
         <button onClick={() => setEditing(true)} className="btn-secondary px-2 py-1">Personalizar</button>
         <button onClick={remove} className="px-2 py-1 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20">Eliminar</button>
@@ -675,6 +679,8 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
   const [skills, setSkills] = useState<any[]>([]);
   const [items, setItems] = useState<any[]>([]);
   const [showDetailModal, setShowDetailModal] = useState<any>(null);
+  const options = useCustomization();
+  const missing = options.length === 0 ? 'los rasgos' : missingTraits(options, style.traitIds);
 
   useEffect(() => {
     api.getContent('races').then(setRaces as any);
@@ -852,7 +858,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
 
         {step === 'background' && (
           <div className="space-y-4">
-            <p className="text-sm text-parchment-500">¿Qué hacía {name} antes de la aventura? El trasfondo suma atributos y cambia el equipo inicial de {selectedClass?.name}:</p>
+            <p className="text-sm text-parchment-500">¿Qué hacía {name} antes de la aventura? El trasfondo suma atributos, cambia el equipo inicial de {selectedClass?.name} y decide en qué tiradas vas con ventaja (▲) o con desventaja (▼):</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-[45vh] sm:max-h-96 overflow-y-auto">
               {backgrounds.map((background) => (
                 <button
@@ -865,6 +871,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
                   <span className="text-lg text-gold-500 mb-1 font-display">{background.name}</span>
                   <span className="text-xs text-parchment-500 mb-2">{background.description}</span>
                   <span className="text-xs font-mono text-arcane-400 mb-1">{formatStatMods(background.statModifiers ?? {})}</span>
+                  <EdgeList source={background} />
                   {backgroundGear(background).map((line) => <span key={line} className="text-xs text-parchment-300">{line}</span>)}
                 </button>
               ))}
@@ -902,7 +909,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
 
         {step === 'personality' && (
           <div className="space-y-4">
-            <p className="text-sm text-parchment-500">¿Cómo es {name}? También es opcional.</p>
+            <p className="text-sm text-parchment-500">¿Cómo es {name}? Elige una virtud, un defecto y una manía. La historia es opcional.</p>
             <PersonalityFields style={style} onChange={setStyle} />
             <div className="panel p-4 bg-stone-900 border-gold-600">
               <h3 className="text-lg text-gold-500 mb-2">Resumen</h3>
@@ -922,6 +929,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
               </div>
               {start && (
                 <div className="border-t border-stone-700 mt-3 pt-3">
+                  <EdgeSummary character={{ backgroundId, traitIds: style.traitIds }} />
                   <StartingSummary start={start} resourceName={selectedClass?.resourceName ?? 'Recurso'} items={items} />
                 </div>
               )}
@@ -929,7 +937,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
             {error && <p className="text-ember-400 text-sm">{error}</p>}
             <div className="flex gap-2">
               <button onClick={() => setStep('look')} className="btn-secondary flex-1">← Volver</button>
-              <button onClick={create} className="btn-primary flex-1">✓ Crear Personaje</button>
+              <button onClick={create} disabled={!!missing} className="btn-primary flex-1 disabled:opacity-40">{missing ? `Falta elegir ${missing}` : '✓ Crear Personaje'}</button>
             </div>
           </div>
         )}

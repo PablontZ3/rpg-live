@@ -5,7 +5,7 @@
  */
 import { MainStatKey, statAbbr } from './combat.formulas';
 import { MapSize, isInsideMap, manhattan } from './combat.grid';
-import { CHECK_STATS, MAX_DIFFICULTY } from '../dice/check.rules';
+import { CHECK_STATS, CheckOutcome, MAX_DIFFICULTY, diceText } from '../dice/check.rules';
 
 export const MAX_OBJECTIVES = 5;
 export const MAX_TIMES = 10;
@@ -15,6 +15,8 @@ export interface Objective {
   name: string;
   /** Con qué atributo se tira; null = sale siempre */
   stat: MainStatKey | null;
+  /** La pericia de esa tirada (content/proficiencies.json), si lleva */
+  proficiencyId?: string | null;
   difficulty: number | null;
   /** Cuántas veces hay que lograrlo, y cuántas van */
   needed: number;
@@ -25,6 +27,7 @@ export interface Objective {
 }
 
 export interface ObjectiveSetup {
+  proficiencyId?: unknown;
   stat?: unknown;
   difficulty?: unknown;
   needed?: unknown;
@@ -50,11 +53,11 @@ export function isWithinReach(objective: Pick<Objective, 'posX' | 'posY'>, who: 
   return manhattan({ x: objective.posX, y: objective.posY }, { x: who.posX, y: who.posY }) <= 1;
 }
 
-export function describeAttempt(actor: string, objective: Objective, roll: { die: number; modifier: number; success: boolean } | null): string {
+export function describeAttempt(actor: string, objective: Objective, roll: CheckOutcome | null): string {
   const { name, stat, difficulty, done, needed } = objective;
   const count = needed > 1 ? ` (${done} de ${needed})` : '';
   const end = done >= needed ? ' ¡Objetivo cumplido!' : '';
   if (!roll) return `${actor}: «${name}»${count}.${end}`;
-  const sum = `${roll.die} ${roll.modifier < 0 ? '−' : '+'} ${Math.abs(roll.modifier)} (${statAbbr(stat!)}) = ${roll.die + roll.modifier} contra ${difficulty}`;
+  const sum = `${diceText(roll)} ${roll.modifier < 0 ? '−' : '+'} ${Math.abs(roll.modifier)} (${statAbbr(stat!)}) = ${roll.die + roll.modifier} contra ${difficulty}`;
   return `${actor} intenta «${name}»: ${sum}, ${roll.success ? 'lo consigue' : 'no lo consigue'}${count}.${end}`;
 }

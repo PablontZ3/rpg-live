@@ -5,6 +5,8 @@ import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { requireText } from '../common/validators/text';
 import { rollCheck } from '../dice/check.rules';
+import { edgeOn } from '../dice/proficiency.rules';
+import { CharactersService } from '../characters/characters.service';
 import { CombatAttackService } from './combat-attack.service';
 import { canStillSave } from './combat.death';
 import { findCombatant, groundOf, loadField } from './combat.field';
@@ -18,11 +20,14 @@ export class CombatObjectivesService {
     private readonly prisma: PrismaService,
     private readonly content: ContentService,
     private readonly attack: CombatAttackService,
+    private readonly characters: CharactersService,
   ) {}
 
   /** Devuelve la frase para el registro */
   async add(combatId: string, setup: ObjectiveSetup & { name?: unknown }): Promise<string> {
     const name = requireText(setup.name, 'El objetivo', 100);
+    const proficiency = setup.proficiencyId ? this.content.findById('proficiencies', String(setup.proficiencyId)) : null;
+    if (proficiency) setup = { ...setup, stat: proficiency.stat };
     const { status, objectives, terrain } = await this.read(combatId);
     if (status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
     const problem = objectiveProblem(setup, groundOf(this.content, { terrain }));
@@ -30,7 +35,7 @@ export class CombatObjectivesService {
     if (objectives.length >= MAX_OBJECTIVES) throw new BadRequestException(`Un combate no puede tener más de ${MAX_OBJECTIVES} objetivos.`);
     const { stat, difficulty, needed, posX, posY } = setup as Partial<Objective>;
     const objective: Objective = {
-      id: randomUUID(), name, stat: stat ?? null, difficulty: stat ? difficulty! : null, needed: needed!, done: 0, posX: posX ?? null, posY: posY ?? null,
+      id: randomUUID(), name, stat: stat ?? null, proficiencyId: proficiency?.id ?? null, difficulty: stat ? difficulty! : null, needed: needed!, done: 0, posX: posX ?? null, posY: posY ?? null,
     };
     await this.save(combatId, [...objectives, objective]);
     return `Nuevo objetivo: «${name}»${needed! > 1 ? ` (${needed} veces)` : ''}.`;
@@ -54,7 +59,9 @@ export class CombatObjectivesService {
     if (objective.done >= objective.needed) throw new BadRequestException('Ese objetivo ya está cumplido.');
     if (!isWithinReach(objective, actor)) throw new BadRequestException(`Estás lejos: acércate a la casilla de «${objective.name}».`);
 
-    const roll = objective.stat ? rollCheck(actor.stats, objective.stat, objective.difficulty!) : null;
+    const { character } = findCombatant(field, actorParticipantId);
+    const { edge } = edgeOn(character ? this.characters.edgeSources(character) : [], objective.proficiencyId);
+    const roll = objective.stat ? rollCheck(actor.stats, objective.stat, objective.difficulty!, edge) : null;
     const after = !roll || roll.success ? { ...objective, done: objective.done + 1 } : objective;
     await this.attack.consumeMainAction(actorParticipantId);
     if (after !== objective) await this.save(combatId, objectives.map((o) => (o === objective ? after : o)));

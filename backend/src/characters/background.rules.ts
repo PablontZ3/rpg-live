@@ -16,6 +16,8 @@ export interface BackgroundDefinition {
   items?: ItemAmount[]; // se añaden a los de la clase
   replaceItems?: { itemId: string; with: string }[]; // si la clase da `itemId`, se cambia por `with`
   gold?: number; // se suma al de la clase
+  advantages?: string[]; // ids de proficiencies.json
+  disadvantages?: string[];
 }
 
 interface StartingClass {

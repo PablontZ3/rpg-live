@@ -10,13 +10,13 @@ import { advantageIn, adventureSummary, alreadyHappened, changesIn, checkOf, dec
 import { api } from '@/lib/api';
 import { Companion, FULL_PARTY, companionStrength, missingCompanions, outgrownCompanions } from '@/lib/companions';
 import { DIFFICULTIES } from '@/lib/encounters';
-import { STAT_LABELS } from '@/lib/itemStats';
+import { checkName, edgeOn, useEdgeSources, useProficiencies } from '@/lib/proficiencies';
 import { questReward } from '@/lib/quests';
 import { localizeName } from '@/lib/stats';
-import { signed } from '@/lib/skills';
-import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, CampaignMember, Character, CheckRequest, ChronicleEntry, CombatOutcome, CombatState, CoreStats, GameEvent, NpcInstance, SceneChange, Whereabouts } from '@/lib/types';
+import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, CampaignMember, Character, CheckRequest, ChronicleEntry, CombatOutcome, CombatState, GameEvent, NpcInstance, SceneChange, Whereabouts } from '@/lib/types';
 import { optionLabel, votersOf } from '@/lib/votes';
 import { AdventurePlace } from './adventure-place';
+import { Edges, RollerPicker } from './roller-picker';
 
 interface AdventurePanelProps {
   campaignId: string;
@@ -59,6 +59,9 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
   const [pickedId, setPickedId] = useState<string | null>(null); // la del desplegable, antes de empezarla
   const [chosenVersion, setChosenVersion] = useState<'original' | 'sequel' | null>(null); // null = la que toca según lo que ya ha pasado
   const [chosenRollers, setChosenRollers] = useState<string[] | null>(null); // null = los de costumbre
+  const [edges, setEdges] = useState<Edges>({}); // la ventaja o desventaja que da el máster
+  const sourcesOf = useEdgeSources();
+  const proficiencies = useProficiencies();
   const [chosenDifficulty, setChosenDifficulty] = useState<string | null>(null); // null = la que trae la escena
 
   const adventure = adventures.find((a) => a.id === progress?.adventureId);
@@ -142,6 +145,7 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
   const scene = adventure.scenes[index];
   function goTo(next: number) {
     setChosenRollers(null);
+    setEdges({});
     setChosenDifficulty(null);
     update((now) => now && { ...now, scene: next });
   }
@@ -199,7 +203,8 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
   const next = !original && doneBefore && alreadyHappened(adventure, chronicle) ? adventures.find((a) => a.after === adventure.id) : undefined;
   const { options, check, quest, reward, shopId, encounter, duel, map } = scene;
   const cast = (scene.cast ?? []).flatMap((id) => adventure.cast?.find((npc) => npc.id === id) ?? []);
-  const rolling = check ? (chosenRollers ? characters.filter((c) => chosenRollers.includes(c.id)) : usualRollers(check, characters)) : [];
+  const edgeOf = (c: Character) => edgeOn(sourcesOf(c), check?.proficiency, edges[c.id]).edge;
+  const rolling = check ? (chosenRollers ? characters.filter((c) => chosenRollers.includes(c.id)) : usualRollers(check, characters, edgeOf)) : [];
   const isRolling = (id: string) => rolling.some((c) => c.id === id);
   const asked = checkOf(check?.label, checks, progress.since);
   const rolled = asked && asked.rolls.length > 0 ? asked : undefined;
@@ -322,19 +327,14 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
         )}
         {check && (
           <li className="space-y-1">
-            <p className="text-parchment-500">Tirada de {STAT_LABELS[check.stat]} contra {check.difficulty}: {check.label}. <span className="text-parchment-700">Si lo consiguen: {check.success} Si no: {check.failure}</span></p>
-            {characters.length > 1 && (
-              <div className="flex flex-wrap gap-2 py-1" role="group" aria-label="Quién tira">
-                {characters.map(({ id, name, modifiers }) => (
-                  <label key={id} className={`text-xs px-2 py-1 rounded-sm border cursor-pointer ${isRolling(id) ? 'border-gold-500 bg-stone-800' : 'border-stone-700 text-parchment-700'}`}>
-                    <input type="checkbox" checked={isRolling(id)} onChange={() => setChosenRollers(isRolling(id) ? rolling.filter((c) => c.id !== id).map((c) => c.id) : [...rolling.map((c) => c.id), id])} className="mr-1" />{name}{modifiers && ` ${signed(modifiers[check.stat as keyof CoreStats])}`}
-                  </label>
-                ))}
-              </div>
-            )}
+            <p className="text-parchment-500">Tirada de {checkName({ stat: check.stat, proficiencyId: check.proficiency }, proficiencies)} contra {check.difficulty}: {check.label}. <span className="text-parchment-700">Si lo consiguen: {check.success} Si no: {check.failure}</span></p>
+            <RollerPicker
+              characters={characters} stat={check.stat} proficiencyId={check.proficiency ?? null} edges={edges} onEdges={setEdges} isRolling={isRolling}
+              onToggle={(id) => setChosenRollers(isRolling(id) ? rolling.filter((c) => c.id !== id).map((c) => c.id) : [...rolling.map((c) => c.id), id])}
+            />
             {button('check', 'Pedir la tirada', () => {
-              const { label, stat, difficulty } = check;
-              if (onRequestCheck({ label, stat, difficulty, hidden: false, characterIds: rolling.map((c) => c.id) })) markDone('check');
+              const { label, stat, proficiency: proficiencyId, difficulty } = check;
+              if (onRequestCheck({ label, stat, proficiencyId, edges, difficulty, hidden: false, characterIds: rolling.map((c) => c.id) })) markDone('check');
             }, rolling.length === 0)}
             {!rolled && result.check !== undefined && <p role="status" className={result.check ? 'text-arcane-400' : 'text-ember-400'}>{result.check ? 'Salió bien.' : 'Salió mal.'}</p>}
             {rolled && (

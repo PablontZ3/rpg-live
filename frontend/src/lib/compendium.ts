@@ -7,6 +7,7 @@ import { BURDEN_TEXT } from './itemComparison';
 import { getItemStats } from './itemStats';
 import { movementFor } from './stats';
 import { plain } from './search';
+import { TRAIT_KINDS } from './proficiencies';
 import { rankStats, signed, STAT_NAMES } from './skills';
 import { describeStatus, isHelpful } from './statusText';
 
@@ -14,15 +15,17 @@ import { describeStatus, isHelpful } from './statusText';
  * Los catálogos de la guía: clases, razas, enemigos, objetos... Todo sale de los
  * JSON de backend/content, así que lo que se añada allí aparece aquí solo.
  */
-export const COMPENDIUM_FILES = ['classes', 'races', 'backgrounds', 'skills', 'enemies', 'items', 'recipes', 'status_effects', 'shops', 'loot', 'terrain', 'origins', 'faiths', 'zones', 'places', 'markets'] as const;
+export const COMPENDIUM_FILES = ['classes', 'races', 'backgrounds', 'skills', 'enemies', 'items', 'recipes', 'status_effects', 'shops', 'loot', 'terrain', 'origins', 'faiths', 'zones', 'places', 'markets', 'proficiencies', 'customization'] as const;
 export type CompendiumData = Record<(typeof COMPENDIUM_FILES)[number], any[]>;
 
-export type CatalogId = 'clases' | 'razas' | 'trasfondos' | 'origenes' | 'creencias' | 'habilidades' | 'enemigos' | 'todos-los-objetos' | 'recetas' | 'estados' | 'terreno';
+export type CatalogId = 'clases' | 'razas' | 'trasfondos' | 'pericias' | 'rasgos' | 'origenes' | 'creencias' | 'habilidades' | 'enemigos' | 'todos-los-objetos' | 'recetas' | 'estados' | 'terreno';
 
 export const CATALOGS: { id: CatalogId; title: string; intro: string }[] = [
   { id: 'clases', title: 'Clases', intro: 'Lo que más cambia cómo se juega un personaje. Toca una para ver su vida, con qué empieza y qué aprende en cada nivel.' },
   { id: 'razas', title: 'Razas', intro: 'Suman y a veces restan atributos. Va mejor la que sube el atributo principal de tu clase.' },
-  { id: 'trasfondos', title: 'Trasfondos', intro: 'Lo que hacía tu personaje antes. Suman atributos y cambian parte del equipo o del oro con que empieza.' },
+  { id: 'trasfondos', title: 'Trasfondos', intro: 'Lo que hacía tu personaje antes. Suman atributos, cambian parte del equipo o del oro con que empieza y dan ventaja en dos pericias y desventaja en una.' },
+  { id: 'pericias', title: 'Pericias', intro: 'Para qué sirve cada una en las tiradas que pide el máster, y qué trasfondos y rasgos dan ventaja o desventaja en ella.' },
+  { id: 'rasgos', title: 'Rasgos', intro: 'Cómo es tu personaje. Se elige uno de cada tipo: la virtud da ventaja en una pericia; el defecto, desventaja, y la manía, una de cada.' },
   { id: 'origenes', title: 'Orígenes', intro: 'De dónde puede venir tu personaje: los territorios de Velmara y quien no es de ninguno. Es solo historia, no da ventajas.' },
   { id: 'creencias', title: 'Creencias', intro: 'En qué cree la gente de Velmara, contado como lo cuentan sus fieles. Es solo historia, no da ventajas.' },
   { id: 'habilidades', title: 'Habilidades', intro: 'Las de cada clase, en el orden en que se abren. Las cifras son las del primer rango y, si se puede mejorar, las del último.' },
@@ -141,6 +144,9 @@ export function buildCompendium(data: CompendiumData): Entry[] {
     facts: facts({ label: 'Atributos', text: statText(r.statModifiers) }),
   }));
 
+  const edgeFacts = (source: any) => (['advantages', 'disadvantages'] as const).map((key) => ({
+    label: key === 'advantages' ? 'Ventaja en' : 'Desventaja en', refs: (source[key] ?? []).map((id: string) => ref('pericias', 'proficiencies', id)),
+  }));
   const backgrounds = data.backgrounds.map((b): Entry => ({
     chapter: 'trasfondos', id: b.id, name: b.name, description: b.description, flavor: b.flavor, summary: statText(b.statModifiers),
     facts: facts(
@@ -148,7 +154,22 @@ export function buildCompendium(data: CompendiumData): Entry[] {
       { label: 'Añade', refs: (b.items ?? []).map(itemRef) },
       { label: 'Cambia', lines: (b.replaceItems ?? []).map((r: any) => `${find('items', r.itemId)?.name ?? r.itemId} por ${find('items', r.with)?.name ?? r.with}, si tu clase empieza con ello`) },
       !!b.gold && { label: 'Oro', text: signed(b.gold) },
+      ...edgeFacts(b),
     ),
+  }));
+
+  // --- Pericias y rasgos -----------------------------------------------------
+  const traits = data.customization.filter((o) => o.type === 'trait');
+  const giving = (key: 'advantages' | 'disadvantages', id: string) => [
+    ...data.backgrounds.filter((b) => b[key]?.includes(id)).map((b) => ref('trasfondos', 'backgrounds', b.id)),
+    ...traits.filter((t) => t[key]?.includes(id)).map((t) => ref('rasgos', 'customization', t.id)),
+  ];
+  const proficiencies = data.proficiencies.map((p): Entry => ({
+    chapter: 'pericias', id: p.id, name: p.name, summary: `${STAT_NAMES[p.stat]} · ${p.description}`,
+    facts: facts({ label: 'Dan ventaja', refs: giving('advantages', p.id) }, { label: 'Dan desventaja', refs: giving('disadvantages', p.id) }),
+  }));
+  const traitEntries = TRAIT_KINDS.flatMap(([category]) => traits.filter((t) => t.category === category)).map((t): Entry => ({
+    chapter: 'rasgos', id: t.id, name: t.name, group: t.category, summary: t.description, facts: facts(...edgeFacts(t)),
   }));
 
   // --- Orígenes y creencias --------------------------------------------------
@@ -271,7 +292,7 @@ export function buildCompendium(data: CompendiumData): Entry[] {
     ),
   }));
 
-  return [...classes, ...races, ...backgrounds, ...origins, ...faiths, ...skills, ...enemies, ...items, ...recipes, ...statuses, ...terrain];
+  return [...classes, ...races, ...backgrounds, ...proficiencies, ...traitEntries, ...origins, ...faiths, ...skills, ...enemies, ...items, ...recipes, ...statuses, ...terrain];
 }
 
 /** Las entradas de un catálogo, por secciones y en su orden */

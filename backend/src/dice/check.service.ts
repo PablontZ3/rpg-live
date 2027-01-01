@@ -4,7 +4,9 @@ import { CharactersService } from '../characters/characters.service';
 import { MainStatKey, statAbbr } from '../combat/combat.formulas';
 import { receivedBy, sceneIdsOf } from '../campaigns/scenes';
 import { requireText } from '../common/validators/text';
-import { CHECK_STATS, MAX_DIFFICULTY, rollCheck } from './check.rules';
+import { ContentService } from '../content/content.service';
+import { CHECK_STATS, MAX_DIFFICULTY, diceText, rollCheck } from './check.rules';
+import { Edge, Proficiency, edgeOn } from './proficiency.rules';
 
 const LABEL_LENGTH = 100;
 const RECENT = 5;
@@ -13,7 +15,11 @@ const withRolls = { rolls: { orderBy: { createdAt: 'asc' as const } } };
 /** Lo que llega por el socket, sin comprobar */
 export interface CheckRequest {
   label?: unknown;
+  /** La pericia trae su atributo; sin ella, solo `stat` */
+  proficiencyId?: unknown;
   stat?: unknown;
+  /** A quién le da el máster ventaja o desventaja: { characterId: "advantage" | "disadvantage" } */
+  edges?: unknown;
   difficulty?: unknown;
   hidden?: unknown;
   /** Solo la ven quienes tiran y el máster */
@@ -26,11 +32,14 @@ export class CheckService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly characters: CharactersService,
+    private readonly content: ContentService,
   ) {}
 
   async request(campaignId: string, dto: CheckRequest) {
     const label = requireText(dto.label, 'Para qué es la tirada', LABEL_LENGTH);
-    if (!CHECK_STATS.includes(dto.stat as MainStatKey)) throw new BadRequestException('Ese atributo no existe.');
+    const proficiency: Proficiency | null = dto.proficiencyId ? this.content.findById('proficiencies', String(dto.proficiencyId)) : null;
+    const stat = proficiency?.stat ?? (dto.stat as MainStatKey);
+    if (!CHECK_STATS.includes(stat)) throw new BadRequestException('Ese atributo no existe.');
     const difficulty = dto.difficulty as number;
     if (!Number.isInteger(difficulty) || difficulty < 1 || difficulty > MAX_DIFFICULTY) throw new BadRequestException(`La dificultad va de 1 a ${MAX_DIFFICULTY}.`);
 
@@ -40,8 +49,11 @@ export class CheckService {
     const rollers = members.filter((m) => m.characterId && wanted.includes(m.characterId)).map((m) => m.userId);
     if (rollers.length !== wanted.length) throw new BadRequestException('Alguno de esos personajes ya no está en la campaña.');
 
+    const given = (dto.edges && typeof dto.edges === 'object' ? dto.edges : {}) as Record<string, unknown>;
+    const edges = Object.fromEntries(wanted.filter((id) => given[id] === 'advantage' || given[id] === 'disadvantage').map((id) => [id, given[id] as Edge]));
+
     return this.prisma.abilityCheck.create({
-      data: { campaignId, label, stat: dto.stat as string, difficulty, hidden: dto.hidden === true, characterIds: wanted, recipientIds: dto.secret === true ? rollers : sceneIdsOf(members, rollers) },
+      data: { campaignId, label, stat, proficiencyId: proficiency?.id ?? null, edges, difficulty, hidden: dto.hidden === true, characterIds: wanted, recipientIds: dto.secret === true ? rollers : sceneIdsOf(members, rollers) },
       include: withRolls,
     });
   }
@@ -50,22 +62,24 @@ export class CheckService {
   async roll(campaignId: string, userId: string, checkId: unknown) {
     const check = await this.find(campaignId, checkId);
     if (!check.isOpen) throw new BadRequestException('El máster ya ha cerrado esa tirada.');
-    const member = await this.prisma.campaignMember.findFirst({ where: { campaignId, userId, kicked: false }, include: { character: { select: { id: true, name: true } } } });
+    const member = await this.prisma.campaignMember.findFirst({ where: { campaignId, userId, kicked: false }, include: { character: { select: { id: true, name: true, backgroundId: true, traitIds: true } } } });
     const character = member?.character;
     if (!character || !check.characterIds.includes(character.id)) throw new BadRequestException('Esa tirada no es para ti.');
     if (check.rolls.some((r) => r.characterId === character.id)) throw new BadRequestException('Ya has hecho esa tirada.');
 
     const stat = check.stat as MainStatKey;
-    const { die, modifier, success } = rollCheck(await this.characters.getEffectiveStats(character.id), stat, check.difficulty);
+    const { edge, reason } = edgeOn(this.characters.edgeSources(character), check.proficiencyId, (check.edges as Record<string, Edge> | null)?.[character.id]);
+    const outcome = rollCheck(await this.characters.getEffectiveStats(character.id), stat, check.difficulty, edge);
+    const { die, modifier, success } = outcome;
     const rolled = new Set([...check.rolls.map((r) => r.characterId), character.id]);
     const sign = modifier < 0 ? '−' : '+';
     const [, updated, diceRoll] = await this.prisma.$transaction([
-      this.prisma.checkRoll.create({ data: { checkId: check.id, characterId: character.id, characterName: character.name, die, modifier, success } }),
+      this.prisma.checkRoll.create({ data: { checkId: check.id, characterId: character.id, characterName: character.name, reason, ...outcome } }),
       this.prisma.abilityCheck.update({ where: { id: check.id }, data: { isOpen: check.characterIds.some((id) => !rolled.has(id)) }, include: withRolls }),
       this.prisma.diceRoll.create({
         data: {
           campaignId, userId, rolledBy: character.name, sides: 20, result: die + modifier, visibility: 'all', recipientIds: check.recipientIds,
-          expression: `${check.label}, ${success ? 'superada' : 'fallada'}: ${die} ${sign} ${Math.abs(modifier)} ${statAbbr(stat)}`,
+          expression: `${check.label}, ${success ? 'superada' : 'fallada'}: ${diceText(outcome)} ${sign} ${Math.abs(modifier)} ${statAbbr(stat)}`,
         },
       }),
     ]);

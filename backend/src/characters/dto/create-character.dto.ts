@@ -4,7 +4,7 @@ import { IsName, MAX_TEXT } from '../../common/validators/text';
 import { MAX_TRAITS } from '../customization.rules';
 import { IsValidContentId } from '../../common/validators/is-valid-content-id.validator';
 
-/** Origen, fe, aspecto y personalidad, sin efecto en las reglas. Qué ids valen lo comprueba `CharactersService`; `null` quita lo elegido */
+/** Origen, fe, aspecto y personalidad. Solo los rasgos cambian algo: las tiradas. Qué ids valen lo comprueba `CharactersService`; `null` quita lo elegido */
 export class CharacterStyleDto {
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) appearance?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) backstory?: string;
@@ -49,4 +49,6 @@ export class CharacterPreviewDto extends PickType(CreateCharacterDto, ['raceId',
 // estadísticas los da el máster (ver CharactersController).
 export class UpdateCharacterDto extends CharacterStyleDto {
   @IsOptional() @IsName(2) name?: string;
+  // Solo para los personajes anteriores a los trasfondos, y una vez
+  @IsOptional() @IsString() @IsValidContentId('backgrounds') backgroundId?: string;
 }

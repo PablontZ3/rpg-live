@@ -637,6 +637,8 @@ model AbilityCheck {
   campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   label        String // para qué es: "Saltar el foso"
   stat         String // "str" | "dex" | "con" | "int" | "wis" | "cha" | "spd"
+  proficiencyId String? // referencia a content/proficiencies.json; null = solo el atributo
+  edges        Json? // lo que marca el máster: { characterId: "advantage" | "disadvantage" }
   difficulty   Int
   hidden       Boolean  @default(false) // los jugadores no ven la dificultad
   characterIds String[] // a quién se le pide
@@ -656,7 +658,10 @@ model CheckRoll {
   check         AbilityCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
   characterId   String
   characterName String // su nombre en ese momento
-  die           Int
+  die           Int // el que cuenta
+  otherDie      Int? // el descartado, con ventaja o desventaja
+  edge          String? // "advantage" | "disadvantage"
+  reason        String? // por qué: "Ventaja por Mercader"
   modifier      Int
   success       Boolean
   createdAt     DateTime     @default(now())

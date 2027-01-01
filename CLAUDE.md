@@ -33,8 +33,9 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | --- | --- | --- |
 | `classes.json` | 17 | Clases, con equipo inicial y árbol de habilidades |
 | `races.json` | 16 | Razas |
-| `backgrounds.json` | 24 | Trasfondos: suman atributos y cambian el equipo inicial |
-| `customization.json` | 145 | 77 retratos, 13 colores, 25 títulos y 30 rasgos: solo narrativos |
+| `backgrounds.json` | 24 | Trasfondos: suman atributos, cambian el equipo inicial y dan ventaja o desventaja en las tiradas |
+| `proficiencies.json` | 20 | Pericias: de qué es cada tirada que pide el máster, y su atributo |
+| `customization.json` | 145 | 77 retratos, 13 colores, 25 títulos, solo narrativos, y 30 rasgos, que dan ventaja o desventaja en las tiradas |
 | `origins.json` | 31 | De dónde viene un personaje: los 27 territorios del mapa y cuatro que no salen en él. Solo historia |
 | `faiths.json` | 24 | En qué cree. Solo historia |
 | `icons.json` | 137 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
@@ -224,7 +225,7 @@ El combate se desarrolla en un mapa de cuadrícula:
   - La web propone la que toca según la crónica (`lib/adventures.ts:alreadyHappened`) o las misiones de la campaña, y el máster puede elegir la otra
   - Su texto vale para cualquier final de la original, y no dice quién la vivió («alguien»). Su `deed` es de otra persona, para saber cuál de las dos ha pasado ya
 - **Las otras ocho se encadenan**: la experiencia de la misión y las recompensas de escena, sin contar los combates, deja al grupo con nivel para la siguiente (`chainLevels`, lo comprueba `npm test`)
-- De entrada tira quien mejor lo hace (`usualRollers`), o todos con `everyone`. `lifeLost` pone el botón que quita vida a quien falla
+- De entrada tira quien más fácil lo tiene, contando su ventaja (`usualRollers`), o todos con `everyone`. `lifeLost` pone el botón que quita vida a quien falla
 - El máster elige en la escena quién tira y con qué dificultad se prepara el combate. Al prepararlo otra vez se quitan los enemigos de la anterior
 - **Cada escena con combate o duelo lleva su mapa dibujado** (`map`: filas como las de `maps.json`, suelo, y la zona y el sitio con que se genera otro parecido). `EncounterModal` lo pone de entrada (`sceneMap`) y el máster puede cambiarlo. `npm test` comprueba que no falta, que no tiene pasos de una casilla y que nadie sale en el agua ni en la lava; `npm run balance … aventuras` juega esos combates en su mapa
 - **Que una nota (`hint`) pida solo lo que se puede hacer desde la pantalla**, con el nombre real del botón, y que el combate más duro lo gane un grupo novato del nivel mínimo (`npm run balance … novatos`): el simulador se construye mejor que mucha gente
@@ -273,6 +274,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - Las tiradas a mano (`DiceRoll`) y lo que pasa en cada combate (`CombatLogEntry`) se guardan: al entrar o recargar llegan por `GET /dice/:campaignId/rolls` y por el evento `combat_log`
 - Las tiradas a mano admiten varios dados y suma, `/3d8+2` (`dice/dice.rules.ts`)
 - El máster contesta en privado con `recipientId` y enseña una tirada a un solo jugador con `player_only` y `targetUserId`
+- **Pericias** (`proficiencies.json`, reglas en `dice/proficiency.rules.ts`, replicadas en `frontend/src/lib/proficiencies.ts`): Acrobacias, Historia… cada una con su atributo. En pantalla no se llaman «habilidades» porque esas son las de combate. El trasfondo y los rasgos dan ventaja (dos dados, cuenta el mejor) o desventaja (el peor), y el máster puede dar otra a cada uno (`AbilityCheck.edges`). No se acumulan, y una de cada se anulan. Valen también para los objetivos de un combate; no para los ataques. `CheckRoll` guarda el dado descartado y el motivo. En pantalla, `RollerPicker` (máster) y `Proficiencies.tsx`
 - **Tirada contra una dificultad** (`AbilityCheck`): el máster la pide a uno o a varios (`request_check`, en `/dice`), cada jugador tira una vez con su atributo ya con el equipo (`roll_check`, reglas en `dice/check.rules.ts`) y se cierra sola cuando han tirado todos. Con `hidden`, los jugadores no reciben la dificultad (`publicCheck`); con `secret`, solo la ven quienes tiran y el máster (`recipientIds`). Si alguien se va de la campaña, deja de esperársele (`lobby.memberLeft`, `releaseAbsent`). En pantalla, `check-panel.tsx` y `check-notice.tsx`
 - El chat mezcla mensajes y tiradas; cada uno elige en su navegador si ve todas, solo las hechas a mano (de entrada) o ninguna (`ChatPanel`)
 - Los jugadores votan las decisiones (`vote_event`, `GameEvent.votes`): solo orienta, el resultado lo pone el máster
@@ -353,7 +355,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
 ## Guía y tutoriales
 
 - **Guía**: `frontend/src/lib/guide.ts` (capítulos y buscador). Se abre con el botón «Guía», encima de la partida para no cortar la conexión, y en `/guia` sin iniciar sesión (`/guia#combate`)
-- **Catálogos de la guía** (clases, razas, trasfondos, orígenes, creencias, habilidades, enemigos, objetos, recetas y estados): `frontend/src/lib/compendium.ts` los monta con los JSON, así que el contenido nuevo sale solo. Un campo nuevo en un JSON sí hay que contarlo ahí, y un tipo de estado, en `lib/statusText.ts`. Las cifras, habilidades y botín de los enemigos van ocultos (`secrets`) hasta que se piden, para no destripar la partida
+- **Catálogos de la guía** (clases, razas, trasfondos, pericias, rasgos, orígenes, creencias, habilidades, enemigos, objetos, recetas y estados): `frontend/src/lib/compendium.ts` los monta con los JSON, así que el contenido nuevo sale solo. Un campo nuevo en un JSON sí hay que contarlo ahí, y un tipo de estado, en `lib/statusText.ts`. Las cifras, habilidades y botín de los enemigos van ocultos (`secrets`) hasta que se piden, para no destripar la partida
 - **Tutoriales**: `frontend/src/lib/tutorials.ts`, uno por pantalla. Cada paso señala el elemento con ese `data-tour`; si no está, sale en el centro
 - **Si cambias una pantalla o una regla, cambia su tutorial y su capítulo.** Una pantalla nueva necesita los suyos: `useTutorial(id)` y `HelpButtons` o `TutorialButton`
 - Se abren solos la primera vez, y nunca en combate (`quiet`): ahí se ofrecen con `TutorialOffer`, para no tapar el turno. Si la pantalla cambia a medias, vuelven a salir
@@ -385,6 +387,7 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `OriginFields` — Elegir el origen, en el mapa o en la lista, y la fe
   - `CharacterBio` y `CharacterTitle` — Origen, fe, rasgos, apariencia, historia y título
   - `CharacterEditModal` — Cambiar nombre, aspecto y personalidad, solo desde el lobby: dentro de la partida no hay botón
+  - `EdgeList`, `EdgeNote`, `EdgeSummary`, `ProficiencySheet` y `CheckOptions` (`Proficiencies.tsx`) — Ventajas y desventajas de las tiradas, la lista de pericias de la ficha y las opciones del desplegable
   - `StartingSummary` — Con qué empieza un personaje
   - `PointHistory` — En qué se gastaron los puntos de cada nivel
   - `Fold` y `SearchBox` — Sección plegable y buscador, para que una lista larga no llene la pantalla. Los objetos se agrupan con `lib/itemGroups.ts` y se busca con `lib/search.ts`
@@ -512,13 +515,13 @@ La creación de personaje en `/lobby` usa un asistente de 7 pasos:
 4. **Trasfondo**: Tarjetas de `content/backgrounds.json` con los atributos, objetos y oro que cambia sobre la clase elegida
 5. **Origen y fe** (opcional): el territorio, en el mapa o en la lista, y la creencia (`OriginFields`)
 6. **Aspecto** (opcional): retrato, color, título y apariencia
-7. **Personalidad** (opcional): hasta 3 rasgos, historia y resumen de con qué empezará (`GET /characters/preview`)
+7. **Personalidad**: una virtud, un defecto y una manía, obligatorios (`customization.rules.ts:traitsError`), historia opcional y resumen de con qué empezará (`GET /characters/preview`)
 
 `characters.service.ts:startingState` calcula el personaje inicial y lo usan tanto ese resumen como la creación: no repitas esas cuentas en el frontend. Las reglas puras del trasfondo están en `characters/background.rules.ts` y el formato, en `backend/content/README.md`. `Character.backgroundId` es `null` en los personajes anteriores a los trasfondos.
 
 **Origen y fe** (`Character.originId` y `faithId`; `null` = sin decidir, como los personajes anteriores): solo historia, sin ventajas, y se cambian con «Personalizar». Salen en `CharacterBio`. Las reglas están en `characters/origin.rules.ts`. Si el generador del mapa añade un territorio a `world.json`, necesita su origen (lo comprueba `npm test`)
 
-**Personalización**: las opciones están en `content/customization.json` y no cambian ninguna regla. El servidor las comprueba en `characters/customization.rules.ts` (tipo, máximo de rasgos y nivel de los títulos); la web las carga con `useCustomization` (`frontend/src/lib/customization.ts`). Quien no ha elegido retrato lleva el sugerido para su clase.
+**Personalización**: las opciones están en `content/customization.json` y, menos los rasgos, no cambian ninguna regla. Con una campaña en marcha no se cambian los rasgos que ya cuentan, solo se eligen los que falten (`assertTraitsCanChange`). Los personajes anteriores pueden tener menos de tres, que no dan nada hasta elegirlos, o dos del mismo tipo: cuenta el primero (`countedTraits`). Quien no tiene trasfondo puede elegirlo una vez, sin recibir sus atributos ni su equipo. El servidor las comprueba en `characters/customization.rules.ts` (tipo, máximo de rasgos y nivel de los títulos); la web las carga con `useCustomization` (`frontend/src/lib/customization.ts`). Quien no ha elegido retrato lleva el sugerido para su clase.
 
 El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raza y clase tiene un botón "Ver detalles" que abre un modal completo con toda la información.
 

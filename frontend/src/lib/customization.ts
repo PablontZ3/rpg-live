@@ -12,12 +12,12 @@ export interface CustomizationOption {
   hex?: string;
   minLevel?: number;
   description?: string;
+  advantages?: string[]; // rasgo: ids de proficiencies.json
+  disadvantages?: string[];
 }
 
 export const EMPTY_STYLE: CharacterStyle = { portraitId: null, colorId: null, titleId: null, traitIds: [], originId: null, faithId: null, appearance: '', backstory: '' };
 
-/** Réplica de backend/src/characters/customization.rules.ts:MAX_TRAITS */
-export const MAX_TRAITS = 3;
 /** Quien no ha elegido color: el verde azulado con el que siempre han salido los personajes */
 const DEFAULT_COLOR = '#4fb3ae';
 

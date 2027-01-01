@@ -51,7 +51,7 @@ export async function createHero(game: Game, classId: string, level: number, cas
   const races = content.findAll('races');
   const suited = races.filter((r) => (r.statModifiers[main] ?? 0) > 0);
   const { id } = await characters.create('player', {
-    name, classId, raceId: (Math.random() < 0.7 ? pick(suited) : pick(races)).id, backgroundId: pick(content.findAll('backgrounds')).id,
+    name, classId, raceId: (Math.random() < 0.7 ? pick(suited) : pick(races)).id, backgroundId: pick(content.findAll('backgrounds')).id, traitIds: ['trait_brave', 'trait_proud', 'trait_tidy'],
   } as any);
   await characters.grantXp(db as any, id, cumulativeXpForLevel(level));
 

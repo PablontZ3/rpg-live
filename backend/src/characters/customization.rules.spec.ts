@@ -1,6 +1,6 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { CustomizationOption, NPC_PORTRAIT, customizationProblems, styleError } from './customization.rules';
+import { CustomizationOption, NPC_PORTRAIT, customizationProblems, styleError, traitsError } from './customization.rules';
 
 const load = (file: string) => JSON.parse(readFileSync(join(__dirname, '../../content', `${file}.json`), 'utf-8'));
 
@@ -38,5 +38,13 @@ describe('content/customization.json', () => {
     for (const type of ['portrait', 'color', 'title', 'trait'] as const) {
       expect(options.filter((o) => styleError(type, o, 1) === null).length).toBeGreaterThanOrEqual(8);
     }
+  });
+
+  it('los rasgos son tres, uno de cada tipo', () => {
+    const traits = (...categories: string[]) => categories.map((category) => ({ category }));
+    expect(traitsError(traits('Manías', 'Virtudes', 'Defectos'))).toBeNull();
+    expect(traitsError([])).toBe('Elige un rasgo de cada tipo. Falta una virtud, un defecto y una manía.');
+    expect(traitsError(traits('Virtudes', 'Virtudes', 'Manías'))).toContain('Falta un defecto');
+    expect(traitsError(traits('Virtudes', 'Virtudes', 'Manías', 'Defectos'))).toContain('Solo se elige');
   });
 });
