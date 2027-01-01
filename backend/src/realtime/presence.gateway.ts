@@ -78,6 +78,6 @@ export class PresenceGateway implements OnGatewayInit, OnGatewayDisconnect {
     const userId = client.data.user?.sub;
     if (client.data.isSpectator || this.rooms.isConnected(code, userId)) return; // le queda otra pestaña
     this.rooms.markLeft(code, userId);
-    this.events.emit('presence.changed', { campaignCode: code, left: true });
+    this.events.emit('presence.changed', { campaignCode: code, left: true, userId });
   }
 }

@@ -79,7 +79,7 @@ depende solo de los enemigos y la derrota solo de los personajes. Para alguien h
 
 **Economía**: el máster abre una tienda cuando el grupo llega a un sitio que la tenga. Lo que vende y a cuánto cambia según la ciudad. Los jugadores compran, venden, se dan objetos y fabrican con recetas, siempre fuera de combate.
 
-**Desconexiones**: quien falta más de un minuto pierde el turno, si hay otro jugador esperando, y no recibe la experiencia de batallas ni misiones. Al volver recupera su sitio, y si el servidor se reinicia el combate sigue donde estaba.
+**Desconexiones**: quien falta más de un minuto pierde el turno, si hay otro jugador esperando, y no recibe la experiencia de batallas ni misiones. En su turno, los cortes seguidos se suman. Si al ganar un combate no queda ningún jugador conectado, la experiencia se reparte entre todos los que luchaban. Al volver recupera su sitio, y si el servidor se reinicia el combate sigue donde estaba.
 
 **Tiempo real por salas**: cada campaña tiene un `code` (código de sala). Los sockets se unen
 a rooms de Socket.IO (`campaign:<code>`). Los namespaces están separados por dominio (`/`, `/combat`, `/chat`, `/dice`, `/narrative`, `/lobby`).

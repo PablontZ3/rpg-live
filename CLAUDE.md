@@ -160,6 +160,8 @@ El combate se desarrolla en un mapa de cuadrícula:
 - La cola vive en memoria: vale con un solo proceso de backend, igual que las salas de Socket.IO
 - `end_turn` lleva `participantId` y `round`: si ese turno ya pasó, se ignora (`isStaleTurn`)
 - **Quién está presente lo decide `RoomService.isPresent`**: conectado, o ido hace menos de `ABSENT_AFTER_SECONDS` (60 si no se define). Un ausente no recibe la XP de batallas ni misiones, que se reparte entre los presentes, y su turno pasa solo si hay otro jugador en pie y conectado
+  - En su turno se usa `RoomService.keepsTurn`, que suma los cortes seguidos: entrar y salir sin parar no lo retiene. La suma se olvida tras ese mismo tiempo conectado, o al gastarse
+  - Si al acabar un combate no está ninguno de los que luchaban, la experiencia es de todos (`combat.log.ts:xpReceivers`): se les suma en el momento y la ven al volver
 - El máster mete en un combate en curso a quien llega tarde con `add_to_combat`
 - **Un NPC del máster** se juega solo si el máster lleva ausente más de ese margen y hay un jugador esperando (`combat-turn.service.ts:isPlayedByAi`)
 - **Si el servidor se para a mitad de un combate**, sigue al volver alguien. `Combat.turnStarted` dice si el turno actual ya había repuesto acciones y aplicado estados, para no repetirlos; `CampaignMember.leftAt` recuerda quién faltaba. Lo comprueba `combat.gateway.ts:unblockTurn` cada vez que alguien entra o sale, y lo reintenta si falla la base de datos

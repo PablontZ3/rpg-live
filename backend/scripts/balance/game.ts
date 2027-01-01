@@ -21,7 +21,7 @@ export function createGame(content: ContentService) {
   const db = new MemoryDb();
   const prisma = db as any;
   const events = new EventEmitter2();
-  const rooms = { isPresent: () => true } as any;
+  const rooms = { isPresent: () => true, keepsTurn: () => true } as any;
   const characters = new CharactersService(prisma, content, events, new AccessService(prisma));
   const lifecycle = new CombatLifecycleService(prisma, content, characters, rooms);
   const movement = new CombatMovementService(prisma, events, content);

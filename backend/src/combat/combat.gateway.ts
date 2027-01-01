@@ -148,12 +148,13 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
 
   /**
    * Alguien entra o se va. Quien se va conserva su turno durante el margen de
-   * `RoomService.isPresent`; después, si le toca a él, se pasa.
+   * `RoomService.keepsTurn`, que es más corto si viene de otros cortes; después, si le toca a él, se pasa.
    */
   @OnEvent('presence.changed')
-  async handlePresenceChanged({ campaignCode }: { campaignCode: string }) {
+  async handlePresenceChanged({ campaignCode, left, userId }: { campaignCode: string; left?: boolean; userId?: string }) {
     await this.unblockTurn(campaignCode);
-    setTimeout(() => this.unblockTurn(campaignCode), ABSENT_AFTER_MS + 500).unref();
+    const grace = left && userId ? Math.max(0, this.rooms.turnGrace(campaignCode, userId)) : ABSENT_AFTER_MS;
+    for (const wait of new Set([grace, ABSENT_AFTER_MS])) setTimeout(() => this.unblockTurn(campaignCode), wait + 500).unref();
   }
 
   /** Continúa el combate si su turno no lo va a jugar nadie: un ausente, o uno que se quedó a medias al pararse el servidor */

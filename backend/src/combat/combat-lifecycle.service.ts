@@ -9,7 +9,7 @@ import { RoomService } from '../realtime/room.service';
 import { PvpRules, PvpSetup, assignTeams, endsAtFirstBlood, pvpProblem, pvpRules, pvpSummary, recoverySummary } from './combat.pvp';
 import { nearestFreeCell, placeCombatants, placeTeams } from './combat.grid';
 import { describeSpoils, isEmpty, rollLoot } from '../economy/loot.rules';
-import { rewardSummary } from './combat.log';
+import { rewardSummary, xpReceivers } from './combat.log';
 import { NPC_STATS, combatOutcome, teamsAhead } from './combat.sides';
 import { movementFor, rollInitiative, sortByInitiative } from './combat.formulas';
 
@@ -353,18 +353,17 @@ export class CombatLifecycleService {
       const rivals = combat.participants.filter((p) => p.enemy && !p.isSummon).map((p) => ({ fled: p.leftAs === 'fled', enemy: this.content.findById('enemies', p.enemy!.enemyId) }));
       const beaten = rivals.map((r) => r.enemy);
       const totalXp = beaten.reduce((sum, enemy) => sum + (enemy.xpReward ?? 0), 0);
-      // Solo entre quienes están: un desconectado no recibe experiencia, y un caído sí
+      // Solo entre quienes están: un desconectado no recibe experiencia, y un caído sí. Si no queda nadie, entre todos
       const members = characterParticipants.map((p) => p.character!);
-      const present = members.filter((c) => this.rooms.isPresent(combat.campaign.code, c.ownerId));
-      const share = totalXp > 0 && present.length > 0 ? Math.max(1, Math.round(totalXp / present.length)) : 0;
+      const { rewarded, absent, kept } = xpReceivers(members, (c) => this.rooms.isPresent(combat.campaign.code, c.ownerId));
+      const share = totalXp > 0 && rewarded.length > 0 ? Math.max(1, Math.round(totalXp / rewarded.length)) : 0;
       const rewards: XpGrant[] = [];
       // Mismo camino que la XP del máster: da puntos de atributo y de habilidad
-      if (share > 0) for (const c of present) rewards.push(await this.characters.grantXp(tx, c.id, share));
-      const absent = members.filter((c) => !present.includes(c));
+      if (share > 0) for (const c of rewarded) rewards.push(await this.characters.grantXp(tx, c.id, share));
       // Quien huye se lleva lo suyo. El botín queda pendiente: lo reparte el máster (economy/loot.service.ts)
       const loot = rollLoot(rivals.filter((r) => !r.fled).map((r) => r.enemy), this.content.findAll('loot'));
       const found = isEmpty(loot) ? '' : ` Botín: ${describeSpoils(loot, (id) => this.content.findById('items', id).name)}. Lo reparte el máster.`;
-      const summary = (rewardSummary(share || totalXp, present.map((c) => c.name), absent.map((c) => c.name)) + found).trim();
+      const summary = (rewardSummary(share, rewarded.map((c) => c.name), absent.map((c) => c.name), kept) + found).trim();
       await tx.combat.update({ where: { id: combatId }, data: { summary, ...(found ? { loot: { ...loot } } : {}) } });
       return { outcome, rewards, restored: [] };
     });
@@ -378,16 +377,16 @@ export class CombatLifecycleService {
     const rules = combat.pvp as unknown as PvpRules;
     const teams = teamsAhead(combat.participants, endsAtFirstBlood(rules)).sort((a, b) => a - b);
     const winners = combat.participants.filter((p) => teams.includes(p.team!) && p.character).map((p) => p.character!);
-    const present = winners.filter((c) => this.rooms.isPresent(combat.campaign.code, c.ownerId));
-    const absent = winners.filter((c) => !present.includes(c));
+    const isHere = (c: (typeof winners)[number]) => this.rooms.isPresent(combat.campaign.code, c.ownerId);
+    const { rewarded, absent, kept } = xpReceivers(winners, isHere, combat.participants.some((p) => p.character && isHere(p.character)));
 
     // Antes que la experiencia: si con ella sube de nivel, la vida que gana se suma a la recuperada
     const restored = await this.restoreVitals(tx, combat.id, rules);
     const rewards: XpGrant[] = [];
-    if (rules.xpPrize > 0) for (const c of present) rewards.push(await this.characters.grantXp(tx, c.id, rules.xpPrize));
+    if (rules.xpPrize > 0) for (const c of rewarded) rewards.push(await this.characters.grantXp(tx, c.id, rules.xpPrize));
 
     const names = (list: { name: string }[]) => list.map((c) => c.name);
-    const summary = pvpSummary(rules, winners.length > 0 ? { teams, names: names(winners) } : null, names(present), names(absent));
+    const summary = pvpSummary(rules, winners.length > 0 ? { teams, names: names(winners) } : null, names(rewarded), names(absent), kept);
     await tx.combat.update({ where: { id: combat.id }, data: { summary } });
     return { outcome: 'pvp' as const, rewards, restored };
   }
