@@ -66,7 +66,8 @@
         "check": {
           "label": "Oír qué se esconde en los juncos",
           "stat": "wis",
-          "difficulty": 11,
+          "proficiency": "perception",
+          "difficulty": 12,
           "success": "Oyen gruñidos a ambos lados y pueden prepararse.",
           "failure": "Las bestias saltan cuando ya están en medio.",
           "onSuccess": [
@@ -202,7 +203,8 @@
         "check": {
           "label": "Convencer al chamán de que suelte a Lina",
           "stat": "cha",
-          "difficulty": 13,
+          "proficiency": "persuasion",
+          "difficulty": 14,
           "success": "Baja el puñado de polvo y se echa a llorar.",
           "failure": "«Vosotros no lo entendéis». Y silba.",
           "onSuccess": [
@@ -334,7 +336,8 @@
         "check": {
           "label": "Distinguir la nana de los gruñidos",
           "stat": "wis",
-          "difficulty": 11,
+          "proficiency": "animal_handling",
+          "difficulty": 12,
           "success": "Desafinan justo antes de saltar. Con eso basta.",
           "failure": "Cuando dejan de tararear, ya están encima.",
           "onSuccess": [
@@ -420,7 +423,8 @@
         "check": {
           "label": "Pedirle que abra su propio tarro",
           "stat": "cha",
-          "difficulty": 13,
+          "proficiency": "persuasion",
+          "difficulty": 14,
           "success": "Lo destapa. La voz la llama por un nombre que no usa desde niña, y Zarza se sienta en el suelo.",
           "failure": "«Este no está en venta», dice. Y silba.",
           "onSuccess": [
@@ -522,7 +526,8 @@
         "check": {
           "label": "Descubrir el truco de los feriantes",
           "stat": "int",
-          "difficulty": 12,
+          "proficiency": "arcana",
+          "difficulty": 13,
           "success": "Ninguno hace sombra. Son reflejos, y a los reflejos les asusta que apaguen la luz.",
           "failure": "Parecen gente. Gente muy ensayada.",
           "onSuccess": [
@@ -682,7 +687,8 @@
         "check": {
           "label": "Romper el espejo grande antes de que hable más",
           "stat": "str",
-          "difficulty": 13,
+          "proficiency": "athletics",
+          "difficulty": 14,
           "success": "Se raja de arriba abajo, y a Don Reverso también se le ve la raja.",
           "failure": "El espejo devuelve el golpe.",
           "onSuccess": [
@@ -791,7 +797,8 @@
         "check": {
           "label": "Averiguar quién ha escrito las etiquetas",
           "stat": "int",
-          "difficulty": 12,
+          "proficiency": "investigation",
+          "difficulty": 13,
           "success": "Todas tienen la misma letra, y está al revés. Al nombrar a la directora, a los feriantes se les cae la escoba.",
           "failure": "Son etiquetas. Hay una en blanco, y la tinta del frasco está fresca.",
           "onSuccess": [
@@ -874,7 +881,8 @@
         "check": {
           "label": "Volcar el carro de las penas",
           "stat": "str",
-          "difficulty": 13,
+          "proficiency": "athletics",
+          "difficulty": 14,
           "success": "Se vuelca, y las penas echan a correr hacia sus dueños, como perros a la hora de cenar.",
           "failure": "Pesa más de lo que parece. Son penas.",
           "onSuccess": [
@@ -966,7 +974,8 @@
         "check": {
           "label": "Llamarlos por su nombre",
           "stat": "cha",
-          "difficulty": 13,
+          "proficiency": "performance",
+          "difficulty": 14,
           "success": "Uno se quita el sombrero, da las buenas noches y se vuelve por donde vino. Otros lo siguen.",
           "failure": "No es así como se llamaban. Les duele.",
           "onSuccess": [
@@ -1075,7 +1084,8 @@
         "check": {
           "label": "Leer la marca de la página arrancada",
           "stat": "int",
-          "difficulty": 13,
+          "proficiency": "history",
+          "difficulty": 14,
           "success": "Descubren el punto exacto del lago y que Osmundo iba en la barca.",
           "failure": "Solo saben que está en el lago; tardarán más y llegarán de noche.",
           "onSuccess": [
@@ -1101,7 +1111,8 @@
         "check": {
           "label": "Bucear hasta la campana",
           "stat": "con",
-          "difficulty": 13,
+          "proficiency": "endurance",
+          "difficulty": 14,
           "lifeLost": 0.25,
           "success": "Atan la cuerda a la primera.",
           "failure": "Sube sin aire: pierde un cuarto de su vida.",
@@ -1259,7 +1270,8 @@
         "check": {
           "label": "Convencerlos de que estáis de guardia",
           "stat": "cha",
-          "difficulty": 13,
+          "proficiency": "deception",
+          "difficulty": 14,
           "success": "Os miran las ojeras. Dos de ellos os dan el farol y se vuelven a acostar, agradecidos.",
           "failure": "Los que están de guardia no bostezan. Habéis bostezado.",
           "onSuccess": [
@@ -1336,7 +1348,8 @@
         "check": {
           "label": "Encontrar en las cuentas a quien falta",
           "stat": "int",
-          "difficulty": 13,
+          "proficiency": "investigation",
+          "difficulty": 14,
           "success": "Doce nombres, pero trece jornales. El último es de medio día, y solo pone «el mozo, a popa».",
           "failure": "Doce nombres, doce cruces. Cuando levantáis la cabeza ya es de noche.",
           "onSuccess": [
@@ -1362,7 +1375,8 @@
         "check": {
           "label": "Bajar siguiendo la cuerda",
           "stat": "con",
-          "difficulty": 13,
+          "proficiency": "endurance",
+          "difficulty": 14,
           "lifeLost": 0.25,
           "success": "En el hueco donde estuvo la campana hay una cama hecha con barro. Está vacía y todavía conserva la forma.",
           "failure": "Sube sin aire: pierde un cuarto de su vida.",
@@ -1472,6 +1486,7 @@
         "check": {
           "label": "Engañarlos con un frasco vacío",
           "stat": "cha",
+          "proficiency": "deception",
           "difficulty": 14,
           "success": "Se llevan un frasco con dos luciérnagas y hasta os dan recibo.",
           "failure": "El frasco vacío no solloza. Se dan cuenta.",
@@ -1589,6 +1604,7 @@
         "check": {
           "label": "Subir sin tocar el cobre",
           "stat": "dex",
+          "proficiency": "acrobatics",
           "difficulty": 14,
           "everyone": true,
           "lifeLost": 0.25,
@@ -1646,6 +1662,7 @@
         "check": {
           "label": "Hacer que mire el valle desde arriba",
           "stat": "cha",
+          "proficiency": "persuasion",
           "difficulty": 16,
           "success": "Mira. Tarda mucho en dejar de mirar. Después se quita el guante.",
           "failure": "«Lo que veo son luces», dice.",
@@ -1767,6 +1784,7 @@
         "check": {
           "label": "Hacerse pasar por los que traen el permiso",
           "stat": "cha",
+          "proficiency": "deception",
           "difficulty": 14,
           "success": "Os firman un recibo, os piden perdón por el barro y se van a merendar.",
           "failure": "El permiso está seco. En este valle no hay nada seco.",
@@ -1859,6 +1877,7 @@
         "check": {
           "label": "Subir sin tocar el cobre mojado",
           "stat": "dex",
+          "proficiency": "acrobatics",
           "difficulty": 14,
           "everyone": true,
           "lifeLost": 0.25,
@@ -1879,7 +1898,8 @@
         "check": {
           "label": "Hacer que su cuadrilla oiga el plan entero",
           "stat": "cha",
-          "difficulty": 16,
+          "proficiency": "persuasion",
+          "difficulty": 17,
           "success": "Van soltando las herramientas, uno a uno. Alguno también tiene hijas.",
           "failure": "«Detalles», dice don Cosme. Y baja la palanca.",
           "onSuccess": [
@@ -2061,6 +2081,7 @@
         "check": {
           "label": "Cruzar entre dos vueltas de la aguja",
           "stat": "dex",
+          "proficiency": "acrobatics",
           "difficulty": 14,
           "everyone": true,
           "lifeLost": 0.33,
@@ -2157,7 +2178,8 @@
         "check": {
           "label": "Contarle a la ciudad que ya no va a volver nadie",
           "stat": "cha",
-          "difficulty": 16,
+          "proficiency": "persuasion",
+          "difficulty": 17,
           "success": "Los guardianes se detienen y les deja llegar al Corazón.",
           "failure": "«Mientes». Las luces se vuelven rojas.",
           "onSuccess": [
@@ -2332,6 +2354,7 @@
         "check": {
           "label": "Cruzar la rayuela entre dos vueltas de la aguja",
           "stat": "dex",
+          "proficiency": "acrobatics",
           "difficulty": 14,
           "everyone": true,
           "lifeLost": 0.33,
@@ -2408,7 +2431,8 @@
         "check": {
           "label": "Explicarle que la gente vuelve si la dejan irse",
           "stat": "cha",
-          "difficulty": 16,
+          "proficiency": "persuasion",
+          "difficulty": 17,
           "success": "«¿Y si no vuelven?», pregunta. Lo piensa un rato largo. Las forjas se van apagando.",
           "failure": "«Eso dijeron los que se fueron», contesta.",
           "onSuccess": [
@@ -2512,7 +2536,8 @@
         "check": {
           "label": "Recordar la contraseña grabada en el dintel",
           "stat": "int",
-          "difficulty": 16,
+          "proficiency": "history",
+          "difficulty": 17,
           "success": "Era «por favor». Algunos guardianes se apartan, aliviados.",
           "failure": "Prueban siete palabras. A los guardianes no les gusta ninguna.",
           "onSuccess": [
@@ -2626,6 +2651,7 @@
         "check": {
           "label": "Cruzar sin escuchar las palabras",
           "stat": "wis",
+          "proficiency": "insight",
           "difficulty": 16,
           "everyone": true,
           "success": "Pasan tarareando. Alguna palabra los sigue un rato y se cansa.",
@@ -2686,7 +2712,8 @@
         "check": {
           "label": "Contarle un recuerdo que valga la pena",
           "stat": "cha",
-          "difficulty": 17,
+          "proficiency": "performance",
+          "difficulty": 18,
           "success": "Se queda escuchando con las páginas quietas. Nadie le había leído nunca.",
           "failure": "Se lo come antes de que acabéis la frase.",
           "onSuccess": [
@@ -2807,7 +2834,8 @@
         "check": {
           "label": "Corregir la letra cambiada de la placa",
           "stat": "int",
-          "difficulty": 16,
+          "proficiency": "investigation",
+          "difficulty": 17,
           "success": "Rascáis la P con la uña, y debajo sigue la V. Algunos guardianes bajan los brazos, abochornados.",
           "failure": "Corregís la que no era. Ahora pone «Volar», y lo intentan.",
           "onSuccess": [
@@ -2886,6 +2914,7 @@
         "check": {
           "label": "Cruzar sin que se os pegue ninguna palabra",
           "stat": "wis",
+          "proficiency": "insight",
           "difficulty": 16,
           "everyone": true,
           "success": "Llegan al otro lado con su nombre y nada más.",
@@ -2909,7 +2938,8 @@
         "check": {
           "label": "Escribirle una frase que no quiera cambiar",
           "stat": "cha",
-          "difficulty": 17,
+          "proficiency": "performance",
+          "difficulty": 18,
           "success": "La lee. La vuelve a leer. Por primera vez se está quieta.",
           "failure": "Le cambia una letra, y ahora dice justo lo contrario.",
           "onSuccess": [
@@ -3024,7 +3054,8 @@
         "check": {
           "label": "Recordarles un trato más antiguo que el del Rey Brujo",
           "stat": "int",
-          "difficulty": 17,
+          "proficiency": "history",
+          "difficulty": 18,
           "success": "Algunos gigantes se apartan y dejan de mirar.",
           "failure": "Se ríen, y cae nieve.",
           "onSuccess": [
@@ -3085,6 +3116,7 @@
         "check": {
           "label": "Escuchar al árbol sin meterle prisa",
           "stat": "wis",
+          "proficiency": "insight",
           "difficulty": 16,
           "success": "«Su corazón no está en su pecho», dice al cabo de una hora. «Está en la silla».",
           "failure": "Se duerme a media frase. Era la media que importaba.",
@@ -3336,6 +3368,7 @@
         "check": {
           "label": "Explicarles en qué acaba un palacio de hielo",
           "stat": "int",
+          "proficiency": "nature",
           "difficulty": 17,
           "success": "Un par de ellos se sienta a pensarlo. Tardarán una semana.",
           "failure": "Lo entienden a la primera. Les parece muy bien.",
@@ -3364,6 +3397,7 @@
         "check": {
           "label": "Preguntarle al árbol quién subía al palacio",
           "stat": "wis",
+          "proficiency": "insight",
           "difficulty": 16,
           "success": "«El copero», dice al cabo de una hora. «Se comía la cena fría, para que el rey no cenase solo. No está sentado en el trono. Está agarrado».",
           "failure": "«Uno que llevaba una bandeja», dice. Y se duerme antes de decir para qué.",
@@ -3534,6 +3568,7 @@
         "check": {
           "label": "No contestar a esa voz",
           "stat": "wis",
+          "proficiency": "insight",
           "difficulty": 15,
           "everyone": true,
           "lifeLost": 0.25,
@@ -3659,6 +3694,7 @@
         "check": {
           "label": "Convencerlo de que use su propio billete",
           "stat": "cha",
+          "proficiency": "persuasion",
           "difficulty": 13,
           "success": "Saca del cajón un billete amarillo, con su nombre. Le tiembla. «Enseñadme el camino», dice.",
           "failure": "«Mañana», dice. Lleva cuarenta años diciéndolo.",
@@ -3823,6 +3859,7 @@
         "check": {
           "label": "No probarse ninguno",
           "stat": "wis",
+          "proficiency": "insight",
           "difficulty": 15,
           "everyone": true,
           "lifeLost": 0.25,
@@ -3911,6 +3948,7 @@
         "check": {
           "label": "Decirles un número con mucha seguridad",
           "stat": "cha",
+          "proficiency": "deception",
           "difficulty": 13,
           "success": "«El siete», decís. Se cuadran: llevan siglos esperando al siete.",
           "failure": "«El siete», decís. El siete está sentado en la tercera fila, y saluda.",
@@ -4031,7 +4069,8 @@
         "check": {
           "label": "Oír a los ladrones antes de que os oigan",
           "stat": "dex",
-          "difficulty": 11,
+          "proficiency": "stealth",
+          "difficulty": 12,
           "success": "Una tabla cruje donde no pisa nadie de esta casa.",
           "failure": "El que cruje es el suelo, y bajo vuestros pies.",
           "onSuccess": [
@@ -4133,7 +4172,8 @@
         "check": {
           "label": "Aguantar sin abrir y con las velas encendidas",
           "stat": "wis",
-          "difficulty": 12,
+          "proficiency": "insight",
+          "difficulty": 13,
           "success": "La voz se cansa. En el umbral queda un charco y, en el charco, una llave.",
           "failure": "La mitad de las velas se apaga. En la otra mitad, la llama se inclina hacia la puerta.",
           "onFailure": [
@@ -4247,7 +4287,8 @@
         "check": {
           "label": "Ver qué esconden en los pañuelos",
           "stat": "dex",
-          "difficulty": 11,
+          "proficiency": "sleight_of_hand",
+          "difficulty": 12,
           "success": "Al ofrecerles una silla se les cae un pañuelo. Suena a ganzúas.",
           "failure": "Lloran muy bien. Os emocionáis un poco.",
           "onSuccess": [
@@ -4322,7 +4363,8 @@
         "check": {
           "label": "Contestar que sí sin que tiemble la voz",
           "stat": "wis",
-          "difficulty": 12,
+          "proficiency": "insight",
+          "difficulty": 13,
           "success": "«MI PÉSAME», escribe la pluma. Y se tumba.",
           "failure": "«¿SEGURO?», escribe. Lo subraya hasta romper el papel.",
           "onFailure": [
@@ -4447,6 +4489,7 @@
         "check": {
           "label": "Notar lo que lleva el vino",
           "stat": "int",
+          "proficiency": "nature",
           "difficulty": 14,
           "success": "Adormidera. Mucha. Y una pizca de laurel, porque sigue siendo cocinero.",
           "failure": "Está bueno. Está sospechosamente bueno.",
@@ -4650,8 +4693,9 @@
         ],
         "check": {
           "label": "Entender qué tiene Amparo",
-          "stat": "int",
-          "difficulty": 14,
+          "stat": "wis",
+          "proficiency": "medicine",
+          "difficulty": 15,
           "success": "Lo que tenía ya se le ha pasado. Lo que tiene ahora es calor, y nueve días de sueño.",
           "failure": "Está muy cansada. Para verlo no hace falta ser médico.",
           "onSuccess": [

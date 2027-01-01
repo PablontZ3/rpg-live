@@ -76,12 +76,12 @@ export const GUIDE: GuideChapter[] = [
           'Nombre.',
           'Raza: suma y a veces resta atributos.',
           'Clase: decide tu vida, tu recurso, tus habilidades y tu equipo inicial.',
-          'Trasfondo: lo que hacías antes. Suma atributos y cambia parte del equipo o del oro.',
+          'Trasfondo: lo que hacías antes. Suma atributos, cambia parte del equipo o del oro y da ventaja en dos pericias y desventaja en una.',
           'Origen y fe: de qué territorio de Velmara viene y en qué cree. Puedes tocarlo en el mapa. Opcional, y solo es historia: no da ventajas.',
           'Aspecto: retrato, color, título y descripción. Opcional.',
-          'Personalidad: hasta tres rasgos y tu historia. Opcional. Aquí ves también con qué empezarás.',
+          'Personalidad: una virtud, un defecto y una manía, los tres obligatorios. También dan ventaja o desventaja. La historia es opcional. Aquí ves además con qué empezarás.',
         ],
-        text: ['Si quieres comparar con calma, esta guía tiene catálogos de clases, razas, trasfondos, orígenes y creencias.'],
+        text: ['Si quieres comparar con calma, esta guía tiene catálogos de clases, razas, trasfondos, pericias, rasgos, orígenes y creencias.'],
       },
       {
         title: 'Qué hace cada atributo',
@@ -97,7 +97,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Qué puedes cambiar después',
         text: [
-          'El nombre, el origen, la fe, el aspecto y la personalidad, siempre que quieras, con «Personalizar», en la lista de personajes del lobby. Dentro de una partida no se cambian. Algunos títulos se consiguen al subir de nivel. Nada de esto da ventaja.',
+          'El nombre, el origen, la fe, el aspecto y la personalidad, siempre que quieras, con «Personalizar», en la lista de personajes del lobby. Dentro de una partida no se cambian. Algunos títulos se consiguen al subir de nivel. Nada de esto da ventaja, menos los rasgos: por eso, con una campaña en marcha, solo puedes elegir los que te falten.',
           'La raza, la clase y el trasfondo no se cambian. Si te arrepientes, crea otro personaje: puedes tener varios.',
         ],
       },
@@ -372,7 +372,9 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Tiradas contra una dificultad',
         text: [
-          'El máster pide una tirada, por ejemplo de Destreza para no hacer ruido, y a los jugadores que elige les sale el botón «Tirar». Es un dado de 20 más el modificador de ese atributo, contando el equipo, y se supera si iguala o pasa la dificultad.',
+          'El máster pide una tirada, por ejemplo de Sigilo para no hacer ruido, y a los jugadores que elige les sale el botón «Tirar». Es un dado de 20 más el modificador de su atributo, contando el equipo, y se supera si iguala o pasa la dificultad.',
+          'Hay veinte pericias, como Acrobacias, Historia o Persuasión, y cada una usa un atributo. Tu trasfondo y tus rasgos te dan ventaja en unas y desventaja en otras: las ves en tu ficha, en «Pericias». El máster también puede darte una, por una buena idea o por ir a oscuras.',
+          'Con ventaja tiras dos dados y cuenta el mejor; con desventaja, el peor. Tener varias no suma más, y si tienes de las dos clases se anulan y tiras normal.',
           'Con el grupo separado, solo la ven los de tu escena. El máster también puede pedirla en secreto: entonces solo la veis quienes tiráis y él.',
           'Si la dificultad es secreta, solo ves si lo has conseguido.',
         ],
@@ -488,7 +490,7 @@ export const GUIDE: GuideChapter[] = [
           'Los enemigos se eligen según cuántos sois y vuestro nivel, así que la misma aventura vale para tres que para siete. «Preparar el combate» lo deja todo marcado, con el mapa de esa escena ya puesto, y tú pulsas «Iniciar combate» cuando quieras.',
           'Si sois uno o dos, las escenas de combate te ofrecen añadir compañeros hasta ser tres. Luchan solos, crecen con el grupo y salen ya marcados al preparar el combate. Quedan en «NPC», y ahí los puedes quitar.',
           'Cada una pasa en un lugar del mapa del mundo. Si el grupo no está allí, un botón lo lleva.',
-          'En una tirada sale marcado quien mejor la hace, o todos si les toca a todos, y puedes cambiarlo. Si es una trampa, un botón quita la vida a quienes fallan. Si el grupo pierde un combate, elige qué les pasa y prepáralo otra vez cuando estén listos, con menos dificultad si quieres.',
+          'En una tirada sale marcado quien mejor la hace, contando su ventaja, o todos si les toca a todos, y puedes cambiarlo. Si es una trampa, un botón quita la vida a quienes fallan. Si el grupo pierde un combate, elige qué les pasa y prepáralo otra vez cuando estén listos, con menos dificultad si quieres.',
           'Cuando preguntas qué hacen, sus votos salen en la misma escena y ahí pulsas lo que ocurre. Lo que deciden y lo que consiguen en las tiradas cambia las escenas siguientes: te lo dice una nota y el combate se prepara ya con ello. En la última puedes completar la misión y contar un resumen con lo que decidieron, lo que intentaron y los combates que ganaron.',
           'Nada es obligatorio: sáltate escenas, repítelas o inventa por el medio. Por dónde vas se guarda en la campaña, así que puedes seguir desde otro dispositivo. Al dejarla te pregunta si quitas también a sus personajes.',
         ],
@@ -497,7 +499,7 @@ export const GUIDE: GuideChapter[] = [
         title: 'Una sesión, paso a paso',
         list: [
           'Cuenta dónde están y qué ven, con «Nuevo evento narrativo».',
-          'Cuando intenten algo que pueda salir mal, pide una tirada. Con «Que solo la vean quienes tiran», los demás no se enteran.',
+          'Cuando intenten algo que pueda salir mal, pide una tirada de la pericia que toque. Junto a cada jugador ves si va con ventaja o desventaja, y en el desplegable puedes darle tú una. Con «Que solo la vean quienes tiran», los demás no se enteran.',
           'Si se les ocurre algo que no estaba en la decisión, añádelo en ella con «Añadir opción». Si ya no viene a cuento, «Cancelar decisión».',
           'Si llega la pelea, prepara un encuentro.',
           'Al ganar, reparte el botín y, si quieres, descansad a la vez. En «Grupo» puedes dar experiencia y oro a todo el grupo cuando se lo gane de otra forma.',

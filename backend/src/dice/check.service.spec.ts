@@ -7,7 +7,7 @@ describe('tiradas de quien se va de la campaña', () => {
       campaignMember: { findMany: async () => members.map((characterId) => ({ characterId })) },
       abilityCheck: { findMany: async () => [{ id: 't', characterIds, rolls: rolled.map((characterId) => ({ characterId })) }], update },
     };
-    return new CheckService(prisma as any, {} as any).releaseAbsent('c');
+    return new CheckService(prisma as any, {} as any, {} as any).releaseAbsent('c');
   }
 
   it('se cierra si solo faltaba quien se ha ido, y sigue abierta si falta alguien más', async () => {

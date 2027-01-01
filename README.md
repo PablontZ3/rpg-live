@@ -27,10 +27,11 @@ de combate.
 **Contenido actual**:
 - **17 clases**: Guerrero, Paladín, Bárbaro, Mago, Brujo, Hechicero, Clérigo, Druida, Pícaro, Monje, Explorador, Bardo, Nigromante, Caballero Oscuro, Artífice, Chamán, Ilusionista
 - **16 razas**: Humano, Elfo, Elfo Oscuro, Enano, Orco, Mediano, Gnomo, Draconiano, Tiefling, Semielfo, Goliat, Aasimar, Firbolg, Tabaxi, Hombre Lagarto, Mestizo de Bestia
-- **24 trasfondos**, que suman atributos y cambian el equipo inicial
+- **24 trasfondos**, que suman atributos, cambian el equipo inicial y dan ventaja o desventaja en las tiradas
 - **31 orígenes y 24 creencias** del mundo de Velmara, solo como historia
 - **39 personajes y grupos conocidos** del mundo, y 12 cosas que les pueden pasar en la crónica
-- **Personalización**: 77 retratos, 13 colores, 25 títulos (algunos se consiguen al subir de nivel) y 30 rasgos, sin efecto en las reglas
+- **Personalización**: 77 retratos, 13 colores, 25 títulos (algunos se consiguen al subir de nivel) sin efecto en las reglas, y 30 rasgos
+- **20 pericias** (Acrobacias, Historia, Persuasión…) para las tiradas que pide el máster, con ventaja y desventaja según el trasfondo y los rasgos: una virtud, un defecto y una manía
 - **127 enemigos**, cada uno con su nivel, su icono y los sitios donde vive, en 10 categorías: Bestias, No-muertos, Humanoides, Humanos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
 - **290 objetos** en 7 categorías: 102 armas, 50 armaduras, 61 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros
 - **303 habilidades**: 205 de las clases y 98 solo de enemigos
@@ -165,7 +166,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Separar al grupo en dos escenas y narrar a cada una
    - Hablar por el chat de la campaña, también como un NPC o un enemigo; los jugadores también pueden escribirle en privado
    - Dar recompensas (oro, XP, objetos) con catálogos por categoría
-   - Pedir una tirada de atributo contra una dificultad, a la vista o secreta, y si hace falta solo para quienes tiran
+   - Pedir una tirada de una pericia o de un atributo contra una dificultad, dando ventaja o desventaja a quien quiera, a la vista o secreta, y si hace falta solo para quienes tiran
    - Dar experiencia y oro a todos los jugadores conectados a la vez
    - Repartir el botín de cada victoria (oro y objetos, según `backend/content/loot.json`)
    - Crear misiones con XP, oro y objetos, y abrir tiendas

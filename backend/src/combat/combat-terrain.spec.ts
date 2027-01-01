@@ -11,7 +11,7 @@ const cell = (x: number, y: number) => ({ x, y });
 
 async function fight(terrain: string[] | undefined, hero: { x: number; y: number }, enemy: { x: number; y: number }, enemyId = 'ogre', enemyHp?: number) {
   const game: Game = createGame(content);
-  const { id } = await game.characters.create('player', { name: 'Lumbre', classId: 'warrior', raceId: 'human', backgroundId: content.findAll('backgrounds')[0].id } as any);
+  const { id } = await game.characters.create('player', { name: 'Lumbre', classId: 'warrior', raceId: 'human', backgroundId: content.findAll('backgrounds')[0].id, traitIds: ['trait_brave', 'trait_proud', 'trait_tidy'] } as any);
   game.db.insert('enemyInstance', { id: 'foe', enemyId, displayName: 'Rival', currentHp: enemyHp ?? content.findById('enemies', enemyId).hp, isAlive: true, campaignId: 'campaign' });
   const combat = await game.lifecycle.startCombat({
     campaignId: 'campaign', characterIds: [id], enemyInstanceIds: ['foe'], initialPositions: { [id]: hero, foe: enemy }, initiativeModifiers: { [id]: 100 }, terrain,
@@ -124,7 +124,7 @@ describe('el terreno en un combate', () => {
   it('sin terreno, un enemigo tampoco pierde el turno yendo a por alguien rodeado por los suyos', async () => {
     const game: Game = createGame(content);
     const hero = async (name: string, classId: string) =>
-      (await game.characters.create('player', { name, classId, raceId: 'human', backgroundId: content.findAll('backgrounds')[0].id } as any)).id;
+      (await game.characters.create('player', { name, classId, raceId: 'human', backgroundId: content.findAll('backgrounds')[0].id, traitIds: ['trait_brave', 'trait_proud', 'trait_tidy'] } as any)).id;
     const [mage, front, side] = [await hero('Maga', 'mage'), await hero('Delante', 'warrior'), await hero('Al lado', 'warrior')];
     // La araña prefiere a quien lleva menos armadura, que está en la esquina con los otros dos delante
     game.db.insert('enemyInstance', { id: 'foe', enemyId: 'giant_spider', displayName: 'Araña', currentHp: 50, isAlive: true, campaignId: 'campaign' });
@@ -142,7 +142,7 @@ describe('el terreno en un combate', () => {
   it('quien ya no se levanta solo no tapa una puerta, y al reanimarlo sale en la casilla de al lado', async () => {
     const game: Game = createGame(content);
     const hero = async (name: string) =>
-      (await game.characters.create('player', { name, classId: 'warrior', raceId: 'human', backgroundId: content.findAll('backgrounds')[0].id } as any)).id;
+      (await game.characters.create('player', { name, classId: 'warrior', raceId: 'human', backgroundId: content.findAll('backgrounds')[0].id, traitIds: ['trait_brave', 'trait_proud', 'trait_tidy'] } as any)).id;
     const [walker, body] = [await hero('Ana'), await hero('Beto')];
     game.db.insert('enemyInstance', { id: 'foe', enemyId: 'zombie', displayName: 'Zombi', currentHp: 50, isAlive: true, campaignId: 'campaign' });
     const { id } = await game.lifecycle.startCombat({

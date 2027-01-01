@@ -1,5 +1,6 @@
 'use client';
 
+import { ProficiencySheet } from '@/components/shared/Proficiencies';
 import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
 import { EnemyIcon, NpcIcon, ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
 import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPortrait';
@@ -489,7 +490,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <fieldset disabled={finished} className="contents">
           <CheckPanel
             checks={checks}
-            characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name }))}
+            characters={members.filter((m: any) => m.character).map((m: any) => m.character)}
             members={members}
             error={checkError}
             onClearError={clearCheckError}
@@ -1137,6 +1138,7 @@ function PlayerDetailModal({ campaignId, finished, inCombat, member, token, item
         </div>
 
         <CharacterBio character={c} />
+        <Fold title="Pericias: qué se le da bien y mal"><ProficiencySheet character={c} /></Fold>
 
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 font-mono text-center text-sm">
           <div className="bg-stone-800 rounded-sm py-2"><p className="text-parchment-700 text-xs">Nivel</p><p>{c.level}</p></div>

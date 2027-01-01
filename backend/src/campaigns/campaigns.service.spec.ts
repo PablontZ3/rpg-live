@@ -124,7 +124,7 @@ describe('cambiar el personaje de un jugador', () => {
     const db = prisma as any;
     db.campaignMember.findUnique.mockResolvedValue({ characterId: before });
     db.quest = { findMany: jest.fn().mockResolvedValue([{ id: 'q', selectedPlayers: ['viejo', 'otro'] }]), update: jest.fn() };
-    db.abilityCheck = { findMany: jest.fn().mockResolvedValue([{ id: 't', characterIds: ['otro', 'viejo'] }]), update: jest.fn(async ({ data }: any) => ({ id: 't', ...data })) };
+    db.abilityCheck = { findMany: jest.fn().mockResolvedValue([{ id: 't', characterIds: ['otro', 'viejo'], edges: { viejo: 'advantage' } }]), update: jest.fn(async ({ data }: any) => ({ id: 't', ...data })) };
     db.$transaction = jest.fn((action: any) => action(db));
     const emit = (service as any).eventEmitter.emit as jest.Mock;
     return { db, emit, run: () => service.masterReassignCharacter('c', 'master', 'ana', 'nuevo') };
@@ -135,7 +135,7 @@ describe('cambiar el personaje de un jugador', () => {
     await run();
     expect(db.quest.update).toHaveBeenCalledWith({ where: { id: 'q' }, data: { selectedPlayers: ['nuevo', 'otro'] } });
     expect(db.quest.findMany.mock.calls[0][0].where).toMatchObject({ rewardGranted: false });
-    expect(emit).toHaveBeenCalledWith('checks.changed', { campaignCode: 'X-1', masterId: 'master', checks: [{ id: 't', characterIds: ['otro', 'nuevo'] }] });
+    expect(emit).toHaveBeenCalledWith('checks.changed', { campaignCode: 'X-1', masterId: 'master', checks: [{ id: 't', characterIds: ['otro', 'nuevo'], edges: { nuevo: 'advantage' } }] });
   });
 
   it('elegir el mismo o no tener ninguno antes no toca nada', async () => {

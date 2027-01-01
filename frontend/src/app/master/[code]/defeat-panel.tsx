@@ -5,7 +5,8 @@ import { useAction } from '@/hooks/useAction';
 import { useCatalog } from '@/hooks/useCatalog';
 import { checkOf, isCheckPassed, usualRollers } from '@/lib/adventures';
 import { api } from '@/lib/api';
-import { STAT_NAMES } from '@/lib/skills';
+import { EdgeNote } from '@/components/shared/Proficiencies';
+import { checkName, edgeOn, useEdgeSources, useProficiencies } from '@/lib/proficiencies';
 import { AbilityCheck, Character, CheckRequest, Defeat, GameEvent, OpenDefeat } from '@/lib/types';
 
 interface DefeatPanelProps {
@@ -102,7 +103,10 @@ function Choice({ defeat, onMap, catalog, busy, onChoose, children }: DefeatPane
 function Aftermath({ defeat, chosen: { hint, check }, characters, events, checks, onNarrate, onRequestCheck, children }: DefeatPanelProps & { chosen: Defeat; children: React.ReactNode }) {
   const asked = checkOf(check?.label, checks, defeat.since);
   const passed = asked && !asked.isOpen && asked.rolls.length > 0 ? isCheckPassed(asked) : null;
-  const rollers = check ? usualRollers({ ...check }, characters) : [];
+  const proficiencies = useProficiencies();
+  const sourcesOf = useEdgeSources();
+  const edgeOf = (c: Character) => edgeOn(sourcesOf(c), check?.proficiency);
+  const rollers = check ? usualRollers({ ...check }, characters, (c) => edgeOf(c).edge) : [];
   const result = check && (passed ? check.success : check.failure);
   const isTold = events.some((e) => e.text === result && e.createdAt > defeat.since);
   return (
@@ -110,8 +114,9 @@ function Aftermath({ defeat, chosen: { hint, check }, characters, events, checks
       {hint && <p className="text-parchment-500 border-l-2 border-gold-600 pl-3"><span className="text-parchment-700">Solo para ti: </span>{hint}</p>}
       {check && (
         <div className="space-y-2">
-          <p className="text-parchment-500">Tirada de {STAT_NAMES[check.stat]} contra {check.difficulty}: {check.label}.</p>
-          {!asked && <button type="button" disabled={rollers.length === 0} onClick={() => onRequestCheck({ label: check.label, stat: check.stat, difficulty: check.difficulty, hidden: false, characterIds: rollers.map((c) => c.id) })} className="btn-secondary text-sm disabled:opacity-40">Pedir la tirada{rollers.length === 1 && ` a ${rollers[0].name}`}</button>}
+          <p className="text-parchment-500">Tirada de {checkName({ stat: check.stat, proficiencyId: check.proficiency }, proficiencies)} contra {check.difficulty}: {check.label}.</p>
+          {!asked && <button type="button" disabled={rollers.length === 0} onClick={() => onRequestCheck({ label: check.label, stat: check.stat, proficiencyId: check.proficiency, difficulty: check.difficulty, hidden: false, characterIds: rollers.map((c) => c.id) })} className="btn-secondary text-sm disabled:opacity-40">Pedir la tirada{rollers.length === 1 && ` a ${rollers[0].name}`}</button>}
+          {!asked && rollers.length === 1 && <p><EdgeNote result={edgeOf(rollers[0])} /></p>}
           {asked && passed === null && <p role="status" className="text-parchment-500">Esperando la tirada.</p>}
           {passed !== null && (
             <>

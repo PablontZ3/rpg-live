@@ -1,4 +1,5 @@
 import { AbilityCheck, Adventure, AdventureProgress, AdventureScene, Character, ChronicleEntry, CoreStats, GameEvent, SceneChange, SceneResult } from './types';
+import { Edge, chanceOf } from './proficiencies';
 import { optionLabel } from './votes';
 
 const EMPTY = { rev: 1, scene: 0, done: [], since: '', results: {} };
@@ -50,11 +51,12 @@ export const checkOf = (label: string | undefined, checks: AbilityCheck[], since
 type Roller = Pick<Character, 'id' | 'currentHp' | 'maxHp' | 'modifiers'>;
 
 /** Quién tira de entrada: todos, si a todos les toca, o quien mejor lo hace de los que están en pie */
-export function usualRollers<T extends Roller>({ stat, everyone }: NonNullable<AdventureScene['check']>, characters: T[]): T[] {
+export function usualRollers<T extends Roller>({ stat, difficulty, everyone }: NonNullable<AdventureScene['check']>, characters: T[], edgeOf: (character: T) => Edge | null = () => null): T[] {
   if (everyone) return characters;
   const standing = characters.filter((c) => c.currentHp > 0);
   const modifier = (c: T) => c.modifiers?.[stat as keyof CoreStats] ?? 0;
-  return (standing.length > 0 ? standing : characters).reduce<T[]>((best, c) => (best.length === 0 || modifier(c) > modifier(best[0]) ? [c] : best), []);
+  const score = (c: T) => chanceOf(modifier(c), difficulty, edgeOf(c)) * 100 + modifier(c) / 100; // a igual probabilidad, quien más suma
+  return (standing.length > 0 ? standing : characters).reduce<T[]>((best, c) => (best.length === 0 || score(c) > score(best[0]) ? [c] : best), []);
 }
 
 /** Lo que pierde cada uno de los que han fallado. Una trampa no tumba a nadie */

@@ -1,6 +1,8 @@
 import { CharacterPortrait } from './CharacterPortrait';
 import { PortraitPicker } from './PortraitPicker';
-import { MAX_TRAITS, byCategory, colorOf, titleOf, useCustomization } from '@/lib/customization';
+import { EdgeList } from './Proficiencies';
+import { TRAIT_KINDS, countedTraits } from '@/lib/proficiencies';
+import { CustomizationOption, colorOf, titleOf, useCustomization } from '@/lib/customization';
 import { CharacterStyle } from '@/lib/types';
 
 interface StyleFieldsProps {
@@ -73,36 +75,36 @@ export function LookFields({ character, style, onChange }: StyleFieldsProps) {
   );
 }
 
-/** Rasgos e historia */
+/** Rasgos, uno de cada tipo, e historia */
 export function PersonalityFields({ style, onChange }: Omit<StyleFieldsProps, 'character'>) {
   const options = useCustomization();
-  const full = style.traitIds.length >= MAX_TRAITS;
-  const toggle = (id: string) =>
-    onChange({ ...style, traitIds: style.traitIds.includes(id) ? style.traitIds.filter((t) => t !== id) : [...style.traitIds, id] });
+  const chosen = countedTraits(options, style.traitIds);
+  const choose = (trait: CustomizationOption) =>
+    onChange({ ...style, traitIds: [...chosen.filter((t) => t.category !== trait.category), trait].map((t) => t.id) });
 
   return (
     <div className="space-y-4">
       <fieldset>
-        <legend className="text-sm text-parchment-300 mb-1">Rasgos ({style.traitIds.length}/{MAX_TRAITS})</legend>
-        <p className="text-xs text-parchment-700 mb-2">Dicen cómo es tu personaje. No cambian las tiradas.</p>
+        <legend className="text-sm text-parchment-300 mb-1">Rasgos ({chosen.length}/{TRAIT_KINDS.length})</legend>
+        <p className="text-xs text-parchment-700 mb-2">Elige uno de cada tipo. Dicen cómo es tu personaje y en qué tira con ventaja (▲) o con desventaja (▼). En una campaña en marcha ya no se cambian.</p>
         <div className="max-h-60 overflow-y-auto space-y-3 pr-1">
-          {byCategory(options.filter((o) => o.type === 'trait')).map(([category, traits]) => (
+          {TRAIT_KINDS.map(([category]) => (
             <div key={category}>
               <p className="text-xs text-parchment-700 mb-1">{category}</p>
               <div className="grid sm:grid-cols-2 gap-1.5">
-                {traits.map((trait) => {
-                  const chosen = style.traitIds.includes(trait.id);
+                {options.filter((o) => o.type === 'trait' && o.category === category).map((trait) => {
+                  const isChosen = chosen.includes(trait);
                   return (
                     <button
                       key={trait.id}
                       type="button"
-                      aria-pressed={chosen}
-                      disabled={full && !chosen}
-                      onClick={() => toggle(trait.id)}
-                      className={`text-left rounded-sm border p-2 disabled:opacity-40 ${chosen ? 'border-gold-500 bg-gold-900/30' : 'border-stone-700 bg-stone-800 enabled:hover:border-gold-600'}`}
+                      aria-pressed={isChosen}
+                      onClick={() => choose(trait)}
+                      className={`text-left rounded-sm border p-2 ${isChosen ? 'border-gold-500 bg-gold-900/30' : 'border-stone-700 bg-stone-800 hover:border-gold-600'}`}
                     >
                       <span className="block text-sm text-gold-500">{trait.name}</span>
                       <span className="block text-xs text-parchment-500">{trait.description}</span>
+                      <EdgeList source={trait} />
                     </button>
                   );
                 })}

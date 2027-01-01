@@ -776,10 +776,11 @@ export class CampaignsService {
       where: { campaignId, isOpen: true, characterIds: { has: from }, rolls: { none: { characterId: from } } },
     });
     const checks: AbilityCheck[] = [];
-    for (const { id, characterIds } of waiting) {
+    for (const { id, characterIds, edges } of waiting) {
+      const { [from]: given, ...others } = (edges ?? {}) as Record<string, string>; // lo que marcó el máster era para el jugador
       checks.push(await tx.abilityCheck.update({
         where: { id },
-        data: { characterIds: swap(characterIds) },
+        data: { characterIds: swap(characterIds), edges: given ? { ...others, [to]: given } : others },
         include: { rolls: { orderBy: { createdAt: 'asc' } } },
       }));
     }

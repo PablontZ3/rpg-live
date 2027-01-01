@@ -21,7 +21,7 @@ describe('objetivos de combate', () => {
   });
 
   it('cuenta la tirada y cómo va', () => {
-    expect(describeAttempt('Ana', bell, { die: 14, modifier: -1, success: true })).toBe('Ana intenta «Golpear el badajo»: 14 − 1 (FUE) = 13 contra 12, lo consigue (1 de 3).');
+    expect(describeAttempt('Ana', bell, { die: 14, otherDie: null, edge: null, modifier: -1, success: true })).toBe('Ana intenta «Golpear el badajo»: 14 − 1 (FUE) = 13 contra 12, lo consigue (1 de 3).');
     expect(describeAttempt('Ana', { ...bell, needed: 1 }, null)).toBe('Ana: «Golpear el badajo». ¡Objetivo cumplido!');
   });
 });

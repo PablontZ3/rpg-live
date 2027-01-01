@@ -11,7 +11,8 @@ import { GrantItemDto } from './dto/grant-item.dto';
 import { BURDEN, CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxResource, movementFor, sortByInitiative, xpProgress, SKILL_CHOICE_TIERS } from '../combat/combat.formulas';
 import { skillRequiredLevel } from '../combat/combat.skills';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
-import { StyleField, styleError } from './customization.rules';
+import { StyleField, styleError, traitsError } from './customization.rules';
+import { EdgeSource, countedTraits } from '../dice/proficiency.rules';
 import { startingKit } from './background.rules';
 import { RestType, recovered, restedVitals } from './rest.rules';
 import { PointKind, guessStatOrder, levelsOfNextPoints, missingSkillPoints } from './points.rules';
@@ -194,7 +195,7 @@ export class CharactersService implements OnApplicationBootstrap {
   /** Crea un personaje desde el lobby, SIN campaña asociada */
   async create(ownerId: string, dto: CreateCharacterDto) {
     const { stats, gold, hp, mp, inventory } = this.startingState(dto);
-    const style = this.checkedStyle(dto, 1);
+    const style = this.checkedStyle({ ...dto, traitIds: dto.traitIds ?? [] }, 1);
     const klass = this.content.findById('classes', dto.classId);
     return this.prisma.character.create({
       data: {
@@ -256,8 +257,30 @@ export class CharactersService implements OnApplicationBootstrap {
 
   async update(characterId: string, ownerId: string, dto: UpdateCharacterDto) {
     await this.access.assertCharacterOwner(characterId, ownerId);
-    const { level } = await this.prisma.character.findUniqueOrThrow({ where: { id: characterId }, select: { level: true } });
-    return this.prisma.character.update({ where: { id: characterId }, data: { name: dto.name, ...this.checkedStyle(dto, level) } });
+    const character = await this.prisma.character.findUniqueOrThrow({ where: { id: characterId } });
+    // No recibe sus atributos, objetos ni oro: ya empezó a jugar sin ellos
+    if (dto.backgroundId && character.backgroundId) throw new BadRequestException('El trasfondo no se puede cambiar.');
+    const style = this.checkedStyle(dto, character.level);
+    if (dto.traitIds) await this.assertTraitsCanChange(character, dto.traitIds);
+    return this.prisma.character.update({ where: { id: characterId }, data: { name: dto.name, backgroundId: dto.backgroundId, ...style } });
+  }
+
+  /** Lo que da ventaja o desventaja a un personaje en las tiradas */
+  edgeSources({ backgroundId, traitIds }: Pick<Character, 'backgroundId' | 'traitIds'>): EdgeSource[] {
+    const background = this.content.findAll('backgrounds').find((b) => b.id === backgroundId);
+    return [...(background ? [background] : []), ...this.countedTraitsOf(traitIds)];
+  }
+
+  private countedTraitsOf(traitIds: string[]) {
+    const options = this.content.findAll('customization');
+    return countedTraits(traitIds.map((id) => options.find((o) => o.type === 'trait' && o.id === id)).filter((t) => !!t));
+  }
+
+  /** En una campaña en marcha solo se elige lo que falte: cambiarlos justo antes de una tirada sería elegir la ventaja */
+  private async assertTraitsCanChange({ id, traitIds }: Character, chosen: string[]) {
+    if (this.countedTraitsOf(traitIds).every((t) => chosen.includes(t.id))) return;
+    const playing = (await this.access.campaignsOfCharacter(id)).some((c) => c.status !== 'LOBBY' && c.status !== 'FINISHED');
+    if (playing) throw new BadRequestException('Está en una campaña en marcha: puedes elegir los rasgos que le falten, pero no cambiar los que ya tiene.');
   }
 
   /** El origen y la fe deben existir. Lo elegido de customization.json, además, ser de su tipo y, si es un título, estar al alcance de su nivel */
@@ -273,6 +296,8 @@ export class CharactersService implements OnApplicationBootstrap {
       const error = id ? styleError(type, options.find((o) => o.id === id), level) : null;
       if (error) throw new BadRequestException(error);
     }
+    const unbalanced = traitIds ? traitsError(traitIds.map((id) => options.find((o) => o.id === id))) : null;
+    if (unbalanced) throw new BadRequestException(unbalanced);
     return { appearance, backstory, portraitId, colorId, titleId, originId, faithId, traitIds: traitIds ?? undefined };
   }
 

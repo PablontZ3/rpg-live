@@ -8,7 +8,8 @@
     "check": {
       "label": "Oír a quien espera escondido",
       "stat": "wis",
-      "difficulty": 12,
+      "proficiency": "perception",
+      "difficulty": 13,
       "success": "Oís la tos, y luego otra. Sabéis dónde están antes de que ellos sepan que lo sabéis.",
       "failure": "Cuando alguien se agacha a mover el tronco, ya es tarde: salen de los dos lados."
     },
@@ -25,7 +26,8 @@
     "check": {
       "label": "Pasar sin pagar y sin pelear",
       "stat": "cha",
-      "difficulty": 13,
+      "proficiency": "intimidation",
+      "difficulty": 14,
       "success": "Se miran entre ellos y alguien baja la cuerda. «Pasad. Pero no lo contéis.»",
       "failure": "«Pues entonces lo cogemos nosotros», dice el del cartel, y suelta la cuerda."
     },
@@ -39,8 +41,9 @@
     "text": "Al volver la vista atrás veis vuestras huellas en el suelo. Y encima, otras, que las siguen desde hace horas.",
     "check": {
       "label": "Leer las huellas",
-      "stat": "int",
-      "difficulty": 12,
+      "stat": "wis",
+      "proficiency": "survival",
+      "difficulty": 13,
       "success": "Son recientes, y sabéis cuántos son. Os da tiempo a elegir dónde esperarlos.",
       "failure": "No entendéis lo que veis hasta que lo que os sigue deja de esconderse."
     },
@@ -70,7 +73,8 @@
     "check": {
       "label": "Rodear la guarida sin hacer ruido",
       "stat": "dex",
-      "difficulty": 13,
+      "proficiency": "stealth",
+      "difficulty": 14,
       "success": "Os vais pisando donde pisa el de delante. Nada se mueve detrás.",
       "failure": "Cruje un hueso. Hay una respiración muy larga, y después ninguna."
     },
@@ -113,7 +117,8 @@
     "check": {
       "label": "Aguantar en silencio",
       "stat": "con",
-      "difficulty": 12,
+      "proficiency": "endurance",
+      "difficulty": 13,
       "success": "Nadie respira. La sombra pasa por debajo durante mucho rato, y se va.",
       "failure": "Alguien suelta el aire. Los golpes suben por el costado del barco."
     },
@@ -147,7 +152,8 @@
     "check": {
       "label": "Encontrar refugio a tiempo",
       "stat": "wis",
-      "difficulty": 12,
+      "proficiency": "survival",
+      "difficulty": 13,
       "success": "Dais con una cabaña de pastores, seca y con leña. Alguien ha dejado sal y una nota: «Reponed lo que gastéis».",
       "failure": "Pasáis la noche calados debajo de una roca, y al día siguiente nadie tiene fuerzas para seguir."
     }
@@ -161,7 +167,8 @@
     "check": {
       "label": "Cruzar con una cuerda",
       "stat": "str",
-      "difficulty": 12,
+      "proficiency": "athletics",
+      "difficulty": 13,
       "success": "Tendéis la cuerda y pasáis de uno en uno. Solo se pierde un sombrero.",
       "failure": "La corriente se lleva un fardo, y al que lo sujetaba lo sacáis por los pelos."
     }
@@ -196,7 +203,8 @@
     "check": {
       "label": "Entender a quién se reza aquí",
       "stat": "int",
-      "difficulty": 12,
+      "proficiency": "religion",
+      "difficulty": 13,
       "success": "Reconocéis los signos. Quien la cuida viene cada noche, y dejáis algo en su nombre.",
       "failure": "No reconocéis nada. Al salir, la vela se apaga sola."
     }
@@ -209,7 +217,8 @@
     "check": {
       "label": "Seguir el camino bueno",
       "stat": "wis",
-      "difficulty": 13,
+      "proficiency": "survival",
+      "difficulty": 14,
       "success": "Alguien se fija en el musgo, en el viento o en pura suerte, y acertáis.",
       "failure": "Tras horas andando, volvéis a encontrar el mismo poste. Sigue girando."
     }
@@ -222,7 +231,8 @@
     "check": {
       "label": "Convencerla de volver a casa",
       "stat": "cha",
-      "difficulty": 11,
+      "proficiency": "persuasion",
+      "difficulty": 12,
       "success": "Acepta que la guerra puede esperar a después de cenar. Su pueblo está cerca y os reciben con pan.",
       "failure": "Echa a correr. Tardáis media tarde en alcanzarla, y tiene muy buena puntería con las piedras."
     }
@@ -249,8 +259,9 @@
     "text": "Primero caen piedrecitas. Luego, un silencio. Luego, media montaña.",
     "check": {
       "label": "Apartarse a tiempo",
-      "stat": "dex",
-      "difficulty": 13,
+      "stat": "spd",
+      "proficiency": "running",
+      "difficulty": 11,
       "success": "Os pegáis a la pared y os pasa por encima, con un ruido que tardaréis en olvidar.",
       "failure": "Salís vivos, pero llenos de golpes y con el camino cortado detrás."
     }
@@ -264,7 +275,8 @@
     "check": {
       "label": "No perder el rumbo",
       "stat": "con",
-      "difficulty": 12,
+      "proficiency": "endurance",
+      "difficulty": 13,
       "success": "Bebéis poco, andáis de noche y el lago se queda atrás, saludando.",
       "failure": "Cuando os dais cuenta de que no existe, el agua que lleváis tampoco."
     }
@@ -278,7 +290,8 @@
     "check": {
       "label": "Sacar a quien se hunde",
       "stat": "str",
-      "difficulty": 13,
+      "proficiency": "athletics",
+      "difficulty": 14,
       "success": "Una rama, dos manos y un tirón: sale sin una bota.",
       "failure": "Lo sacáis tarde y con medio pantano dentro."
     }
@@ -292,7 +305,8 @@
     "check": {
       "label": "No soltar la cuerda",
       "stat": "con",
-      "difficulty": 13,
+      "proficiency": "endurance",
+      "difficulty": 14,
       "success": "Nadie suelta. Cuando para, estáis donde teníais que estar.",
       "failure": "La cuerda llega vacía. Tardáis horas en encontraros, y nadie siente los dedos."
     }
@@ -306,7 +320,8 @@
     "check": {
       "label": "Aguantar la nube",
       "stat": "con",
-      "difficulty": 12,
+      "proficiency": "endurance",
+      "difficulty": 13,
       "success": "Un trapo mojado en la cara y paso corto. Salís grises, pero salís.",
       "failure": "Tosís hasta la noche y dormís poco."
     }
@@ -329,7 +344,8 @@
     "check": {
       "label": "Mantener el ánimo a bordo",
       "stat": "cha",
-      "difficulty": 12,
+      "proficiency": "performance",
+      "difficulty": 13,
       "success": "Alguien saca unos dados, alguien canta, y el viento vuelve cuando ya nadie lo esperaba.",
       "failure": "Hay una pelea por un cazo de agua, y no será la última hasta tocar tierra."
     }
@@ -343,6 +359,7 @@
     "check": {
       "label": "Ayudar con las velas",
       "stat": "dex",
+      "proficiency": "acrobatics",
       "difficulty": 13,
       "success": "Recogéis la vela mayor justo a tiempo. El capitán os llama por vuestro nombre por primera vez.",
       "failure": "La vela se rasga de arriba abajo, y un cabo suelto se lleva a dos por delante."

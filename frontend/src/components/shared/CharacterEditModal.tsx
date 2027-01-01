@@ -6,6 +6,8 @@ import { OriginFields } from './OriginFields';
 import { useOnce } from '@/hooks/useOnce';
 import { useUnsavedWarning } from '@/hooks/useUnsavedWarning';
 import { api } from '@/lib/api';
+import { EdgeList, EdgeSummary } from './Proficiencies';
+import { useCatalog } from '@/hooks/useCatalog';
 import { styleChanges, styleOf } from '@/lib/customization';
 import { Character } from '@/lib/types';
 
@@ -22,9 +24,12 @@ export function CharacterEditModal({ character, token, onClose, onSaved }: Chara
   const [initial] = useState(() => styleOf(character));
   const [name, setName] = useState(character.name);
   const [style, setStyle] = useState(initial);
+  const [backgroundId, setBackgroundId] = useState(character.backgroundId);
+  const backgrounds = useCatalog('backgrounds');
+  const background = backgrounds.find((b) => b.id === backgroundId);
   const [error, setError] = useState<string | null>(null);
 
-  const changes = { ...styleChanges(initial, style), ...(name.trim() !== character.name && { name: name.trim() }) };
+  const changes = { ...styleChanges(initial, style), ...(name.trim() !== character.name && { name: name.trim() }), ...(backgroundId !== character.backgroundId && { backgroundId }) };
   const changed = Object.keys(changes).length > 0;
   useUnsavedWarning(changed);
 
@@ -68,7 +73,19 @@ export function CharacterEditModal({ character, token, onClose, onSaved }: Chara
         </label>
         <LookFields character={{ ...character, name }} style={style} onChange={setStyle} />
         <OriginFields raceId={character.raceId} style={style} onChange={setStyle} />
+        {!character.backgroundId && (
+          <label className="block">
+            <span className="block text-sm text-parchment-300 mb-1">Trasfondo</span>
+            <span className="block text-xs text-parchment-700 mb-2">Se creó antes de que hubiera trasfondos. Puedes elegir uno, y ya no se cambia: le da sus ventajas y su desventaja, pero no sus atributos, objetos ni oro.</span>
+            <select value={backgroundId ?? ''} onChange={(e) => setBackgroundId(e.target.value || null)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm">
+              <option value="">Sin trasfondo</option>
+              {backgrounds.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+            {background && <EdgeList source={background} />}
+          </label>
+        )}
         <PersonalityFields style={style} onChange={setStyle} />
+        <EdgeSummary character={{ backgroundId, traitIds: style.traitIds }} />
         {error && <p role="alert" className="text-ember-400 text-sm">{error}</p>}
         <div className="flex gap-2">
           <button onClick={onClose} className="btn-secondary flex-1">Cancelar</button>

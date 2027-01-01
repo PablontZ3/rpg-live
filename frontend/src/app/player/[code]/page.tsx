@@ -28,6 +28,9 @@ import { CheerControls } from '@/components/shared/CheerControls';
 import { CombatObjectives } from '@/components/shared/CombatObjectives';
 import { isInAudience, otherScene } from '@/lib/scenes';
 import { StoryPanel } from './story-panel';
+import { ProficiencySheet } from '@/components/shared/Proficiencies';
+import { missingTraits } from '@/lib/proficiencies';
+import { useCustomization } from '@/lib/customization';
 import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
 import { ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
 import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPortrait';
@@ -585,7 +588,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       <CampaignStatusNotice status={campaign.status} className="mx-4 mb-4" />
       <AbsentNotice campaign={campaign} presence={presence} className="mx-4 mb-4" />
 
-      <div className={front}><CheckNotice checks={socket.checks} characterId={character.id} combatId={myParticipant && combatState?.id} error={socket.checkError} onClearError={socket.clearCheckError} onRoll={(checkId) => socket.sendCheck('roll_check', { checkId })} /></div>
+      <div className={front}><CheckNotice checks={socket.checks} character={character} combatId={myParticipant && combatState?.id} error={socket.checkError} onClearError={socket.clearCheckError} onRoll={(checkId) => socket.sendCheck('roll_check', { checkId })} /></div>
 
       <div className="contents lg:mx-4 lg:mb-4 lg:grid lg:grid-cols-3 lg:gap-3">
         <div data-tour="vitals" className={`mx-4 mb-4 grid grid-cols-2 gap-3 lg:m-0 lg:col-span-2 ${front}`}>
@@ -1003,8 +1006,11 @@ function StatsTab({ character, fullStats, background }: { character: Character; 
     ['INT', 'int'], ['SAB', 'wis'], ['CAR', 'cha'], ['VEL', 'spd'],
   ];
 
+  const missing = missingTraits(useCustomization(), character.traitIds);
+
   return (
     <div className="space-y-4">
+      {missing && <p className="text-sm text-gold-500 border border-gold-600 rounded-sm p-2">A {character.name} le falta elegir {missing}. Dan ventaja o desventaja en las tiradas: se eligen en el lobby, en «Personalizar».</p>}
       <CharacterBio character={character} />
       {background && <p className="text-sm text-parchment-500"><span className="text-gold-500">{background.name}.</span> {background.description}</p>}
       <div data-tour="stats" className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 font-mono">
@@ -1024,6 +1030,11 @@ function StatsTab({ character, fullStats, background }: { character: Character; 
           );
         })}
       </div>
+      <section data-tour="proficiencies">
+        <h3 className="text-parchment-300 mb-1">Pericias</h3>
+        <p className="text-xs text-parchment-700 mb-2">Lo que sumas cuando el máster te pide una tirada. Con ventaja tiras dos dados y cuenta el mejor; con desventaja, el peor. Salen de tu trasfondo y tus rasgos.</p>
+        <ProficiencySheet character={character} stats={fullStats?.effective} />
+      </section>
       {fullStats?.movement !== undefined && (
         <p className="text-sm text-parchment-500">
           Movimiento en combate: <span className="text-gold-500 font-mono">{fullStats.movement}</span> {fullStats.movement === 1 ? 'casilla' : 'casillas'} por turno, según tu Velocidad y tu clase.

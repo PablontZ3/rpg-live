@@ -18,6 +18,7 @@ import { calendarProblems } from '../world/calendar.rules';
 import { siteProblems } from '../world/sites.rules';
 import { travelProblems } from '../world/travel.rules';
 import { worldProblems } from '../world/world.rules';
+import { contentCheckProblem, edgeProblems } from '../dice/proficiency.rules';
 import { mapProblems, terrainKindProblems } from '../combat/combat.terrain';
 
 /**
@@ -33,7 +34,7 @@ import { mapProblems, terrainKindProblems } from '../combat/combat.terrain';
  * clase/raza esparcidos), añadir contenido nuevo es solo editar el JSON.
  */
 
-export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons' | 'adventures' | 'companions' | 'voices' | 'terrain' | 'maps' | 'zones' | 'places' | 'floors' | 'world' | 'origins' | 'faiths' | 'figures' | 'outcomes' | 'calendar' | 'travel_events' | 'sites' | 'markets' | 'defeats';
+export type ContentType = 'races' | 'classes' | 'backgrounds' | 'enemies' | 'items' | 'skills' | 'status_effects' | 'shops' | 'recipes' | 'loot' | 'customization' | 'icons' | 'adventures' | 'companions' | 'voices' | 'terrain' | 'maps' | 'zones' | 'places' | 'floors' | 'world' | 'origins' | 'faiths' | 'figures' | 'outcomes' | 'calendar' | 'travel_events' | 'sites' | 'markets' | 'defeats' | 'proficiencies';
 
 const FILES: Record<ContentType, string> = {
   races: 'races.json',
@@ -66,6 +67,7 @@ const FILES: Record<ContentType, string> = {
   sites: 'sites.json',
   markets: 'markets.json',
   defeats: 'defeats.json',
+  proficiencies: 'proficiencies.json',
 };
 
 @Injectable()
@@ -102,6 +104,7 @@ export class ContentService implements OnModuleInit {
     sites: new Map(),
     markets: new Map(),
     defeats: new Map(),
+    proficiencies: new Map(),
   };
 
   onModuleInit() {
@@ -137,6 +140,17 @@ export class ContentService implements OnModuleInit {
     for (const option of this.findAll('customization')) {
       for (const problem of customizationProblems(option, (id) => owners.has(id))) {
         this.logger.warn(`customization.json, "${option.id}": ${problem}`);
+      }
+    }
+    for (const [file, sources] of [['backgrounds.json', this.findAll('backgrounds')], ['customization.json', this.findAll('customization')]] as const) {
+      for (const source of sources) for (const problem of edgeProblems(source, (id) => this.indexes.proficiencies.has(id))) this.logger.warn(`${file}, "${source.id}": ${problem}`);
+    }
+    for (const type of ['adventures', 'travel_events', 'defeats'] as const) {
+      for (const { id, check, scenes } of this.findAll(type)) {
+        for (const written of [check, ...(scenes ?? []).map((s: any) => s.check)].filter(Boolean)) {
+          const problem = contentCheckProblem(written, this.findAll('proficiencies'));
+          if (problem) this.logger.warn(`${FILES[type]}, "${id}": ${problem}`);
+        }
       }
     }
     const known = { territories: this.findAll('world').flatMap((w) => w.territories.map((t: any) => t.id)), races: [...this.indexes.races.keys()] };

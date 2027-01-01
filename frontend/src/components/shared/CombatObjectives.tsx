@@ -1,5 +1,5 @@
 import { isStanding, isWithinReach } from '@/lib/combat';
-import { STAT_LABELS } from '@/lib/itemStats';
+import { checkName, useProficiencies } from '@/lib/proficiencies';
 import { CombatObjective, CombatParticipant } from '@/lib/types';
 
 interface CombatObjectivesProps {
@@ -13,13 +13,14 @@ interface CombatObjectivesProps {
 
 /** Lo que hay que conseguir en este combate, además de pelear */
 export function CombatObjectives({ objectives, actor, onAttempt, onRemove }: CombatObjectivesProps) {
+  const proficiencies = useProficiencies();
   if (!objectives?.length) return null;
   return (
     <ul aria-label="Objetivos del combate" className="space-y-2">
       {objectives.map((o) => {
         const isDone = o.done >= o.needed;
         const details = [
-          o.stat ? `tirada de ${STAT_LABELS[o.stat]}, dificultad ${o.difficulty}` : 'sin tirada',
+          o.stat ? `tirada de ${checkName({ stat: o.stat, proficiencyId: o.proficiencyId }, proficiencies)}, dificultad ${o.difficulty}` : 'sin tirada',
           ...(o.posX !== null ? [`junto a la casilla (${o.posX}, ${o.posY})`] : []),
         ];
         const isNear = !!actor && isWithinReach(o, actor);

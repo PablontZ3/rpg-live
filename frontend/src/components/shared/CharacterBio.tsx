@@ -1,3 +1,4 @@
+import { EdgeList } from './Proficiencies';
 import { titleOf, useCustomization } from '@/lib/customization';
 import { useFaiths, useOrigins } from '@/lib/origins';
 import { Character } from '@/lib/types';
@@ -21,7 +22,7 @@ export function CharacterBio({ character }: { character: Character }) {
       )}
       {traits.length > 0 && (
         <ul aria-label="Rasgos" className="space-y-1">
-          {traits.map((trait) => <li key={trait.id}><span className="text-gold-500">{trait.name}.</span> {trait.description}</li>)}
+          {traits.map((trait) => <li key={trait.id}><span className="text-gold-500">{trait.name}.</span> {trait.description} <EdgeList source={trait} /></li>)}
         </ul>
       )}
       {character.appearance && <p className="italic whitespace-pre-line break-words">{character.appearance}</p>}
