@@ -513,6 +513,8 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     />
   );
 
+  const turnText = combatState && (myTurn ? '¡Tu turno!' : `Ronda ${combatState.round} · ${participantName(combatState.participants[combatState.turnIndex])}${isOffline(combatState.participants[combatState.turnIndex], presence, campaign.masterId) ? ' (sin conexión)' : ''}`);
+
   const chat = (
     <ChatPanel
       messages={messages}
@@ -549,18 +551,19 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       {/* Luchando en el ordenador, en una sola fila y más bajo: lo que ocupe se lo quita al mapa */}
       <header className={`panel m-4 p-4 flex flex-wrap items-center justify-between gap-3 ${myParticipant ? 'lg:flex-nowrap lg:my-3 lg:py-2' : ''}`}>
         <div className="flex items-center gap-3 min-w-0">
-          <CharacterPortrait character={character} className="w-14 h-14" />
+          <CharacterPortrait character={character} className={`w-14 h-14 ${myParticipant ? 'lg:w-11 lg:h-11' : ''}`} />
           <div className="min-w-0">
-            <h1 className="text-2xl text-gold-500 break-words">{character.name}</h1>
-            <CharacterTitle character={character} />
-            <p className="text-xs font-mono text-parchment-700">Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)}{character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · <span className="text-gold-500">{character.gold} oro</span></p>
+            <h1 className={`text-2xl text-gold-500 break-words ${myParticipant ? 'lg:text-lg lg:leading-tight lg:truncate' : ''}`}>{character.name}</h1>
+            {myParticipant && <p className={`hidden lg:block w-fit max-w-full truncate text-sm font-mono rounded-sm ${myTurn ? 'px-2 bg-ember-500' : 'text-parchment-500'}`}>{turnText}</p>}
+            <div className={myParticipant ? 'lg:hidden' : ''}><CharacterTitle character={character} /></div>
+            <p className={`text-xs font-mono text-parchment-700 ${myParticipant ? 'lg:hidden' : ''}`}>Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)}{character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · <span className="text-gold-500">{character.gold} oro</span></p>
           </div>
         </div>
         {/* En el móvil, una sola fila que se desliza: en tres se llevaban un tercio de la pantalla */}
-        <div className={`flex flex-wrap items-center gap-3 max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto ${myParticipant ? 'lg:flex-nowrap lg:gap-2 lg:whitespace-nowrap ' + (myTurn ? 'lg:shrink-0' : 'lg:min-w-0') : ''}`}>
+        <div className={`flex flex-wrap items-center gap-3 max-sm:w-full max-sm:flex-nowrap max-sm:overflow-x-auto ${myParticipant ? 'lg:flex-nowrap lg:gap-2 lg:shrink-0' : ''}`}>
           {combatState && (
-            <div className={`px-3 py-1 rounded-sm text-sm font-mono whitespace-nowrap ${myTurn ? 'bg-ember-500 shrink-0' : 'lg:truncate bg-stone-800 text-parchment-500'}`}>
-              {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round} · ${participantName(combatState.participants[combatState.turnIndex])}${isOffline(combatState.participants[combatState.turnIndex], presence, campaign.masterId) ? ' (sin conexión)' : ''}`}
+            <div className={`px-3 py-1 rounded-sm text-sm font-mono whitespace-nowrap ${myParticipant ? 'lg:hidden' : ''} ${myTurn ? 'bg-ember-500 shrink-0' : 'bg-stone-800 text-parchment-500'}`}>
+              {turnText}
             </div>
           )}
           <VoiceButton />
@@ -645,7 +648,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         ))}
       </nav>
 
-      <div ref={tabContent} className={`flex-1 m-4 scroll-mt-2 panel p-4 sm:p-6 flex flex-col ${combatState && tab === 'mapa' ? 'lg:grid lg:grid-cols-2 lg:gap-x-6 lg:content-start lg:grid-rows-[auto_auto_auto_1fr]' : ''} ${front}`}>
+      <div ref={tabContent} className={`flex-1 m-4 scroll-mt-2 panel p-4 sm:p-6 flex flex-col ${combatState && tab === 'mapa' ? 'lg:mt-2 lg:p-4 lg:grid lg:grid-cols-2 lg:gap-x-6 lg:content-start lg:grid-rows-[auto_auto_auto_1fr]' : ''} ${front}`}>
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
           <div className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'lg:col-start-2 lg:-order-2' : ''}`}>
             {myParticipant && <TutorialOffer id={screen} />}
@@ -1148,11 +1151,14 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
   return (
     <div className="space-y-4">
       {myParticipant && (
-        <ActionTracker
-          usedMainAction={myParticipant.usedMainAction}
-          usedSecondaryAction={myParticipant.usedSecondaryAction}
-          movementLeft={myParticipant.movementLeft}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <ActionTracker
+            usedMainAction={myParticipant.usedMainAction}
+            usedSecondaryAction={myParticipant.usedSecondaryAction}
+            movementLeft={myParticipant.movementLeft}
+          />
+          {myTurn && <button data-tour="end-turn" disabled={acting} onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
+        </div>
       )}
 
       <p className="text-sm text-parchment-500">
@@ -1170,8 +1176,6 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
       {/* Mientras el servidor contesta, apagado todo a la vez: lo pulsado ahora no se enviaría */}
       <fieldset disabled={acting} className="min-w-0 space-y-4">
         {isOut(myParticipant) && <CheerControls actor={myParticipant} participants={combatState.participants} round={combatState.round} onCheer={onCheer} />}
-        {myTurn && <button data-tour="end-turn" onClick={onEndTurn} className="btn-primary text-sm">Terminar turno</button>}
-        {myTurn && isStanding(myParticipant) && <GuardControls actor={myParticipant} participants={combatState.participants} onGuard={onGuard} />}
         <div data-tour="combat-target" className="space-y-4 empty:hidden">
           {targets.length > 0 && <TargetSelect actor={myParticipant} targets={targets} value={target?.id ?? ''} ground={ground} onChange={onTargetChange} />}
           {target && (
@@ -1205,6 +1209,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
             <div className="flex flex-wrap gap-2">{ownSkills.map((skill: any) => renderSkillButton(skill, myParticipant))}</div>
           </div>
         )}
+        {myTurn && isStanding(myParticipant) && <GuardControls actor={myParticipant} participants={combatState.participants} onGuard={onGuard} />}
       </fieldset>
       <FriendlyFireDialog pending={friendlyFire} onClose={() => setFriendlyFire(null)} />
       {previewSkill && previewTarget && (

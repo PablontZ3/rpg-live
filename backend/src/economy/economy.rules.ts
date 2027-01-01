@@ -91,6 +91,15 @@ export function economyProblems({ items, shops, markets, recipes, classes }: Eco
   /** Lo que cuesta donde esté más barato */
   const lowest = ({ id, price }: CatalogItem) => (price && localIds.has(id) ? localPrice(price) : price);
 
+  /** Lo que cuesta conseguirlo como más barato sale: comprado o fabricado, también con ingredientes fabricados */
+  const cheapest = new Map(items.map((item) => [item.id, lowest(item) || Infinity]));
+  const costOf = ({ ingredients = [], gold = 0 }: RecipeDefinition) =>
+    ingredients.reduce((sum, { itemId, quantity = 1 }) => sum + (cheapest.get(itemId) ?? Infinity) * quantity, gold);
+  // Una vuelta por cada eslabón que pueda tener la cadena de recetas más larga
+  for (let round = 0; round < recipes.length; round++) {
+    for (const recipe of recipes) cheapest.set(recipe.itemId, Math.min(cheapest.get(recipe.itemId) ?? Infinity, costOf(recipe) / (recipe.quantity ?? 1)));
+  }
+
   const checkAmounts = (where: string, amounts: ItemAmount[]) => {
     for (const { itemId, quantity } of amounts) {
       if (!byId.has(itemId)) problems.push(`${where}: no existe el objeto "${itemId}"`);
@@ -137,12 +146,10 @@ export function economyProblems({ items, shops, markets, recipes, classes }: Eco
     if (new Set(recipe.ingredients.map((i) => i.itemId)).size < recipe.ingredients.length) problems.push(`${where}: repite un ingrediente`);
     if (recipe.gold !== undefined && !isAmount(recipe.gold, 0)) problems.push(`${where}: \`gold\` debe ser un entero, sin decimales ni negativos`);
 
-    // Solo hay negocio infinito si todos los ingredientes se pueden comprar, cada uno donde esté más barato
-    const prices = recipe.ingredients.map((i) => ((byId.has(i.itemId) && lowest(byId.get(i.itemId)!)) || Infinity) * (i.quantity ?? 1));
-    const cost = prices.reduce((sum, price) => sum + price, recipe.gold ?? 0);
+    // Solo hay negocio infinito si todos los ingredientes se pueden comprar o fabricar
     const product = byId.get(recipe.itemId);
     const income = product ? (sellPrice(product) ?? 0) * (recipe.quantity ?? 1) : 0;
-    if (income > cost) problems.push(`${where}: lo fabricado se vende por más de lo que cuestan los ingredientes, así que da oro infinito`);
+    if (income > costOf(recipe)) problems.push(`${where}: lo fabricado se vende por más de lo que cuestan los ingredientes, así que da oro infinito`);
   }
 
   for (const klass of classes) {

@@ -55,7 +55,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
         style={{
           gridTemplateColumns: `repeat(${width}, minmax(0, 1fr))`,
           // En el ordenador, que quepa entero a lo alto junto a los botones
-          maxWidth: `min(${Math.max(500, width * 42)}px, max(340px, (100vh - 370px) * ${width / height}))`,
+          maxWidth: `min(${Math.max(500, width * 42)}px, max(300px, (100vh - 350px) * ${width / height}))`,
           aspectRatio: `${width} / ${height}`
         }}
       >

@@ -7,7 +7,7 @@ import { ContentService } from '../content/content.service';
 import { CharactersService, XpGrant } from '../characters/characters.service';
 import { RoomService } from '../realtime/room.service';
 import { PvpRules, PvpSetup, assignTeams, endsAtFirstBlood, pvpProblem, pvpRules, pvpSummary, recoverySummary } from './combat.pvp';
-import { nearestFreeCell, placeCombatants, placeTeams } from './combat.grid';
+import { nearestFreeCell, placeCombatants, placeTeams, roomFor } from './combat.grid';
 import { describeSpoils, isEmpty, rollLoot } from '../economy/loot.rules';
 import { rewardSummary, xpReceivers } from './combat.log';
 import { NPC_STATS, combatOutcome, teamsAhead } from './combat.sides';
@@ -86,6 +86,10 @@ export class CombatLifecycleService {
       throw new BadRequestException(`No pueden entrar en combate estando sin vida: ${fallen.join(', ')}. Cúralos antes o quítalos del encuentro.`);
     }
 
+    const fighters = characters.length + npcs.length + enemies.length;
+    const room = roomFor(ground);
+    if (fighters > room) throw new BadRequestException(`No caben todos: son ${fighters} y en este mapa solo hay ${room} casillas libres. Elige uno más grande o quita a alguien.`);
+
     // Si no hay posiciones manuales, asignar automáticamente
     const teamOf = pvp ? assignTeams(pvp, characters.map((c) => c.id)) : null;
     const autoPositions = teamOf
@@ -150,6 +154,7 @@ export class CombatLifecycleService {
     const placed = combat.participants.filter((p) => p.posX !== null && p.posY !== null);
     const near = placed.find((p) => p.character) ?? placed[0];
     const cell = near ? nearestFreeCell({ x: near.posX!, y: near.posY! }, placed.map((p) => ({ x: p.posX!, y: p.posY! })), groundOf(this.content, combat)) : null;
+    if (near && !cell) throw new BadRequestException(`No queda ninguna casilla libre para ${character.name}.`);
     const { movement } = this.characters.equippedEffects(await this.characters.findById(characterId));
     await this.prisma.combatParticipant.create({
       data: {

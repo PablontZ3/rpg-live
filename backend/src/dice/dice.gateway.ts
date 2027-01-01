@@ -109,6 +109,15 @@ export class DiceGateway implements OnGatewayConnection {
     for (const check of event.checks) this.announceCheck({ code: event.campaignCode, masterId: event.masterId }, check);
   }
 
+  /** Alguien se ha ido de la campaña: nadie debe quedarse esperando su tirada */
+  @OnEvent('lobby.memberLeft')
+  async handleMemberLeft({ campaignCode }: { campaignCode: string }) {
+    const campaign = await this.access.findCampaign({ code: campaignCode });
+    await this.lock.campaign(campaign.id, async () => {
+      for (const check of await this.checks.releaseAbsent(campaign.id)) this.announceCheck(campaign, check);
+    });
+  }
+
   /** Si la dificultad es secreta, solo la recibe el máster. Con `recipientIds`, solo la ven esos jugadores */
   private announceCheck({ code, masterId }: { code: string; masterId: string }, check: AbilityCheck) {
     const master = this.rooms.masterPrivateRoom(code);

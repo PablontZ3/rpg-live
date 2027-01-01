@@ -77,6 +77,20 @@ export class CheckService {
     return this.prisma.abilityCheck.update({ where: { id }, data: { isOpen: false }, include: withRolls });
   }
 
+  /** Quien se ha ido ya no va a tirar: deja de esperársele y, si solo faltaba él, la tirada se cierra. Devuelve las que cambian */
+  async releaseAbsent(campaignId: string) {
+    const members = await this.prisma.campaignMember.findMany({ where: { campaignId, kicked: false }, select: { characterId: true } });
+    const open = await this.prisma.abilityCheck.findMany({ where: { campaignId, isOpen: true }, include: withRolls });
+    const changed: Awaited<ReturnType<CheckService['close']>>[] = [];
+    for (const { id, characterIds, rolls } of open) {
+      const hasRolled = (characterId: string) => rolls.some((r) => r.characterId === characterId);
+      const left = characterIds.filter((c) => hasRolled(c) || members.some((m) => m.characterId === c));
+      if (left.length === characterIds.length) continue;
+      changed.push(await this.prisma.abilityCheck.update({ where: { id }, data: { characterIds: left, isOpen: !left.every(hasRolled) }, include: withRolls }));
+    }
+    return changed;
+  }
+
   /** Al entrar: a un jugador, las que siguen abiertas y le llegaron; al máster (sin `playerId`), todas y también las últimas */
   async recent(campaignId: string, playerId?: string) {
     const open = await this.prisma.abilityCheck.findMany({ where: { campaignId, isOpen: true, ...(playerId ? receivedBy(playerId) : {}) }, orderBy: { createdAt: 'desc' }, take: 20, include: withRolls });

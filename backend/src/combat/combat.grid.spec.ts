@@ -1,4 +1,4 @@
-import { Cell, cellFarthestFrom, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, manhattan, nearestFreeCell, pathTo, placeCombatants } from './combat.grid';
+import { Cell, cellFarthestFrom, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, manhattan, nearestFreeCell, pathTo, placeCombatants, roomFor } from './combat.grid';
 import { Ground, Terrain } from './combat.terrain';
 
 const free = { standing: [], fallen: [] };
@@ -138,5 +138,14 @@ describe('caminos con terreno', () => {
     const cells = Object.values(placeCombatants(['a', 'b', 'c'], ['x', 'y'], { a: at(1, 0) }, () => 0.5, on(Array(10).fill('!#.!!..~#!')).ground));
     expect(cells.every((c) => ['.', '~'].includes('!#.!!..~#!'[c.x]))).toBe(true);
     expect(cells[0].x).toBe(2); // donde la puso el máster hay un muro
+  });
+});
+
+describe('cuántos caben en el mapa', () => {
+  const wall: Terrain = { id: 'muro', symbol: '#', name: 'Muro', blocksMovement: true } as Terrain;
+
+  it('cuenta las casillas en las que puede haber alguien', () => {
+    expect(roomFor()).toBe(100);
+    expect(roomFor(new Ground(['.#.', '...'], [wall]))).toBe(5);
   });
 });

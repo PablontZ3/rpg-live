@@ -286,7 +286,10 @@ export class CharactersService implements OnApplicationBootstrap {
       this.prisma.campaignMember.deleteMany({ where: { characterId, kicked: false } }),
       this.prisma.character.delete({ where: { id: characterId } }),
     ]);
-    for (const { code } of campaigns) this.eventEmitter.emit('lobby.membershipEnded', new MembershipEndedEvent(code, ownerId));
+    for (const { code } of campaigns) {
+      this.eventEmitter.emit('lobby.membershipEnded', new MembershipEndedEvent(code, ownerId));
+      this.eventEmitter.emit('lobby.memberLeft', { campaignCode: code });
+    }
     return character;
   }
 

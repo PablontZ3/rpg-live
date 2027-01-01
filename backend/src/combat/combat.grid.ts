@@ -243,6 +243,12 @@ export function placeTeams(teams: string[][], manual: Record<string, Cell>, grou
   return result;
 }
 
+/** En cuántas casillas puede haber alguien */
+export function roomFor(ground?: Ground): number {
+  const { width, height } = ground ?? DEFAULT_SIZE;
+  return Array.from({ length: width * height }, (_, i) => ({ x: i % width, y: Math.floor(i / width) })).filter((cell) => !ground?.blocks(cell)).length;
+}
+
 /**
  * Coloca a los combatientes: respeta las posiciones manuales válidas y reparte
  * al resto en casillas libres (personajes en las tres columnas de la izquierda, enemigos en las tres de la derecha).
