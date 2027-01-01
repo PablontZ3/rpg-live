@@ -116,6 +116,7 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **Rendirse o huir** (`dm_enemy_leaves`): lo decide el máster y no se deshace. El enemigo cuenta como vencido (da XP; botín solo si se rinde), sale del mapa con `leftAs` y recupera su vida al acabar el combate
 - **Objetivos** (`Combat.objectives`, reglas en `combat.objectives.ts`): los pone el máster, y cada intento gasta la acción principal. Cumplirlos no acaba el combate
 - **Bandos**: `isPartySide` (`combat.sides.ts`). Las criaturas invocadas por un jugador son `EnemyInstance` con `isAlly`; las invocadas no dan XP y desaparecen al acabar el combate.
+- **Vida oculta** (`Campaign.hideEnemyHp`): los jugadores leen cómo está un enemigo (`lib/combat.ts:healthText`) y no su vida. Solo cambia la pantalla: el servidor la sigue mandando. En la del jugador, escribe la vida de un participante con `useHealthText`, nunca con `currentHp`
 - **Se puede atacar a cualquiera menos a uno mismo**, también a un aliado (`combat.sides.ts:canStrike`), y la pantalla pide confirmación (`FriendlyFireDialog`). Un aliado solo recibe si es el objetivo elegido: las áreas, la IA y los ataques de oportunidad siguen yendo contra el enemigo (`isFoe`)
 - **El objetivo se elige en un desplegable** (`TargetSelect`) o tocándolo en el mapa (`CombatGrid.onPick`), con el enemigo más cercano por defecto
 - **Una habilidad de área se enseña antes de usarla**: el botón dice el tamaño y a quién más alcanza, y `AreaPreviewDialog` ilumina las casillas y pide confirmar. `frontend/src/lib/combat.ts:alsoStruck` replica a quién golpea `resolveDamageSkill`: si cambia uno, cambia el otro. Las de `area: "all"` se usan sin ese paso
@@ -286,6 +287,9 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `ChatPanel` es el chat compartido por jugador y máster. En la pantalla del jugador, desde 1280 px de ancho va fijo a la derecha (`chatAside`) y deja de ser una pestaña, salvo que lo pliegue (`rpg_chat_folded`). `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
 - El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateEvents` y `hydrateChat` recuperan lo último (20 textos, 100 mensajes); `OlderButton` pide lo anterior por tandas (`common/history.ts`) hasta el principio, también con la campaña terminada
 
+- **Buscar y guardar la historia** (`StoryBook`, `lib/storyBook.ts`): pide todas las tandas del historial, así que cada uno ve solo lo que le llegó
+- **Notas** (`CampaignNotes`, `GET` y `PUT /campaigns/:id/notes`): un cuaderno por persona y campaña, que no lee nadie más. No lo lleves a `Campaign` ni a `CampaignMember`: sus datos los reciben todos. `useNotes` va en la página, no en la pestaña, para no perder lo escrito al cambiar
+
 ## Sistema de habilidades con puntos y mejoras progresivas
 
 Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con sistema de puntos para gestionar el progreso:
@@ -392,6 +396,8 @@ Un usuario con role `MASTER` puede crear campañas Y jugar personajes. Un usuari
   - `PointHistory` — En qué se gastaron los puntos de cada nivel
   - `Fold` y `SearchBox` — Sección plegable y buscador, para que una lista larga no llene la pantalla. Los objetos se agrupan con `lib/itemGroups.ts` y se busca con `lib/search.ts`
   - `ItemStatsLine` — Efectos reales de un objeto (`lib/itemStats.ts`)
+  - `TurnOrder` — Quién va después en el combate
+  - `StoryBook` y `NotesPanel` — La historia entera, para buscar o guardarla, y el cuaderno de notas
   - `PlaceSites` — Los sitios de una ciudad o un pueblo
   - `CraftingUse` — Para qué recetas sirve un objeto
   - `ItemComparisonLine` — Qué cambia frente a lo que se lleva puesto (`lib/itemComparison.ts`)
@@ -527,8 +533,8 @@ El wizard muestra un progress indicator y permite navegar hacia atrás. Cada raz
 
 ## Pantallas de la partida
 
-- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones, mundo (con el grupo colocado en el mapa o algo en la crónica) y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y el contenido de la pestaña pasan por delante de lo demás (`UP_FRONT`); en su turno, los botones van antes que lo que ha pasado (`LAST`). Allí las pestañas son una fila fija abajo, y `openTab` lleva hasta su contenido. **En el ordenador (desde `lg`), Mapa lleva al lado los botones de atacar y terminar el turno** (`skillsTab`, que es el mismo contenido de Habilidades), la narración pasa al final y el mapa se encoge para caber a lo alto (`CombatGrid`): se juega el turno entero sin cambiar de pestaña ni bajar; fuera del combate, Fabricar y, si el máster la abre, Tienda
-- **Máster** (`/master/[code]`), por pestañas (`TABS`): Historia (aventura preparada, narrativa, tiradas y misiones), Mundo, Combate y Grupo (descanso, premios, NPC y tienda). En pantallas anchas, jugadores, chat y dados van siempre a la derecha; en el móvil, en Grupo y en Chat y dados. Si el tutorial señala algo de otra pestaña, `TOUR_TABS` la abre. Las aventuras y las tiendas se eligen en un desplegable. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
+- **Jugador** (`/player/[code]`), por pestañas: personaje, inventario, habilidades, nivel, misiones, notas, mundo (con el grupo colocado en el mapa o algo en la crónica) y chat. En combate se añade Mapa y se abre sola, y en el móvil el turno, la vida y el contenido de la pestaña pasan por delante de lo demás (`UP_FRONT`); en su turno, los botones van antes que lo que ha pasado (`LAST`). Allí las pestañas son una fila fija abajo, y `openTab` lleva hasta su contenido. **En el ordenador (desde `lg`), Mapa lleva al lado los botones de atacar y terminar el turno** (`skillsTab`, que es el mismo contenido de Habilidades), la narración pasa al final y el mapa se encoge para caber a lo alto (`CombatGrid`): se juega el turno entero sin cambiar de pestaña ni bajar; fuera del combate, Fabricar y, si el máster la abre, Tienda
+- **Máster** (`/master/[code]`), por pestañas (`TABS`): Historia (aventura preparada, narrativa, tiradas, misiones y notas), Mundo, Combate y Grupo (descanso, premios, NPC y tienda). En pantallas anchas, jugadores, chat y dados van siempre a la derecha; en el móvil, en Grupo y en Chat y dados. Si el tutorial señala algo de otra pestaña, `TOUR_TABS` la abre. Las aventuras y las tiendas se eligen en un desplegable. Los catálogos de enemigos y objetos van en secciones plegables por categoría, con un botón de detalles
 - En combate, el máster tiene el mapa junto a los participantes; en el móvil lo despliega con "Ver Mapa"
 
 ## Migraciones

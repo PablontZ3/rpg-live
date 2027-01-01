@@ -267,6 +267,9 @@ export const api = {
     request(`/campaigns/${id}`, { method: 'PATCH', body: JSON.stringify(data) }, token),
   deleteCampaign: (id: string, token: string) =>
     request(`/campaigns/${id}`, { method: 'DELETE' }, token),
+  getNotes: (campaignId: string, token: string) => request<{ text: string }>(`/campaigns/${campaignId}/notes`, {}, token),
+  saveNotes: (campaignId: string, text: string, token: string) =>
+    request<{ text: string }>(`/campaigns/${campaignId}/notes`, { method: 'PUT', body: JSON.stringify({ text }) }, token),
   openCampaign: (id: string, token: string) => request(`/campaigns/${id}/open`, { method: 'POST' }, token),
   closeCampaign: (id: string, token: string) => request(`/campaigns/${id}/close`, { method: 'POST' }, token),
   startGame: (id: string, token: string) => request(`/campaigns/${id}/start`, { method: 'POST' }, token),
@@ -364,8 +367,8 @@ export const api = {
   /** Lo último hablado o narrado o, con `before`, lo que va justo antes de ese id */
   getChatHistory: (campaignId: string, token: string, before?: string) =>
     request<ChatMessage[]>(`/chat/${campaignId}/messages${before ? `?before=${before}` : ''}`, {}, token),
-  getEventHistory: (campaignId: string, token: string, before: string) =>
-    request<GameEvent[]>(`/narrative/${campaignId}/events?before=${before}`, {}, token),
+  getEventHistory: (campaignId: string, token: string, before?: string) =>
+    request<GameEvent[]>(`/narrative/${campaignId}/events${before ? `?before=${before}` : ''}`, {}, token),
   getDiceHistory: (campaignId: string, token: string) =>
     request<DiceRollResult[]>(`/dice/${campaignId}/rolls`, {}, token),
   createQuest: (campaignId: string, data: { title: string; description: string }, token: string) =>

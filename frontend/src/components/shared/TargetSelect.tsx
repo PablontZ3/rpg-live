@@ -1,6 +1,7 @@
 'use client';
 
-import { canSee, distanceBetween, sameSide, isStanding, participantEntity, participantName } from '@/lib/combat';
+import { canSee, distanceBetween, sameSide, isStanding, participantName } from '@/lib/combat';
+import { useHealthText } from '@/hooks/useHealthText';
 import { Ground } from '@/lib/terrain';
 import { CombatParticipant } from '@/lib/types';
 
@@ -22,13 +23,14 @@ interface TargetSelectProps {
 
 /** Desplegable para elegir a quién se dirige una acción de combate */
 export function TargetSelect({ actor, targets, value, ground, onChange }: TargetSelectProps) {
+  const healthOf = useHealthText();
   const groups = [
     { label: actor.team ? 'Rivales' : 'Enemigos', members: targets.filter((p) => !sameSide(actor, p)) },
     { label: 'Aliados', members: targets.filter((p) => sameSide(actor, p)) },
   ];
   function describe(p: CombatParticipant) {
     const distance = distanceBetween(actor, p);
-    const health = isStanding(p) ? `${participantEntity(p)?.currentHp} HP` : 'caído';
+    const health = isStanding(p) ? healthOf(p) : 'caído';
     return `${participantName(p)} · ${health} · a ${distance} ${distance === 1 ? 'casilla' : 'casillas'}${canSee(ground, actor, p) ? '' : ' · tras un muro'}`;
   }
   return (

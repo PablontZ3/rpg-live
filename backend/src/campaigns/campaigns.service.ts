@@ -138,6 +138,7 @@ export class CampaignsService {
 
     // Notificar a todos los clientes del lobby que la lista de campañas cambió
     this.eventEmitter.emit('lobby.campaignListUpdated', new CampaignListUpdatedEvent());
+    if (dto.hideEnemyHp !== undefined) this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: campaign.code });
 
     return withoutPassword(campaign);
   }

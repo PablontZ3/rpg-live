@@ -44,6 +44,7 @@ export class UpdateCampaignDto {
   @IsOptional() @IsBoolean() sharedWorld?: boolean;
   @IsOptional() @IsString() branchId?: string;
   @IsOptional() @IsString() @MaxLength(MAX_TEXT) location?: string;
+  @IsOptional() @IsBoolean() hideEnemyHp?: boolean;
 }
 
 export class JoinCampaignDto {

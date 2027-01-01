@@ -195,6 +195,7 @@ export interface Campaign {
   placesKey: string; // al cambiar, hay que volver a pedir los lugares de los másteres
   chronicleSize: number; // hazañas propias y noticias contadas
   branchId: string; // rama del mundo público en la que juega
+  hideEnemyHp: boolean; // los jugadores no ven la vida exacta de los enemigos
 }
 
 export type SubjectKind = 'person' | 'group' | 'place' | 'thing';

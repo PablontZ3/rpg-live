@@ -18,6 +18,10 @@ import { useCampaignRefresh } from '@/hooks/useCampaignRefresh';
 import { useChronicle } from '@/hooks/useChronicle';
 import { useCampaignSocket } from '@/hooks/useCampaignSocket';
 import { useSession } from '@/hooks/useSession';
+import { useNotes } from '@/hooks/useNotes';
+import { NotesPanel } from '@/components/shared/NotesPanel';
+import { StoryBook } from '@/components/shared/StoryBook';
+import { NextTurn, TurnOrder } from '@/components/shared/TurnOrder';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
 import { OlderButton } from '@/components/shared/OlderButton';
 import { UnreadBadge } from '@/components/shared/UnreadBadge';
@@ -97,7 +101,7 @@ const TABS = { historia: 'Historia', mundo: 'Mundo', combate: 'Combate', grupo: 
 type MasterTab = keyof typeof TABS;
 /** En qué pestaña está lo que señala el tutorial, para abrirla */
 const TOUR_TABS: Record<string, MasterTab> = {
-  'm-adventure': 'historia', 'm-narrative': 'historia', 'm-check': 'historia', 'm-quests': 'historia', 'm-world': 'mundo', 'm-chronicle': 'mundo',
+  'm-adventure': 'historia', 'm-narrative': 'historia', 'm-check': 'historia', 'm-quests': 'historia', 'm-notes': 'historia', 'm-world': 'mundo', 'm-chronicle': 'mundo',
   'm-encounter': 'combate', 'm-combat': 'combate',
   'm-players': 'grupo', 'm-group': 'grupo', 'm-npc': 'grupo', 'm-shop': 'grupo', chat: 'chat',
 };
@@ -183,6 +187,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   }, [code, token, refresh]);
 
   const { chronicle, error: chronicleError, reload: reloadChronicle } = useChronicle(campaign?.id, token, `${campaign?.sharedWorld} ${campaign?.branchId} ${campaign?.chronicleSize} ${campaign?.position?.text} ${tab === 'mundo'}`);
+  const notes = useNotes(campaign?.id, token);
   const places = usePlaces(campaign?.id, token, `${campaign?.placesKey} ${tab === 'mundo'}`);
 
   // Al acabar un combate cambian la experiencia, los niveles y los enemigos en pie
@@ -281,6 +286,11 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const changeStatus = (next: 'EXPLORATION' | 'PAUSED' | 'FINISHED') => {
     if (next === 'FINISHED' && !confirm('¿Terminar la campaña? Nadie más podrá unirse. Podrás reabrirla cuando quieras.')) return;
     run(() => api.setCampaignStatus(campaign.id, next, token!));
+  };
+  const hideEnemyHp = (hide: boolean) => {
+    const show = (value: boolean) => setCampaign((prev: any) => prev && { ...prev, hideEnemyHp: value });
+    show(hide); // ya marcada mientras contesta el servidor
+    run(() => api.updateCampaign(campaign.id, { hideEnemyHp: hide }, token!).catch((error) => { show(!hide); throw error; }));
   };
   const readmit = (userId: string) => run(() => api.readmitPlayer(campaign.id, userId, token!));
   const notices = (
@@ -472,6 +482,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
           <EventLog events={events} members={members} itemTemplates={itemTemplates} token={token} onResolve={resolveEventLive} onCancel={cancelEvent} onAddOption={addEventOption} onItemGranted={() => { refresh(token); notifyCampaignChanged(); }} />
         </fieldset>
         {/* Fuera del fieldset: una campaña terminada también se puede releer */}
+        {events.length > 0 && token && <StoryBook campaignId={campaign.id} campaignName={campaign.name} token={token} className="btn-secondary mt-3 px-3 py-1 text-sm" />}
         {socket.hasOlderEvents && <div className="mt-3"><OlderButton label="Ver lo narrado antes" onLoad={() => socket.loadOlderEvents(campaign.id)} /></div>}
       </section>
       <section data-tour="m-check" className={`panel p-4 ${inTab('historia')}`}>
@@ -493,6 +504,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <fieldset disabled={finished} className="contents">
           <QuestsPanel campaign={campaign} itemTemplates={itemTemplates} token={token} onChanged={() => { refresh(token); notifyCampaignChanged(); }} />
         </fieldset>
+      </section>
+      <section data-tour="m-notes" className={`panel p-4 ${inTab('historia')}`}>
+        <h2 className="text-parchment-300 mb-3">Tus notas</h2>
+        <NotesPanel notes={notes} hint="Secretos, nombres, lo que prometió un NPC, ideas para la próxima sesión…" />
       </section>
       {tab === 'mundo' && (
         <section data-tour="m-world" className="panel p-4">
@@ -603,6 +618,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         ) : (
           <p className="text-parchment-700 text-sm">Ningún combate en curso.</p>
         )}
+        <label data-tour="c-hide-hp" className="mt-3 flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-1" disabled={finished} checked={!!campaign.hideEnemyHp} onChange={(e) => hideEnemyHp(e.target.checked)} />
+          <span>Ocultar a los jugadores la vida exacta de los enemigos<span className="block text-xs text-parchment-700">Leen cómo están, como «con heridas graves». Tú la ves siempre.</span></span>
+        </label>
       </section>
       <section data-tour="m-group" className={`panel p-4 ${inTab('grupo')}`}>
         <h2 className="text-parchment-300">Acciones del grupo</h2>
@@ -1396,7 +1415,7 @@ function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, 
   return (
     <div className="space-y-3 text-sm">
       <div className="flex items-center justify-between">
-        <p className="text-parchment-500">Ronda {combatState.round} · Turno de {participantName(currentParticipant)}</p>
+        <p className="text-parchment-500">Ronda {combatState.round} · Turno de {participantName(currentParticipant)}<NextTurn combatState={combatState} /></p>
         <button
           data-tour="c-map"
           onClick={() => setShowMap(!showMap)}
@@ -1406,6 +1425,7 @@ function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, 
         </button>
       </div>
 
+      <TurnOrder combatState={combatState} />
       {combatState.pvp && <p className="text-gold-500">Entre jugadores: {describePvp(combatState.pvp)}.</p>}
       <CombatNow entries={combatLog} participants={combatState.participants} current={currentParticipant} replay={replay} onSkip={onSkipReplay} />
       {!replay && <OfflineTurnNotice current={currentParticipant} presence={presence} />}

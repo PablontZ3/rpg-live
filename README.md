@@ -162,6 +162,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Colocar al grupo en el mapa del mundo y hacerlo viajar
    - Apuntar hazañas en la crónica y contar las noticias de otras partidas
    - Narrar eventos y decisiones, que los jugadores votan (se conservan al recargar). Una decisión abierta admite más opciones y se puede cancelar
+   - Ocultar a los jugadores la vida exacta de los enemigos, que leen cómo están («con heridas graves»)
    - Separar al grupo en dos escenas y narrar a cada una
    - Hablar por el chat de la campaña, también como un NPC o un enemigo; los jugadores también pueden escribirle en privado
    - Dar recompensas (oro, XP, objetos) con catálogos por categoría
@@ -200,6 +201,8 @@ Gana el último en pie o el último equipo. No entran enemigos ni NPC.
 - **Curar fuera de combate**: en la pestaña de habilidades, con las que curan o reaniman
 - **Chat**: `/d20` tira un dado y `/3d8+2`, varios con suma. Cada uno elige si ve todas las tiradas, solo las hechas a mano o ninguna
 - **El máster está escribiendo**: los jugadores lo ven abajo, en cualquier pestaña, mientras prepara un mensaje o una narración para ellos
+- **Notas**: cada jugador y el máster tienen un cuaderno por campaña, que solo lee su dueño
+- **Buscar y guardar la historia**: debajo de la narración, con el chat si se quiere, en un archivo de texto
 - **Voz**: cada jugador puede escuchar lo que cuenta el máster y lo que dicen sus NPC, cada uno con su tono. Usa la voz del dispositivo o una descargable que funciona en el navegador
 - **Al recargar o volver de un corte** se recuperan el combate, el chat, las tiradas y la narración, y se avisa de lo que ha cambiado en el personaje
 
