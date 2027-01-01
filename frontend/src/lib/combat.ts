@@ -129,6 +129,20 @@ export const isOut = (p: CombatParticipant) => !!p.character && !isStanding(p) &
 /** Nadie más puede acabar en su casilla. Réplica de backend/src/combat/combat.sides.ts:holdsCell */
 export const holdsCell = (p: CombatParticipant) => isStanding(p) || (!!p.character && p.team == null && !isOut(p));
 
+/** A quién le va a llegar el turno, empezando por quien lo tiene. Los vencidos no salen; un personaje caído que aún tira para levantarse, sí */
+export function upcoming({ participants, turnIndex }: CombatState): { participant: CombatParticipant; nextRound: boolean }[] {
+  return participants
+    .map((_, i) => (turnIndex + i) % participants.length)
+    .map((at) => ({ participant: participants[at], nextRound: at < turnIndex }))
+    .filter(({ participant }, i) => i === 0 || holdsCell(participant));
+}
+
+/** Cómo está alguien, sin decir su vida */
+export function healthText(hp: number, maxHp: number): string {
+  const left = hp / Math.max(maxHp, hp, 1);
+  return left <= 0 ? 'fuera de combate' : left <= 0.25 ? 'a punto de caer' : left <= 0.5 ? 'con heridas graves' : left < 1 ? 'con heridas leves' : 'sin un rasguño';
+}
+
 /** Quién se lleva los golpes que le dirijan, si sigue en pie y a su lado */
 export function guardianOf(p: CombatParticipant, participants: CombatParticipant[]): CombatParticipant | undefined {
   return participants.find((g) => g.id === p.guardedById && isStanding(g) && distanceBetween(g, p) <= 1);

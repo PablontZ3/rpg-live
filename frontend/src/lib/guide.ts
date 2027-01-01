@@ -158,6 +158,7 @@ export const GUIDE: GuideChapter[] = [
           'Inventario: lo que llevas puesto y tu mochila.',
           'Habilidades: tu árbol y, en combate, tus ataques.',
           'Nivel: repartir puntos de atributo.',
+          'Notas: tu cuaderno de esta partida. Solo lo lees tú.',
           'Misiones y chat. En un monitor, el chat está siempre a la derecha; con «Pasar a pestaña» lo quitas de ahí.',
           'Un número junto a «nivel» o «habilidades» son los puntos que te quedan por gastar.',
           'Mapa: solo en combate. En el ordenador lleva al lado los botones de atacar y terminar el turno, así que juegas el turno entero sin salir de ahí.',
@@ -185,6 +186,7 @@ export const GUIDE: GuideChapter[] = [
         title: 'De quién es el turno',
         text: [
           'Al empezar, cada uno tira un dado de 20 y le suma su Velocidad. Ese es el orden durante todo el combate.',
+          'Encima del mapa sale quién va después: el primero, en dorado, es quien juega ahora. La raya separa esta ronda de la siguiente.',
           'Cuando te toca, suena un aviso, sale «¡Tu turno!» y cambia el título de la pestaña del navegador. Los navegadores no dejan que suene hasta que tocas la página una vez.',
         ],
       },
@@ -349,7 +351,15 @@ export const GUIDE: GuideChapter[] = [
     sections: [
       {
         title: 'La narración',
-        text: ['Lo que cuenta el máster sale en grande encima de las pestañas de los jugadores. Si plantea una decisión, toca la opción que prefieras: se ve qué ha votado cada uno y puedes cambiarla. El resultado lo marca el máster, que también puede añadir lo que se os ocurra o retirarla. Debajo puedes desplegar lo anterior y leer la historia desde el principio, también cuando la campaña ha terminado.'],
+        text: ['Lo que cuenta el máster sale en grande encima de las pestañas de los jugadores. Si plantea una decisión, toca la opción que prefieras: se ve qué ha votado cada uno y puedes cambiarla. El resultado lo marca el máster, que también puede añadir lo que se os ocurra o retirarla. Debajo puedes desplegar lo anterior y leer la historia desde el principio, también cuando la campaña ha terminado.']
+      },
+      {
+        title: 'Buscar en la historia y guardarla',
+        text: ['«Buscar o guardar la historia», debajo de la narración, la abre entera. Escribe un nombre o una frase para encontrar cuándo salió, marca «Incluir también el chat» si no sabes dónde se dijo, y con «Guardar en un archivo» te la llevas en un texto. Solo sale lo que te llegó a ti.'],
+      },
+      {
+        title: 'Tus notas',
+        text: ['Cada uno tiene un cuaderno en cada partida: los jugadores, en la pestaña «notas»; el máster, en «Historia». Se guarda solo y nadie más lo lee.'],
       },
       {
         title: 'La voz del máster',
@@ -460,7 +470,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Tu panel',
         list: [
-          'Historia: la aventura preparada, contar lo que pasa y plantear decisiones, pedir una tirada y las misiones.',
+          'Historia: la aventura preparada, contar lo que pasa y plantear decisiones, pedir una tirada, las misiones y tus notas.',
           'Mundo: dónde está el grupo, adónde viaja y la crónica.',
           'Combate: preparar un encuentro y dirigirlo, con el mapa. Se abre sola al empezar.',
           'Grupo: el descanso, lo que das a todos a la vez, separar al grupo, los NPC y la tienda.',
@@ -551,6 +561,7 @@ export const GUIDE: GuideChapter[] = [
           'El mapa se prepara antes de empezar. Para algo de la historia, como que se hunda un puente o suba la lava, está «Suceso que cambia el terreno», debajo del mapa: escribes qué ocurre, pintas el cambio y pulsas «Que ocurra». A los jugadores les sale un aviso con las casillas que cambian.',
           '«Se rinde» y «Huye» sacan a un enemigo del combate. Cuenta como vencido y da su experiencia; si huye, se lleva su botín. Sigue vivo en la campaña y no se puede deshacer.',
           '«Añadir un objetivo» pone algo que conseguir: cuántas veces, con qué tirada y junto a qué casilla. Cumplirlo no acaba el combate; si quieres que acabe, haz que los enemigos huyan.',
+          'Con «Ocultar a los jugadores la vida exacta de los enemigos», en vez de la cifra leen cómo están: «con heridas leves», «a punto de caer»… Tú la ves siempre. El daño de cada golpe sigue saliendo en el registro.',
           'Si alguien llega tarde, sale un botón para meterlo.',
           '«Forzar avance de turno» pasa al siguiente si alguien se ha quedado parado.',
           '«Finalizar combate» lo corta: nadie gana y no hay experiencia.',

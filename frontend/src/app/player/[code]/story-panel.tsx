@@ -3,11 +3,15 @@
 import { useState } from 'react';
 import { canInstall, useVoice } from '@/hooks/useVoice';
 import { VoiceControls } from '@/components/shared/VoiceButton';
+import { StoryBook } from '@/components/shared/StoryBook';
 import { OlderButton } from '@/components/shared/OlderButton';
 import { isPendingDecision, optionLabel, votersOf } from '@/lib/votes';
 import { CampaignMember, GameEvent } from '@/lib/types';
 
 interface StoryPanelProps {
+  campaignId: string;
+  campaignName: string;
+  token: string;
   events: GameEvent[];
   members: CampaignMember[];
   userId: string;
@@ -18,7 +22,7 @@ interface StoryPanelProps {
 }
 
 /** Lo que narra el máster: el último evento siempre a la vista y los anteriores plegados. */
-export function StoryPanel({ events, members, userId, className = '', onVote, onLoadOlder }: StoryPanelProps) {
+export function StoryPanel({ campaignId, campaignName, token, events, members, userId, className = '', onVote, onLoadOlder }: StoryPanelProps) {
   const [showAll, setShowAll] = useState(false);
   const { on, engine, speaking, paused, toggle, sample, showSettings } = useVoice();
   if (events.length === 0) return null;
@@ -36,6 +40,7 @@ export function StoryPanel({ events, members, userId, className = '', onVote, on
             {showAll ? '▼ Ver solo lo último' : onLoadOlder ? '▶ Ver toda la historia' : `▶ Ver lo anterior (${events.length - 1})`}
           </button>
         )}
+        <StoryBook campaignId={campaignId} campaignName={campaignName} token={token} className="hover:text-parchment-300" />
         <VoiceControls className="hover:text-parchment-300" />
         {!speaking && !paused && <button onClick={() => sample({ text: events[0].text })} className="hover:text-parchment-300">🔊 Escuchar lo último</button>}
         {!on && <button onClick={toggle} className="text-gold-500 hover:text-parchment-300">Leérmelo siempre</button>}
