@@ -15,6 +15,6 @@ export class NotesController {
 
   @Put()
   save(@Req() req, @Param('id') id: string, @Body() dto: SaveNotesDto) {
-    return this.notes.save(id, req.user.sub, dto.text);
+    return this.notes.save(id, req.user.sub, dto.text, dto.before);
   }
 }

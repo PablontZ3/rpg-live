@@ -928,7 +928,7 @@ function CreateCharacterModal({ token, onClose, onCreated }: any) {
                 <span className="text-parchment-300">{faiths.find((f) => f.id === style.faithId)?.name ?? 'Sin decidir'}</span>
               </div>
               {start && (
-                <div className="border-t border-stone-700 mt-3 pt-3">
+                <div className="border-t border-stone-700 mt-3 pt-3 space-y-3">
                   <EdgeSummary character={{ backgroundId, traitIds: style.traitIds }} />
                   <StartingSummary start={start} resourceName={selectedClass?.resourceName ?? 'Recurso'} items={items} />
                 </div>

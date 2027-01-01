@@ -28,8 +28,8 @@ import { CheerControls } from '@/components/shared/CheerControls';
 import { CombatObjectives } from '@/components/shared/CombatObjectives';
 import { isInAudience, otherScene } from '@/lib/scenes';
 import { StoryPanel } from './story-panel';
-import { ProficiencySheet } from '@/components/shared/Proficiencies';
-import { missingTraits } from '@/lib/proficiencies';
+import { EdgeList, ProficiencySheet } from '@/components/shared/Proficiencies';
+import { EdgeSource, missingTraits } from '@/lib/proficiencies';
 import { useCustomization } from '@/lib/customization';
 import { CharacterBio, CharacterTitle } from '@/components/shared/CharacterBio';
 import { ParticipantIcon, sideColor } from '@/components/shared/ParticipantIcon';
@@ -588,7 +588,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       <CampaignStatusNotice status={campaign.status} className="mx-4 mb-4" />
       <AbsentNotice campaign={campaign} presence={presence} className="mx-4 mb-4" />
 
-      <div className={front}><CheckNotice checks={socket.checks} character={character} combatId={myParticipant && combatState?.id} error={socket.checkError} onClearError={socket.clearCheckError} onRoll={(checkId) => socket.sendCheck('roll_check', { checkId })} /></div>
+      <CheckNotice className={front} checks={socket.checks} character={character} combatId={myParticipant && combatState?.id} error={socket.checkError} onClearError={socket.clearCheckError} onRoll={(checkId) => socket.sendCheck('roll_check', { checkId })} />
 
       <div className="contents lg:mx-4 lg:mb-4 lg:grid lg:grid-cols-3 lg:gap-3">
         <div data-tour="vitals" className={`mx-4 mb-4 grid grid-cols-2 gap-3 lg:m-0 lg:col-span-2 ${front}`}>
@@ -1000,7 +1000,7 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
   );
 }
 
-function StatsTab({ character, fullStats, background }: { character: Character; background?: { name: string; description?: string }; fullStats: { base: any; bonus: any; effective: any; critChance?: number; movement?: number; isBurdened?: boolean } | null }) {
+function StatsTab({ character, fullStats, background }: { character: Character; background?: EdgeSource & { description?: string }; fullStats: { base: any; bonus: any; effective: any; critChance?: number; movement?: number; isBurdened?: boolean } | null }) {
   const rows: [string, keyof typeof character][] = [
     ['FUE', 'str'], ['DES', 'dex'], ['CON', 'con'],
     ['INT', 'int'], ['SAB', 'wis'], ['CAR', 'cha'], ['VEL', 'spd'],
@@ -1012,7 +1012,7 @@ function StatsTab({ character, fullStats, background }: { character: Character; 
     <div className="space-y-4">
       {missing && <p className="text-sm text-gold-500 border border-gold-600 rounded-sm p-2">A {character.name} le falta elegir {missing}. Dan ventaja o desventaja en las tiradas: se eligen en el lobby, en «Personalizar».</p>}
       <CharacterBio character={character} />
-      {background && <p className="text-sm text-parchment-500"><span className="text-gold-500">{background.name}.</span> {background.description}</p>}
+      {background && <p className="text-sm text-parchment-500"><span className="text-gold-500">{background.name}.</span> {background.description} <EdgeList source={background} /></p>}
       <div data-tour="stats" className="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-4 font-mono">
         {rows.map(([label, key]) => {
           const base = fullStats?.base?.[key] ?? (character as any)[key];
