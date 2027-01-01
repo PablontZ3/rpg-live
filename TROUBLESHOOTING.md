@@ -127,7 +127,7 @@ Lo que hiciste no llegó, y no se enviará solo al volver la conexión. Espera a
 
 ### El combate parece parado
 
-Le toca a alguien que no está conectado. Al minuto pasa su turno solo, si hay otro jugador en pie y conectado. El máster puede pasarlo antes desde su panel.
+Le toca a alguien que no está conectado. Al minuto pasa su turno solo, si hay otro jugador en pie y conectado; si entra y sale sin parar, el minuto es la suma de sus cortes. El máster puede pasarlo antes desde su panel.
 
 ### No me deja hacer algo en la tienda, repartir atributos o cambiar de equipo
 

@@ -16,6 +16,12 @@ export class RoomService implements OnModuleInit {
    * servidor, quien ya faltaba sigue faltando.
    */
   private readonly leftAt = new Map<string, number>();
+  /**
+   * Cuánto suman los cortes seguidos de cada uno y cuándo volvió del último:
+   * entrando y saliendo sin parar no se retiene el turno. Se olvidan al aguantar
+   * conectado `ABSENT_AFTER_MS`, o al gastarlo: entonces ya ha perdido el turno.
+   */
+  private readonly cuts = new Map<string, { away: number; backAt: number }>();
   /** Tras arrancar el servidor, quien estaba conectado tarda un poco en volver: no cuenta aún como ausente */
   private attachedAt = 0;
   /** Lo que queda por guardar, en orden: irse y volver muy seguido no debe acabar como ausente */
@@ -102,12 +108,20 @@ export class RoomService implements OnModuleInit {
 
   markLeft(code: string, userId: string) {
     const now = new Date();
-    this.leftAt.set(`${code}:${userId}`, now.getTime());
+    const key = `${code}:${userId}`;
+    if (now.getTime() - (this.cuts.get(key)?.backAt ?? 0) >= ABSENT_AFTER_MS) this.cuts.delete(key);
+    this.leftAt.set(key, now.getTime());
     this.saveLeftAt(code, userId, now);
   }
 
   markReturned(code: string, userId: string) {
-    this.leftAt.delete(`${code}:${userId}`);
+    const key = `${code}:${userId}`;
+    const left = this.leftAt.get(key);
+    if (left !== undefined) {
+      const away = (this.cuts.get(key)?.away ?? 0) + Date.now() - left;
+      this.cuts.set(key, { away: away < ABSENT_AFTER_MS ? away : 0, backAt: Date.now() });
+    }
+    this.leftAt.delete(key);
     this.saveLeftAt(code, userId, null);
   }
 
@@ -121,6 +135,17 @@ export class RoomService implements OnModuleInit {
   isPresent(code: string, userId: string): boolean {
     if (!this.server) return true; // sin sockets (scripts y pruebas) no se puede saber
     return this.isConnected(code, userId) || Date.now() - (this.leftAt.get(`${code}:${userId}`) ?? this.attachedAt) < ABSENT_AFTER_MS;
+  }
+
+  /** Cuánto se le guarda aún el turno a quien se ha ido, contando también sus cortes anteriores */
+  turnGrace(code: string, userId: string): number {
+    const key = `${code}:${userId}`;
+    return ABSENT_AFTER_MS - (this.cuts.get(key)?.away ?? 0) - (Date.now() - (this.leftAt.get(key) ?? this.attachedAt));
+  }
+
+  /** Como `isPresent`, pero los cortes seguidos se suman: solo para decidir si se le espera en su turno */
+  keepsTurn(code: string, userId: string): boolean {
+    return !this.server || this.isConnected(code, userId) || this.turnGrace(code, userId) > 0;
   }
 
   /** A una sola persona, en todas las pestañas que tenga abiertas en esa partida */

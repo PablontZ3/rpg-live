@@ -7,8 +7,8 @@ export function OfflineTurnNotice({ current, presence, masterId }: { current?: C
   return (
     <p role="status" className="text-sm text-gold-500 bg-gold-500/10 border border-gold-500 rounded-sm px-3 py-2">
       {current?.npc
-        ? `${participantName(current)} lo lleva el máster, que no tiene conexión. Si no vuelve en un minuto, actuará por su cuenta.`
-        : `${participantName(current)} no tiene conexión. Si no vuelve en un minuto, su turno pasará solo.`}
+        ? `${participantName(current)} lo lleva el máster, que no tiene conexión. Si no vuelve en un minuto (menos, si se está cortando a menudo), actuará por su cuenta.`
+        : `${participantName(current)} no tiene conexión. Si no vuelve en un minuto (menos, si se está cortando a menudo), su turno pasará solo.`}
     </p>
   );
 }

@@ -26,8 +26,8 @@ export interface TurnStep {
   board: Record<string, { hp: number; x: number | null; y: number | null }>;
 }
 type Campaign = { code: string; masterId: string };
-/** Quién está delante: el máster, y los participantes cuyo jugador lo está */
-type Table = { master: boolean; players: Set<string> };
+/** Quién está delante: el máster, y los participantes cuyo jugador lo está. `keepsTurn`: a quién se le espera todavía en su turno */
+type Table = { master: boolean; players: Set<string>; keepsTurn: (p: Fighter) => boolean };
 
 @Injectable()
 export class CombatTurnService {
@@ -208,8 +208,9 @@ export class CombatTurnService {
   /** Quién sigue en la partida, contando el margen de un corte breve */
   private whoIsHere(combat: Turns, { code, masterId }: Campaign): Table {
     return {
-      master: this.rooms.isPresent(code, masterId),
+      master: this.rooms.keepsTurn(code, masterId),
       players: new Set(combat.participants.filter((p) => p.character && this.rooms.isPresent(code, p.character.ownerId)).map((p) => p.id)),
+      keepsTurn: (p) => this.rooms.keepsTurn(code, p.character!.ownerId),
     };
   }
 
@@ -227,7 +228,7 @@ export class CombatTurnService {
 
   /** Un ausente no bloquea a los demás; pero si no queda nadie más en pie y conectado, se le espera */
   private shouldSkipAbsent(combat: Turns, current: Fighter, table: Table): boolean {
-    return !!current.character && !table.players.has(current.id) && this.isSomeoneWaiting(combat, current, table);
+    return !!current.character && !table.keepsTurn(current) && this.isSomeoneWaiting(combat, current, table);
   }
 
   private notice(text: string): StatusEffectTick {

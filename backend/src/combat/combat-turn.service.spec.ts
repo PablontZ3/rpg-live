@@ -4,7 +4,7 @@ const hero = (id: string, currentHp = 10) => ({ id, characterId: id, character: 
 const goblin = (usedMainAction = false, currentHp = 5) => ({ id: 'goblin', enemyId: 'goblin', enemy: { id: 'goblin', enemyId: 'goblin', displayName: 'Goblin', currentHp, isAlive: currentHp > 0, statusEffects: [] }, isAlly: false, summonTurnsLeft: null, usedMainAction });
 const guard = () => ({ id: 'guard', npcId: 'guard', npc: { id: 'guard', name: 'Garrick', controlledByMaster: true, currentHp: 10, statusEffects: [] }, maxHp: 10, isAlly: true, summonTurnsLeft: null, usedMainAction: false });
 
-function build(participants: any[], { turnStarted = true, away = [] as string[] } = {}) {
+function build(participants: any[], { turnStarted = true, away = [] as string[], flapping = [] as string[] } = {}) {
   const combat = { id: 'combat', campaignId: 'c', status: 'ACTIVE', round: 1, turnIndex: 0, turnStarted, participants };
   const prisma = {
     campaign: { findUniqueOrThrow: jest.fn().mockResolvedValue({ code: 'SALA', masterId: 'master' }) },
@@ -20,7 +20,8 @@ function build(participants: any[], { turnStarted = true, away = [] as string[] 
   const ai = { resolveEnemyTurn: jest.fn().mockResolvedValue({ actorName: 'Goblin' }), resolveNpcTurn: jest.fn().mockResolvedValue({ actorName: 'Garrick' }) };
   const content = { findById: () => ({ hp: 5, speed: 10 }) };
   const characters = { equippedEffects: () => ({ stats: { spd: 10 }, regeneration: 0 }), maxVitals: () => ({ hp: 10, mp: 10 }) };
-  const rooms = { isPresent: (_code: string, userId: string) => !away.includes(userId) };
+  const isPresent = (_code: string, userId: string) => !away.includes(userId);
+  const rooms = { isPresent, keepsTurn: (code: string, userId: string) => isPresent(code, userId) && !flapping.includes(userId) };
   const service = new CombatTurnService(prisma as any, lifecycle as any, statusEffects as any, ai as any, content as any, characters as any, rooms as any);
   return { service, combat, lifecycle, statusEffects, ai };
 }
@@ -73,6 +74,20 @@ describe('retomar un combate que se quedó a medias', () => {
 
   it('el turno normal de quien está delante no se toca', async () => {
     const { service } = build([hero('Ana'), goblin()]);
+    await expect(service.passBlockedTurn('combat')).resolves.toBeNull();
+  });
+});
+
+describe('quien se corta una y otra vez', () => {
+  it('pierde el turno si otro espera, aunque aún cuente como presente', async () => {
+    const { service, combat } = build([hero('Ana'), hero('Leo'), goblin()], { flapping: ['Ana'] });
+    const state = await service.passBlockedTurn('combat');
+    expect(combat.turnIndex).toBe(1);
+    expect(state?.statusLog[0]).toMatchObject({ text: 'Ana no tiene conexión: pasa su turno.' });
+  });
+
+  it('sin nadie más que espere, se le espera', async () => {
+    const { service } = build([hero('Ana'), goblin()], { flapping: ['Ana'] });
     await expect(service.passBlockedTurn('combat')).resolves.toBeNull();
   });
 });

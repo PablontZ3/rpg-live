@@ -131,6 +131,7 @@ export const GUIDE: GuideChapter[] = [
         title: 'Si se te va la conexión',
         text: [
           'Tienes un minuto para volver sin perder nada. Después, tu turno pasa solo si hay otro jugador esperando, y no recibes la experiencia de los combates ni las recompensas de las misiones que terminen mientras faltas.',
+          'Si te cortas varias veces seguidas, ese minuto es la suma de todos los cortes; vuelve a estar entero cuando aguantas un minuto conectado. Y si al ganar un combate no queda ningún jugador conectado, la experiencia es para todos los que luchabais: la tendrás al volver.',
           'Al volver recuperas tu sitio, y te contamos qué ha cambiado en tu personaje.',
         ],
       },
@@ -278,7 +279,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Cómo termina',
         text: [
-          'Ganáis cuando caen, se rinden o huyen todos los enemigos. La experiencia se reparte entre los que están conectados, también los caídos, y el máster reparte el botín.',
+          'Ganáis cuando caen, se rinden o huyen todos los enemigos. La experiencia se reparte entre los que están conectados, también los caídos (o entre todos, si no queda nadie conectado), y el máster reparte el botín.',
           'Si llegas con el combate empezado, el máster puede meterte.',
         ],
       },
@@ -637,7 +638,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'El combate está parado',
-        text: ['Arriba pone de quién es el turno. Si esa persona se ha ido, pasa solo al cabo de un minuto si hay otro jugador esperando. El máster también puede forzarlo.'],
+        text: ['Arriba pone de quién es el turno. Si esa persona se ha ido, pasa solo al cabo de un minuto si hay otro jugador esperando, también si entra y sale sin parar. El máster también puede forzarlo.'],
       },
       {
         title: 'No suena cuando me toca',

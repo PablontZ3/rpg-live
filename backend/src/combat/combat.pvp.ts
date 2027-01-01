@@ -55,14 +55,14 @@ export function assignTeams(setup: PvpSetup, characterIds: string[]): Record<str
 export const endsAtFirstBlood = (pvp: unknown) => !!(pvp as PvpRules | null)?.firstBlood;
 
 /** Cómo acabó, redactado para el aviso final. `winner` es null si no gana nadie. A primera sangre pueden ganar varios equipos */
-export function pvpSummary(rules: PvpRules, winner: { teams: number[]; names: string[] } | null, rewarded: string[], absent: string[]): string {
+export function pvpSummary(rules: PvpRules, winner: { teams: number[]; names: string[] } | null, rewarded: string[], absent: string[], kept = false): string {
   const names = new Intl.ListFormat('es', { type: 'conjunction' });
   const result = !winner
     ? rules.firstBlood ? 'Todos están heridos: empate.' : 'Nadie queda en pie: empate.'
     : rules.mode === 'teams'
       ? `${winner.teams.length > 1 ? 'Ganan los equipos' : 'Gana el equipo'} ${names.format(winner.teams.map(String))}: ${names.format(winner.names)}.`
       : `${winner.names.length > 1 ? 'Ganan' : 'Gana'} ${names.format(winner.names)}.`;
-  return [rules.firstBlood ? 'Primera sangre.' : '', result, winner ? rewardSummary(rules.xpPrize, rewarded, absent) : '', recoverySummary(rules)].filter(Boolean).join(' ');
+  return [rules.firstBlood ? 'Primera sangre.' : '', result, winner ? rewardSummary(rules.xpPrize, rewarded, absent, kept) : '', recoverySummary(rules)].filter(Boolean).join(' ');
 }
 
 export function recoverySummary(rules: PvpRules): string {
