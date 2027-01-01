@@ -43,6 +43,10 @@ import { CraftingUse } from '@/components/shared/CraftingUse';
 import { BURDEN_TEXT, heavyWarning } from '@/lib/itemComparison';
 import { useCatalog } from '@/hooks/useCatalog';
 import { ItemStatsLine } from '@/components/shared/ItemStatsLine';
+import { HideEnemyHp, useHealthText } from '@/hooks/useHealthText';
+import { useNotes } from '@/hooks/useNotes';
+import { NotesPanel } from '@/components/shared/NotesPanel';
+import { NextTurn, TurnOrder } from '@/components/shared/TurnOrder';
 import { useTurnAlert } from '@/hooks/useTurnAlert';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { PointsBadge, UnreadBadge } from '@/components/shared/UnreadBadge';
@@ -93,7 +97,7 @@ const SkillTree = dynamic(() => import('@/components/shared/SkillTree').then(mod
   ssr: false,
 });
 
-type Tab = 'personaje' | 'inventario' | 'tienda' | 'fabricar' | 'habilidades' | 'nivel' | 'misiones' | 'chat' | 'mapa' | 'mundo';
+type Tab = 'personaje' | 'inventario' | 'tienda' | 'fabricar' | 'habilidades' | 'nivel' | 'misiones' | 'chat' | 'mapa' | 'mundo' | 'notas';
 
 /**
  * Interfaz de Jugador (/player/[code])
@@ -394,6 +398,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
   // Lo que el máster tiene abierto ahora; en combate no se comercia ni se fabrica
   const openShop = useOpenShop(campaign, token);
+  const notes = useNotes(campaign.id, token);
   const places = usePlaces(tab === 'mundo' ? campaign.id : undefined, token, campaign.placesKey);
   const canTrade = !combatState && (campaign.status === 'EXPLORATION' || fightElsewhere);
   const shopElsewhere = !isInAudience(campaign.members, ownScene, campaign.shopAudience);
@@ -406,6 +411,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
     'nivel', 'misiones',
     // Peleando no: ya hay un mapa, y las pestañas no caben
     ...((campaign.position || campaign.chronicleSize > 0) && !combatState ? ['mundo' as const] : []),
+    'notas',
     ...(chatAside ? [] : ['chat' as const]),
   ];
 
@@ -530,6 +536,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
   );
 
   return (
+    <HideEnemyHp.Provider value={!!campaign.hideEnemyHp}>
     <main className={`min-h-screen flex flex-col max-sm:pb-14 ${chatAside ? 'pr-80 2xl:pr-[26rem]' : ''}`}>
       {chatAside && (
         <aside aria-label="Chat" className="fixed inset-y-0 right-0 z-10 w-80 2xl:w-[26rem] flex flex-col p-4 bg-stone-900 border-l border-stone-700">
@@ -639,7 +646,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
       {/* Luchando en el ordenador va al final, para que el mapa y los botones quepan sin bajar */}
       {myParticipant && lastEvent && <a href="#historia" className="hidden lg:block mx-4 mb-3 truncate text-sm text-gold-500">📜 {lastEvent.text}</a>}
-      <StoryPanel className={myParticipant ? 'lg:order-last' : ''} events={events} members={campaign.members} userId={decodeUserId(token)!} onVote={campaign.status === 'FINISHED' ? undefined : socket.voteEvent} onLoadOlder={socket.hasOlderEvents ? () => socket.loadOlderEvents(campaign.id) : undefined} />
+      <StoryPanel campaignId={campaign.id} campaignName={campaign.name} token={token} className={myParticipant ? 'lg:order-last' : ''} events={events} members={campaign.members} userId={decodeUserId(token)!} onVote={campaign.status === 'FINISHED' ? undefined : socket.voteEvent} onLoadOlder={socket.hasOlderEvents ? () => socket.loadOlderEvents(campaign.id) : undefined} />
 
       {/* En el móvil, en una fila fija abajo que se desliza: arriba quedaban lejos del pulgar y ocupaban tres */}
       <nav ref={tabBar} data-tour="player-tabs" aria-label="Secciones" className="mx-4 flex gap-1 border-b border-stone-700 text-sm font-mono flex-wrap max-sm:fixed max-sm:bottom-0 max-sm:inset-x-0 max-sm:z-30 max-sm:mx-0 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:bg-stone-950 max-sm:border-b-0 max-sm:border-t max-sm:pb-[env(safe-area-inset-bottom)]">
@@ -690,6 +697,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         {tab === 'fabricar' && canTrade && <CraftingPanel campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
         {tab === 'habilidades' && skillsTab}
         {tab === 'nivel' && <LevelPanel character={character} inCombat={!!myParticipant} token={token} onChanged={onCharacterChanged} />}
+        {tab === 'notas' && <NotesPanel notes={notes} hint="Nombres, pistas, deudas, planes… Lo que no quieras olvidar de esta partida." />}
         {tab === 'misiones' && (
           <QuestsTab quests={campaign.quests ?? []} itemTemplates={itemTemplates} />
         )}
@@ -715,6 +723,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         )}
       </div>
     </main>
+    </HideEnemyHp.Provider>
   );
 }
 
@@ -1104,6 +1113,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
   const previewSkill = learnedSkills.find((s: any) => s.id === areaPreview?.skillId);
   const previewTarget = targets.find((p) => p.id === areaPreview?.targetId && isStanding(p)); // si cae mientras lo piensa, se cierra
 
+  const healthOf = useHealthText();
   const guardian = guardianOf(myParticipant, combatState.participants);
   const isMate = !!target && sameSide(myParticipant, target);
 
@@ -1182,7 +1192,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
             <div className={`border rounded-sm p-3 space-y-3 ${isMate ? 'border-arcane-600' : 'border-stone-700'}`}>
               <p className="text-sm text-parchment-300">
                 <ParticipantIcon participant={target} className={`inline w-6 h-6 mr-2 align-text-bottom ${sideColor(target)}`} />
-                {participantName(target)}{isOffline(target, presence) && ' (sin conexión)'} ({participantEntity(target)?.currentHp} HP)
+                {participantName(target)}{isOffline(target, presence) && ' (sin conexión)'} ({healthOf(target)})
                 <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}{!canSee(ground, myParticipant, target) && ', con un muro en medio'}</span>
                 <StatusList statuses={target.statuses} />
               </p>
@@ -1297,9 +1307,11 @@ function MapTab({ isMyTurn, combatState, characterId, presence, masterId, acting
         <p className="text-sm text-parchment-500">
           Ronda {combatState.round} · Turno de{' '}
           <span className="text-gold-500">{participantName(currentParticipant)}</span>{isOffline(currentParticipant, presence, masterId) && ' (sin conexión)'}
+          <NextTurn combatState={combatState} ownParticipantId={myParticipant?.id} />
         </p>
+        <TurnOrder combatState={combatState} ownParticipantId={myParticipant?.id} />
         {myParticipant && (
-          <p className="text-xs text-parchment-700">
+          <p className="lg:hidden text-xs text-parchment-700">
             Tu posición: ({myParticipant.posX}, {myParticipant.posY}) · Movimiento: {myParticipant.movementLeft}
           </p>
         )}

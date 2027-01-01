@@ -5,6 +5,7 @@
  */
 import { mapNames, participantEntity, participantName, sameSide } from '@/lib/combat';
 import { ParticipantIcon } from './ParticipantIcon';
+import { useHealthText } from '@/hooks/useHealthText';
 import { teamStyle } from '@/lib/teams';
 import { cellKey } from '@/lib/grid';
 import { Ground, describeTerrain } from '@/lib/terrain';
@@ -37,6 +38,7 @@ interface CombatGridProps {
 
 export function CombatGrid({ participants, currentTurnParticipantId, ownParticipantId, reachable, onCellClick, target, onPick, onPaint, objectives, changes, area, marked, ground }: CombatGridProps) {
   const { width, height } = ground ?? { width: 10, height: 10 };
+  const healthOf = useHealthText();
   const isWide = width > 10; // en el móvil, las casillas quedan pequeñas para el nombre: se deja solo el dibujo
   const own = participants.find((p) => p.id === ownParticipantId);
   const shortNames = mapNames(participants.map(participantName));
@@ -110,7 +112,7 @@ export function CombatGrid({ participants, currentTurnParticipantId, ownParticip
               } ${isPickable ? 'cursor-pointer' : ''} ${participant && participant.id === target ? 'ring-2 ring-parchment-300' : ''} ${onPaint ? 'cursor-crosshair select-none hover:border-gold-500' : ''} ${marked?.has(cellKey(x, y)) ? 'ring-2 ring-gold-500' : ''} ${isWide && participant && participant.id === ownParticipantId ? 'max-sm:ring-1 max-sm:ring-parchment-100' : ''} ${isStruck ? 'ring-2 ring-gold-500 !bg-ember-600/50' : ''}`}
               title={
                 participant
-                  ? `${name} (${entity?.currentHp} HP) en (${x}, ${y})`
+                  ? `${name} (${healthOf(participant)}) en (${x}, ${y})`
                   : `${objective ? `${objective.name} · ` : ''}${terrain ? `${terrain.name}: ${describeTerrain(terrain).join('; ')} · ` : ''}(${x}, ${y})`
               }
             >

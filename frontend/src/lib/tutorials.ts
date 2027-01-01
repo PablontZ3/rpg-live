@@ -118,6 +118,13 @@ const TUTORIALS = {
       { title: 'Hay que estar', text: 'La recompensa solo la recibe quien está conectado al completarla, o se ha ido hace menos de un minuto.' },
     ],
   },
+  notas: {
+    name: 'Tus notas',
+    chapter: 'historia',
+    steps: [
+      { target: 'notes', title: 'Tu cuaderno', text: 'Apunta nombres, pistas o planes de esta partida. Se guarda solo, y nadie más lo lee, tampoco el máster.' },
+    ],
+  },
   mundo: {
     name: 'El mapa del mundo',
     chapter: 'historia',
@@ -159,6 +166,7 @@ const TUTORIALS = {
     chapter: 'combate',
     steps: [
       { target: 'combat-grid', title: 'Dónde está cada uno', text: 'Borde dorado: a quién le toca. Tu nombre va subrayado. En rojo y con ▲, los enemigos; en gris y con ✕, los caídos. Un ⚑ es un objetivo.' },
+      { target: 'turn-order', title: 'Quién va después', text: 'El primero, en dorado, es quien juega ahora, y los demás van detrás en su orden. La raya separa la ronda siguiente.' },
       { target: 'combat-grid', title: 'Muévete', text: 'En tu turno, toca una casilla iluminada. Puedes hacerlo en varias veces mientras te quede movimiento. En diagonal son 2 casillas.' },
       { target: 'combat-grid', title: 'Mira el terreno', text: 'Si hay muros, agua o lava, debajo del mapa pone qué hace cada uno. Los muros también paran las flechas y los hechizos. Antes de pisar lava te preguntamos.' },
       { title: 'Cuidado al alejarte', text: 'Si te apartas de un enemigo que tienes al lado, te pega gratis. Te lo preguntamos antes.' },
@@ -197,6 +205,7 @@ const TUTORIALS = {
       { target: 'm-narrative', title: 'Narrativa', text: 'Cuenta lo que ocurre o plantea una decisión con opciones. Los jugadores votan y tú decides. Mientras esté abierta, puedes añadirle opciones o cancelarla.' },
       { target: 'm-check', title: 'Pedir una tirada', text: '¿Consiguen abrir la puerta? Elige atributo, dificultad y quién tira. Puedes esconder la dificultad, o que solo vean la tirada quienes la hacen.' },
       { target: 'm-quests', title: 'Misiones', text: 'Apunta los objetivos y su recompensa. Se entrega al completarlas, a quien esté conectado.' },
+      { target: 'm-notes', title: 'Tus notas', text: 'Un cuaderno solo para ti: secretos, nombres, ideas. Se guarda solo.' },
       { target: 'm-world', title: 'Mundo', text: 'Coloca al grupo en el mapa buscando una ciudad o tocando un punto. Después, elige adónde van: ves la ruta y los días, puedes dejarlos a medio camino y eliges si puede salirles algo al paso. Abre «Qué hay aquí» para ver los sitios de la ciudad, contarlos o abrir una de sus tiendas. También puedes poner lugares vuestros. Los jugadores ven dónde están.' },
       { target: 'm-chronicle', title: 'La crónica', text: 'Cuando el grupo cambie el mundo, como al derrocar a un rey, apúntalo aquí. En el mundo público lo oirán otras partidas, y tú eliges qué noticias suyas cuentas a tus jugadores. Si choca con lo que otra hace a la vez, el mundo se divide en dos ramas.' },
       { target: 'm-encounter', title: 'Encuentro', text: 'Prepara un combate: quién lucha, contra qué enemigos y dónde empieza cada uno. También combates entre jugadores.' },
@@ -232,6 +241,7 @@ const TUTORIALS = {
       { target: 'c-relocate', title: 'Cambiar a alguien de sitio', text: 'Con el mapa abierto, elige aquí a quien sea y toca una casilla libre. Vale en cualquier turno y no provoca ataques.' },
       { target: 'c-participants', title: 'Corrige lo que haga falta', text: 'Escribe una cantidad para dañar o curar a cualquiera. En «Estados» pones o quitas veneno, aturdimiento y demás. Un enemigo también puede rendirse o huir.' },
       { target: 'c-objective', title: 'Objetivos', text: 'Además de pelear, pueden tener que golpear una campana o cerrar un portal. Cada intento gasta la acción principal.' },
+      { target: 'c-hide-hp', title: 'Vida oculta', text: 'Si lo marcas, los jugadores leen «con heridas graves» en vez de la vida exacta de cada enemigo. Tú la sigues viendo.' },
       { target: 'c-controls', title: 'Si se atasca', text: '«Forzar avance de turno» pasa al siguiente. «Finalizar combate» lo corta sin vencedor y sin experiencia.' },
       { title: 'Al ganar', text: 'La experiencia se reparte sola entre los conectados. El botín te espera arriba del todo, encima de las pestañas, para que lo repartas.' },
       { title: 'Si pierden', text: 'En ese mismo sitio eliges qué les pasa: huir, caer presos, que alguien los recoja... La historia sigue, y ellos vuelven en sí.' },

@@ -48,6 +48,7 @@ model User {
   savedEncounters   SavedEncounter[]
   logins            ExternalLogin[]
 
+  notes CampaignNotes[]
   @@map("users")
 }
 
@@ -110,6 +111,7 @@ model Campaign {
   days        Float    @default(0) // los que han pasado en la partida desde que empezó (world/calendar.rules.ts)
   journey     Json? // el viaje que tienen a medias (OpenJourney, world/travel.rules.ts); solo lo ve el máster
   defeat      Json? // la última derrota y qué ha pasado después (OpenDefeat, campaigns/defeat.rules.ts); solo la ve el máster. null = nada por resolver
+  hideEnemyHp Boolean @default(false) // los jugadores ven cómo están los enemigos («malherido»), no su vida exacta
   adventure   Json? // aventura preparada en marcha (campaigns/adventure.rules.ts); solo la ve el máster
 
   masterId String
@@ -136,11 +138,25 @@ model Campaign {
   news         DeedNews[]
   places       CampaignPlace[]
   daysPassed   DayPassed[]
+  notes        CampaignNotes[]
 
   @@index([masterId])
   @@index([status])
   @@index([visibility, isOpen, status])
   @@map("campaigns")
+}
+
+/// El cuaderno de cada uno, también del máster, en cada campaña. Aparte de CampaignMember para que no viaje con los datos que ven los demás
+model CampaignNotes {
+  id         String   @id @default(uuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  text       String
+
+  @@unique([campaignId, userId])
+  @@map("campaign_notes")
 }
 
 // Un jugador dentro de una campaña concreta: qué personaje eligió, si está
