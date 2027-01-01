@@ -1,4 +1,5 @@
 import { EdgeList } from './Proficiencies';
+import { countedTraits } from '@/lib/proficiencies';
 import { titleOf, useCustomization } from '@/lib/customization';
 import { useFaiths, useOrigins } from '@/lib/origins';
 import { Character } from '@/lib/types';
@@ -7,6 +8,8 @@ import { Character } from '@/lib/types';
 export function CharacterBio({ character }: { character: Character }) {
   const options = useCustomization();
   const traits = (character.traitIds ?? []).map((id) => options.find((o) => o.id === id)).filter((t) => !!t);
+
+  const counted = countedTraits(options, character.traitIds); // los personajes anteriores pueden tener dos del mismo tipo
 
   const origin = useOrigins().find((o) => o.id === character.originId);
   const faith = useFaiths().find((f) => f.id === character.faithId);
@@ -22,7 +25,7 @@ export function CharacterBio({ character }: { character: Character }) {
       )}
       {traits.length > 0 && (
         <ul aria-label="Rasgos" className="space-y-1">
-          {traits.map((trait) => <li key={trait.id}><span className="text-gold-500">{trait.name}.</span> {trait.description} <EdgeList source={trait} /></li>)}
+          {traits.map((trait) => <li key={trait.id}><span className="text-gold-500">{trait.name}.</span> {trait.description} {counted.includes(trait) && <EdgeList source={trait} />}</li>)}
         </ul>
       )}
       {character.appearance && <p className="italic whitespace-pre-line break-words">{character.appearance}</p>}

@@ -10,8 +10,8 @@ export function EdgeList({ source }: { source: EdgeSource }) {
   const find = (id: string) => proficiencies.find((p) => p.id === id)?.name;
   return (
     <span className="block text-xs">
-      {!!source.advantages?.length && <span className={`mr-3 ${EDGE_COLORS.advantage}`}><span aria-label="Ventaja en">▲</span> {names(source.advantages, find)}</span>}
-      {!!source.disadvantages?.length && <span className={EDGE_COLORS.disadvantage}><span aria-label="Desventaja en">▼</span> {names(source.disadvantages, find)}</span>}
+      {!!source.advantages?.length && <span className={`mr-3 ${EDGE_COLORS.advantage}`}><span aria-label="Ventaja en">▲</span>&nbsp;{names(source.advantages, find)}</span>}
+      {!!source.disadvantages?.length && <span className={EDGE_COLORS.disadvantage}><span aria-label="Desventaja en">▼</span>&nbsp;{names(source.disadvantages, find)}</span>}
     </span>
   );
 }

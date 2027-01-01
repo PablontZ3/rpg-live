@@ -268,8 +268,9 @@ export const api = {
   deleteCampaign: (id: string, token: string) =>
     request(`/campaigns/${id}`, { method: 'DELETE' }, token),
   getNotes: (campaignId: string, token: string) => request<{ text: string }>(`/campaigns/${campaignId}/notes`, {}, token),
-  saveNotes: (campaignId: string, text: string, token: string) =>
-    request<{ text: string }>(`/campaigns/${campaignId}/notes`, { method: 'PUT', body: JSON.stringify({ text }) }, token),
+  /** `before`: lo que había al empezar a escribir. Si ya no es eso, contesta 409 */
+  saveNotes: (campaignId: string, text: string, before: string, token: string) =>
+    request<{ text: string }>(`/campaigns/${campaignId}/notes`, { method: 'PUT', body: JSON.stringify({ text, before }) }, token),
   openCampaign: (id: string, token: string) => request(`/campaigns/${id}/open`, { method: 'POST' }, token),
   closeCampaign: (id: string, token: string) => request(`/campaigns/${id}/close`, { method: 'POST' }, token),
   startGame: (id: string, token: string) => request(`/campaigns/${id}/start`, { method: 'POST' }, token),

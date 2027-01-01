@@ -359,7 +359,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Tus notas',
-        text: ['Cada uno tiene un cuaderno en cada partida: los jugadores, en la pestaña «notas»; el máster, en «Historia». Se guarda solo y nadie más lo lee.'],
+        text: ['Cada uno tiene un cuaderno en cada partida: los jugadores, en la pestaña «notas»; el máster, en «Historia». Se guarda solo y nadie más lo lee. Si escribes desde dos dispositivos a la vez, se juntan los dos textos.'],
       },
       {
         title: 'La voz del máster',
@@ -372,7 +372,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Tiradas contra una dificultad',
         text: [
-          'El máster pide una tirada, por ejemplo de Sigilo para no hacer ruido, y a los jugadores que elige les sale el botón «Tirar». Es un dado de 20 más el modificador de su atributo, contando el equipo, y se supera si iguala o pasa la dificultad.',
+          'El máster pide una tirada, por ejemplo de Sigilo para no hacer ruido, y a los jugadores que elige les sale arriba el botón «Tirar», estén donde estén en la página. Es un dado de 20 más el modificador de su atributo, contando el equipo, y se supera si iguala o pasa la dificultad.',
           'Hay veinte pericias, como Acrobacias, Historia o Persuasión, y cada una usa un atributo. Tu trasfondo y tus rasgos te dan ventaja en unas y desventaja en otras: las ves en tu ficha, en «Pericias». El máster también puede darte una, por una buena idea o por ir a oscuras.',
           'Con ventaja tiras dos dados y cuenta el mejor; con desventaja, el peor. Tener varias no suma más, y si tienes de las dos clases se anulan y tiras normal.',
           'Con el grupo separado, solo la ven los de tu escena. El máster también puede pedirla en secreto: entonces solo la veis quienes tiráis y él.',

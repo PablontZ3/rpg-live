@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { AccessService } from '../access/access.service';
 import { PrismaService } from '../prisma.service';
 
@@ -17,13 +17,13 @@ export class NotesService {
   }
 
   /** También con la campaña terminada: son suyas, no de la partida */
-  async save(campaignId: string, userId: string, text: string) {
+  async save(campaignId: string, userId: string, text: string, before?: string) {
     await this.access.assertMember({ id: campaignId }, userId);
-    await this.prisma.campaignNotes.upsert({
-      where: { campaignId_userId: { campaignId, userId } },
-      create: { campaignId, userId, text },
-      update: { text },
-    });
+    // No un `upsert` con `update` vacío: con dos primeras escrituras a la vez, una fallaría
+    await this.prisma.campaignNotes.createMany({ data: [{ campaignId, userId, text: '' }], skipDuplicates: true });
+    // La comprobación va en la misma escritura: entre leer y guardar podría colarse el otro dispositivo
+    const { count } = await this.prisma.campaignNotes.updateMany({ where: { campaignId, userId, ...(before !== undefined ? { text: before } : {}) }, data: { text } });
+    if (count === 0) throw new ConflictException('Has escrito en tus notas desde otro dispositivo.');
     return { text };
   }
 }

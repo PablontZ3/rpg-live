@@ -56,6 +56,15 @@ describe('contenido', () => {
   });
 });
 
+describe('update', () => {
+  it('quien ya tiene trasfondo no lo cambia ni lo borra, que sería cambiar de ventajas', async () => {
+    const prisma = { character: { findUniqueOrThrow: async () => ({ id: 'c', level: 1, backgroundId: 'soldier', traitIds: [] }) } };
+    const service = new CharactersService(prisma as any, content as any, {} as any, { assertCharacterOwner: async () => undefined } as any);
+    await expect(service.update('c', 'ana', { backgroundId: 'sailor' })).rejects.toThrow('El trasfondo no se puede cambiar.');
+    await expect(service.update('c', 'ana', { backgroundId: null } as any)).rejects.toThrow('El trasfondo no se puede cambiar.');
+  });
+});
+
 describe('chooseSkill', () => {
   function build(character: object) {
     const prisma = { character: { update: jest.fn() }, characterSkill: { upsert: jest.fn() }, pointSpend: { findMany: jest.fn().mockResolvedValue([]), create: jest.fn() }, $transaction: jest.fn().mockResolvedValue([{}, {}]) };

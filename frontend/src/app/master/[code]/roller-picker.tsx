@@ -27,23 +27,22 @@ export function RollerPicker({ characters, stat, proficiencyId, isRolling, onTog
             <label className="cursor-pointer min-w-0 break-words">
               <input type="checkbox" checked={rolls} onChange={() => onToggle(c.id)} className="mr-1" />{c.name}{c.modifiers && ` ${signed(c.modifiers[stat as keyof CoreStats])}`}
             </label>
+            {/* También de quien no tira: es lo que explica que salga marcado otro que suma menos */}
+            <EdgeNote result={edgeOn(sourcesOf(c), proficiencyId, rolls ? edges[c.id] : null)} />
             {rolls && (
-              <>
-                <EdgeNote result={edgeOn(sourcesOf(c), proficiencyId, edges[c.id])} />
-                <select
-                  aria-label={`Lo que le das a ${c.name}`}
-                  value={edges[c.id] ?? ''}
-                  onChange={({ target: { value } }) => {
-                    const { [c.id]: _, ...others } = edges;
-                    onEdges(value ? { ...others, [c.id]: value as Edge } : others);
-                  }}
-                  className="ml-auto bg-stone-900 border border-stone-600 rounded-sm px-1 py-0.5 text-parchment-300"
-                >
-                  <option value="">No le doy nada</option>
-                  <option value="advantage">Le doy ventaja</option>
-                  <option value="disadvantage">Le doy desventaja</option>
-                </select>
-              </>
+              <select
+                aria-label={`Lo que le das a ${c.name}`}
+                value={edges[c.id] ?? ''}
+                onChange={({ target: { value } }) => {
+                  const { [c.id]: _, ...others } = edges;
+                  onEdges(value ? { ...others, [c.id]: value as Edge } : others);
+                }}
+                className="ml-auto bg-stone-900 border border-stone-600 rounded-sm px-1 py-0.5 text-parchment-300"
+              >
+                <option value="">No le doy nada</option>
+                <option value="advantage">Le doy ventaja</option>
+                <option value="disadvantage">Le doy desventaja</option>
+              </select>
             )}
           </li>
         );

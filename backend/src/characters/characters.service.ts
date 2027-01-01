@@ -259,7 +259,7 @@ export class CharactersService implements OnApplicationBootstrap {
     await this.access.assertCharacterOwner(characterId, ownerId);
     const character = await this.prisma.character.findUniqueOrThrow({ where: { id: characterId } });
     // No recibe sus atributos, objetos ni oro: ya empezó a jugar sin ellos
-    if (dto.backgroundId && character.backgroundId) throw new BadRequestException('El trasfondo no se puede cambiar.');
+    if (dto.backgroundId !== undefined && character.backgroundId) throw new BadRequestException('El trasfondo no se puede cambiar.');
     const style = this.checkedStyle(dto, character.level);
     if (dto.traitIds) await this.assertTraitsCanChange(character, dto.traitIds);
     return this.prisma.character.update({ where: { id: characterId }, data: { name: dto.name, backgroundId: dto.backgroundId, ...style } });
