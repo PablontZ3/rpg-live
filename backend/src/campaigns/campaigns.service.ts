@@ -623,8 +623,8 @@ export class CampaignsService {
       });
       return { ...campaign, kickedMembers, adventure, journey, defeat };
     }
-    // La descripción de un NPC son notas del máster
-    if (campaign.members.some((m) => m.userId === userId)) return { ...campaign, npcs: campaign.npcs.map((npc) => ({ ...npc, description: null })) };
+    // Los enemigos ya colocados son una sorpresa, y la descripción de un NPC, notas del máster
+    if (campaign.members.some((m) => m.userId === userId)) return { ...campaign, enemies: [], npcs: campaign.npcs.map((npc) => ({ ...npc, description: null })) };
     const wasKicked = (await this.prisma.campaignMember.count({ where: { campaignId: campaign.id, userId, kicked: true } })) > 0;
     return { ...campaign, wasKicked, location: null, position: null, members: [], enemies: [], npcs: [], events: [], quests: [] };
   }
@@ -702,13 +702,14 @@ export class CampaignsService {
     });
     this.rooms.evictUser(campaign.code, userId);
     this.eventEmitter.emit('lobby.membersChanged', new CampaignMembersChangedEvent(campaign.code));
+    this.eventEmitter.emit('lobby.memberLeft', { campaignCode: campaign.code });
     return member;
   }
 
   /** El máster expulsa a un jugador de la sala de espera / partida */
   async kick(campaignId: string, masterId: string, memberUserId: string) {
     await this.assertMaster(campaignId, masterId);
-    return this.lock.campaign(campaignId, async () => {
+    const member = await this.lock.campaign(campaignId, async () => {
       await this.assertMemberNotInCombat(campaignId, memberUserId, 'Está en combate: finalízalo antes de expulsarlo.');
       return this.prisma.campaignMember.update({
         where: { campaignId_userId: { campaignId, userId: memberUserId } },
@@ -716,6 +717,8 @@ export class CampaignsService {
         include: { campaign: { select: { code: true } } },
       });
     });
+    this.eventEmitter.emit('lobby.memberLeft', { campaignCode: member.campaign.code });
+    return member;
   }
 
   /** Levanta una expulsión: el jugador podrá volver a unirse, como cualquiera */

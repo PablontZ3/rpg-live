@@ -95,6 +95,14 @@ describe('contenido de content/', () => {
     expect(economyProblems(content())).toEqual([]);
   });
 
+  it('avisa del oro infinito aunque los ingredientes se fabriquen antes', () => {
+    const items = [{ id: 'hierba', price: 10 }, { id: 'pocion', price: 100 }, { id: 'elixir', sellPrice: 50 }] as any;
+    const recipes = [{ id: 'e', itemId: 'elixir', ingredients: [{ itemId: 'pocion' }] }, { id: 'p', itemId: 'pocion', ingredients: [{ itemId: 'hierba' }], quantity: 1 }] as any;
+    const check = (chain: any[]) => economyProblems({ items, shops: [], markets: [], recipes: chain, classes: [] }).filter((p) => p.includes('"e"'));
+    expect(check([recipes[0]])).toEqual([]); // comprando la poción se pierde oro
+    expect(check(recipes)).toEqual([expect.stringContaining('oro infinito')]);
+  });
+
   it('toda clase empieza con un arma puesta', () => {
     const { items, classes } = content();
     for (const klass of classes) {

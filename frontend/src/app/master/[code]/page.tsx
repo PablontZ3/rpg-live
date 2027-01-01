@@ -1363,6 +1363,7 @@ function QuestsPanel({ campaign, itemTemplates, token, onChanged }: any) {
 /** Quién se ha llevado la experiencia de una misión y quién no, por no estar */
 function describeReward({ text, rewarded, absent }: { text: string; rewarded: string[]; absent: string[] }): string {
   const names = new Intl.ListFormat('es', { type: 'conjunction' });
+  if (rewarded.length === 0 && absent.length === 0) return `La recompensa (${text}) era para alguien que ya no está en la campaña y no la ha recibido nadie. Si quieres que no se pierda, dásela a otro desde su ficha o con «Dar a todo el grupo».`;
   if (rewarded.length === 0) return `Nadie ha recibido la recompensa (${text}): ninguno está conectado. Reabre la misión y complétala cuando vuelvan.`;
   const missed = absent.length > 0 ? ` ${names.format(absent)} no ${absent.length > 1 ? 'la reciben' : 'la recibe'} por estar sin conexión.` : '';
   return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;

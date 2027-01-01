@@ -20,7 +20,7 @@
   {
     "id": "super_mana_potion",
     "itemId": "super_mana_potion",
-    "quantity": 3,
+    "quantity": 2,
     "ingredients": [{"itemId": "greater_mana_potion", "quantity": 2}, {"itemId": "starlight_dust", "quantity": 1}]
   },
   {
