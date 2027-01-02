@@ -681,7 +681,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
           <div className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'lg:col-start-2' : myTurn ? `${LAST} max-sm:mt-4` : ''}`}>
             <CombatNow entries={combatLog} participants={combatState.participants} current={combatState.participants[combatState.turnIndex]} me={myParticipant} replay={socket.replay} onSkip={socket.skipReplay} />
-            {!myTurn && !socket.replay && <OfflineTurnNotice current={combatState.participants[combatState.turnIndex]} presence={presence} masterId={campaign.masterId} />}
+            {!myTurn && !socket.replay && <OfflineTurnNotice current={combatState.participants[combatState.turnIndex]} participants={combatState.participants} presence={presence} masterId={campaign.masterId} />}
           </div>
         )}
         {myParticipant && tab === 'mapa' && <div className={`hidden lg:block min-w-0 mb-4 lg:col-start-2 ${myTurn ? 'lg:-order-1' : ''}`}>{skillsTab}</div>}
@@ -978,7 +978,7 @@ function LevelPanel({ character, inCombat, token, onChanged }: { character: any;
         <p className="text-parchment-300 mb-1">Nivel {character.level} <span className="text-parchment-700 text-sm">(máximo 20)</span></p>
         <p className="text-xs text-parchment-700 mb-3">
           {character.unspentStatPoints > 0
-            ? `Tienes ${character.unspentStatPoints} punto(s) de atributo sin repartir${inCombat ? '. Podrás repartirlos cuando acabe el combate.' : ''}`
+            ? `Tienes ${character.unspentStatPoints} ${character.unspentStatPoints === 1 ? 'punto' : 'puntos'} de atributo sin repartir${inCombat ? '. Podrás repartirlos cuando acabe el combate.' : ''}`
             : 'No tienes puntos de atributo pendientes ahora mismo — se ganan al subir de nivel.'}
         </p>
         {error && <p className="text-ember-400 text-sm mb-3">{error}</p>}
@@ -1058,7 +1058,7 @@ function StatsTab({ character, fullStats, background }: { character: Character; 
       )}
       {fullStats?.critChance !== undefined && (
         <p className="text-sm text-parchment-500">
-          Golpe crítico: <span className="text-gold-500 font-mono">{Math.round(fullStats.critChance * 10) / 10} %</span> de probabilidad al acertar, según tu Destreza. Un 20 natural siempre lo es. Un crítico hace un 50 % más de daño.
+          Golpe crítico: <span className="text-gold-500 font-mono">{fullStats.critChance.toLocaleString('es', { maximumFractionDigits: 1 })} %</span> de probabilidad al acertar, según tu Destreza. Un 20 natural siempre lo es. Un crítico hace un 50 % más de daño.
         </p>
       )}
     </div>
@@ -1074,6 +1074,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
   const ground = useGround(combatState?.terrain, combatState?.floor);
   const [friendlyFire, setFriendlyFire] = useState<FriendlyFire | null>(null);
   const [areaPreview, setAreaPreview] = useState<{ skillId: string; targetId: string } | null>(null);
+  const healthOf = useHealthText();
   // Si acaba el turno con la confirmación abierta, ya no hay nada que confirmar
   useEffect(() => {
     if (!myTurn) {
@@ -1139,7 +1140,6 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
   const previewSkill = learnedSkills.find((s: any) => s.id === areaPreview?.skillId);
   const previewTarget = targets.find((p) => p.id === areaPreview?.targetId && isStanding(p)); // si cae mientras lo piensa, se cierra
 
-  const healthOf = useHealthText();
   const guardian = guardianOf(myParticipant, combatState.participants);
   const isMate = !!target && sameSide(myParticipant, target);
 

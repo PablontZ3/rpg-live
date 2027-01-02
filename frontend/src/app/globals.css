@@ -8,7 +8,7 @@
     color-scheme: dark; /* barras de desplazamiento, flechas de los números y desplegables, también en Firefox */
   }
   body {
-    @apply bg-stone-950 bg-stone-texture font-body antialiased;
+    @apply bg-stone-950 bg-stone-texture font-body antialiased break-words; /* un enlace largo pegado no debe ensanchar la página */
   }
   h1, h2, h3, h4 {
     @apply font-display tracking-wide;

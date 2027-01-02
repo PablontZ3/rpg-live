@@ -82,7 +82,8 @@ function UnifiedHub() {
   const [joinCode, setJoinCode] = useState('');
   const [joinPassword, setJoinPassword] = useState('');
   const [joinCharacterId, setJoinCharacterId] = useState('');
-  const [joinError, setJoinError] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState<{ code?: string; text: string } | null>(null); // `code`, si es de una de la lista: se enseña en su tarjeta
+  const [listPasswords, setListPasswords] = useState<Record<string, string>>({});
 
   const refresh = useCallback(async (t: string) => {
     const arrived = (list: Partial<typeof loaded>) => setLoaded((prev) => ({ ...prev, ...list }));
@@ -138,20 +139,21 @@ function UnifiedHub() {
     return <AuthGate title="RPG Live" subtitle="Crea personajes, juega aventuras, o dirige campañas." expired={expired} onAuth={enter} />;
   }
 
-  async function handleJoin(typed: string) {
+  async function handleJoin(typed: string, password: string, listed = false) {
     if (!token) return;
     const code = campaignCode(typed);
+    const fail = (text: string) => setJoinError({ code: listed ? code : undefined, text });
     if (!joinCharacterId) {
-      setJoinError('Elige primero con qué personaje entrarás — no podrás cambiarlo después de unirte.');
+      fail('Elige primero con qué personaje entrarás — no podrás cambiarlo después de unirte.');
       return;
     }
     setJoinError(null);
     try {
-      await api.joinCampaign(code, { password: joinPassword || undefined, characterId: joinCharacterId }, token);
+      await api.joinCampaign(code, { password: password || undefined, characterId: joinCharacterId }, token);
       forgetPlayed(code);
       router.push(`/player/${code}`);
     } catch (err: any) {
-      setJoinError(err.message);
+      fail(err.message);
     }
   }
 
@@ -298,9 +300,9 @@ function UnifiedHub() {
             <div className="flex gap-2 flex-wrap">
               <input value={joinCode} onChange={(e) => setJoinCode(e.target.value)} placeholder="Ej. DRAGON-7248" className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 font-mono uppercase" />
               <input value={joinPassword} onChange={(e) => setJoinPassword(e.target.value)} placeholder="Contraseña (si tiene)" className="bg-stone-800 border border-stone-600 rounded-sm px-3 py-2" />
-              <button onClick={() => handleJoin(joinCode)} className="btn-primary" disabled={!joinCode.trim() || !joinCharacterId}>Unirse</button>
+              <button onClick={() => handleJoin(joinCode, joinPassword)} className="btn-primary" disabled={!joinCode.trim() || !joinCharacterId}>Unirse</button>
             </div>
-            {joinError && <p className="text-ember-400 text-sm mt-2">{joinError}</p>}
+            {joinError && !joinError.code && <p role="alert" className="text-ember-400 text-sm mt-2">{joinError.text}</p>}
           </div>
 
           <div data-tour="join-public">
@@ -316,7 +318,13 @@ function UnifiedHub() {
                   </p>
                   <p className="text-xs text-parchment-500 mb-3">{c.sharedWorld ? 'Mundo público: lo que haga vuestro grupo puede oírse en otras partidas.' : 'Mundo privado: lo que pase se queda en esta partida.'}</p>
                   {c.sharedWorld && worldTree && <CampaignBranch branchId={c.branchId} tree={worldTree} token={token} />}
-                  <button onClick={() => handleJoin(c.code)} disabled={!joinCharacterId} className="btn-secondary text-sm disabled:opacity-40">Unirse ({c.code})</button>
+                  <div className="flex flex-wrap gap-2">
+                    {c.hasPassword && (
+                      <input value={listPasswords[c.code] ?? ''} onChange={(e) => setListPasswords((all) => ({ ...all, [c.code]: e.target.value }))} placeholder="🔒 Contraseña" aria-label={`Contraseña de ${c.name}`} className="min-w-0 flex-1 bg-stone-800 border border-stone-600 rounded-sm px-3 py-1" />
+                    )}
+                    <button onClick={() => handleJoin(c.code, listPasswords[c.code] ?? '', true)} disabled={!joinCharacterId || (c.hasPassword && !listPasswords[c.code])} className="btn-secondary text-sm disabled:opacity-40">Unirse ({c.code})</button>
+                  </div>
+                  {joinError?.code === c.code && <p role="alert" className="text-ember-400 text-sm mt-2">{joinError!.text}</p>}
                 </div>
               ))}
               {!loaded.open && !error && <LoadingText text="Buscando campañas…" className="col-span-full" />}
