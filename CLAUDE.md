@@ -116,6 +116,8 @@ Principio de diseño clave: **las fórmulas puras viven en `combat.formulas.ts`*
 - **El máster cambia de casilla a cualquiera** con `dm_move`, en cualquier turno: no gasta movimiento ni provoca ataques. La lava sí quema. En pantalla, bajo el mapa (`freeCells` en `lib/grid.ts`)
 - **Una habilidad que solo cura se rechaza sin gastar nada** si nadie de los que alcanza ha perdido vida (`combat-attack.service.ts:assertHealsSomeone`)
 - **Rendirse o huir** (`dm_enemy_leaves`): lo decide el máster y no se deshace. El enemigo cuenta como vencido (da XP; botín solo si se rinde), sale del mapa con `leftAs` y recupera su vida al acabar el combate
+- **Retirarse** (`retreat`): un jugador en su turno, con la acción principal y sin enemigos al lado (`assertCanRetreat`); el máster saca a cualquier personaje o NPC cuando quiera. Se borra su fila de `CombatParticipant` (`combat-lifecycle.service.ts:retreat`), así que conserva su vida, no gana experiencia y puede volver como refuerzo. Sin ningún personaje, el combate se cierra sin vencedor; si los que quedan han caído, es derrota. En un duelo no se puede
+- **Cuenta atrás** (`Combat.countdown`, `combat.objectives.ts:Countdown`): qué ocurre y al empezar qué ronda. Solo avisa, una vez; el efecto lo hace el máster. En pantalla, `CombatCountdown` y `countdown-form.tsx`
 - **Objetivos** (`Combat.objectives`, reglas en `combat.objectives.ts`): los pone el máster, y cada intento gasta la acción principal. Cumplirlos no acaba el combate
 - **Bandos**: `isPartySide` (`combat.sides.ts`). Las criaturas invocadas por un jugador son `EnemyInstance` con `isAlly`; las invocadas no dan XP y desaparecen al acabar el combate.
 - **Vida oculta** (`Campaign.hideEnemyHp`): los jugadores leen cómo está un enemigo (`lib/combat.ts:healthText`) y no su vida. Solo cambia la pantalla: el servidor la sigue mandando. En la del jugador, escribe la vida de un participante con `useHealthText`, nunca con `currentHp`
@@ -266,7 +268,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 
 - `Campaign.status`: `LOBBY` → `EXPLORATION` ⇄ `COMBAT`; fuera de combate el máster puede ponerla en `PAUSED` o `FINISHED` y volver (`PATCH /campaigns/:id/status`). En esos dos no se puede empezar un combate, y en `FINISHED` nadie se une
 - **Una campaña `FINISHED` solo se consulta**: todo cambio del máster (misiones, NPC, enemigos, eventos, tienda, personajes) pasa por `AccessService.assertNotFinished` o `assertCharacterMaster`, dentro de la cola. En `CampaignsService`, usa `change()`. Siguen valiendo el chat, los dados, editar los datos de la campaña y expulsar. En pantalla, un `<fieldset disabled>` por sección
-- El máster puede empezar sin que todos estén preparados («Empezar sin esperar»): nadie sale de la campaña
+- El máster puede empezar sin que todos estén preparados («Empezar sin esperar»): nadie sale de la campaña. Con «Preparar la partida» abre su panel sin salir de `LOBBY`, aunque no haya nadie; ahí no se puede empezar un combate (`startCombat`)
 - `maxPlayers` no puede quedar por debajo de los jugadores que hay
 - Un expulsado (`CampaignMember.kicked`) no puede volver a unirse hasta que el máster lo readmite, que borra su fila
 - Expulsar, abandonar o borrar un personaje se rechaza si está en un combate activo (`AccessService.assertNotInCombat`): dejaría un hueco en los turnos

@@ -20,6 +20,7 @@ import {
   weaponAttackStat,
   CoreStats,
   isStaleTurn,
+  turnAfterLeaving,
 } from './combat.formulas';
 
 describe('Combat Formulas', () => {
@@ -307,5 +308,17 @@ describe('endure', () => {
   it('un golpe que llega nunca se queda en nada', () => {
     expect(endure(1, 40, 40)).toBe(1);
     expect(endure(0, 40, 40)).toBe(0);
+  });
+});
+
+describe('turnAfterLeaving', () => {
+  const now = { turnIndex: 2, round: 3 };
+  it('mantiene el turno de quien lo tiene', () => {
+    expect(turnAfterLeaving(now, 0, 5)).toEqual({ turnIndex: 1, round: 3 });
+    expect(turnAfterLeaving(now, 4, 5)).toEqual(now);
+  });
+  it('si se va quien lo tiene, le toca al siguiente, aunque sea ya en otra ronda', () => {
+    expect(turnAfterLeaving(now, 2, 5)).toEqual(now);
+    expect(turnAfterLeaving(now, 2, 3)).toEqual({ turnIndex: 0, round: 4 });
   });
 });

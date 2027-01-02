@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
 import { BadRequestException, Injectable } from '@nestjs/common';
-import type { Prisma } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import { ContentService } from '../content/content.service';
 import { requireText } from '../common/validators/text';
@@ -10,10 +10,12 @@ import { CharactersService } from '../characters/characters.service';
 import { CombatAttackService } from './combat-attack.service';
 import { canStillSave } from './combat.death';
 import { findCombatant, groundOf, loadField } from './combat.field';
-import { MAX_OBJECTIVES, Objective, ObjectiveSetup, describeAttempt, isWithinReach, objectiveProblem } from './combat.objectives';
+import { Countdown, MAX_OBJECTIVES, Objective, ObjectiveSetup, countdownProblem, describeAttempt, isWithinReach, objectiveProblem } from './combat.objectives';
 import { sameSide } from './combat.sides';
+import { movementFor } from './combat.formulas';
+import { manhattan } from './combat.grid';
 
-/** Lo que se hace en un combate sin pelear: cumplir objetivos, y animar a los demás desde el suelo */
+/** Lo que se hace en un combate sin pelear: cumplir objetivos, retirarse y animar a los demás desde el suelo */
 @Injectable()
 export class CombatObjectivesService {
   constructor(
@@ -89,6 +91,41 @@ export class CombatObjectivesService {
     await this.prisma.combatParticipant.update({ where: { id: actorParticipantId }, data: { cheeredRound: field.round } });
     await this.attack.applyStatus(ally, { statusId: status.id, duration: status.defaultDuration ?? 1 });
     return `${actor.name}, desde el suelo, anima a ${ally.name}: ${status.name}.`;
+  }
+
+  /** Un jugador se retira en su turno, con la acción principal sin gastar y sin ningún enemigo al lado. El máster saca a quien quiera */
+  async assertCanRetreat(combatId: string, participantId: string) {
+    const field = await loadField(this.prisma, combatId);
+    this.attack.assertMainAction(field, participantId);
+    const { all, find } = this.attack.snapshotsOf(field);
+    const actor = find(participantId);
+    if (actor.hp <= 0) throw new BadRequestException('No puedes retirarte mientras estás inconsciente (HP ≤ 0).');
+    if (movementFor(actor.stats.spd) + actor.traits.movement <= 0) throw new BadRequestException('No puedes moverte: este turno no puedes retirarte.');
+    if (actor.posX === null || actor.posY === null) return;
+    const at = { x: actor.posX, y: actor.posY };
+    const beside = all.find((other) => other.hp > 0 && !sameSide(actor, other) && other.posX !== null && other.posY !== null && manhattan(at, { x: other.posX, y: other.posY }) <= 1);
+    if (beside) throw new BadRequestException(`${beside.name} está a tu lado: aléjate antes de retirarte.`);
+  }
+
+  /** Devuelve la frase para el registro */
+  async setCountdown(combatId: string, what: unknown, rounds: unknown): Promise<string> {
+    const event = requireText(what, 'Qué va a ocurrir', 100);
+    const { status, round } = await this.prisma.combat.findUniqueOrThrow({ where: { id: combatId }, select: { status: true, round: true } });
+    if (status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    const problem = countdownProblem(rounds);
+    if (problem) throw new BadRequestException(problem);
+    const countdown: Countdown = { event, round: round + (rounds as number) };
+    await this.prisma.combat.update({ where: { id: combatId }, data: { countdown: { ...countdown } } });
+    return `Cuenta atrás: «${event}» ${rounds === 1 ? 'al empezar la próxima ronda' : `en ${rounds} rondas`}.`;
+  }
+
+  /** La ha retirado el máster, o ya ha ocurrido: eso no hace falta contarlo */
+  async clearCountdown(combatId: string): Promise<string | null> {
+    const { countdown, round } = await this.prisma.combat.findUniqueOrThrow({ where: { id: combatId }, select: { countdown: true, round: true } });
+    const was = countdown as unknown as Countdown | null;
+    if (!was) throw new BadRequestException('Ya no hay ninguna cuenta atrás.');
+    await this.prisma.combat.update({ where: { id: combatId }, data: { countdown: Prisma.DbNull } });
+    return round >= was.round ? null : `El máster retira la cuenta atrás: «${was.event}».`;
   }
 
   private async read(combatId: string) {

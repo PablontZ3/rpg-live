@@ -209,6 +209,9 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
   const asked = checkOf(check?.label, checks, progress.since);
   const rolled = asked && asked.rolls.length > 0 ? asked : undefined;
   const passed = rolled && isCheckPassed(rolled);
+  // Cómo ha salido, cuando ya han tirado todos
+  const settled = rolled ? (rolled.isOpen ? undefined : passed) : progress.results[index]?.check;
+  const ending = check && settled !== undefined ? (settled ? check.success : check.failure) : undefined;
   const hurt = rolled && !rolled.isOpen && check?.lifeLost ? lifeLostBy(rolled, check.lifeLost, characters) : [];
   const decision = decisionOf(options, events, progress.since);
   const result = progress.results[index] ?? {};
@@ -342,6 +345,12 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
               <p role="status" className={passed ? 'text-arcane-400' : 'text-ember-400'}>
                 {winners === 1 ? 'Lo consigue 1' : `Lo consiguen ${winners}`} de {rolled.rolls.length}{rolled.isOpen ? ', y faltan por tirar' : passed ? ': sale bien' : ': sale mal'}.
               </p>
+            )}
+            {ending && (
+              <div className="space-y-1">
+                <p className="text-parchment-300">{ending}</p>
+                {button('outcome', 'Contar lo que ocurre', () => onNarrate({ type: 'NARRATION', text: ending }) && markDone('outcome'))}
+              </div>
             )}
             {hurt.length > 0 && !isDone('damage') && button('damage', `Quitarles vida: ${hurt.map(({ character, amount }) => `${character.name} −${amount}`).join(', ')}`, () => {
               for (const { character, amount } of hurt) onAdjustHp(character.id, -amount);

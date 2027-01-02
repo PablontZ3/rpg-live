@@ -50,9 +50,11 @@ import { OfflineTurnNotice } from '@/components/shared/OfflineTurnNotice';
 import { useQuantity } from '@/components/shared/QuantityInput';
 import { ChatPanel, rollAuthor } from '@/components/shared/ChatPanel';
 import { AdventureScene, CombatObjective, CombatParticipant, CombatState, DiceRollResult, SceneChange, Whereabouts } from '@/lib/types';
+import { CountdownForm } from './countdown-form';
 import { ObjectiveForm } from './objective-form';
 import { SplitParty } from './split-party';
 import { AudienceSelect } from '@/components/shared/AudienceSelect';
+import { CombatCountdown } from '@/components/shared/CombatCountdown';
 import { CombatObjectives } from '@/components/shared/CombatObjectives';
 import { Audience, otherScene, recipientNames } from '@/lib/scenes';
 import { isPendingDecision, optionLabel, votersOf } from '@/lib/votes';
@@ -140,6 +142,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const [sceneMap, setSceneMap] = useState<SceneMap>(); // y dónde se pelea
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [tab, setTab] = useState<MasterTab>('historia');
+  const [preparing, setPreparing] = useState(false); // en la sala de espera, dejando lista la partida
   const [showNarrativeModal, setShowNarrativeModal] = useState(false);
 
   /** Abre el encuentro con esos enemigos ya marcados: los de una escena o los que salen al paso en un viaje */
@@ -157,7 +160,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const socket = useCampaignSocket({ token: isMaster ? token : null, campaignCode: code });
   const {
     combatState, events, presence, diceRolls, checks, checkError, clearCheckError, sendCheck, lobby, gameStarted, combatOutcome,
-    startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, dmEnemyLeaves, dmMove, dmSetTerrain, dmAddObjective, dmRemoveObjective, forceEndCombat, endTurn, raiseEvent, resolveEventLive, cancelEvent, addEventOption, rollDice,
+    startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, dmEnemyLeaves, dmRetreat, dmSetCountdown, dmClearCountdown, dmMove, dmSetTerrain, dmAddObjective, dmRemoveObjective, forceEndCombat, endTurn, raiseEvent, resolveEventLive, cancelEvent, addEventOption, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
     dmAdjustCharacterHp, characterHp, campaignChangedAt, groupNotesChangedAt, syncCharacterHp,
     combatLog, clearCombatOutcome, combatError, clearCombatError, acting,
@@ -272,6 +275,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
 
   const { status } = campaign;
   const finished = status === 'FINISHED';
+  const isLobby = status === 'LOBBY';
+  const waiting = isLobby && !preparing;
   // La vida cambia por eventos sin volver a pedir la campaña: manda la última que se conoce
   // En combate, lo que cuesta cada habilidad solo llega con el estado del combate
   const members = campaign.members.map((m: any) => {
@@ -324,10 +329,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const beside = (name: MasterTab) => (tab === name ? '' : 'max-lg:hidden');
   const chat = (
     <ChatPanel
-      fill={status !== 'LOBBY'}
+      fill={!waiting}
       messages={messages}
       userId={decodeUserId(token)}
-      rolls={status === 'LOBBY' ? diceRolls : undefined} // en partida ya están en «Dados»
+      rolls={waiting ? diceRolls : undefined} // en partida ya están en «Dados»
       channels={members.length > 0 ? ['GROUP', 'GLOBAL', 'COMBAT', 'MASTER_PRIVATE'] : ['GROUP', 'GLOBAL', 'COMBAT']}
       privateTo={members.map((m: any) => ({ userId: m.userId, name: m.character?.name ?? m.user?.displayName ?? 'Jugador' }))}
       error={chatError}
@@ -342,13 +347,14 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   );
   const stopped = status === 'PAUSED' || finished;
 
-  if (status === 'LOBBY') {
+  if (waiting) {
     return (
       <WaitingRoomMaster
         campaign={campaign}
         members={members}
         onKick={(userId: string) => kickPlayerLive(campaign.id, userId)}
         onStart={() => startGameLive(campaign.id)}
+        onPrepare={() => setPreparing(true)}
         onReadmit={readmit}
         notices={notices}
         chat={chat}
@@ -363,7 +369,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <div>
           <h1 className="text-2xl text-gold-500">{campaign.name}</h1>
           <p className="font-mono text-xs text-parchment-700">Sala {code}</p>
-          {!combatState && (
+          {!combatState && !isLobby && (
             <div data-tour="m-status" className="flex gap-2 mt-2 text-xs">
               {stopped
                 ? <button onClick={() => changeStatus('EXPLORATION')} className="btn-primary px-3 py-1">{status === 'PAUSED' ? 'Reanudar' : 'Reabrir campaña'}</button>
@@ -388,6 +394,13 @@ export default function MasterPage({ params }: { params: { code: string } }) {
 
       <div className="lg:col-span-3 space-y-2 empty:hidden">{notices}</div>
       <CampaignStatusNotice status={status} className="lg:col-span-3">Puedes consultarla, hablar por el chat y tirar dados. Para cambiar algo, reábrela.</CampaignStatusNotice>
+
+      {isLobby && (
+        <div role="status" className="lg:col-span-3 panel border-gold-500 p-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-parchment-300 flex-1 min-w-[14rem]">La partida no ha empezado: {members.length === 0 ? 'todavía no se ha unido nadie' : `${members.filter((m: any) => m.isReady && m.character).length} de ${members.length} preparados`}. Deja lo que quieras listo. <span className="text-parchment-500">Lo que cuentes ahora lo leerán al empezar, y no se puede luchar hasta entonces.</span></p>
+          <button onClick={() => setPreparing(false)} className="btn-primary px-3 py-1 text-sm">Volver a la sala de espera</button>
+        </div>
+      )}
 
       <nav data-tour="m-tabs" aria-label="Secciones del panel" className="lg:col-span-3 max-lg:sticky top-0 z-30 bg-stone-950 flex border-b border-stone-700 text-sm font-mono">
         {(Object.keys(TABS) as MasterTab[]).map((name) => (
@@ -622,6 +635,13 @@ export default function MasterPage({ params }: { params: { code: string } }) {
               const what = how === 'surrendered' ? 'se rinde' : 'huye';
               if (confirm(`¿${participantName(p)} ${what}? Deja el combate y cuenta como vencido${how === 'fled' ? ', pero se lleva su botín' : ''}.`)) dmEnemyLeaves(p.id, how);
             }}
+            onRetreat={(p: CombatParticipant) => {
+              const others = combatState.participants.filter((other) => other.character && other.id !== p.id);
+              const end = p.npc ? '' : others.length === 0 ? ' Es el único personaje que queda: el combate termina sin vencedor.' : others.every((other) => !isStanding(other)) ? ' Los demás han caído: contará como derrota.' : '';
+              if (confirm(`¿Sacar a ${participantName(p)} del combate? Conserva la vida que tiene${p.npc ? '' : ' y no gana la experiencia de este combate'}.${end}`)) dmRetreat(combatState.id, p.id);
+            }}
+            onSetCountdown={(event: string, rounds: number) => dmSetCountdown(combatState.id, event, rounds)}
+            onClearCountdown={() => dmClearCountdown(combatState.id)}
             onAddObjective={(objective: Omit<CombatObjective, 'id' | 'done'>) => dmAddObjective(combatState.id, objective)}
             onRemoveObjective={(objective: CombatObjective) => confirm(`¿Quitar el objetivo «${objective.name}»?`) && dmRemoveObjective(combatState.id, objective.id)}
             statusTemplates={statusTemplates}
@@ -747,7 +767,7 @@ function PanelTutorial({ quiet }: { quiet: boolean }) {
   return null;
 }
 
-function WaitingRoomMaster({ campaign, members, onKick, onStart, onReadmit, notices, chat, isHere }: any) {
+function WaitingRoomMaster({ campaign, members, onKick, onStart, onPrepare, onReadmit, notices, chat, isHere }: any) {
   useTutorial('master-espera');
   const missing = members.filter((m: any) => !m.isReady || !m.character);
   const allReady = members.length > 0 && missing.length === 0;
@@ -793,6 +813,8 @@ function WaitingRoomMaster({ campaign, members, onKick, onStart, onReadmit, noti
           {allReady ? 'Iniciar partida' : 'Esperando a que todos estén preparados con personaje elegido'}
         </button>
         {!allReady && members.some((m: any) => m.character) && <button onClick={startAnyway} className="btn-secondary">Empezar sin esperar</button>}
+        <button data-tour="prepare-game" onClick={onPrepare} className="btn-secondary">Preparar la partida</button>
+        <p className="basis-full text-xs text-parchment-700">Mientras llegan, puedes dejar listos la aventura, los NPC, el lugar y los encuentros.</p>
       </div>
 
       <div className="panel p-4 mt-4">
@@ -1430,7 +1452,7 @@ function describeReward({ text, rewarded, absent }: { text: string; rewarded: st
   return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
-function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, acting, presence, reinforcements, statusTemplates, maxHpOf, onEnemyLeaves, onRelocate, onSetTerrain, onAddObjective, onRemoveObjective, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
+function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, acting, presence, reinforcements, statusTemplates, maxHpOf, onEnemyLeaves, onRetreat, onSetCountdown, onClearCountdown, onRelocate, onSetTerrain, onAddObjective, onRemoveObjective, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
   const [showMap, setShowMap] = useState(() => window.matchMedia('(min-width: 1024px)').matches); // en el móvil taparía a los participantes
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const standing = combatState.participants.filter(isStanding);
@@ -1448,6 +1470,7 @@ function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, 
       onAdjustHp={onAdjustHp}
       onSetStatus={onSetStatus}
       onLeave={onEnemyLeaves}
+      onRetreat={!combatState.pvp && onRetreat}
     />
   );
   const npcTurn = !replay && currentParticipant?.npc?.controlledByMaster && currentParticipant.npc.currentHp > 0 ? currentParticipant : null;
@@ -1466,6 +1489,7 @@ function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, 
       </div>
 
       <TurnOrder combatState={combatState} />
+      <CombatCountdown combatState={combatState} onClear={onClearCountdown} />
       {combatState.pvp && <p className="text-gold-500">Entre jugadores: {describePvp(combatState.pvp)}.</p>}
       <CombatNow entries={combatLog} participants={combatState.participants} current={currentParticipant} replay={replay} onSkip={onSkipReplay} />
       {!replay && <OfflineTurnNotice current={currentParticipant} participants={combatState.participants} presence={presence} />}
@@ -1498,6 +1522,7 @@ function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, 
       <CombatObjectives objectives={combatState.objectives} onRemove={onRemoveObjective} />
       <CombatFeed entries={combatLog} participants={combatState.participants} />
       <ObjectiveForm onAdd={onAddObjective} rows={combatState.terrain ?? BARE_MAP} />
+      <CountdownForm onSet={onSetCountdown} replaces={!!combatState.countdown} />
       {reinforcements}
       <div data-tour="c-controls" className="flex flex-wrap gap-2">
         <button onClick={onEndTurn} disabled={acting} className="btn-secondary text-sm disabled:opacity-40">Forzar avance de turno</button>
@@ -1509,7 +1534,7 @@ function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, 
 
 const LEAVE = 'px-2 py-0.5 rounded-sm border border-stone-600 text-parchment-500 hover:border-gold-500 hover:text-gold-500 text-xs';
 
-function ParticipantHpRow({ participant: p, maxHp = 0, isCurrent, onLeave, guardian, showTeam, offline, statusTemplates, onAdjustHp, onSetStatus }: any) {
+function ParticipantHpRow({ participant: p, maxHp = 0, isCurrent, onLeave, onRetreat, guardian, showTeam, offline, statusTemplates, onAdjustHp, onSetStatus }: any) {
   const [editing, setEditing] = useState(false);
   const { quantity: n, error, input } = useQuantity(1_000_000, 10);
   const hp = participantEntity(p)?.currentHp ?? 0;
@@ -1530,6 +1555,7 @@ function ParticipantHpRow({ participant: p, maxHp = 0, isCurrent, onLeave, guard
             <button onClick={() => onLeave(p, 'fled')} className={LEAVE}>Huye</button>
           </>
         )}
+        {onRetreat && !p.enemy && <button onClick={() => onRetreat(p)} className={LEAVE} aria-label={`Sacar a ${participantName(p)} del combate`}>Se retira</button>}
       </span>}
       {editing && hp > 0
         ? <StatusEditor participant={p} name={participantName(p)} statusTemplates={statusTemplates} onSetStatus={onSetStatus} />

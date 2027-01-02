@@ -495,6 +495,8 @@ export interface CombatState {
   participants: CombatParticipant[];
   pvp?: PvpRules | null; // null = contra enemigos
   objectives?: CombatObjective[] | null;
+  /** Qué va a ocurrir y al empezar qué ronda */
+  countdown?: { event: string; round: number } | null;
   /** Lo que hay en cada casilla (lib/terrain.ts); null = suelo llano */
   terrain?: string[] | null;
   /** Con qué suelo se pinta (id de floors.json) */

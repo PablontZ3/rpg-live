@@ -38,7 +38,7 @@ export const PROFICIENCY_LEVELS = [5, 10, 15];
 const proficiencySlots = (level: number) => PROFICIENCY_LEVELS.filter((l) => level >= l).length;
 export const pendingProficiencies = ({ level, learnedProficiencies = [] }: Pick<Character, 'level' | 'learnedProficiencies'>) => Math.max(0, proficiencySlots(level) - learnedProficiencies.length);
 
-const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`);
+const list = (names: string[]) => new Intl.ListFormat('es').format(names); // «Soldado e Insomnio»
 
 /** Réplica de backend/src/dice/proficiency.rules.ts:edgeOn */
 export function edgeOn(sources: EdgeSource[], proficiencyId: string | null | undefined, fromMaster?: Edge | null): EdgeResult {

@@ -68,8 +68,8 @@
           "stat": "wis",
           "proficiency": "perception",
           "difficulty": 12,
-          "success": "Oyen gruñidos a ambos lados y pueden prepararse.",
-          "failure": "Las bestias saltan cuando ya están en medio.",
+          "success": "Oís gruñidos a ambos lados, y os da tiempo a prepararos.",
+          "failure": "Las bestias saltan cuando ya estáis en medio.",
           "onSuccess": [
             {
               "scene": 2,
@@ -339,7 +339,7 @@
           "proficiency": "animal_handling",
           "difficulty": 12,
           "success": "Desafinan justo antes de saltar. Con eso basta.",
-          "failure": "Cuando dejan de tararear, ya están encima.",
+          "failure": "Cuando dejan de tararear, ya los tenéis encima.",
           "onSuccess": [
             {
               "scene": 2,
@@ -1086,8 +1086,8 @@
           "stat": "int",
           "proficiency": "history",
           "difficulty": 14,
-          "success": "Descubren el punto exacto del lago y que Osmundo iba en la barca.",
-          "failure": "Solo saben que está en el lago; tardarán más y llegarán de noche.",
+          "success": "Descubrís el punto exacto del lago, y que Osmundo iba en la barca.",
+          "failure": "Solo sabéis que está en el lago. Tardaréis más, y llegaréis de noche.",
           "onSuccess": [
             {
               "scene": 4,
@@ -1114,8 +1114,8 @@
           "proficiency": "endurance",
           "difficulty": 14,
           "lifeLost": 0.25,
-          "success": "Atan la cuerda a la primera.",
-          "failure": "Sube sin aire: pierde un cuarto de su vida.",
+          "success": "La cuerda queda atada a la primera.",
+          "failure": "Quien bajaba sube sin aire: pierde un cuarto de su vida.",
           "onFailure": [
             {
               "scene": 5,
@@ -1379,7 +1379,7 @@
           "difficulty": 14,
           "lifeLost": 0.25,
           "success": "En el hueco donde estuvo la campana hay una cama hecha con barro. Está vacía y todavía conserva la forma.",
-          "failure": "Sube sin aire: pierde un cuarto de su vida.",
+          "failure": "Quien bajaba sube sin aire: pierde un cuarto de su vida.",
           "onFailure": [
             {
               "scene": 5,
@@ -1608,8 +1608,8 @@
           "difficulty": 14,
           "everyone": true,
           "lifeLost": 0.25,
-          "success": "Llegan arriba con el pelo de punta y nada más.",
-          "failure": "Un chispazo recorre la escalera entera: pierden un cuarto de su vida."
+          "success": "Llegáis arriba con el pelo de punta y nada más.",
+          "failure": "Un chispazo recorre la escalera entera: quien no la suelta a tiempo pierde un cuarto de su vida."
         },
         "reward": {
           "text": "las nubes sueltas dejan caer, al pasar, lo que llevaban dentro.",
@@ -1881,8 +1881,8 @@
           "difficulty": 14,
           "everyone": true,
           "lifeLost": 0.25,
-          "success": "Suben descalzos, contando hasta tres entre chispa y chispa.",
-          "failure": "Un calambre recorre el agua y la escalera entera: pierden un cuarto de su vida."
+          "success": "Subís descalzos, contando hasta tres entre chispa y chispa.",
+          "failure": "Un calambre recorre el agua y la escalera entera: quien no la suelta a tiempo pierde un cuarto de su vida."
         },
         "reward": {
           "text": "en las jaulas rotas queda lo que el socio no llegó a embotellar."
@@ -2085,8 +2085,8 @@
           "difficulty": 14,
           "everyone": true,
           "lifeLost": 0.33,
-          "success": "Pasan limpios y oyen, al otro lado, a alguien que respira.",
-          "failure": "La aguja los roza: pierden un tercio de su vida.",
+          "success": "Pasáis limpios y oís, al otro lado, a alguien que respira.",
+          "failure": "La aguja os roza: quien no se aparta pierde un tercio de su vida.",
           "onSuccess": [
             {
               "scene": 4,
@@ -2180,7 +2180,7 @@
           "stat": "cha",
           "proficiency": "persuasion",
           "difficulty": 17,
-          "success": "Los guardianes se detienen y les deja llegar al Corazón.",
+          "success": "Los guardianes se detienen y os dejan llegar al Corazón.",
           "failure": "«Mientes». Las luces se vuelven rojas.",
           "onSuccess": [
             {
@@ -2358,8 +2358,8 @@
           "difficulty": 14,
           "everyone": true,
           "lifeLost": 0.33,
-          "success": "Cruzan a la pata coja. Al otro lado se oye a alguien bendecir una mesa.",
-          "failure": "La aguja los roza: pierden un tercio de su vida.",
+          "success": "Cruzáis a la pata coja. Al otro lado se oye a alguien bendecir una mesa.",
+          "failure": "La aguja os roza: quien no se aparta pierde un tercio de su vida.",
           "onSuccess": [
             {
               "scene": 4,
@@ -2539,7 +2539,7 @@
           "proficiency": "history",
           "difficulty": 17,
           "success": "Era «por favor». Algunos guardianes se apartan, aliviados.",
-          "failure": "Prueban siete palabras. A los guardianes no les gusta ninguna.",
+          "failure": "Probáis siete palabras. A los guardianes no les gusta ninguna.",
           "onSuccess": [
             {
               "scene": 2,
@@ -2654,8 +2654,8 @@
           "proficiency": "insight",
           "difficulty": 16,
           "everyone": true,
-          "success": "Pasan tarareando. Alguna palabra los sigue un rato y se cansa.",
-          "failure": "Una les dice su propio nombre, mal. Tardan en corregirla.",
+          "success": "Pasáis tarareando. Alguna palabra os sigue un rato y se cansa.",
+          "failure": "Una os dice vuestro propio nombre, mal. Tardáis en corregirla.",
           "onFailure": [
             {
               "scene": 4,
@@ -2917,8 +2917,8 @@
           "proficiency": "insight",
           "difficulty": 16,
           "everyone": true,
-          "success": "Llegan al otro lado con su nombre y nada más.",
-          "failure": "A cada uno se le pega una. No son bonitas, y cuesta arrancárselas.",
+          "success": "Llegáis al otro lado con vuestro nombre y nada más.",
+          "failure": "A cada uno se os pega una. No son bonitas, y cuesta arrancárselas.",
           "onFailure": [
             {
               "scene": 4,
@@ -3573,7 +3573,7 @@
           "everyone": true,
           "lifeLost": 0.25,
           "success": "La voz se cansa. Debajo no había nadie: solo hambre.",
-          "failure": "Contestan. Algo se lleva la respuesta y un cuarto de su vida.",
+          "failure": "Contestáis. Algo se lleva la respuesta y, a quien habló, un cuarto de su vida.",
           "onSuccess": [
             {
               "scene": 2,
@@ -3863,8 +3863,8 @@
           "difficulty": 15,
           "everyone": true,
           "lifeLost": 0.25,
-          "success": "Pasan con las manos en los bolsillos. Los abrigos se abrochan, ofendidos.",
-          "failure": "Solo una manga, un momento. Al sacar el brazo se dejan dentro un cuarto de su vida.",
+          "success": "Pasáis con las manos en los bolsillos. Los abrigos se abrochan, ofendidos.",
+          "failure": "Solo una manga, un momento. Quien se la prueba se deja dentro un cuarto de su vida.",
           "onSuccess": [
             {
               "scene": 2,
@@ -5001,7 +5001,7 @@
           "difficulty": 13,
           "everyone": true,
           "lifeLost": 0.25,
-          "success": "Llegan con los pies secos y la dignidad casi entera.",
+          "success": "Llegáis con los pies secos y la dignidad casi entera.",
           "failure": "El hielo se da la vuelta con alguien encima. Sale azul, tiritando: pierde un cuarto de su vida."
         },
         "reward": {

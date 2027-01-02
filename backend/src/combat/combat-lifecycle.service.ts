@@ -12,7 +12,7 @@ import { cellToEnter, nearestFreeCell, placeCombatants, placeTeams, roomFor } fr
 import { describeSpoils, isEmpty, rollLoot } from '../economy/loot.rules';
 import { rewardSummary, xpReceivers } from './combat.log';
 import { NPC_STATS, combatOutcome, isPartySide, teamsAhead } from './combat.sides';
-import { movementFor, rollInitiative, sortByInitiative } from './combat.formulas';
+import { movementFor, rollInitiative, sortByInitiative, turnAfterLeaving } from './combat.formulas';
 
 export interface StartCombatDto {
   campaignId: string;
@@ -59,6 +59,7 @@ export class CombatLifecycleService {
       where: { id: { in: dto.npcIds ?? [] }, campaignId: dto.campaignId, currentHp: { gt: 0 } },
     });
     const { status, ...position } = await this.prisma.campaign.findUniqueOrThrow({ where: { id: dto.campaignId }, select: { status: true, worldX: true, worldY: true, worldZ: true } });
+    if (status === 'LOBBY') throw new BadRequestException('Empieza la partida antes de luchar: los jugadores siguen en la sala de espera.');
     if (status === 'PAUSED' || status === 'FINISHED') {
       throw new BadRequestException(status === 'PAUSED' ? 'La partida está en pausa: reanúdala antes de empezar un combate.' : 'La campaña ha terminado: reábrela antes de empezar un combate.');
     }
@@ -222,6 +223,34 @@ export class CombatLifecycleService {
     return { message: `${name} ${WAYS_OUT[how]}.`, combatEnded: await this.checkAndFinishCombat(combatId) };
   }
 
+  /**
+   * Un personaje o un NPC se retira: sale del combate con la vida que tiene, sin
+   * experiencia ni parte en lo que pase después. Si no queda ningún personaje, el
+   * combate se cierra sin vencedor (`abandoned`); si los que quedan han caído, es una derrota.
+   */
+  async retreat(participantId: string): Promise<{ message: string; combatEnded: CombatOutcome; abandoned: boolean }> {
+    const { combatId } = await this.prisma.combatParticipant.findUniqueOrThrow({ where: { id: participantId }, select: { combatId: true } });
+    const combat = await this.getCombatState(combatId);
+    if (combat.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
+    if (combat.pvp) throw new BadRequestException('De un combate entre jugadores no se sale a medias: que lo cierre el máster.');
+    const at = combat.participants.findIndex((p) => p.id === participantId);
+    const { character, npc, characterId, npcId } = combat.participants[at];
+    const who = character ?? npc;
+    if (!who) throw new BadRequestException('Solo pueden retirarse los personajes y los NPC.');
+
+    const turn = turnAfterLeaving(combat, at, combat.participants.length);
+    await this.prisma.$transaction([
+      this.prisma.combatParticipant.updateMany({ where: { combatId, guardedById: participantId }, data: { guardedById: null } }),
+      this.prisma.combatParticipant.delete({ where: { id: participantId } }),
+      this.prisma.statusEffectInstance.deleteMany({ where: characterId ? { characterId } : { npcInstanceId: npcId! } }),
+      // Si era su turno, le toca al siguiente, que aún no lo ha empezado
+      this.prisma.combat.update({ where: { id: combatId }, data: { ...turn, ...(at === combat.turnIndex ? { turnStarted: false } : {}) } }),
+    ]);
+    const abandoned = !combat.participants.some((p) => p.character && p.id !== participantId);
+    const message = `${who.name} ${(who.currentHp ?? 0) > 0 ? 'se retira del combate' : 'sale del combate inconsciente'}.`;
+    return { message, abandoned, combatEnded: abandoned ? null : await this.checkAndFinishCombat(combatId) };
+  }
+
   async getCombatState(combatId: string) {
     const combat = await this.prisma.combat.findUnique({
       where: { id: combatId },
@@ -271,7 +300,7 @@ export class CombatLifecycleService {
   }
 
   /** El máster lo cierra a mano. Devuelve null si ya había terminado: puede haber otro combate empezado después */
-  async finishCombat(combatId: string) {
+  async finishCombat(combatId: string, reason?: string) {
     const closed = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.combat.updateMany({
         where: { id: combatId, status: 'ACTIVE' },
@@ -280,7 +309,8 @@ export class CombatLifecycleService {
       if (count === 0) return null;
       const found = await tx.combat.findUniqueOrThrow({ where: { id: combatId } });
       const rules = found.pvp as unknown as PvpRules | null;
-      const combat = rules ? await tx.combat.update({ where: { id: combatId }, data: { summary: recoverySummary(rules) } }) : found;
+      const summary = rules ? recoverySummary(rules) : reason;
+      const combat = summary ? await tx.combat.update({ where: { id: combatId }, data: { summary } }) : found;
       await tx.campaign.update({ where: { id: combat.campaignId }, data: { status: 'EXPLORATION' } });
       await this.cleanUp(tx, combatId);
       return { combat, restored: await restoreDuelists(tx, { id: combatId }) };

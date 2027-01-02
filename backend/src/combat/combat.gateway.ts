@@ -383,6 +383,46 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     });
   }
 
+  /** Un personaje se retira en su turno, o el máster saca del combate a un personaje o a un NPC cuando quiera */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('retreat')
+  async retreat(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; participantId: string }) {
+    return this.run(client, 'retreat', async () => {
+      const userId = client.data.user.sub;
+      const { id, code, masterId } = await this.access.assertCanAct(body.combatId, body.participantId, userId);
+      await this.lock.campaign(id, async () => {
+        if (userId !== masterId) await this.combat.assertCanRetreat(body.combatId, body.participantId);
+        const { message, combatEnded, abandoned } = await this.combat.retreat(body.participantId);
+        if (!abandoned) return this.broadcastNotice(code, body.combatId, message, combatEnded);
+        await this.combat.recordLog(body.combatId, { lastAction: { type: 'notice', message: message } });
+        const combat = await this.combat.finishCombat(body.combatId, 'El grupo se ha retirado: nadie gana, y nadie recibe experiencia.');
+        if (combat) this.server.to(this.rooms.campaignRoom(code)).emit('combat_finished', combat);
+      });
+    });
+  }
+
+  /** «El hielo se rompe en 3 rondas», a la vista de todos */
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_set_countdown')
+  async dmSetCountdown(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; event: string; rounds: number }) {
+    return this.run(client, 'dm_set_countdown', async () => {
+      const { id, code } = await this.access.assertCombatMaster(body.combatId, client.data.user.sub);
+      await this.lock.campaign(id, async () => this.broadcastNotice(code, body.combatId, await this.combat.setCountdown(body.combatId, body.event, body.rounds)));
+    });
+  }
+
+  @UseGuards(WsJwtGuard)
+  @SubscribeMessage('dm_clear_countdown')
+  async dmClearCountdown(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string }) {
+    return this.run(client, 'dm_clear_countdown', async () => {
+      const { id, code } = await this.access.assertCombatMaster(body.combatId, client.data.user.sub);
+      await this.lock.campaign(id, async () => {
+        const message = await this.combat.clearCountdown(body.combatId);
+        await this.broadcast(code, body.combatId, message ? { lastAction: { type: 'notice', message } } : {}, null);
+      });
+    });
+  }
+
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('dm_add_objective')
   async dmAddObjective(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; name: string } & ObjectiveSetup) {

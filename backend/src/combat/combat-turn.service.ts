@@ -11,6 +11,7 @@ import { StatusOwner } from './status-effects.util';
 import { CharactersService } from '../characters/characters.service';
 import { ContentService } from '../content/content.service';
 import { RoomService } from '../realtime/room.service';
+import { Countdown, countdownNotice } from './combat.objectives';
 import { canStillSave, describeDeathSave, rollDeathSave, standUpHp } from './combat.death';
 import { combineStatuses, perTurnAmount, turnMovement } from './combat.status';
 
@@ -84,6 +85,10 @@ export class CombatTurnService {
       const ticksBefore = statusLog.length;
       const toldBefore = nextOrder();
       const { round } = combat;
+
+      // Empieza una ronda: puede ser la de la cuenta atrás
+      const due = combat.turnIndex === 0 && !combat.turnStarted && countdownNotice(combat.countdown as unknown as Countdown | null, round);
+      if (due) statusLog.push({ ...this.notice(due), round, order: nextOrder() });
 
       if (current) {
         const table = this.whoIsHere(combat, campaign);

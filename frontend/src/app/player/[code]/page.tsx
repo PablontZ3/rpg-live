@@ -28,6 +28,7 @@ import { MarkList } from '@/components/shared/MarkList';
 import { MasterTyping } from '@/components/shared/MasterTyping';
 import { HealingPanel } from './healing-panel';
 import { CheerControls } from '@/components/shared/CheerControls';
+import { CombatCountdown } from '@/components/shared/CombatCountdown';
 import { CombatObjectives } from '@/components/shared/CombatObjectives';
 import { isInAudience, otherScene } from '@/lib/scenes';
 import { StoryPanel } from './story-panel';
@@ -40,6 +41,7 @@ import { CharacterPortrait, PortraitIcon } from '@/components/shared/CharacterPo
 import { ChronicleTab } from './chronicle-tab';
 import { useOpenShop } from '@/hooks/useOpenShop';
 import { PlaceSites } from '@/components/shared/PlaceSites';
+import { RetreatControl } from './retreat-control';
 import { ShopPanel } from './shop-panel';
 import { CraftingPanel } from './crafting-panel';
 import { PartyPanel } from './party-panel';
@@ -638,7 +640,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
 
       {combatState && !myParticipant && (
         <p role="status" className="mx-4 mb-4 text-sm text-gold-500 bg-gold-500/10 border border-gold-500 rounded-sm px-3 py-2">
-          Este combate empezó sin {character.name}. El máster puede meterte en él; si no, entrarás en el siguiente.
+          {character.name} no está en este combate. El máster puede meterte en él; si no, entrarás en el siguiente.
         </p>
       )}
 
@@ -699,6 +701,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         {/* En tu turno, con el móvil, primero lo que puedes hacer y luego lo que ha pasado */}
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
           <div className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? 'lg:col-start-2' : myTurn ? `${LAST} max-sm:mt-4` : ''}`}>
+            <CombatCountdown combatState={combatState} />
             <CombatNow entries={combatLog} participants={combatState.participants} current={combatState.participants[combatState.turnIndex]} me={myParticipant} replay={socket.replay} onSkip={socket.skipReplay} />
             {!myTurn && !socket.replay && <OfflineTurnNotice current={combatState.participants[combatState.turnIndex]} participants={combatState.participants} presence={presence} masterId={campaign.masterId} />}
           </div>
@@ -706,6 +709,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         {myParticipant && tab === 'mapa' && <div className={`hidden lg:block min-w-0 mb-4 lg:col-start-2 ${myTurn ? 'lg:-order-1' : ''}`}>{skillsTab}</div>}
         {combatState && (tab === 'habilidades' || tab === 'mapa') && (
           <fieldset disabled={acting} className={`min-w-0 space-y-3 mb-4 empty:hidden ${tab === 'mapa' ? `${LAST} max-sm:mt-4 max-sm:mb-0 lg:col-start-2` : myTurn ? LAST : ''}`}>
+            {myTurn && myParticipant && !combatState.pvp && <RetreatControl me={myParticipant} participants={combatState.participants} onRetreat={() => socket.retreat({ combatId: combatState.id, participantId: myParticipant.id })} />}
             <CombatObjectives objectives={combatState.objectives} actor={myTurn ? myParticipant : null} onAttempt={(objectiveId) => socket.attemptObjective({ combatId: combatState.id, actorParticipantId: myParticipant!.id, objectiveId })} />
             <CombatFeed entries={combatLog} participants={combatState.participants} me={myParticipant} />
           </fieldset>

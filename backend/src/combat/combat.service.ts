@@ -86,6 +86,22 @@ export class CombatService {
     return this.lifecycle.enemyLeaves(participantId, how);
   }
 
+  retreat(participantId: string) {
+    return this.lifecycle.retreat(participantId);
+  }
+
+  assertCanRetreat(combatId: string, participantId: string) {
+    return this.objectives.assertCanRetreat(combatId, participantId);
+  }
+
+  setCountdown(combatId: string, event: unknown, rounds: unknown) {
+    return this.objectives.setCountdown(combatId, event, rounds);
+  }
+
+  clearCountdown(combatId: string) {
+    return this.objectives.clearCountdown(combatId);
+  }
+
   addObjective(combatId: string, setup: ObjectiveSetup & { name?: unknown }) {
     return this.objectives.add(combatId, setup);
   }
@@ -122,10 +138,10 @@ export class CombatService {
     return this.lifecycle.checkAndFinishCombat(combatId);
   }
 
-  async finishCombat(combatId: string) {
+  async finishCombat(combatId: string, reason?: string) {
     try {
       this.logger.log(`Finalizando combate ${combatId}`);
-      const result = await this.lifecycle.finishCombat(combatId);
+      const result = await this.lifecycle.finishCombat(combatId, reason);
       this.logger.log(`Combate ${combatId} finalizado`);
       return result;
     } catch (error) {

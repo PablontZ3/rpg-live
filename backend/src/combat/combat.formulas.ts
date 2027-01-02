@@ -403,6 +403,14 @@ export function xpProgress(current: { experience: number; level: number }, delta
   };
 }
 
+/** Dónde queda el turno al irse del combate quien está en el puesto `left` de un orden de `count` */
+export function turnAfterLeaving({ turnIndex, round }: { turnIndex: number; round: number }, left: number, count: number): { turnIndex: number; round: number } {
+  if (left < turnIndex) return { turnIndex: turnIndex - 1, round };
+  // Era el suyo y el último de la ronda
+  if (left === turnIndex && left === count - 1) return { turnIndex: 0, round: round + 1 };
+  return { turnIndex, round };
+}
+
 /** ¿El turno que se quiere terminar ya pasó? Sin datos de qué turno era, se entiende que es el actual */
 export function isStaleTurn(
   asked: { participantId?: string; round?: number },
