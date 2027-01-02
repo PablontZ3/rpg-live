@@ -9,18 +9,20 @@ import { CampaignMember } from '@/lib/types';
 interface SplitPartyProps {
   campaignId: string;
   members: CampaignMember[];
+  fighting: string[]; // personajes en el combate en curso: no pueden irse a otro sitio
   disabled: boolean;
   token: string;
   onChanged: () => void;
 }
 
 /** El grupo, en dos sitios a la vez: cada escena oye solo lo suyo */
-export function SplitParty({ campaignId, members, disabled, token, onChanged }: SplitPartyProps) {
+export function SplitParty({ campaignId, members, fighting, disabled, token, onChanged }: SplitPartyProps) {
   const [leaving, setLeaving] = useState<string[]>([]);
   const [scene, setScene] = useState('');
   const { run, busy, notice } = useAction(onChanged);
   const players = members.filter((m) => m.character);
   const apart = otherScene(members);
+  const isFighting = (m: CampaignMember) => !!m.character && fighting.includes(m.character.id);
   if (players.length < 2 && !apart) return null;
   const names = (list: CampaignMember[]) => list.map((m) => m.character?.name ?? m.user?.displayName).join(', ');
 
@@ -39,11 +41,12 @@ export function SplitParty({ campaignId, members, disabled, token, onChanged }: 
           <div className="mt-2 space-y-2">
             <div className="flex flex-wrap gap-2">
               {players.map((m) => (
-                <label key={m.userId} className={`text-xs px-2 py-1 rounded-sm border cursor-pointer ${leaving.includes(m.userId) ? 'border-gold-500 bg-stone-800' : 'border-stone-700 text-parchment-700'}`}>
-                  <input type="checkbox" checked={leaving.includes(m.userId)} onChange={() => setLeaving(leaving.includes(m.userId) ? leaving.filter((id) => id !== m.userId) : [...leaving, m.userId])} className="mr-1" />{m.character!.name}
+                <label key={m.userId} className={`text-xs px-2 py-1 rounded-sm border ${isFighting(m) ? 'opacity-40' : 'cursor-pointer'} ${leaving.includes(m.userId) ? 'border-gold-500 bg-stone-800' : 'border-stone-700 text-parchment-700'}`}>
+                  <input type="checkbox" disabled={isFighting(m)} checked={leaving.includes(m.userId)} onChange={() => setLeaving(leaving.includes(m.userId) ? leaving.filter((id) => id !== m.userId) : [...leaving, m.userId])} className="mr-1" />{m.character!.name}
                 </label>
               ))}
             </div>
+            {players.some(isFighting) && <p className="text-xs text-parchment-500">Quien está en el combate no puede irse hasta que acabe.</p>}
             <input aria-label="Dónde van" placeholder="Dónde van: la cripta, el mercado…" maxLength={60} value={scene} onChange={(e) => setScene(e.target.value)} className="w-full bg-stone-800 border border-stone-600 rounded-sm px-2 py-1 text-sm" />
             <button
               disabled={disabled || busy || !scene.trim() || leaving.length === 0 || leaving.length >= members.length}

@@ -81,3 +81,14 @@ export function fitsSlot(definition: ItemDefinition, slot: string): boolean {
   const family = (name: string) => name.replace(/\d+$/, '');
   return family(own) === family(slot);
 }
+
+/**
+ * Vida o recurso tras cambiar de equipo: se conserva la parte que quedaba. Si solo
+ * se recortara al máximo nuevo, quitarse y ponerse lo que da Constitución curaría.
+ * Quien no estaba al máximo no llega a estarlo por el redondeo.
+ */
+export function rescaleVital(current: number, oldMax: number, newMax: number): number {
+  if (current <= 0) return 0;
+  if (current >= oldMax) return newMax;
+  return Math.max(1, Math.min(newMax - 1, Math.round((current * newMax) / oldMax)));
+}

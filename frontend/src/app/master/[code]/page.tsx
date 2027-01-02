@@ -174,8 +174,9 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   }, (error) => {
     if (error.status === 401) return; // la sesión ha caducado: useSession vuelve al inicio de sesión
     // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
+    const isDeleted = error.status === 404 && campaign;
     if (error.status === 404) setCampaign(null);
-    setLoadError(error.message);
+    setLoadError(isDeleted ? 'Esta campaña se ha eliminado.' : error.message);
   });
 
   useEffect(() => {
@@ -650,7 +651,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
         <div className="lg:grid lg:grid-cols-2 lg:gap-x-6">
           <RestControl campaignId={campaign.id} disabled={!!combatState || finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
           <PartyAward campaignId={campaign.id} disabled={finished || !members.some((m: any) => m.character)} token={token} onChanged={() => refresh(token)} />
-          <SplitParty campaignId={campaign.id} members={members} disabled={finished} token={token} onChanged={() => refresh(token)} />
+          <SplitParty campaignId={campaign.id} members={members} fighting={combatState?.participants.flatMap((p: any) => p.characterId ?? []) ?? []} disabled={finished} token={token} onChanged={() => refresh(token)} />
         </div>
       </section>
       <section data-tour="m-npc" className={`panel p-4 ${inTab('grupo')}`}>
@@ -811,6 +812,7 @@ const INITIATIVE_ADVANTAGE = 10;
 function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, token, placedEnemies, duel, advantage, sceneMap, startError, starting, onClearStartError, onClose, onCampaignChanged, onStart }: any) {
   useTutorial('master-encuentro');
   const playerCharacters = members.filter((m: any) => m.character).map((m: any) => m.character);
+  const sceneOf = (characterId: string) => members.find((m: any) => m.character?.id === characterId)?.scene;
   const standing = playerCharacters.filter((c: any) => c.currentHp > 0).map((c: any) => c.id);
   // Desde una aventura llega todo marcado, a falta de revisarlo
   const [selectedChars, setSelectedChars] = useState<string[]>(placedEnemies || duel ? standing : []);
@@ -933,7 +935,7 @@ function EncounterModal({ campaign, members, enemyTemplates, skillTemplates, tok
               <label key={c.id} className={`flex items-center justify-between px-3 py-2 rounded-sm border ${c.currentHp > 0 || selectedChars.includes(c.id) ? 'cursor-pointer' : 'opacity-60'} ${selectedChars.includes(c.id) ? 'border-gold-500 bg-stone-800' : 'border-stone-700'}`}>
                 <span className="flex items-center gap-2">
                   <input type="checkbox" disabled={c.currentHp <= 0 && !selectedChars.includes(c.id)} checked={selectedChars.includes(c.id)} onChange={() => toggle(selectedChars, setSelectedChars, c.id)} />
-                  <span className="text-sm">{c.name} <span className="text-parchment-700">(Nv.{c.level})</span></span>
+                  <span className="text-sm">{c.name} <span className="text-parchment-700">(Nv.{c.level}){sceneOf(c.id) && ` · en «${sceneOf(c.id)}»`}</span></span>
                 </span>
                 <span className="text-xs font-mono text-parchment-500">{c.currentHp > 0 ? `${c.currentHp} HP` : 'caído: cúralo antes'}</span>
               </label>

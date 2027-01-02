@@ -139,8 +139,9 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
   }, (error) => {
     if (error.status === 401) return; // la sesión ha caducado: useSession vuelve al inicio de sesión
     // Un corte pasajero no debe sacar a nadie de la partida; que la sala ya no exista, sí
+    const isDeleted = error.status === 404 && campaign;
     if (error.status === 404) setCampaign(null);
-    setLoadError(error.message);
+    setLoadError(isDeleted ? 'El máster ha eliminado esta campaña.' : error.message);
   });
 
   useEffect(() => {
@@ -225,6 +226,20 @@ export default function PlayerPage({ params }: { params: { code: string } }) {
 
   if (campaign.wasKicked && !membership) {
     return <RoomUnavailable message="El máster te ha expulsado de esta campaña. Si es un error, pídele que te readmita." />;
+  }
+
+  if (campaign.masterId === decodeUserId(token)) {
+    return (
+      <main className="min-h-screen flex items-center justify-center px-4">
+        <div className="panel w-full max-w-md p-8 space-y-4 text-center">
+          <p className="text-parchment-300">Esta campaña la diriges tú: no puedes unirte como jugador.</p>
+          <div className="flex gap-2 justify-center flex-wrap">
+            <a href={`/master/${code}`} className="btn-primary">Ir al panel del máster</a>
+            <a href="/lobby" className="btn-secondary">Volver al lobby</a>
+          </div>
+        </div>
+      </main>
+    );
   }
 
   // También quien ha borrado el personaje que llevaba: puede entrar con otro
@@ -1223,7 +1238,7 @@ function SkillsTab({ resourceName, presence, myTurn, acting, combatState, charac
               <p className="text-sm text-parchment-300">
                 <ParticipantIcon participant={target} className={`inline w-6 h-6 mr-2 align-text-bottom ${sideColor(target)}`} />
                 {participantName(target)}{isOffline(target, presence) && ' (sin conexión)'} ({healthOf(target)})
-                <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}{!canSee(ground, myParticipant, target) && ', con un muro en medio'}</span>
+                <span className="text-parchment-700"> · a {distanceBetween(myParticipant, target)} {distanceBetween(myParticipant, target) === 1 ? 'casilla' : 'casillas'}{!canSee(ground, myParticipant, target) && ', con algo en medio que corta los disparos'}</span>
                 <StatusList statuses={target.statuses} />
               </p>
               {isMate && supportSkills(target, allySkills).length > 0 && (

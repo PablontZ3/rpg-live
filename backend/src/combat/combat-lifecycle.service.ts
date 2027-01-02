@@ -1,3 +1,4 @@
+import { restoreDuelists } from './duel.util';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { groundOf } from './combat.field';
@@ -282,25 +283,11 @@ export class CombatLifecycleService {
       const combat = rules ? await tx.combat.update({ where: { id: combatId }, data: { summary: recoverySummary(rules) } }) : found;
       await tx.campaign.update({ where: { id: combat.campaignId }, data: { status: 'EXPLORATION' } });
       await this.cleanUp(tx, combatId);
-      return { combat, restored: rules ? await this.restoreVitals(tx, combatId, rules) : [] };
+      return { combat, restored: await restoreDuelists(tx, { id: combatId }) };
     });
     if (!closed) return null;
     for (const id of closed.restored) await this.characters.clampVitals(id);
     return closed.combat;
-  }
-
-  /**
-   * Un combate entre jugadores que no es a muerte no deja huella: cada uno vuelve
-   * a la vida y el recurso con que entró. Devuelve a quién hay que pasarle luego
-   * `clampVitals`: avisa a las pantallas y recorta si se ha quitado equipo.
-   */
-  private async restoreVitals(tx: Prisma.TransactionClient, combatId: string, rules: PvpRules): Promise<string[]> {
-    if (rules.lethal) return [];
-    const fighters = await tx.combatParticipant.findMany({ where: { combatId, characterId: { not: null }, startHp: { not: null } } });
-    for (const { characterId, startHp, startMp } of fighters) {
-      await tx.character.update({ where: { id: characterId! }, data: { currentHp: startHp!, isAlive: true, currentMp: startMp ?? undefined } });
-    }
-    return fighters.map((f) => f.characterId!);
   }
 
   /** Al terminar un combate se van los estados alterados y las criaturas invocadas */
@@ -414,7 +401,7 @@ export class CombatLifecycleService {
     const { rewarded, absent, kept } = xpReceivers(winners, isHere, combat.participants.some((p) => p.character && isHere(p.character)));
 
     // Antes que la experiencia: si con ella sube de nivel, la vida que gana se suma a la recuperada
-    const restored = await this.restoreVitals(tx, combat.id, rules);
+    const restored = await restoreDuelists(tx, { id: combat.id });
     const rewards: XpGrant[] = [];
     if (rules.xpPrize > 0) for (const c of rewarded) rewards.push(await this.characters.grantXp(tx, c.id, rules.xpPrize));
 

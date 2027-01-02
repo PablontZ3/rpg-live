@@ -14,6 +14,7 @@ import { CharactersService, XpGrant } from '../characters/characters.service';
 import { AddEnemyDto, CreateCampaignDto, JoinCampaignDto, UpdateCampaignDto } from './dto/create-campaign.dto';
 import { CreateNpcDto, UpdateNpcDto } from './dto/npc.dto';
 import { CampaignMembersChangedEvent } from './events/campaign-members-changed.event';
+import { MembershipEndedEvent } from './events/membership-ended.event';
 import { CampaignListUpdatedEvent } from './events/campaign-list-updated.event';
 import { CampaignDeletedEvent } from './events/campaign-deleted.event';
 import { UpdateCampaignStatusDto } from './dto/campaign-status.dto';
@@ -28,6 +29,7 @@ import { npcVitals } from './npc.rules';
 import { ON_STAGE, nextEnemyName } from './enemy-names';
 import { CreateQuestDto } from './dto/quest.dto';
 import { Spoils, describeSpoils, isEmpty } from '../economy/loot.rules';
+import { restoreDuelists } from '../combat/duel.util';
 import { lockCharacters } from '../characters/inventory.util';
 import { readProgress } from './adventure.rules';
 import { readPosition } from '../world/world.service';
@@ -165,10 +167,12 @@ export class CampaignsService {
     const { code } = await this.assertMaster(campaignId, masterId);
 
     // Eliminar todas las dependencias en cascada dentro de una transacción
-    await this.lock.campaign(campaignId, () => this.prisma.$transaction(async (tx) => {
+    const duelists = await this.lock.campaign(campaignId, () => this.prisma.$transaction(async (tx) => {
       // 1. Eliminar participantes de combates de la campaña
       const combats = await tx.combat.findMany({ where: { campaignId }, select: { id: true } });
       const combatIds = combats.map(c => c.id);
+      // Un duelo que no es a muerte tampoco deja huella si se corta aquí
+      const restored = await restoreDuelists(tx, { campaignId, status: 'ACTIVE' });
       // Al acabar un combate se van los estados; aquí no llega a acabar
       await tx.statusEffectInstance.deleteMany({
         where: { character: { combatants: { some: { combat: { campaignId, status: 'ACTIVE' } } } } },
@@ -204,7 +208,9 @@ export class CampaignsService {
 
       // 10. Finalmente, eliminar la campaña
       await tx.campaign.delete({ where: { id: campaignId } });
+      return restored;
     }));
+    for (const id of duelists) await this.characters.clampVitals(id);
 
     this.eventEmitter.emit('lobby.campaignDeleted', new CampaignDeletedEvent(code));
     // Notificar a todos los clientes del lobby que la lista de campañas cambió
@@ -392,12 +398,18 @@ export class CampaignsService {
     return this.change(campaignId, masterId, async () => {
       const members = await this.prisma.campaignMember.findMany({
         where: { campaignId, kicked: false },
-        select: { userId: true, scene: true, character: { select: { name: true } }, campaign: { select: { code: true } } },
+        select: {
+          userId: true, scene: true, campaign: { select: { code: true } },
+          character: { select: { name: true, combatants: { where: { combat: { campaignId, status: 'ACTIVE' } }, select: { id: true }, take: 1 } } },
+        },
       });
       const leaving = members.filter((m) => userIds.includes(m.userId));
       if (leaving.length !== new Set(userIds).size) throw new BadRequestException('Alguno de esos jugadores ya no está en la campaña.');
       if (leaving.length > 0 && leaving.length === members.length) throw new BadRequestException('Deja al menos a un jugador en la escena principal.');
       if (leaving.length === 0 && !isSplit(members)) throw new BadRequestException('El grupo ya está junto.');
+      // Pelearían en el mismo mapa sin poder hablarse
+      const fighter = leaving.find((m) => m.character && m.character.combatants.length > 0);
+      if (fighter) throw new BadRequestException(`${fighter.character!.name} está en el combate: solo puede irse a otro sitio quien no lucha, o cuando acabe.`);
 
       const text = leaving.length === 0
         ? 'El grupo vuelve a estar junto.'
@@ -702,8 +714,7 @@ export class CampaignsService {
         include: { campaign: { select: { code: true } } },
       });
     });
-    this.rooms.evictUser(campaign.code, userId);
-    this.eventEmitter.emit('lobby.membersChanged', new CampaignMembersChangedEvent(campaign.code));
+    this.eventEmitter.emit('lobby.membershipEnded', new MembershipEndedEvent(campaign.code, userId));
     this.eventEmitter.emit('lobby.memberLeft', { campaignCode: campaign.code });
     return member;
   }
