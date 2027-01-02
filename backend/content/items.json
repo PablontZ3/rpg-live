@@ -2640,5 +2640,21 @@
       "con": 1,
       "wis": 2
     }
+  },
+  {
+    "id": "neighbor_spoon",
+    "name": "Cuchara del Vecino",
+    "category": "Accesorios",
+    "sellPrice": 200,
+    "description": "La pequeña, según él. Lo que se sirve con ella no se enfría nunca.",
+    "equipable": {
+      "slot": "accessory1",
+      "regeneration": 6
+    },
+    "statModifiers": {
+      "con": 3,
+      "cha": 2,
+      "wis": 2
+    }
   }
 ]

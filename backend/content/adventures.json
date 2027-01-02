@@ -5332,5 +5332,577 @@
         }
       }
     ]
+  },
+  {
+    "id": "slowest_letter",
+    "name": "La carta más lenta",
+    "at": {
+      "x": 167,
+      "y": 140
+    },
+    "levels": [
+      15,
+      18
+    ],
+    "players": [
+      2,
+      7
+    ],
+    "description": "El volcán de Cuna de Ascuas tiembla cada tarde, a la misma hora. En Correos hay una carta de hace mil años para alguien que vive debajo. Aventura suelta, de nivel alto.",
+    "cast": [
+      {
+        "id": "amparo",
+        "name": "Amparo, la cartera",
+        "description": "Última empleada de Correos en Cuna de Ascuas. Ha entregado cartas en mitad de dos guerras y de una boda que era peor. No lee el correo ajeno, pero le cuesta. Puede luchar.",
+        "portraitId": "portrait_backpack",
+        "voiceId": "voice_old_woman",
+        "hp": 170,
+        "weaponDamage": "4d8+6",
+        "accuracy": 12
+      },
+      {
+        "id": "eladio",
+        "name": "Eladio, cartero en excedencia",
+        "description": "Salió a entregar la carta hace cuarenta años. Se sentó un momento a descansar. Desde entonces lleva la estafeta de mitad de camino, con otros once que también se sentaron un momento.",
+        "portraitId": "portrait_hood",
+        "voiceId": "voice_old_man"
+      },
+      {
+        "id": "silence",
+        "name": "El Silencio Administrativo",
+        "description": "Un demonio con traje gris y manguitos. Se alimenta de las preguntas que nadie contesta. Lleva mil años engordando con una sola. No levanta nunca la voz: no levanta nada.",
+        "portraitId": "portrait_imp",
+        "voiceId": "voice_monster"
+      },
+      {
+        "id": "neighbor",
+        "name": "El Vecino de Abajo",
+        "description": "Vive debajo del volcán desde antes de que fuera volcán. Es inmenso, tímido y muy educado. Hace mil años preguntó si podía subir a cenar.",
+        "portraitId": "portrait_flame",
+        "voiceId": "voice_spirit"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Franqueo pendiente",
+        "text": "En Cuna de Ascuas tiembla el suelo todas las tardes, a las siete en punto. Cada día un poco más. La gente ya sujeta la sopa sin mirar. En Correos, la última cartera os enseña una carta de piedra, pequeña, que entre dos personas no se puede levantar. El sello es de hace mil años. La dirección dice: «Al Vecino de Abajo».",
+        "hint": "Las cartas de Cuna de Ascuas pesan más cuanto más tarde llegan. Hace mil años, lo que vive bajo el volcán preguntó por escrito si podía subir a cenar. El pueblo contestó que sí. La respuesta no llegó nunca, y él ha empezado a subir a preguntarlo en persona: eso son los temblores. Que lo descubran ellos. Amparo va con el grupo.",
+        "cast": [
+          "amparo"
+        ],
+        "shopId": "arcane_bazaar",
+        "quest": {
+          "title": "La carta más lenta",
+          "description": "Baja al corazón del volcán de Cuna de Ascuas y entrega una carta que lleva mil años de retraso, antes de que el destinatario suba a buscarla.",
+          "deed": {
+            "text": "Lo que hacía temblar el volcán de Cuna de Ascuas esperaba una carta desde hacía mil años. Se la llevaron. El suelo ya solo se mueve los jueves, a la hora de cenar.",
+            "subjectId": "figure:neighbor_below",
+            "outcome": "saved"
+          },
+          "xpReward": 3800,
+          "goldReward": 600,
+          "itemRewards": [
+            {
+              "itemId": "super_health_potion",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      {
+        "title": "La cuesta de los carteros",
+        "text": "El camino baja por dentro del cráter. Está señalizado: cada cien pasos, un buzón. Los primeros están pintados. Los siguientes, oxidados. Del último asoma humo, y cuando pasáis por delante se abre solo. «¿Certificado?», pregunta. Detrás del buzón se levantan unas sombras muy grandes que llevan mucho sin ver a un cartero.",
+        "hint": "Son los perros guardianes del volcán, por así decirlo: no odian a nadie, pero a los carteros sí, y desde siempre. Si la tirada sale bien, se les pasa.",
+        "cast": [
+          "amparo"
+        ],
+        "check": {
+          "label": "Calmar a lo que odia a los carteros",
+          "stat": "wis",
+          "proficiency": "animal_handling",
+          "difficulty": 17,
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "Las bestias se han tumbado: sáltate el combate.",
+              "skipEncounter": true
+            }
+          ],
+          "onFailure": [
+            {
+              "scene": 2,
+              "note": "Han olido la saca: los enemigos salen con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ],
+          "success": "Amparo saca del bolsillo una galleta de hace tres años. Vosotros rascáis detrás de una oreja del tamaño de una puerta. Todo lo demás se olvida.",
+          "failure": "Huelen la saca. Nada en el mundo huele tanto a cartero como una saca."
+        },
+        "reward": {
+          "text": "en el último buzón hay propinas de mil navidades, todas para el cartero.",
+          "xpReward": 900,
+          "goldReward": 250,
+          "itemRewards": [
+            {
+              "itemId": "super_mana_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "chimera",
+            "two_headed_drake",
+            "magma_elemental",
+            "hellhound",
+            "dragon_oracle"
+          ]
+        },
+        "map": {
+          "name": "La cuesta de los carteros",
+          "description": "Piedra negra y charcos de lava a los lados. Por en medio se pasa bien.",
+          "zone": "volcano",
+          "place": "open_field",
+          "floor": "ash",
+          "rows": [
+            "............",
+            "...!!...^^..",
+            "...!!!..^^..",
+            "............",
+            "............",
+            "..^^........",
+            "..^^..!!!...",
+            ".......!!...",
+            "............",
+            "............"
+          ]
+        }
+      },
+      {
+        "title": "Los que se sentaron un momento",
+        "text": "A mitad de la bajada hay una luz, una estufa y doce carteros en zapatillas. El más viejo os sirve café. «Salí a entregar esa misma», dice, y mira la carta. «Me senté un momento». Lleva cuarenta años sentado. En la pared hay un reloj parado a las siete. Abajo, algo enorme sube un escalón.",
+        "hint": "Es la escena tranquila, y la que decide cómo acaba la historia. Nadie los retiene: les dio vergüenza volver con la carta sin entregar. La carta no se puede abrir, pero Eladio la leyó al trasluz. Dice: «Sí, claro. Trae postre».",
+        "cast": [
+          "eladio",
+          "amparo"
+        ],
+        "options": [
+          {
+            "label": "Pedirles que acaben el reparto con vosotros",
+            "text": "Se miran las zapatillas. Uno se levanta, busca las botas y no le entran. Baja descalzo. Detrás bajan los otros once, con la gorra puesta. La carta, entre tantos, pesa menos.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Doce carteros empujan con ellos: el combate del puente baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Los doce carteros acabaron el reparto.",
+                "text": "Eladio se adelanta, saca un cuaderno y pide una firma. El Vecino firma con una uña, con mucho cuidado de no romper la página. Eladio mira la firma. Después se quita la gorra y ya no sabe qué hacer con ella."
+              }
+            ]
+          },
+          {
+            "label": "Escribir una posdata entre todos",
+            "text": "No se puede abrir, pero por detrás hay sitio. Alguien escribe «Perdón por el retraso». Otro añade «mucho». Amparo dibuja una cara sonriente, la tacha y la vuelve a dibujar.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "La carta lleva respuestas nuevas, y a los silencios les sientan fatal: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 6,
+                "note": "Escribieron una posdata.",
+                "text": "El Vecino lee el reverso dos veces. «¿Esto es una cara?», pregunta, bajito. Es la primera que le dibujan. La tapa con un dedo para que no se vuele."
+              }
+            ]
+          },
+          {
+            "label": "Seguir ya, antes de sentaros",
+            "text": "No soltáis la carta ni para coger la taza. Es lo más difícil que habéis hecho en todo el día. Cuando salís, los doce carteros os miran como se mira un tren.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Llegan al puente antes de que los esperen: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 6,
+                "note": "No se sentaron.",
+                "text": "Al subir, la estufa de la estafeta está apagada. En la puerta hay un cartel: «Hemos salido a repartir». El reloj marca las siete y diez."
+              }
+            ]
+          }
+        ],
+        "reward": {
+          "text": "una docena de bocadillos envueltos en sobres, y lo que tenían guardado para la jubilación.",
+          "xpReward": 900,
+          "goldReward": 250
+        }
+      },
+      {
+        "title": "El puente que nadie barre",
+        "text": "El puente cruza un río de lava. Es de piedra negra y quema a través de las botas. La carta pesa ahora como un buey. En la otra orilla están los de la ventanilla: llevan corbata y cadenas, y han visto el sobre. «Esa consulta está archivada», dice uno. El puente se pone rojo.",
+        "hint": "Todos tiran, y quien falle pierde vida: púlsalo antes de preparar el combate. Los de la corbata trabajan para el Silencio Administrativo y no dejan bajar ninguna respuesta.",
+        "cast": [
+          "amparo"
+        ],
+        "check": {
+          "label": "Cargar con la carta sobre la piedra ardiendo",
+          "stat": "con",
+          "proficiency": "endurance",
+          "difficulty": 16,
+          "everyone": true,
+          "lifeLost": 0.25,
+          "success": "Un paso, y otro, y otro. Alguien empieza a cantar para llevar el ritmo. Canta fatal, y funciona.",
+          "failure": "La suela se derrite antes que el orgullo: pierde un cuarto de su vida."
+        },
+        "reward": {
+          "text": "los de la corbata llevaban encima los sellos de todo lo que no dejaron pasar.",
+          "xpReward": 900,
+          "itemRewards": [
+            {
+              "itemId": "regeneration_potion",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "chain_devil",
+            "masked_devil",
+            "pit_nurse",
+            "magma_elemental",
+            "rescoldo_colossus"
+          ]
+        },
+        "map": {
+          "name": "El puente de basalto",
+          "description": "Dos pasos anchos sobre un río de lava. Con paciencia no hace falta pisarla.",
+          "zone": "volcano",
+          "place": "open_field",
+          "floor": "ash",
+          "rows": [
+            "....!!!!....",
+            "....!!!!....",
+            "............",
+            "............",
+            "....!!!!....",
+            ".^..!!!!..^.",
+            "............",
+            "............",
+            "....!!!!....",
+            "....!!!!...."
+          ]
+        }
+      },
+      {
+        "title": "El Silencio Administrativo",
+        "text": "Hay una sala de espera en el fondo del mundo. Hay un banco, una planta de plástico y un mostrador. Detrás, un demonio gris sella papeles sin mirarlos. «Su vecino preguntó hace mil años», dice. «Transcurrido el plazo sin respuesta, se entiende que no». Se relame. «Llevo mil años entendiendo que no».",
+        "hint": "Vive de las preguntas sin contestar: si la carta llega, adelgaza de golpe. Está en la puerta del Vecino desde el primer día. Si la tirada sale bien, sus funcionarios descubren que llevan mil años sin cobrar y se van; él no se levanta a pelear solo.",
+        "cast": [
+          "silence",
+          "amparo"
+        ],
+        "check": {
+          "label": "Encontrar el artículo que le falta",
+          "stat": "int",
+          "proficiency": "investigation",
+          "difficulty": 19,
+          "onSuccess": [
+            {
+              "scene": 5,
+              "note": "Se queda sin plazo y sin personal: sáltate el combate.",
+              "skipEncounter": true
+            },
+            {
+              "scene": 6,
+              "note": "Ganaron al Silencio en su propio mostrador.",
+              "text": "El Silencio Administrativo pasa de puntillas hacia la salida, delgadísimo. El Vecino le pregunta si se queda a cenar. Él abre la boca, no le sale el no y va a buscar una silla."
+            }
+          ],
+          "success": "Artículo primero: «Las cartas no caducan. Caduca quien las espera». El Vecino no ha caducado. El demonio busca otro sello. No hay otro sello.",
+          "failure": "«Vuelvan ustedes mañana», dice, y el banco os empieza a parecer comodísimo."
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "masked_devil",
+            "chain_devil",
+            "pit_nurse",
+            "gargoyle",
+            "chimera",
+            "fallen_angel"
+          ],
+          "leader": "infernal_executioner",
+          "leaderName": "El Silencio Administrativo"
+        },
+        "map": {
+          "name": "La antesala",
+          "description": "Un mostrador larguísimo, bancos para esperar y dos columnas de papeles.",
+          "zone": "volcano",
+          "place": "dungeon",
+          "floor": "slabs",
+          "rows": [
+            "............",
+            "...==....#..",
+            "............",
+            "......==....",
+            "......==....",
+            "............",
+            "...==....#..",
+            "............"
+          ]
+        }
+      },
+      {
+        "title": "El jueves, a las siete",
+        "text": "Detrás de la puerta hay una oscuridad templada y, en ella, alguien del tamaño de una montaña que intenta no ocupar. Tiene una mesa puesta. Lleva puesta mil años. Le dais la carta. La lee muy despacio. La vuelve a leer. «Dice que sí», dice. Y el volcán entero, por primera vez, se queda quieto.",
+        "hint": "Completa la misión y cuenta el resumen. El jueves, el pueblo saca las mesas al borde del cráter. El Vecino trae de postre una estrella pequeña, que encontró hace siglos y no sabía con quién compartir. Si quieres seguir: dice que él también tiene una vecina de abajo.",
+        "cast": [
+          "neighbor",
+          "amparo",
+          "eladio"
+        ],
+        "reward": {
+          "text": "el Vecino os regala una cuchara. Es la pequeña, para él. Quema un poco, como la sopa buena.",
+          "xpReward": 1600,
+          "itemRewards": [
+            {
+              "itemId": "neighbor_spoon",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "table_for_one_more",
+    "after": "slowest_letter",
+    "name": "Mesa para uno más",
+    "description": "El Vecino de Abajo sube a cenar los jueves, y Cuna de Ascuas está encantada. Este jueves han llegado trescientos invitados que nadie invitó.",
+    "cast": [
+      {
+        "id": "amparo",
+        "name": "Amparo, la cartera",
+        "description": "Cartera de Cuna de Ascuas. Desde que alguien entregó la carta de piedra tiene tres ayudantes y un buzón nuevo. Reparte las invitaciones de los jueves, y este no ha repartido tantas. Puede luchar.",
+        "portraitId": "portrait_backpack",
+        "voiceId": "voice_old_woman",
+        "hp": 170,
+        "weaponDamage": "4d8+6",
+        "accuracy": 12
+      },
+      {
+        "id": "neighbor",
+        "name": "El Vecino de Abajo",
+        "description": "Inmenso, tímido y muy educado. Nunca ha dicho que no a nadie, porque sabe cuánto se tarda en olvidarlo. Está agotado.",
+        "portraitId": "portrait_flame",
+        "voiceId": "voice_spirit"
+      },
+      {
+        "id": "petronila",
+        "name": "Petronila de Brasa y Brasa",
+        "description": "Organizadora de eventos. Falsifica invitaciones con una letra preciosa. Todo el mundo la saluda, y nadie recuerda de qué la conoce.",
+        "portraitId": "portrait_female_vampire",
+        "voiceId": "voice_woman"
+      },
+      {
+        "id": "cinder",
+        "name": "Pavesa",
+        "description": "La vecina de abajo del Vecino de Abajo. Es pequeñísima, del tamaño de una cerilla, y vive más hondo que nadie. Lleva un mes intentando subir y siempre le quitan la silla.",
+        "portraitId": "portrait_lightning_trio",
+        "voiceId": "voice_small"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "No cabe nadie más",
+        "text": "Los jueves, Cuna de Ascuas saca las mesas al borde del cráter y el Vecino de Abajo sube a cenar. Todo el mundo lo sabe: alguien le llevó una carta, y desde entonces trae el postre. Pero hoy hay trescientos desconocidos con invitación, el borde del cráter cruje, y el Vecino sonríe con la cara de quien quiere irse a casa.",
+        "hint": "Las invitaciones son falsas y se venden caras: cenar con una montaña está de moda. El Vecino no sabe decir que no, y cada jueves come menos y pesa más la pena. Si no baja a descansar, el borde cede. Hay que llevarlo a casa y averiguar quién invita en su nombre.",
+        "cast": [
+          "amparo",
+          "neighbor"
+        ],
+        "quest": {
+          "title": "Mesa para uno más",
+          "description": "Acompaña al Vecino de Abajo de vuelta a su casa y averigua quién está vendiendo sitios en su mesa de los jueves.",
+          "deed": {
+            "text": "Petronila ya no vende sitios en la mesa de los jueves de Cuna de Ascuas. Las invitaciones buenas las reparte la cartera, y siempre se pone una silla de más.",
+            "subjectId": "figure:petronila",
+            "outcome": "falls"
+          }
+        }
+      },
+      {
+        "title": "La cola de la cuesta",
+        "text": "La bajada está llena de gente que sube. También hay quien no es gente. Unas bestias enormes guardan cola con la invitación entre los dientes, muy formales, hasta que alguien intenta bajar. «¡Eh!», ruge la primera. «¡Que hay cola!».",
+        "hint": "Llevan dos días esperando y han pagado. Si la tirada sale bien, entienden que les han vendido un sitio que no existe y se marchan a reclamar.",
+        "cast": [
+          "amparo"
+        ],
+        "check": {
+          "label": "Explicarles que no os estáis colando",
+          "stat": "cha",
+          "proficiency": "persuasion",
+          "difficulty": 17,
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "Las bestias se van a reclamar: sáltate el combate.",
+              "skipEncounter": true
+            }
+          ],
+          "onFailure": [
+            {
+              "scene": 2,
+              "note": "Creen que se cuelan: los enemigos salen con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ],
+          "success": "«Nosotros bajamos», decís. «La cola es para subir». Lo piensan. Se apartan. Una os guarda el sitio, por si volvéis.",
+          "failure": "«Eso dicen todos», contesta la segunda. La tercera ya se ha quitado la servilleta."
+        },
+        "reward": {
+          "text": "se han dejado las bolsas con lo que traían para quedar bien."
+        }
+      },
+      {
+        "title": "Lo que no sabe decir",
+        "text": "La estafeta de mitad de camino es ahora un merendero. El Vecino se sienta fuera, porque dentro no cabe, y se queda mirando una silla pequeñísima que lleva en el bolsillo. «Era para una amiga», dice. «Pero siempre hay alguien que la necesita más». Abajo, muy abajo, se apaga una luz.",
+        "hint": "La amiga es Pavesa, su propia vecina de abajo. Le prometió un sitio el primer jueves y nunca se ha atrevido a echar a nadie para dárselo. Es la escena tranquila: déjalos hablar con él.",
+        "cast": [
+          "neighbor"
+        ],
+        "options": [
+          {
+            "label": "Enseñarle a decir que no",
+            "text": "Ensayáis. Vosotros pedís cosas absurdas y él practica. Al séptimo intento le sale un «no» bajito, con perdón delante y detrás. Se tapa la boca. Luego se ríe, y se caen dos buzones.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "El Vecino se planta en la puerta: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 6,
+                "note": "El Vecino aprendió a decir que no.",
+                "text": "Un señor muy elegante le pide su silla. «No», dice el Vecino, sin perdón ni delante ni detrás. Busca con la mirada si lo habéis oído."
+              }
+            ]
+          },
+          {
+            "label": "Mandar recado a su amiga",
+            "text": "No hay buzón tan abajo. Atáis la nota a una piedra y la soltáis por la grieta más honda. Tarda mucho en caer. Después, desde el fondo, sube una chispa: ha llegado.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Pavesa enfría las piedras del puente desde abajo: el combate baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Avisaron a Pavesa.",
+                "text": "Pavesa trae la nota doblada en cuatro. Es más grande que ella. La pone de mantel."
+              }
+            ]
+          },
+          {
+            "label": "Ir a quitarle el negocio a quien invita",
+            "text": "El Vecino se levanta tan decidido que se le olvida agacharse. Ahora la estafeta no tiene techo. Arriba se ven las estrellas y a unos cuantos invitados, de pronto muy preocupados.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "El ruido los ha avisado: los enemigos salen con ventaja de iniciativa.",
+                "initiative": "enemies"
+              },
+              {
+                "scene": 5,
+                "note": "Media clientela ha echado a correr: el combate baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Fueron directos a por Petronila.",
+                "text": "La estafeta sigue sin techo. Ahora se llama terraza y cuesta encontrar mesa."
+              }
+            ]
+          }
+        ],
+        "reward": {
+          "text": "en el merendero os llenan las mochilas y no aceptan que paguéis, así que se pelean por ver quién os invita."
+        }
+      },
+      {
+        "title": "Acceso reservado",
+        "text": "Han puesto una alfombra roja en el puente de lava. Arde por los bordes. Al otro lado, unos demonios con pinganillo repasan una lista. «No están», dice el primero. Señaláis al Vecino, que tapa el cielo. «Él tampoco está», dice el segundo.",
+        "hint": "Todos tiran, y quien falle pierde vida: púlsalo antes de preparar el combate. Los de la lista cobran por sitio, y el dueño de la mesa no paga.",
+        "cast": [
+          "neighbor"
+        ],
+        "check": {
+          "label": "Cruzar antes de que arda la alfombra",
+          "stat": "dex",
+          "proficiency": "acrobatics",
+          "difficulty": 16,
+          "everyone": true,
+          "lifeLost": 0.25,
+          "success": "Llegáis con humo en los talones. Queda muy elegante.",
+          "failure": "La alfombra se acaba un paso antes que el puente: pierde un cuarto de su vida."
+        },
+        "reward": {
+          "text": "la caja de los sitios vendidos pesa como si dentro hubiera trescientas cenas."
+        }
+      },
+      {
+        "title": "Brasa y Brasa, eventos",
+        "text": "La antigua sala de espera tiene ahora cortinas, música y un grifo de chocolate. Petronila os besa en las dos mejillas antes de que podáis evitarlo. «¡Por fin!», dice. «Os tenía en la mesa seis». Detrás de ella hay una prensa, y de la prensa salen invitaciones para todos los jueves de los próximos cien años.",
+        "hint": "La firma del Vecino la copió de un recibo de Correos. Su gente cree que trabaja para él. Si la tirada sale bien, comparan las firmas y se marchan; ella no pelea sola.",
+        "cast": [
+          "petronila",
+          "neighbor"
+        ],
+        "check": {
+          "label": "Demostrar que la firma es falsa",
+          "stat": "dex",
+          "proficiency": "sleight_of_hand",
+          "difficulty": 19,
+          "onSuccess": [
+            {
+              "scene": 5,
+              "note": "Su gente descubre el engaño y se va: sáltate el combate.",
+              "skipEncounter": true
+            },
+            {
+              "scene": 6,
+              "note": "Dejaron a Petronila sin nadie.",
+              "text": "Petronila friega platos en la última mesa. Son trescientos, menos los que ya están rotos. Nadie la ha obligado. Dice que es por la experiencia."
+            }
+          ],
+          "success": "Le quitáis una invitación de la manga y la ponéis junto a la firma de verdad. La del Vecino ocupa una pared. Alguien baja la música.",
+          "failure": "«Ay, qué manos», dice Petronila, y os devuelve vuestro propio reloj."
+        },
+        "encounter": {
+          "leaderName": "Petronila de Brasa y Brasa"
+        }
+      },
+      {
+        "title": "La silla pequeña",
+        "text": "El jueves siguiente hay nueve mesas, y caben todos. El Vecino ha puesto la silla pequeña a su lado y no mira a otro sitio. A las siete y diez, por el borde del cráter, asoma una luz del tamaño de una cerilla. «¿Llego tarde?», pregunta. El Vecino intenta contestar y no puede. Le acerca el pan.",
+        "hint": "Completa la misión y cuenta el resumen. Pavesa cuenta que debajo de ella también vive alguien, pero que es muy suyo. Si quieres seguir, ahí tienes otra carta.",
+        "cast": [
+          "neighbor",
+          "cinder",
+          "amparo"
+        ],
+        "reward": {
+          "text": "Pavesa os da una cuchara que ha pulido ella misma. El Vecino dice que es la suya pequeña. Discuten, muy contentos, de quién es el regalo."
+        }
+      }
+    ]
   }
 ]

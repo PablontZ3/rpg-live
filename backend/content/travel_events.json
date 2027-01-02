@@ -796,5 +796,204 @@
       "Constructos",
       "Demonios"
     ]
+  },
+  {
+    "id": "swaying_bridge",
+    "name": "El puente que se mece solo",
+    "by": [
+      "road"
+    ],
+    "zones": [
+      "jungle"
+    ],
+    "text": "Un puente de lianas cruza el barranco. No hace viento, y se mece. Al otro lado, un mono con sombrero extiende la mano, como quien cobra la entrada.",
+    "check": {
+      "label": "Cruzar sin mirar abajo",
+      "stat": "dex",
+      "proficiency": "acrobatics",
+      "difficulty": 14,
+      "success": "Cruzáis todos. El mono os mira los pies, decepcionado, y devuelve el sombrero a su sitio: debajo hay otro mono.",
+      "failure": "A mitad de camino el puente da la vuelta entera. Nadie cae, pero una mochila sí, y tardáis medio día en bajar a por ella."
+    }
+  },
+  {
+    "id": "jungle_drums",
+    "name": "Tambores que contestan",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "jungle"
+    ],
+    "text": "Alguien da tres golpes en una olla, por entretenerse. Desde la espesura contestan tres golpes. Después, cuatro. Después, muchos.",
+    "hint": "Si repiten bien el ritmo, dales ventaja de iniciativa al preparar el combate, o deja que los de la selva pasen de largo.",
+    "check": {
+      "label": "Seguir el ritmo",
+      "stat": "cha",
+      "proficiency": "performance",
+      "difficulty": 14,
+      "success": "Contestáis sin fallar un golpe. Hay un silencio largo, de gente que duda.",
+      "failure": "Perdéis el compás. En la espesura, alguien suspira y coge la lanza."
+    },
+    "fight": "balanced",
+    "foes": [
+      "Humanoides",
+      "Bestias"
+    ]
+  },
+  {
+    "id": "sleeping_flower",
+    "name": "La flor de la siesta",
+    "by": [
+      "field"
+    ],
+    "zones": [
+      "jungle"
+    ],
+    "text": "El claro huele a pan, a sábanas limpias y a domingo. En medio hay una flor del tamaño de una mesa. Alrededor duermen un tapir, dos loros y un explorador con barba de varios años.",
+    "hint": "El explorador se llama Anselmo. Cree que se ha tumbado hace un rato.",
+    "check": {
+      "label": "No sentarse, ni un momento",
+      "stat": "con",
+      "proficiency": "endurance",
+      "difficulty": 14,
+      "success": "Pasáis conteniendo la respiración y os lleváis al explorador en brazos. Ronca hasta la noche. Al despertar pregunta quién es el rey.",
+      "failure": "Solo un momento. Despertáis a la tarde siguiente, descansadísimos, con un loro en la cabeza."
+    }
+  },
+  {
+    "id": "named_lights",
+    "name": "Luces que saben tu nombre",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "swamp"
+    ],
+    "text": "De noche, sobre el agua, se encienden unas luces pequeñas. Os llaman, una por una, por vuestro nombre. Lo dicen bien, hasta el apellido. Eso es lo raro.",
+    "check": {
+      "label": "Saber cuál de las voces miente",
+      "stat": "wis",
+      "proficiency": "insight",
+      "difficulty": 14,
+      "success": "Solo una dice la verdad: «Por aquí no». Le hacéis caso. Al pasar a su lado se inclina un poco.",
+      "failure": "Una suena igual que alguien a quien echáis de menos. Cuando queréis daros cuenta, el agua os llega al pecho."
+    }
+  },
+  {
+    "id": "toad_toll",
+    "name": "El sapo del vado",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "swamp"
+    ],
+    "text": "Un sapo del tamaño de un carro ocupa el único vado. Lleva una cadena de alcalde. «Croac», dice, y espera. Es evidente que ha sido una pregunta.",
+    "hint": "Cualquier respuesta dicha con convicción le vale. Si alguien contesta «croac», que tire con ventaja: elígela en su fila.",
+    "check": {
+      "label": "Contestarle como merece",
+      "stat": "cha",
+      "proficiency": "persuasion",
+      "difficulty": 13,
+      "success": "El sapo lo piensa, hincha el cuello y se aparta. Mientras pasáis, os estampa un sello en la mano: una rana muy bien dibujada.",
+      "failure": "Os mira con lástima y cierra los ojos. Hay que dar un rodeo de medio día. Con barro."
+    }
+  },
+  {
+    "id": "sunken_bell_cart",
+    "name": "Lo que asoma del barro",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "swamp"
+    ],
+    "text": "Del barro asoman una rueda, un baúl y una mano que saluda. La mano es de madera, de las que usan las tiendas de guantes. Lo que la mueve, no.",
+    "hint": "Si lo notan a tiempo, dales ventaja de iniciativa al preparar el combate.",
+    "check": {
+      "label": "Ver qué la mueve",
+      "stat": "wis",
+      "proficiency": "perception",
+      "difficulty": 14,
+      "success": "El barro respira alrededor del baúl. Retrocedéis despacio, y algo grande se da cuenta de que lo habéis visto.",
+      "failure": "Os acercáis a estrecharla. Aprieta."
+    },
+    "fight": "balanced",
+    "foes": [
+      "Plantas",
+      "Bestias"
+    ]
+  },
+  {
+    "id": "frozen_rider",
+    "name": "El jinete de hielo",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "ice"
+    ],
+    "text": "Un jinete y su caballo están quietos en mitad del camino, cubiertos de escarcha. Ella tiene la mano levantada, como para decir algo importante.",
+    "hint": "Lleva un aviso para el pueblo más cercano. Decide tú cuál, y si todavía llega a tiempo.",
+    "check": {
+      "label": "Devolverles el calor poco a poco",
+      "stat": "wis",
+      "proficiency": "medicine",
+      "difficulty": 14,
+      "success": "El caballo estornuda. Ella baja la mano, os mira y termina la frase: «…y que no se os ocurra pasar aquí la noche».",
+      "failure": "Hacéis lo que podéis con mantas y fuego. El caballo despierta. Ella, no: solo cierra la mano, y dentro hay una carta."
+    }
+  },
+  {
+    "id": "loud_aurora",
+    "name": "La noche que suena",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "ice"
+    ],
+    "text": "La aurora boreal baja tanto que se puede tocar. Suena, cuando se toca, como una copa. Alguien la ha rayado con un dedo, hace poco, y ha escrito: «No hagáis ruido».",
+    "check": {
+      "label": "Entender de qué avisa",
+      "stat": "int",
+      "proficiency": "arcana",
+      "difficulty": 15,
+      "success": "Cada nota sostiene un trozo del hielo que pisáis. Cruzáis de puntillas, debajo del techo más bonito del mundo.",
+      "failure": "Alguien prueba una nota, solo por oírla. El hielo canta con ella y se abre. Salís empapados y de madrugada."
+    }
+  },
+  {
+    "id": "snow_smoke",
+    "name": "Humo en la nieve",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "ice"
+    ],
+    "text": "Una columna de humo sale de la nieve, sin casa debajo. Huele a guiso. Alrededor no hay huellas que entren. Hay muchas que salen.",
+    "hint": "Si oyen cómo cuentan los de abajo, dales ventaja de iniciativa al preparar el combate.",
+    "check": {
+      "label": "Acercarse sin que cruja la nieve",
+      "stat": "dex",
+      "proficiency": "stealth",
+      "difficulty": 14,
+      "success": "Por el agujero del humo se los oye discutir. Van por el reparto de vuestras botas.",
+      "failure": "La nieve cruje. Abajo dejan de remover la olla."
+    },
+    "fight": "balanced",
+    "foes": [
+      "Humanoides",
+      "Humanos"
+    ]
   }
 ]

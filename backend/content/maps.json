@@ -142,5 +142,77 @@
       "....!!....",
       "....!!...."
     ]
+  },
+  {
+    "id": "frozen_lake",
+    "name": "Lago helado",
+    "floor": "snow",
+    "description": "Hielo firme con agujeros de agua y bloques que tapan la vista.",
+    "rows": [
+      "..........",
+      "..^^...~..",
+      ".......~~.",
+      "...~~.....",
+      "...~~..^^.",
+      ".^.....^..",
+      ".^...~....",
+      ".....~~...",
+      "..~.....^.",
+      ".........."
+    ]
+  },
+  {
+    "id": "ship_deck",
+    "name": "Cubierta de un barco",
+    "floor": "wood",
+    "description": "El mar a los dos lados, el palo mayor en medio y la carga amontonada.",
+    "rows": [
+      "~~~~~~~~~~~~",
+      "............",
+      "..==....==..",
+      ".....##.....",
+      ".....##.....",
+      "..==....==..",
+      "............",
+      "~~~~~~~~~~~~"
+    ]
+  },
+  {
+    "id": "desert_oasis",
+    "name": "Oasis",
+    "floor": "sand",
+    "description": "Una charca con palmeras en mitad de la arena. Alrededor no hay donde esconderse.",
+    "rows": [
+      "............",
+      "..^......^..",
+      "............",
+      "....T~~T....",
+      "...~~~~~~...",
+      "...~~~~~~...",
+      "....T~~T....",
+      "............",
+      "..^^.....^..",
+      "............"
+    ]
+  },
+  {
+    "id": "deep_jungle",
+    "name": "Selva cerrada",
+    "floor": "grass",
+    "description": "Grupos de árboles que no dejan ver y un arroyo que los cruza.",
+    "rows": [
+      "............",
+      "..TT...~....",
+      "..TT...~~.T.",
+      "........~...",
+      "........~...",
+      "...TT..~~...",
+      "...T...~....",
+      "......~~.TT.",
+      ".T....~..T..",
+      ".T....~.....",
+      "......~.....",
+      "............"
+    ]
   }
 ]
