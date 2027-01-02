@@ -161,6 +161,8 @@ export interface Defeat {
   text: string;
   hint?: string;
   foes?: string[]; // tras qué enemigos encaja; sin decirlo, tras cualquiera
+  zones?: string[]; // solo encaja si se luchó en una de estas zonas o de estos sitios
+  places?: string[];
   check?: TravelEvent['check'];
   recovery: number; // de 0 a 1, igual que `goldLoss`
   days: number;
@@ -172,6 +174,8 @@ export interface Defeat {
 export interface OpenDefeat {
   combatId: string;
   foes: string[];
+  zone?: string | null; // dónde se luchó, si se sabe
+  place?: string | null;
   defeatId: string | null; // null = el máster aún no ha elegido
   since: string;
 }

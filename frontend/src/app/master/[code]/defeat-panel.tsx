@@ -48,10 +48,11 @@ export function DefeatPanel(props: DefeatPanelProps) {
 }
 
 function Choice({ defeat, onMap, catalog, busy, onChoose, children }: DefeatPanelProps & { catalog: Defeat[]; busy: boolean; onChoose: (choice: { defeatId: string; text: string; days: number; goldLoss: number }) => void; children: React.ReactNode }) {
+  const local = catalog.filter((d) => d.places?.includes(defeat.place ?? '') || d.zones?.includes(defeat.zone ?? ''));
   const fitting = catalog.filter((d) => d.foes?.some((f) => defeat.foes.includes(f)));
-  const anyFoe = catalog.filter((d) => !d.foes);
-  const others = catalog.filter((d) => d.foes && !fitting.includes(d));
-  const [picked, setPicked] = useState<Defeat>(fitting[0] ?? anyFoe[0] ?? catalog[0]);
+  const anyFoe = catalog.filter((d) => !d.foes && !d.zones && !d.places);
+  const others = catalog.filter((d) => ![...local, ...fitting, ...anyFoe].includes(d));
+  const [picked, setPicked] = useState<Defeat>(local[0] ?? fitting[0] ?? anyFoe[0] ?? catalog[0]);
   const [text, setText] = useState(picked.text);
   const [days, setDays] = useState(picked.days);
   const [goldLoss, setGoldLoss] = useState(picked.goldLoss);
@@ -69,6 +70,7 @@ function Choice({ defeat, onMap, catalog, busy, onChoose, children }: DefeatPane
   return (
     <div className="max-w-2xl space-y-3">
       <select value={picked.id} onChange={(e) => pick(e.target.value)} aria-label="Qué pasa tras la derrota" className={`w-full py-2 ${field}`}>
+        {group('Van con este sitio', local)}
         {group('Van con estos enemigos', fitting)}
         {group('Valen siempre', anyFoe)}
         {group('Otras', others)}

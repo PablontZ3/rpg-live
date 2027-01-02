@@ -2625,5 +2625,20 @@
       "con": 1,
       "wis": 2
     }
+  },
+  {
+    "id": "lantern_shell",
+    "name": "Concha Farol",
+    "category": "Accesorios",
+    "sellPrice": 70,
+    "description": "Si te la acercas al oído, no suena: alumbra.",
+    "equipable": {
+      "slot": "necklace",
+      "regeneration": 2
+    },
+    "statModifiers": {
+      "con": 1,
+      "wis": 2
+    }
   }
 ]

@@ -44,9 +44,11 @@ function setUp({ scene = null as string | null, at = null as { x: number; y: num
 describe('después de una derrota', () => {
   it('el JSON no tiene errores, y cada tipo de enemigo tiene alguna salida suya', () => {
     const defeats = read('defeats');
-    expect(defeatProblems(defeats, categories)).toEqual([]);
+    const ids = (file: string) => read(file).map((x: any) => x.id);
+    expect(defeatProblems(defeats, categories, ids('zones'), ids('places'))).toEqual([]);
     for (const category of categories) expect([category, defeats.some((d: any) => d.foes?.includes(category))]).toEqual([category, true]);
-    expect(defeatProblems([{ id: 'x', name: 'x', description: '', text: '', foes: ['Nadie'], recovery: 0, days: -1, goldLoss: 2 }], [])).toHaveLength(6);
+    expect(defeatProblems([{ id: 'x', name: 'x', description: '', text: '', foes: ['Nadie'], recovery: 0, days: -1, goldLoss: 2 }], [], [], [])).toHaveLength(6);
+    expect(defeatProblems([...defeats, { ...defeats[0], zones: ['luna'], places: ['nave'] }], categories, ids('zones'), ids('places'))).toHaveLength(2);
   });
 
   it('el oro se redondea a favor del jugador, y quien no pierde no sale', () => {

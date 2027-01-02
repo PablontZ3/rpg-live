@@ -397,7 +397,8 @@ Qué puede pasarle al grupo cuando caen todos. El máster elige una y puede camb
 | `description` | Una frase para el máster |
 | `text` | Lo que se lee a los jugadores |
 | `hint` | Opcional. Nota para el máster, para después |
-| `foes` | Tras qué categorías de `enemies.json` encaja. Si falta, tras cualquiera; tiene que haber al menos una así |
+| `foes` | Tras qué categorías de `enemies.json` encaja. Si falta, tras cualquiera; tiene que haber al menos una sin `foes`, `zones` ni `places` |
+| `zones`, `places` | Opcional. Solo encaja si se luchó en una de esas zonas (`zones.json`) o de esos sitios (`places.json`): un naufragio, en `deck` |
 | `check` | Opcional. Tirada para seguir: `label`, `proficiency`, `stat`, `difficulty`, `success` y `failure` |
 | `recovery` | Con qué parte de la vida y del recurso vuelven en sí, hasta 1 |
 | `days` | Días que pasan, de 0 a 90 |

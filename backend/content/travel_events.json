@@ -610,5 +610,191 @@
       "success": "No levantáis la voz. Preguntáis, uno por uno, cómo se llaman y quién los espera en casa. A la mañana siguiente, el barril ha vuelto.",
       "failure": "Se ríen en la segunda frase. Al capitán no le hace gracia, y a partir de ahora duerme en vuestra puerta."
     }
+  },
+  {
+    "id": "sand_wall",
+    "name": "Una pared que se acerca",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "desert"
+    ],
+    "text": "El horizonte se ha puesto de pie. Es marrón, no hace ruido todavía y ocupa todo lo que alcanza la vista. Los animales ya se han tumbado, de espaldas a ella.",
+    "check": {
+      "label": "Encontrar refugio antes de que llegue",
+      "stat": "wis",
+      "proficiency": "survival",
+      "difficulty": 13,
+      "success": "Hay una roca con la forma justa. Cuando pasa, tenéis arena hasta en los pensamientos, pero estáis todos.",
+      "failure": "Os pilla en lo llano. Cuando acaba, el paisaje es otro y a las provisiones les falta un saco."
+    }
+  },
+  {
+    "id": "dry_well",
+    "name": "El último pozo",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "desert"
+    ],
+    "text": "El pozo del mapa existe. También existen los que lo guardan, sentados en el brocal, con el cubo entre las rodillas. «El agua es de quien llega primero», dicen. «Llegamos en primavera».",
+    "hint": "Pueden pagar, convencerlos o negarse. Si beben todos, el pozo no da para la semana que viene: que alguien lo diga.",
+    "check": {
+      "label": "Convencerlos de compartir el cubo",
+      "stat": "cha",
+      "proficiency": "persuasion",
+      "difficulty": 14,
+      "success": "Bebéis por turnos, contando los tragos en voz alta. El más joven os llena el pellejo cuando los demás no miran.",
+      "failure": "«Mañana tendréis más sed», dicen, «y será más caro». Y se ponen de pie."
+    },
+    "fight": "balanced",
+    "foes": [
+      "Humanos",
+      "Humanoides"
+    ]
+  },
+  {
+    "id": "buried_door",
+    "name": "Una puerta en la arena",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "desert"
+    ],
+    "text": "El viento ha destapado una puerta. Está en el suelo, como una trampilla, y es de piedra, con las bisagras engrasadas. Alguien ha dejado unas sandalias al lado, muy bien puestas.",
+    "hint": "Dentro hay una sola sala y quien duerme en ella. Pueden cerrar y marcharse.",
+    "check": {
+      "label": "Leer lo que pone en el umbral",
+      "stat": "int",
+      "proficiency": "history",
+      "difficulty": 13,
+      "success": "«Descálzate y habla bajo». Lo hacéis, y lo de dentro os deja mirar. Si luego hay pelea, empezáis vosotros.",
+      "failure": "Creéis que pone «bienvenidos». No lo pone."
+    },
+    "fight": "balanced",
+    "foes": [
+      "No-muertos",
+      "Constructos"
+    ],
+    "site": {
+      "place": "dungeon"
+    }
+  },
+  {
+    "id": "glass_field",
+    "name": "Donde cayó el rayo",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "desert"
+    ],
+    "text": "La arena se ha vuelto cristal. Hay ramas, raíces y hasta un pájaro, todo transparente y todo de una pieza. Con cada paso suena una nota distinta.",
+    "check": {
+      "label": "Cruzar sin romper nada",
+      "stat": "dex",
+      "proficiency": "acrobatics",
+      "difficulty": 13,
+      "success": "Llegáis al otro lado habiendo tocado, sin querer, casi una canción.",
+      "failure": "El primer crujido arrastra a los demás. Salís con cortes en las botas y en lo que había dentro."
+    }
+  },
+  {
+    "id": "lava_shortcut",
+    "name": "El camino está caliente",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "volcano"
+    ],
+    "text": "El suelo humea por las juntas. Lo que ayer era un sendero hoy es una costra negra y fina, y debajo algo naranja va a lo suyo.",
+    "check": {
+      "label": "Pisar solo donde aguanta",
+      "stat": "dex",
+      "proficiency": "acrobatics",
+      "difficulty": 13,
+      "success": "Quien va delante canta los pasos y los demás pisan en la misma huella. Detrás, el camino se hunde muy despacio, como si os hubiera esperado.",
+      "failure": "Una bota atraviesa la costra. Sale, sin suela, y oliendo a cocina."
+    }
+  },
+  {
+    "id": "ember_nest",
+    "name": "Huevos en la ceniza",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "volcano"
+    ],
+    "text": "En una hondonada hay cinco huevos medio enterrados en ceniza caliente. Uno tiene una grieta. Por la grieta sale humo y, de vez en cuando, un estornudo.",
+    "hint": "La madre vuelve siempre. Si tapan los huevos o salen sin ruido, no hay pelea.",
+    "check": {
+      "label": "Alejarse sin que la madre lo note",
+      "stat": "dex",
+      "proficiency": "stealth",
+      "difficulty": 14,
+      "success": "Volvéis sobre vuestras huellas. Desde arriba la veis llegar, contar hasta cinco y acostarse.",
+      "failure": "Cuenta hasta cinco. Luego os cuenta a vosotros."
+    },
+    "fight": "balanced",
+    "enemies": ["kobold_slinger", "ember_salamander", "hellhound", "young_dragon", "wyvern", "two_headed_drake", "dragon_oracle", "drake_guard", "ancient_dragon"]
+  },
+  {
+    "id": "fire_market",
+    "name": "Los que venden fuego",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "volcano"
+    ],
+    "text": "Una fila de gente sube al cráter con ollas vacías y baja con ollas tapadas, cogidas con dos trapos. «Del bueno», os dicen, y levantan una tapa. Hace mucho calor. «Este no se apaga con pena».",
+    "hint": "Es gente de paso, y sirve para dar un rumor o un recado. El fuego que venden dura una noche, y alumbra un poco más que los otros.",
+    "check": {
+      "label": "Saber si es verdad lo que cuentan",
+      "stat": "wis",
+      "proficiency": "insight",
+      "difficulty": 12,
+      "success": "Es verdad. Lo del cráter lo cuentan con tanto cuidado que os creéis también el resto.",
+      "failure": "Os vais con una olla muy bonita. A la segunda noche, dentro hay una piedra tibia."
+    }
+  },
+  {
+    "id": "forge_debt",
+    "name": "Una fragua sin herrero",
+    "by": [
+      "road",
+      "field"
+    ],
+    "zones": [
+      "volcano"
+    ],
+    "text": "Alguien ha puesto un yunque en la boca de una grieta. El martillo sube y baja solo, sobre un hierro que ya no tiene forma de nada. Al oíros, se queda arriba.",
+    "hint": "Quien trabajaba ahí dejó un encargo a medias, y lo que ahora mueve el martillo quiere terminarlo.",
+    "check": {
+      "label": "Entender qué estaban forjando",
+      "stat": "int",
+      "proficiency": "arcana",
+      "difficulty": 14,
+      "success": "Era una llave. Lo decís en voz alta y el martillo baja con mucho cuidado, una sola vez. Ya está.",
+      "failure": "«¿Una espada?», prueba alguien. El martillo decide que no le gustáis."
+    },
+    "fight": "balanced",
+    "foes": [
+      "Elementales",
+      "Constructos",
+      "Demonios"
+    ]
   }
 ]

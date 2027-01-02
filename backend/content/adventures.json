@@ -4788,5 +4788,549 @@
         }
       }
     ]
+  },
+  {
+    "id": "walking_lighthouse",
+    "name": "El faro que se fue",
+    "at": {
+      "x": 101,
+      "y": 19
+    },
+    "levels": [
+      5,
+      8
+    ],
+    "players": [
+      1,
+      7
+    ],
+    "description": "Tresfaros amanece con dos faros. El tercero navega solo hacia el hielo, encendido, y los barcos lo siguen. Aventura suelta, en alta mar.",
+    "cast": [
+      {
+        "id": "ulla",
+        "name": "La capitana Ulla",
+        "description": "Manda La Penúltima. La llamó así porque La Última se hundió. Habla poco, rema bien y no navega nunca en martes. Puede luchar.",
+        "portraitId": "portrait_pirate_captain",
+        "voiceId": "voice_woman",
+        "hp": 60,
+        "weaponDamage": "2d6+2",
+        "accuracy": 6
+      },
+      {
+        "id": "basilia",
+        "name": "Basilia",
+        "description": "Farera del tercer faro desde hace cuarenta años. Ha visto salir todos los barcos y no ha subido a ninguno. Cuando el faro echó a andar, estaba haciendo sopa.",
+        "portraitId": "portrait_cook",
+        "voiceId": "voice_old_woman"
+      },
+      {
+        "id": "silvestre",
+        "name": "Silvestre, el práctico",
+        "description": "Guio barcos a puerto durante treinta años. Descubrió que los hundidos dejaban más. Es amable, y siempre lo dice todo con cifras.",
+        "portraitId": "portrait_person",
+        "voiceId": "voice_man"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Ayer había tres",
+        "text": "En Tresfaros todo el mundo está en el muelle, contando. Cuentan despacio, con el dedo, y siempre les salen dos faros. Donde estaba el tercero queda un agujero redondo en la costa, lleno de agua y de gaviotas ofendidas. Esta noche, tres barcos han seguido su luz mar adentro. No han vuelto.",
+        "hint": "El primer faro guía a los barcos, el segundo a las ballenas, y del tercero nadie recordaba a quién. Era de las tortugas: estaba construido encima de una, que dormía desde hacía dos siglos y se ha despertado. Que lo descubran ellos en la tercera escena. Ulla los lleva gratis: su hermano iba en uno de los barcos.",
+        "cast": [
+          "ulla"
+        ],
+        "shopId": "general_store",
+        "quest": {
+          "title": "El faro que se fue",
+          "description": "Embárcate en La Penúltima, alcanza el tercer faro de Tresfaros y averigua adónde va antes de que se pierdan más barcos siguiéndolo.",
+          "deed": {
+            "text": "El tercer faro de Tresfaros ya no está en la costa. Iba sobre el lomo de una tortuga, y la acompañaron al norte, con los suyos. Algunas noches de otoño vuelven a verse tres luces.",
+            "subjectId": "figure:third_lighthouse",
+            "outcome": "vanishes"
+          },
+          "xpReward": 1400,
+          "goldReward": 250,
+          "itemRewards": [
+            {
+              "itemId": "greater_health_potion",
+              "quantity": 2
+            }
+          ]
+        }
+      },
+      {
+        "title": "La guardia de los otros",
+        "text": "La segunda noche se ve la luz, muy lejos, muy baja. No sois los únicos que la siguen. Por la borda suben manos, y detrás de las manos, marineros con algas en los galones. No parecen enfadados. Parecen cansados. El primero se cuadra delante de vosotros: «¿Venís a relevarnos?».",
+        "hint": "Son los ahogados de barcos muy antiguos. Siguen la luz porque creen que por fin alguien los llama a puerto. Si la tirada sale bien, se acuestan en cubierta y al amanecer no están.",
+        "check": {
+          "label": "Darles el relevo",
+          "stat": "cha",
+          "proficiency": "performance",
+          "difficulty": 14,
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "Los ahogados se han acostado: sáltate el combate.",
+              "skipEncounter": true
+            }
+          ],
+          "onFailure": [
+            {
+              "scene": 2,
+              "note": "Ya estaban a bordo: los enemigos salen con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ],
+          "success": "Os cuadráis también. «Sin novedad», decís. El más viejo os da una llave que no abre nada y se tumba, por fin, a dormir.",
+          "failure": "Miráis vuestras botas secas. Ellos también las miran. «No sois el relevo», dice uno, y lo dice muy triste, con el hacha en la mano."
+        },
+        "reward": {
+          "text": "lo que los ahogados llevaban siglos guardando para el que los relevara.",
+          "xpReward": 350,
+          "goldReward": 70,
+          "itemRewards": [
+            {
+              "itemId": "holy_water",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "easy",
+          "enemies": [
+            "drowned_sailor",
+            "lantern_jelly",
+            "wraith",
+            "harpy",
+            "pale_shark"
+          ]
+        },
+        "map": {
+          "name": "La cubierta de La Penúltima",
+          "description": "Agua a los dos lados y la carga por medio. Los barriles cortan el paso, pero se dispara por encima.",
+          "zone": "coast",
+          "place": "deck",
+          "floor": "wood",
+          "rows": [
+            "~~~~~~~~~~~~",
+            "............",
+            "...==.......",
+            ".......==...",
+            "....==......",
+            ".......==...",
+            "............",
+            "~~~~~~~~~~~~"
+          ]
+        }
+      },
+      {
+        "title": "No se ha ido el faro",
+        "text": "Lo alcanzáis al alba. Navega despacio, con la ropa tendida en el balcón. Huele a sopa. Una vieja se asoma: «¡Cuidado con la aleta!». Y entonces la roca entera, con su faro, su huerto y sus gaviotas, abre un ojo del tamaño de una puerta. No se ha ido el faro. Se ha ido lo de debajo.",
+        "hint": "La tortuga va al norte, a la playa donde nacen los suyos: le toca poner los huevos y sin la luz no encuentra el camino. Los barcos que la siguieron están detrás, atrapados en el hielo. Basilia podría volver, y no quiere: es su primer viaje. Lo que decidan cambia el hielo y el final.",
+        "cast": [
+          "basilia",
+          "ulla"
+        ],
+        "options": [
+          {
+            "label": "Escoltar a la tortuga hasta el norte",
+            "text": "Ulla pone La Penúltima a su lado, como quien acompaña a una abuela a cruzar la calle. El ojo os mira un rato largo. Después la tortuga aparta una ola con la aleta para que no os moje.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "La tortuga se pone de su parte: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 6,
+                "note": "Escoltaron a la tortuga.",
+                "text": "La tortuga no baja a la arena hasta que veis la playa vosotros también. Os ha traído ella. Os dais cuenta ahora."
+              }
+            ]
+          },
+          {
+            "label": "Pedirle a Basilia que apague la luz",
+            "text": "Basilia se seca las manos en el delantal y sopla. Es la primera noche a oscuras en doscientos años. Ningún barco más se perderá por ella. En la oscuridad, la tortuga reduce el paso, como quien busca la pared con la mano.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Entran a oscuras en el hielo: los enemigos salen con ventaja de iniciativa.",
+                "initiative": "enemies"
+              },
+              {
+                "scene": 5,
+                "note": "Sin luz que vender, la mitad de la gente de Silvestre se ha vuelto a casa: el combate baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Apagaron el faro.",
+                "text": "Basilia vuelve a encender la lámpara al llegar. Le tiemblan un poco las manos. Desde la playa, una a una, le contestan otras luces."
+              }
+            ]
+          },
+          {
+            "label": "Amarrar el barco a la tortuga y subir a bordo de ella",
+            "text": "Hay sitio de sobra. Cenáis sopa en lo alto del faro mientras la isla avanza. Ulla no suelta el timón en toda la noche, aunque no esté conectado a nada.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "La tortuga abre camino en el hielo: el combate baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Viajaron encima de la tortuga.",
+                "text": "Ulla baja la última. Da dos palmadas en el caparazón, mira a los lados por si alguien la ha visto y da otra."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "El paso del hielo",
+        "text": "El mar se ha roto en pedazos blancos que chocan y gruñen. Entre ellos están los tres barcos perdidos, apretados como dientes, con la gente agitando mantas en cubierta. Bajo el hielo pasan sombras largas. Ellas también han visto las mantas.",
+        "hint": "Todos tiran, y quien falle pierde vida: púlsalo antes de preparar el combate. En los barcos está el hermano de Ulla. No se abrazan: ella le dice que llega tarde, y los dos se ríen demasiado rato.",
+        "cast": [
+          "ulla"
+        ],
+        "check": {
+          "label": "Saltar de témpano en témpano",
+          "stat": "dex",
+          "proficiency": "acrobatics",
+          "difficulty": 13,
+          "everyone": true,
+          "lifeLost": 0.25,
+          "success": "Llegan con los pies secos y la dignidad casi entera.",
+          "failure": "El hielo se da la vuelta con alguien encima. Sale azul, tiritando: pierde un cuarto de su vida."
+        },
+        "reward": {
+          "text": "las tripulaciones de los tres barcos hacen una colecta, en un gorro, sin contar.",
+          "xpReward": 350,
+          "goldReward": 120,
+          "itemRewards": [
+            {
+              "itemId": "burn_salve",
+              "quantity": 1
+            }
+          ]
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "pale_shark",
+            "abyss_angler",
+            "drowned_sailor",
+            "reef_crab",
+            "black_eel",
+            "lantern_jelly"
+          ]
+        },
+        "map": {
+          "name": "Entre los témpanos",
+          "description": "Hielo firme con agua helada entre medias. Las crestas de hielo cortan el paso y los disparos.",
+          "zone": "ice",
+          "place": "open_field",
+          "floor": "snow",
+          "rows": [
+            "~~~....~~~~~",
+            "~..........~",
+            "...^^...~~..",
+            "........~~..",
+            "..~~........",
+            "..~~...^^...",
+            "~..........~",
+            "~~~~~...~~~~"
+          ]
+        }
+      },
+      {
+        "title": "El práctico",
+        "text": "Un bote se acerca con una bandera blanca y un hombre muy bien peinado. «Silvestre, práctico del puerto», dice, y da la mano a todos. Detrás vienen otros cuatro botes, sin bandera. «Un faro quieto salva treinta barcos al año. Uno que se mueve puede elegir cuáles. ¿Hacemos números?».",
+        "hint": "Fue él quien despertó a la tortuga, a golpes de barrena, para llevarse el faro a los arrecifes. Su gente cree que trabaja en un rescate. Si la tirada sale bien, los botes se dan la vuelta y se queda solo.",
+        "cast": [
+          "silvestre",
+          "basilia"
+        ],
+        "check": {
+          "label": "Que su gente entienda lo que están haciendo",
+          "stat": "cha",
+          "proficiency": "persuasion",
+          "difficulty": 16,
+          "onSuccess": [
+            {
+              "scene": 5,
+              "note": "Los botes se marchan y Silvestre se rinde: sáltate el combate.",
+              "skipEncounter": true
+            },
+            {
+              "scene": 6,
+              "note": "Su gente dejó solo a Silvestre.",
+              "text": "Silvestre ha venido todo el camino sentado en la proa, sin libreta. Al ver la playa empieza a contar tortugas. Pierde la cuenta, y no vuelve a empezar."
+            }
+          ],
+          "success": "Alguien de los botes tenía un primo en un naufragio de marzo. Hace la cuenta. Después la hacen todos, en silencio, y empiezan a remar hacia atrás.",
+          "failure": "«Muy conmovedor», dice, y apunta algo en una libreta. «Cero con dos»."
+        },
+        "encounter": {
+          "difficulty": "balanced",
+          "enemies": [
+            "soldier",
+            "crossbowman",
+            "bandit",
+            "storm_elemental",
+            "triton_raider"
+          ],
+          "leader": "renegade_knight",
+          "leaderName": "Silvestre"
+        },
+        "map": {
+          "name": "El lomo de la tortuga",
+          "description": "Una isla pequeña con el faro en medio. Se mueve, pero con cuidado.",
+          "zone": "coast",
+          "place": "clearing",
+          "floor": "grass",
+          "rows": [
+            "~~........~~",
+            "~..T....T..~",
+            ".....##.....",
+            ".....##.....",
+            "..T.....^^..",
+            "............",
+            "~..^^....T.~",
+            "~~........~~"
+          ]
+        }
+      },
+      {
+        "title": "La playa de los faros",
+        "text": "Al final del hielo hay una playa negra, y en la playa, cientos de islas que duermen. Una lleva un molino. Otra, un huerto de manzanos en flor. Otra, media iglesia, con su campana. La vuestra enciende la luz tres veces. Un momento después, a lo largo de toda la costa, algo enorme empieza a despertarse y a hacer sitio.",
+        "hint": "Completa la misión y cuenta el resumen. Basilia se queda: alguien tiene que llevar la lámpara a la vuelta. Si quieres seguir: dentro de un tiempo, de esos huevos saldrá algo.",
+        "cast": [
+          "basilia",
+          "ulla"
+        ],
+        "reward": {
+          "text": "Basilia os da una concha del huerto. Lleva toda la vida al lado de la lámpara y se le ha pegado un poco.",
+          "xpReward": 800,
+          "itemRewards": [
+            {
+              "itemId": "lantern_shell",
+              "quantity": 1
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "island_for_sale",
+    "after": "walking_lighthouse",
+    "name": "Se vende isla",
+    "description": "Una isla muy joven ha venido a dormir donde estaba el tercer faro. Ya hay quien la vende por parcelas.",
+    "cast": [
+      {
+        "id": "buoy",
+        "name": "Boya",
+        "description": "Una tortuga isla de un año, del tamaño de una plaza. Lleva en el lomo tres matas de hierba y una medusa farol en la cabeza, que enciende cuando está contenta. Cree que es un faro.",
+        "portraitId": "portrait_compass",
+        "voiceId": "voice_small"
+      },
+      {
+        "id": "ulla",
+        "name": "La capitana Ulla",
+        "description": "Manda La Penúltima. Está pensando en cambiarle el nombre, porque empieza a parecerle que exagera. Puede luchar.",
+        "portraitId": "portrait_pirate_captain",
+        "voiceId": "voice_woman",
+        "hp": 60,
+        "weaponDamage": "2d6+2",
+        "accuracy": 6
+      },
+      {
+        "id": "remedios",
+        "name": "Doña Remedios",
+        "description": "Vende parcelas. Ha vendido dos pantanos y un eclipse. No miente nunca: lo pone todo en letra pequeña.",
+        "portraitId": "portrait_shop",
+        "voiceId": "voice_old_woman"
+      }
+    ],
+    "scenes": [
+      {
+        "title": "Vistas al mar",
+        "text": "En Tresfaros vuelve a haber tres luces, si se cuenta con generosidad. La tercera es del tamaño de un cubo y está en una isla que el otoño pasado no existía. La isla tiene hipo. También tiene un cartel: «Parcelas con vistas. Quedan pocas». Ya hay catorce casas, y la isla está más baja que ayer.",
+        "hint": "Todo el mundo sabe que el tercer faro iba sobre una tortuga y que alguien la acompañó al norte. Esta es su cría: ha vuelto sola al sitio del que hablaba su madre. Con tantas casas encima no puede sumergirse para comer, y se hunde un poco cada noche.",
+        "cast": [
+          "ulla",
+          "remedios"
+        ],
+        "quest": {
+          "title": "Se vende isla",
+          "description": "Averigua por qué se hunde la isla nueva de Tresfaros y quién está vendiéndola por parcelas.",
+          "deed": {
+            "text": "Doña Remedios ya no vende parcelas en Tresfaros. La isla que vendía era una tortuga de un año, y se la llevaron con su madre, sin una sola casa encima.",
+            "subjectId": "figure:dona_remedios",
+            "outcome": "falls"
+          }
+        }
+      },
+      {
+        "title": "También querían casa",
+        "text": "Por la noche, una cola sube del agua y da la vuelta a La Penúltima. Son marineros ahogados, con una moneda en cada mano. Traen el cartel, muy mojado. «Cuatro siglos ahí abajo», dice el primero. «Con humedad. Queríamos ver la número nueve».",
+        "hint": "Doña Remedios les ha cobrado la señal y no piensa dejarlos entrar. Si la tirada sale bien, se conforman con que alguien les diga la verdad.",
+        "check": {
+          "label": "Contarles que no hay parcela número nueve",
+          "stat": "cha",
+          "proficiency": "persuasion",
+          "difficulty": 14,
+          "onSuccess": [
+            {
+              "scene": 2,
+              "note": "Los ahogados se marchan: sáltate el combate.",
+              "skipEncounter": true
+            }
+          ],
+          "onFailure": [
+            {
+              "scene": 2,
+              "note": "Tienen rodeado el barco: los enemigos salen con ventaja de iniciativa.",
+              "initiative": "enemies"
+            }
+          ],
+          "success": "Se lo toman con calma: llevan práctica. Os dejan las monedas, «para quien se hunda con esto», y bajan en fila, apagando la luz.",
+          "failure": "«Eso mismo nos dijeron del barco», contesta el primero. Nadie baja de la cubierta."
+        },
+        "reward": {
+          "text": "las señales que habían pagado, en monedas de cuatro reyes distintos."
+        }
+      },
+      {
+        "title": "La isla que quería ser faro",
+        "text": "Debajo del cartel hay un ojo, y debajo del ojo, una sonrisa con sueño. «Hola», dice la isla. «Soy un faro». Enciende la medusa que lleva en la cabeza, muy orgullosa, y se hunde un palmo. En la parcela seis, alguien protesta por las alfombras.",
+        "hint": "Se llama Boya. No sabe que la están vendiendo: cree que son visitas. Lo que decidan cambia el viaje y el final.",
+        "cast": [
+          "buoy",
+          "ulla"
+        ],
+        "options": [
+          {
+            "label": "Contarle la verdad",
+            "text": "Lo piensa con toda la cara. «¿Entonces no han venido a verme?». La medusa se apaga. Tarda en volver a encenderse, y cuando lo hace alumbra hacia el norte.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Boya sabe lo que hay y aprieta el paso: el combate del hielo baja a fácil.",
+                "difficulty": "easy"
+              },
+              {
+                "scene": 6,
+                "note": "Le contaron la verdad.",
+                "text": "«Algunos sí que venían a verme», le dice Boya a su madre, y os señala con la aleta."
+              }
+            ]
+          },
+          {
+            "label": "Convencer a los vecinos de que se muden",
+            "text": "Sacan los muebles a hombros, de uno en uno. La de la parcela seis se queda la última, recoge la alfombra y deja una maceta. «Para que no se sienta sola», explica, sin mirar a nadie.",
+            "changes": [
+              {
+                "scene": 5,
+                "note": "Los vecinos se ponen de su parte: el grupo sale con ventaja de iniciativa.",
+                "initiative": "party"
+              },
+              {
+                "scene": 6,
+                "note": "Los vecinos se mudaron por las buenas.",
+                "text": "Boya lleva la maceta puesta. Le ha salido una flor y se la enseña a todo el mundo, también a los que ya la han visto."
+              }
+            ]
+          },
+          {
+            "label": "Seguirle el juego hasta llegar al norte",
+            "text": "«Claro que eres un faro», decís. «Y te ha salido un encargo». Boya endereza la medusa. No se ha puesto tan seria en toda su vida, que es un año.",
+            "changes": [
+              {
+                "scene": 4,
+                "note": "Boya va encendiendo y apagando la luz y lo atrae todo: los enemigos salen con ventaja de iniciativa.",
+                "initiative": "enemies"
+              },
+              {
+                "scene": 6,
+                "note": "Le dijeron que era un faro.",
+                "text": "Esa noche, un barco perdido entra en la bahía siguiendo una luz pequeñísima. Boya no dice nada. Se hincha un poco."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "title": "Hielo fino",
+        "text": "El camino del norte está cerrado, y Boya no sabe todavía romper el hielo: le da cabezazos, pide perdón y vuelve a empezar. Los témpanos se cierran detrás. Por debajo, algo con muchos dientes ha oído que alguien pequeño viaja sin su madre.",
+        "hint": "Todos tiran, y quien falle pierde vida: púlsalo antes de preparar el combate.",
+        "cast": [
+          "buoy"
+        ],
+        "check": {
+          "label": "Abrir paso a golpes sobre el hielo",
+          "stat": "str",
+          "proficiency": "athletics",
+          "difficulty": 13,
+          "everyone": true,
+          "lifeLost": 0.25,
+          "success": "Una grieta, otra, y el canal se abre con un suspiro. Boya aplaude, y casi os tira.",
+          "failure": "El hielo cede por donde no era. Agua negra hasta el cuello: pierde un cuarto de su vida."
+        },
+        "reward": {
+          "text": "entre el hielo roto asoma la carga de un barco que nadie llegó a echar de menos."
+        }
+      },
+      {
+        "title": "La letra pequeña",
+        "text": "Cinco botes os cortan el paso. En el primero va doña Remedios, con un paraguas y una carpeta. «Artículo cuarto», lee. «La isla no podrá moverse, hundirse ni tener familia». Pasa la página. «Está firmado. Es una huella de aleta, pero está firmado».",
+        "hint": "Los de los botes también compraron parcela, y son los que más van a perder. Si la tirada sale bien, leen su contrato y entienden que doña Remedios se guardó la cláusula de salir corriendo.",
+        "cast": [
+          "remedios",
+          "buoy"
+        ],
+        "check": {
+          "label": "Encontrar la trampa en el contrato",
+          "stat": "int",
+          "proficiency": "investigation",
+          "difficulty": 16,
+          "onSuccess": [
+            {
+              "scene": 5,
+              "note": "Su gente rompe los contratos y se va: sáltate el combate.",
+              "skipEncounter": true
+            },
+            {
+              "scene": 6,
+              "note": "Leyeron la letra pequeña.",
+              "text": "A doña Remedios le ha tocado devolver catorce señales, una por una, con recibo. En el último pone, con letra muy pequeña: «perdón»."
+            }
+          ],
+          "success": "Artículo noventa: «La vendedora no responde de nada que respire». Lo leéis en alto. Boya, muy oportuna, respira.",
+          "failure": "Son doscientas páginas. Doña Remedios os presta las gafas, encantada."
+        },
+        "encounter": {
+          "leaderName": "Doña Remedios"
+        },
+        "map": {
+          "name": "El lomo de Boya",
+          "description": "La oficina de ventas, en medio, y los jardines de catorce parcelas."
+        }
+      },
+      {
+        "title": "Tres luces",
+        "text": "La noche está tan quieta que Boya enciende la medusa solo para hacer ruido. Nada. La enciende otra vez. Y entonces, en el borde del mundo, muy alta, una luz grande parpadea tres veces. Boya se queda inmóvil. Luego echa a nadar tan deprisa que tenéis que agarraros a la hierba.",
+        "hint": "Completa la misión y cuenta el resumen. Su madre no la riñe: la mira entera, aleta por aleta. Si quieres seguir: en la carpeta de doña Remedios hay un plano de otra isla, mucho más grande, y ya está vendida.",
+        "cast": [
+          "buoy",
+          "ulla"
+        ],
+        "reward": {
+          "text": "Boya os regala una concha que brilla. Dice que es un faro para bolsillo."
+        }
+      }
+    ]
   }
 ]

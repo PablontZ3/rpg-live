@@ -138,5 +138,48 @@
     "recovery": 0.25,
     "days": 0,
     "goldLoss": 0.5
+  },
+  {
+    "id": "shipwreck",
+    "name": "Naufragan",
+    "description": "El mar termina lo que empezaron los enemigos y los deja en una orilla.",
+    "places": [
+      "deck"
+    ],
+    "text": "El barco se parte con un ruido de puerta vieja. Después todo es agua, y luego espuma, y luego nada. Os despiertan la arena en la boca y una gaviota que os mira con interés. Falta medio barco. El otro medio está ahí, clavado en la playa.",
+    "hint": "Entre los restos puede aparecer lo que quieras: un baúl de otro, un mapa mojado, alguien de la tripulación que da por perdido a otro. Necesitan un barco nuevo o un camino por tierra.",
+    "check": {
+      "label": "Rescatar algo útil de los restos",
+      "stat": "str",
+      "proficiency": "athletics",
+      "difficulty": 13,
+      "success": "Entre tres tirones y una maldición sale un cofre con la tapa hinchada. Dentro, lo de abajo está seco.",
+      "failure": "La marea es más rápida. Veis irse los barriles, muy tranquilos, hacia alta mar."
+    },
+    "recovery": 0.5,
+    "days": 2,
+    "goldLoss": 0.25,
+    "refuge": true
+  },
+  {
+    "id": "snowed_in",
+    "name": "Los tapa la nieve",
+    "description": "Empieza a nevar tan fuerte que los enemigos se van. Ellos no pueden.",
+    "zones": [
+      "ice"
+    ],
+    "text": "La ventisca llega antes que el último golpe. Cuando abrís los ojos, todo es blanco, también por dentro: alguien ha excavado un hueco y os ha metido en él, uno encima de otro. Fuera sopla. Lleva días soplando.",
+    "hint": "Decide quién cavó el hueco: uno de ellos que no se acuerda, un animal o alguien que no ha querido quedarse. Al salir, la nieve ha borrado las huellas de todos, también las de los enemigos.",
+    "check": {
+      "label": "Aguantar despiertos hasta que amaine",
+      "stat": "con",
+      "proficiency": "endurance",
+      "difficulty": 14,
+      "success": "Os contáis la vida entera, y cuando se acaba, la de otros. Una mañana el silencio os deja sordos: ha parado.",
+      "failure": "Alguien cierra los ojos «solo un momento». Cuesta mucho que los vuelva a abrir, y al salir nadie siente los pies."
+    },
+    "recovery": 0.5,
+    "days": 4,
+    "goldLoss": 0
   }
 ]
