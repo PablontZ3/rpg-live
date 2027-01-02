@@ -60,7 +60,15 @@
     "id": "wounded",
     "name": "Alguien pide ayuda",
     "text": "Una voz pide ayuda desde una zanja. Es una persona con la pierna rota, y no deja de mirar algo a vuestra espalda.",
-    "hint": "Lo que la ha dejado así sigue cerca. Si la salvan, puede ser un NPC que conoce la zona.",
+    "hint": "Lo que la ha dejado así sigue cerca. Si la salvan, puede ser un NPC que conoce la zona. Si la tirada sale bien, dales ventaja de iniciativa al preparar el combate.",
+    "check": {
+      "label": "Entablillarle la pierna a tiempo",
+      "stat": "wis",
+      "proficiency": "medicine",
+      "difficulty": 12,
+      "success": "El hueso vuelve a su sitio con un ruido feo. Ya puede andar, y os dice por dónde va a venir lo que le hizo esto.",
+      "failure": "Cada vez que la tocáis, grita. Algo, no muy lejos, ha dejado de moverse para escuchar."
+    },
     "fight": "easy"
   },
   {
@@ -85,6 +93,15 @@
     "name": "Lo que huye de algo",
     "by": ["field"],
     "text": "Pasa corriendo a vuestro lado una manada entera de animales, sin miraros. Detrás viene lo que los asusta.",
+    "hint": "Si se apartan a tiempo, dales ventaja de iniciativa al preparar el combate.",
+    "check": {
+      "label": "Apartarse sin que la manada os arrolle",
+      "stat": "wis",
+      "proficiency": "animal_handling",
+      "difficulty": 12,
+      "success": "Silbáis, abrís los brazos y la manada se parte en dos, como el agua en una piedra. Os queda un momento para prepararos.",
+      "failure": "Un ciervo os pasa por encima. Cuando os levantáis, lo que venía detrás ya está aquí."
+    },
     "fight": "balanced",
     "foes": ["Bestias", "Elementales", "Aberraciones", "No-muertos", "Dragones", "Plantas"]
   },
@@ -93,7 +110,15 @@
     "name": "Una caravana en apuros",
     "by": ["road"],
     "text": "Tres carretas en círculo, una ardiendo. Quienes las defienden os han visto llegar y gritan algo que se entiende en cualquier idioma.",
-    "hint": "Si los ayudan, los mercaderes lo agradecerán: puedes dar oro u objetos en «Dar a todo el grupo».",
+    "hint": "Si los ayudan, los mercaderes lo agradecerán: puedes dar oro u objetos en «Dar a todo el grupo». Si la tirada sale bien, dales ventaja de iniciativa.",
+    "check": {
+      "label": "Hacer dudar a los asaltantes",
+      "stat": "cha",
+      "proficiency": "intimidation",
+      "difficulty": 14,
+      "success": "Gritáis como si fuerais treinta. Los de atrás miran hacia los árboles, buscando a los otros veinticinco.",
+      "failure": "Gritáis como si fuerais treinta. Uno de los asaltantes os cuenta con el dedo y se ríe."
+    },
     "fight": "balanced",
     "foes": ["Humanos", "Humanoides"]
   },
@@ -185,14 +210,30 @@
     "name": "Peregrinos que cantan mal",
     "by": ["road"],
     "text": "Un grupo de peregrinos os hace sitio junto a su fuego. Cantan fatal y cocinan muy bien. A cambio de la cena piden una historia que sea verdad.",
-    "hint": "Buen momento para que un personaje cuente algo suyo, o para que sepan qué se dice por ahí."
+    "hint": "Buen momento para que un personaje cuente algo suyo, o para que sepan qué se dice por ahí.",
+    "check": {
+      "label": "Seguirles el rezo de antes de la cena",
+      "stat": "int",
+      "proficiency": "religion",
+      "difficulty": 11,
+      "success": "Os sabéis hasta la estrofa que nadie canta. El más viejo os parte el pan con sus manos y os cuenta qué se dice por el camino.",
+      "failure": "Termináis el rezo tres versos antes que los demás. Nadie dice nada, pero os toca la parte quemada."
+    }
   },
   {
     "id": "messenger",
     "name": "Un jinete con prisa",
     "by": ["road"],
     "text": "Un mensajero os adelanta al galope, y al rato lo encontráis sentado en el suelo: el caballo no puede más. Lleva una carta con sello y le quedan dos días para entregarla.",
-    "hint": "Si lo ayudan, les deberá un favor. Lo que dice la carta lo decides tú."
+    "hint": "Si lo ayudan, les deberá un favor. Lo que dice la carta lo decides tú.",
+    "check": {
+      "label": "Llevar la carta a la carrera hasta el siguiente puesto",
+      "stat": "spd",
+      "proficiency": "running",
+      "difficulty": 13,
+      "success": "Llegáis sin aliento y con el sello entero. El hombre del puesto sale al galope sin preguntar quiénes sois. El mensajero sí lo pregunta.",
+      "failure": "A medio camino las piernas dicen basta. La carta llegará tarde, y el mensajero la mira como si ya supiera lo que eso cuesta."
+    }
   },
   {
     "id": "shrine",
@@ -249,7 +290,15 @@
     "id": "stars",
     "name": "Una noche clara",
     "text": "Por una vez no hay viento ni prisa. Desde aquí se ve lo que habéis recorrido, y también lo que falta.",
-    "hint": "Pregunta a cada uno en qué piensa su personaje antes de dormir."
+    "hint": "Pregunta a cada uno en qué piensa su personaje antes de dormir.",
+    "check": {
+      "label": "Leer lo que dice el cielo",
+      "stat": "int",
+      "proficiency": "arcana",
+      "difficulty": 13,
+      "success": "Hay una luz que no debería estar ahí, y las de alrededor se han apartado un poco. Ya sabéis hacia dónde mirar mañana.",
+      "failure": "Encontráis un cazo, un pato y lo que podría ser otro cazo. El cielo se guarda lo demás."
+    }
   },
   {
     "id": "rockslide",
@@ -333,7 +382,15 @@
     "zones": ["mountain"],
     "site": { "place": "cave", "zone": "underground" },
     "text": "Al pasar junto a una mina se oyen picos trabajando, a buen ritmo. La entrada lleva años tapiada.",
-    "hint": "Si van a mirar y quieres pelea, prepara un encuentro en «Combate»."
+    "hint": "Si van a mirar y quieres pelea, prepara un encuentro en «Combate».",
+    "check": {
+      "label": "Saber qué quieren los que pican",
+      "stat": "int",
+      "proficiency": "religion",
+      "difficulty": 13,
+      "success": "No pican para salir: cavan una tumba, y les falta una. Decís en alto unas palabras de despedida y, uno a uno, los picos se callan.",
+      "failure": "Llamáis a la entrada con los nudillos. Los picos paran. Luego, desde dentro, alguien devuelve la llamada."
+    }
   },
   {
     "id": "calm",
@@ -369,13 +426,189 @@
     "id": "bottle",
     "name": "Una botella en el agua",
     "by": ["sea"],
-    "text": "Alguien pesca una botella con un papel dentro. Dice: «No vayáis». No dice adónde."
+    "text": "Alguien pesca una botella con un papel dentro. Dice: «No vayáis». No dice adónde.",
+    "check": {
+      "label": "Reconocer el papel y la letra",
+      "stat": "int",
+      "proficiency": "history",
+      "difficulty": 13,
+      "success": "Es una hoja de cuaderno de bitácora, y la letra es de escuela de marina. Quien lo escribió sabía muy bien de qué hablaba, hace unos cien años.",
+      "failure": "Es un papel viejo con dos palabras. Le dais la vuelta. Por el otro lado no pone nada, y eso casi es peor."
+    }
   },
   {
     "id": "dolphins",
     "name": "Compañía",
     "by": ["sea"],
     "text": "Unos delfines acompañan al barco toda la mañana. La cocinera jura que uno de ellos entiende lo que se le dice, y que no le gusta la sopa.",
-    "hint": "Una escena tranquila: pregunta quién habla con el delfín."
+    "hint": "Una escena tranquila: pregunta quién habla con el delfín.",
+    "check": {
+      "label": "Entenderse con el delfín",
+      "stat": "wis",
+      "proficiency": "animal_handling",
+      "difficulty": 11,
+      "success": "Nada hacia un lado, vuelve y espera. El capitán lo sigue por no discutir, y evita un banco de arena que no estaba en la carta.",
+      "failure": "Le habláis despacio y con cariño. Os tira agua a la cara. La cocinera asiente, como si fuera lo que esperaba."
+    }
+  },
+  {
+    "id": "fever_camp",
+    "name": "El campamento de los mantos verdes",
+    "by": ["road"],
+    "text": "Hay cuatro tiendas junto al camino y un manto verde colgado de un palo: aquí hay fiebre. Una mujer sale con las mangas remangadas y pregunta si alguno sabe algo de esto.",
+    "hint": "Si los ayudan, puedes dar unas pociones en «Dar a todo el grupo».",
+    "check": {
+      "label": "Bajar la fiebre a los enfermos",
+      "stat": "wis",
+      "proficiency": "medicine",
+      "difficulty": 13,
+      "success": "Al amanecer piden de desayunar, los cuatro. La mujer se sienta por primera vez en tres días y os guarda un tarro para el camino.",
+      "failure": "Hacéis lo que podéis, que es dar agua y dar la mano. La mujer os lo agradece, y os pide que no os quedéis más."
+    }
+  },
+  {
+    "id": "duelist",
+    "name": "Dos que se baten al alba",
+    "by": ["road"],
+    "zones": ["plains", "forest", "coast"],
+    "text": "Dos hombres con la camisa abierta cuentan pasos en un prado. Sus padrinos cuentan monedas. Nadie ha traído médico.",
+    "hint": "Por qué se baten lo decides tú. Uno de los dos puede volver a salir más adelante.",
+    "check": {
+      "label": "Coser al que pierda",
+      "stat": "wis",
+      "proficiency": "medicine",
+      "difficulty": 14,
+      "success": "La herida era larga, pero no honda. El que ha ganado llora más que el que ha perdido, y los dos os deben una.",
+      "failure": "La sangre para, al final, y él vivirá. Lo de mover el brazo ya se verá. Los padrinos recogen las monedas en silencio."
+    }
+  },
+  {
+    "id": "lame_bear",
+    "name": "La osa de la trampa",
+    "by": ["field"],
+    "zones": ["forest", "mountain", "ice"],
+    "text": "Una osa tiene la pata en un cepo. Ya no tira. Sus dos crías os miran desde detrás de un tronco, y os enseñan unos dientes muy pequeños.",
+    "hint": "Alguien puso la trampa. Si quieres que aparezca, ya tienes al cazador.",
+    "check": {
+      "label": "Acercarse y abrir el cepo",
+      "stat": "wis",
+      "proficiency": "animal_handling",
+      "difficulty": 14,
+      "success": "El hierro cede. La osa os huele la mano, muy despacio, y se va cojeando con las crías detrás. Una vuelve la cabeza.",
+      "failure": "Casi la tenéis, y entonces una rama cruje. La osa se suelta sola, y se lleva medio cepo y un trozo de manga."
+    }
+  },
+  {
+    "id": "runaway_cart",
+    "name": "Un carro sin nadie a las riendas",
+    "by": ["road"],
+    "text": "Un carro baja la cuesta a toda velocidad. El caballo lleva los ojos en blanco. En el pescante, un perro hace lo que puede.",
+    "hint": "Si salvan la carga, su dueño llega sin aliento un rato después: puedes dar oro en «Dar a todo el grupo».",
+    "check": {
+      "label": "Alcanzar el carro antes de la curva",
+      "stat": "spd",
+      "proficiency": "running",
+      "difficulty": 13,
+      "success": "Saltáis al pescante en la última vara de camino recto. El perro os cede el sitio con evidente alivio.",
+      "failure": "El carro toma la curva con dos ruedas y el barranco con ninguna. El caballo y el perro, por suerte, saltaron antes."
+    }
+  },
+  {
+    "id": "wolves_ridge",
+    "name": "Los que corren al lado",
+    "zones": ["forest", "plains", "ice", "mountain"],
+    "text": "Entre los árboles hay lobos. No atacan: corren a vuestro paso, a la izquierda y a la derecha, como quien acompaña a alguien a la puerta.",
+    "hint": "Si llegan antes, dales ventaja de iniciativa al preparar el combate.",
+    "check": {
+      "label": "Llegar al alto antes que ellos",
+      "stat": "spd",
+      "proficiency": "running",
+      "difficulty": 13,
+      "success": "Llegáis arriba con el corazón en la boca y la espalda contra la roca. Ahora tienen que venir de frente.",
+      "failure": "Corríais justo hacia donde ellos querían. Hay más esperando arriba, y estos estaban descansados."
+    },
+    "fight": "balanced",
+    "foes": ["Bestias"]
+  },
+  {
+    "id": "standing_stones",
+    "name": "Las piedras que dan la hora",
+    "by": ["road", "field"],
+    "site": { "place": "clearing" },
+    "text": "Nueve piedras en círculo, más altas que una casa. La sombra de cada una apunta hacia un lado distinto, y solo hay un sol.",
+    "hint": "Cuánto falta, y para qué, lo decides tú. Puedes dejarlo sin explicar hasta más adelante.",
+    "check": {
+      "label": "Entender para qué sirve el círculo",
+      "stat": "int",
+      "proficiency": "arcana",
+      "difficulty": 14,
+      "success": "No miden la hora: miden cuánto falta. Movéis un guijarro de sitio y las nueve sombras vuelven a caer juntas, aliviadas.",
+      "failure": "Ponéis la mano en la más alta. Durante un momento es de noche, y hay gente alrededor. Luego ya no."
+    }
+  },
+  {
+    "id": "wild_magic",
+    "name": "Donde las cosas pesan distinto",
+    "by": ["field"],
+    "text": "Una piedra rueda cuesta arriba y pasa a vuestro lado. Después pasa otra. La hierba crece en espiral y huele a tormenta.",
+    "hint": "Si cruzan bien, dales ventaja de iniciativa al preparar el combate.",
+    "check": {
+      "label": "Cruzar sin despertar la magia suelta",
+      "stat": "int",
+      "proficiency": "arcana",
+      "difficulty": 13,
+      "success": "Pisáis donde la hierba gira hacia dentro y cruzáis sin más daño que el pelo de punta. Lo que vigilaba ese sitio os ha visto tarde.",
+      "failure": "Alguien estornuda. El estornudo da la vuelta al claro, crece, y cuando vuelve tiene forma."
+    },
+    "fight": "balanced",
+    "foes": ["Elementales"]
+  },
+  {
+    "id": "roadside_grave",
+    "name": "Una tumba sin nombre",
+    "by": ["road"],
+    "text": "Hay una tumba reciente junto al camino, con una pala al lado y nadie cerca. En la tabla alguien empezó a escribir un nombre y se paró en la segunda letra.",
+    "hint": "Quién es y por qué nadie terminó la tabla puede ser el principio de otra historia.",
+    "check": {
+      "label": "Despedir al muerto como toca",
+      "stat": "int",
+      "proficiency": "religion",
+      "difficulty": 12,
+      "success": "Decís lo que hay que decir, y el viento para para escucharlo. Al marcharos, la pala ya no está, y se anda mejor.",
+      "failure": "Os falláis en la palabra importante. Esa noche todos soñáis con un nombre, y por la mañana nadie recuerda cuál."
+    }
+  },
+  {
+    "id": "press_gang",
+    "name": "Hombres que buscan voluntarios",
+    "by": ["road"],
+    "text": "Cinco hombres con el mismo sombrero cierran el camino. Buscan voluntarios para una guerra, dicen, y ya llevan a doce atados en fila.",
+    "hint": "Si lo consiguen, no hace falta pelear: pulsa «Seguir el viaje» y listo.",
+    "check": {
+      "label": "Convencerlos de que os dejen pasar, y a los doce también",
+      "stat": "cha",
+      "proficiency": "intimidation",
+      "difficulty": 15,
+      "success": "El del sombrero más grande os mira las manos, luego las armas, y decide que doce voluntarios dan mucho trabajo. Deja caer la llave.",
+      "failure": "«Con ese carácter llegaréis a sargento», dice, y saca más cuerda."
+    },
+    "fight": "easy",
+    "foes": ["Humanos"]
+  },
+  {
+    "id": "mutiny",
+    "name": "Voces bajo cubierta",
+    "by": ["sea"],
+    "site": { "place": "deck" },
+    "text": "Abajo se habla en voz baja, y se calla cuando entráis. Falta un barril de agua. Al capitán le han cambiado el cuchillo de la cena por una cuchara.",
+    "hint": "Si prefieres que acabe en pelea, prepara un encuentro en «Combate».",
+    "check": {
+      "label": "Quitarles las ganas de motín",
+      "stat": "cha",
+      "proficiency": "intimidation",
+      "difficulty": 14,
+      "success": "No levantáis la voz. Preguntáis, uno por uno, cómo se llaman y quién los espera en casa. A la mañana siguiente, el barril ha vuelto.",
+      "failure": "Se ríen en la segunda frase. Al capitán no le hace gracia, y a partir de ahora duerme en vuestra puerta."
+    }
   }
 ]
