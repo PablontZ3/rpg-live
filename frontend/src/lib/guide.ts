@@ -535,7 +535,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Separar al grupo',
-        text: ['En «Grupo», «Separar al grupo» manda a algunos a otro sitio. Desde entonces, al narrar o escribir al grupo eliges a qué escena. Una tienda queda en la escena principal; en «Tienda» la pasas a la otra o a las dos. Solo puede haber un combate a la vez. «Reunir al grupo» los junta de nuevo.'],
+        text: ['En «Grupo», «Separar al grupo» manda a algunos a otro sitio. Desde entonces, al narrar o escribir al grupo eliges a qué escena. Una tienda queda en la escena principal; en «Tienda» la pasas a la otra o a las dos. Solo puede haber un combate a la vez, y quien lucha no puede irse hasta que acabe. «Reunir al grupo» los junta de nuevo.'],
       },
       {
         title: 'Pausar y terminar',

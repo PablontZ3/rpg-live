@@ -20,7 +20,7 @@ import { clearStatusEffects } from '../combat/status-effects.util';
 import { addItem, lockCharacters, startingInventory } from './inventory.util';
 import { inventItem } from './invented-item.rules';
 import { requireText } from '../common/validators/text';
-import { fitsSlot, resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
+import { fitsSlot, rescaleVital, resolveEquippedEffects, resolveItemDefinition } from './equipment.util';
 
 const BASE_STAT = 10;
 /** Tope de oro y experiencia: holgado para jugar y dentro de lo que cabe en la base de datos */
@@ -824,12 +824,11 @@ export class CharactersService implements OnApplicationBootstrap {
       this.prisma.inventoryItem.update({ where: { id: item.id }, data: { equippedSlot: slot } }),
     ]);
 
-    // Quien estaba al máximo lo sigue estando: quitarse algo y volver a ponérselo no cuesta vida ni recurso
-    const wasFull = { hp: currentHp >= before.hp, mp: currentMp >= before.mp };
+    // Quitarse algo y volver a ponérselo no cuesta vida ni recurso, ni los da
     const max = { hp: await this.getMaxHp(characterId), mp: await this.getMaxResource(characterId) };
     await this.setVitals(characterId, {
-      currentHp: wasFull.hp ? max.hp : Math.min(max.hp, currentHp),
-      currentMp: wasFull.mp ? max.mp : Math.min(max.mp, currentMp),
+      currentHp: rescaleVital(currentHp, before.hp, max.hp),
+      currentMp: rescaleVital(currentMp, before.mp, max.mp),
     });
     if (fight) {
       const message = `${name} ${slot === null ? 'se quita' : 'se equipa'} ${definition.name}.`;

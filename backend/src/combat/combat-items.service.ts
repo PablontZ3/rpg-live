@@ -226,7 +226,7 @@ export class CombatItemsService {
     const target = alive.find((p) => targetId && (p.enemyId === targetId || p.characterId === targetId));
     if (!target) throw new BadRequestException('Elige un enemigo en pie.');
     if (!affected(target)) throw new BadRequestException(`"${itemName}" solo afecta a: ${targetCategories!.join(', ')}.`);
-    if (isNear(target) && !isSeen(target)) throw new BadRequestException('Hay un muro en medio: desde aquí no le das.');
+    if (isNear(target) && !isSeen(target)) throw new BadRequestException('Hay algo en medio: desde aquí no le das.');
     if (!inRange(target)) throw new BadRequestException(`Ese enemigo está demasiado lejos (alcance ${range}).`);
     return [target];
   }

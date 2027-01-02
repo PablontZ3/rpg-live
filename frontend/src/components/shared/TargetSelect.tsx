@@ -31,7 +31,7 @@ export function TargetSelect({ actor, targets, value, ground, onChange }: Target
   function describe(p: CombatParticipant) {
     const distance = distanceBetween(actor, p);
     const health = isStanding(p) ? healthOf(p) : 'caído';
-    return `${participantName(p)} · ${health} · a ${distance} ${distance === 1 ? 'casilla' : 'casillas'}${canSee(ground, actor, p) ? '' : ' · tras un muro'}`;
+    return `${participantName(p)} · ${health} · a ${distance} ${distance === 1 ? 'casilla' : 'casillas'}${canSee(ground, actor, p) ? '' : ' · con algo en medio'}`;
   }
   return (
     <label className="block text-sm text-parchment-500">

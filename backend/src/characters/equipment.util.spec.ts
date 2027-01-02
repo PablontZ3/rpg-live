@@ -1,4 +1,4 @@
-import { fitsSlot, resolveEquippedEffects } from './equipment.util';
+import { fitsSlot, rescaleVital, resolveEquippedEffects } from './equipment.util';
 
 const base = { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10, spd: 10 };
 const item = (equippedSlot: string | null, definition: any) => ({ id: 'i', itemId: null, definition, equippedSlot });
@@ -39,5 +39,23 @@ describe('fitsSlot', () => {
     expect(fitsSlot(ring, 'ring2')).toBe(true);
     expect(fitsSlot(ring, 'ring3')).toBe(false);
     expect(fitsSlot(ring, 'accessory1')).toBe(false);
+  });
+});
+
+describe('vida al cambiar de equipo', () => {
+  it('quitarse algo y volver a ponérselo no cura ni quita', () => {
+    for (let hp = 0; hp <= 276; hp++) {
+      const once = rescaleVital(rescaleVital(hp, 276, 216), 216, 276);
+      expect(Math.abs(once - hp)).toBeLessThanOrEqual(1);
+      expect(rescaleVital(rescaleVital(once, 276, 216), 216, 276)).toBe(once); // repetirlo no suma
+    }
+  });
+  it('quien estaba al máximo sigue al máximo; quien no, no llega', () => {
+    expect(rescaleVital(276, 276, 216)).toBe(216);
+    expect(rescaleVital(275, 276, 10)).toBe(9);
+  });
+  it('ni levanta ni tumba', () => {
+    expect(rescaleVital(0, 50, 80)).toBe(0);
+    expect(rescaleVital(1, 200, 20)).toBe(1);
   });
 });

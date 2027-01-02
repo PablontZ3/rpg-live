@@ -241,14 +241,14 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `Combat.pvp` guarda las reglas (`combat.pvp.ts:PvpRules`; `null` = combate normal) y `CombatParticipant.team`, el equipo. En todos contra todos cada uno es su propio equipo
 - **Quién va con quién lo decide siempre `combat.sides.ts:sameSide`** (réplica en `frontend/src/lib/combat.ts`), no `isPartySide`: de ahí salen áreas, curas, ataques de oportunidad, objetos e IA de las invocaciones
 - Con `firstBlood` acaba en cuanto alguien pierde vida (`combat.sides.ts:teamsAhead`): pierde su equipo y ganan los demás, que pueden ser varios. No se junta con `lethal`
-- Acaba (`outcome: 'pvp'`) cuando queda un equipo con algún personaje en pie. Si no es a muerte, todos recuperan la vida y el recurso con que entraron (`startHp`, `startMp`), también si lo cierra el máster. A muerte, nadie recupera nada y los caídos se quedan a 0; el personaje nunca se borra
+- Acaba (`outcome: 'pvp'`) cuando queda un equipo con algún personaje en pie. Si no es a muerte, todos recuperan la vida y el recurso con que entraron (`startHp`, `startMp`), también si lo cierra el máster o borra la campaña (`duel.util.ts:restoreDuelists`). A muerte, nadie recupera nada y los caídos se quedan a 0; el personaje nunca se borra
 - Nadie entra en uno ya empezado
 
 ## Dos escenas a la vez
 
 - El máster separa al grupo con `POST /campaigns/:id/scenes` (`SplitParty`). Quien se va lleva el nombre de la otra escena en `CampaignMember.scene`; `null` es la principal. Reglas puras en `campaigns/scenes.ts`
 - La narración (`audience`), el canal Grupo, los dados de los jugadores y las tiradas pedidas (`sceneIdsOf`) llegan solo a una escena. Cada `GameEvent`, `ChatMessage`, `DiceRoll` y `AbilityCheck` guarda a quién le llegó (`recipientIds`; vacío = a todos), y eso filtra también el historial (`receivedBy`). Se difunde con `RoomService.emitToAudience`
-- Sigue habiendo un combate por campaña. A quien está en la otra escena no le afecta (`AccessService.isFightElsewhere`, replicada en `frontend/src/lib/combat.ts`): puede comprar, fabricar y curarse. Los objetos y las curas solo pasan entre quienes están en la misma escena (`AccessService.isTogether`)
+- Sigue habiendo un combate por campaña, y quien lucha en él no puede irse a la otra escena (`splitParty`). A quien está en la otra escena no le afecta (`AccessService.isFightElsewhere`, replicada en `frontend/src/lib/combat.ts`): puede comprar, fabricar y curarse. Los objetos y las curas solo pasan entre quienes están en la misma escena (`AccessService.isTogether`)
 
 ## NPC
 
@@ -334,7 +334,7 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
 ### Frontend
 - **`SkillTree`** (`frontend/src/components/shared/SkillTree.tsx`): puntos disponibles, tramos y rangos (3/10). Al tocar una habilidad enseña el rango actual y el siguiente, y pide confirmar. Colores: dorado (se puede aprender), verde azulado (aprendida), gris (bloqueada)
 - **`lib/skills.ts`** decide qué cifras se enseñan (`rankStats`) y los avisos de penalización y área (`skillWarnings`)
-- El nombre lleva el rango en romanos a partir del II: "Bola de Fuego II"
+- En el botón, el nombre lleva el rango a partir del 2: "Bola de Fuego Rango 2"
 
 ## Sistema de roles unificado
 
@@ -489,7 +489,7 @@ Hay **9 slots**:
 - Un objeto solo cabe en su slot. Los numerados son intercambiables: un anillo `ring1` también va en `ring2`
 - `armorBonus`/`equipmentBonus` suman en cualquier slot, escudos incluidos; `weaponDamage` solo en `mainHand`
 - En combate, cambiar de equipo es la acción secundaria del turno propio
-- Al cambiar de equipo, vida y recurso se recortan a su nuevo máximo (`characters.service.ts:clampVitals`)
+- Al cambiar de equipo, vida y recurso conservan la parte que quedaba de su máximo (`equipment.util.ts:rescaleVital`): si solo se recortaran, quitarse y ponerse algo de Constitución curaría
 
 ## Economía: tienda, intercambio y fabricación
 
