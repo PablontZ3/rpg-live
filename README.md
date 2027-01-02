@@ -32,9 +32,9 @@ de combate.
 - **41 personajes y grupos conocidos** del mundo, y 12 cosas que les pueden pasar en la crónica
 - **Personalización**: 77 retratos, 13 colores, 25 títulos (algunos se consiguen al subir de nivel) sin efecto en las reglas, y 30 rasgos
 - **20 pericias** (Acrobacias, Historia, Persuasión…) para las tiradas que pide el máster, con ventaja y desventaja según el trasfondo y los rasgos: una virtud, un defecto y una manía. A nivel 5, 10 y 15 cada uno gana ventaja en una más
-- **139 enemigos**, cada uno con su nivel, su icono y los sitios donde vive, en 10 categorías: Bestias, No-muertos, Humanoides, Humanos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
+- **157 enemigos**, cada uno con su nivel, su icono y los sitios donde vive, en 10 categorías: Bestias, No-muertos, Humanoides, Humanos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
 - **291 objetos** en 7 categorías: 102 armas, 50 armaduras, 62 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros
-- **309 habilidades**: 205 de las clases y 104 solo de enemigos
+- **316 habilidades**: 205 de las clases y 111 solo de enemigos
 - **43 estados alterados**, **8 tiendas**, 419 sitios en las ciudades y pueblos, y **69 recetas**
 - **12 salidas tras una derrota**: huir, caer presos, naufragar, que alguien los recoja...
 - **50 sucesos de viaje**, diecinueve con pelea, y el calendario de Velmara
