@@ -87,8 +87,12 @@ export class CombatTurnService {
       const { round } = combat;
 
       // Empieza una ronda: puede ser la de la cuenta atrás
-      const due = combat.turnIndex === 0 && !combat.turnStarted && countdownNotice(combat.countdown as unknown as Countdown | null, round);
-      if (due) statusLog.push({ ...this.notice(due), round, order: nextOrder() });
+      const countdown = combat.countdown as unknown as Countdown | null;
+      const due = combat.turnIndex === 0 && !combat.turnStarted && countdownNotice(countdown, round);
+      if (due) {
+        statusLog.push({ ...this.notice(due), round, order: nextOrder() });
+        await this.prisma.combat.update({ where: { id: combatId }, data: { countdown: { ...countdown!, told: true } } });
+      }
 
       if (current) {
         const table = this.whoIsHere(combat, campaign);
