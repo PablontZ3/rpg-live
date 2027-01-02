@@ -4801,7 +4801,7 @@
       8
     ],
     "players": [
-      1,
+      2,
       7
     ],
     "description": "Tresfaros amanece con dos faros. El tercero navega solo hacia el hielo, encendido, y los barcos lo siguen. Aventura suelta, en alta mar.",
@@ -5081,7 +5081,7 @@
             "storm_elemental",
             "triton_raider"
           ],
-          "leader": "renegade_knight",
+          "leader": "crossbowman",
           "leaderName": "Silvestre"
         },
         "map": {

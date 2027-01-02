@@ -747,7 +747,7 @@
       "failure": "Cuenta hasta cinco. Luego os cuenta a vosotros."
     },
     "fight": "balanced",
-    "enemies": ["kobold_slinger", "ember_salamander", "hellhound", "young_dragon", "wyvern", "two_headed_drake", "dragon_oracle", "drake_guard", "ancient_dragon"]
+    "enemies": ["kobold_slinger", "wandering_spark", "ember_salamander", "hellhound", "young_dragon", "wyvern", "two_headed_drake", "dragon_oracle", "drake_guard", "ancient_dragon"]
   },
   {
     "id": "fire_market",
