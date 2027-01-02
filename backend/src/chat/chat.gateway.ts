@@ -157,7 +157,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private async voiceOf(campaignId: string, speaker: string) {
     const [npcs, enemies] = await Promise.all([
       this.prisma.npcInstance.findMany({ where: { campaignId, name: speaker }, select: { name: true, voiceId: true } }),
-      this.prisma.enemyInstance.findMany({ where: { campaignId, displayName: speaker }, select: { displayName: true, enemyId: true } }),
+      this.prisma.enemyInstance.findMany({ where: { campaignId, OR: [{ displayName: speaker }, { displayName: { startsWith: `${speaker} ` } }] }, select: { displayName: true, enemyId: true } }),
     ]);
     const categories = new Map(this.content.findAll('enemies').map((e) => [e.id, e.category]));
     return voiceOfSpeaker(speaker, npcs, enemies.map((e) => ({ ...e, category: categories.get(e.enemyId) })), this.content.findAll('voices'));

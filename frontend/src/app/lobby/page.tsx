@@ -107,6 +107,14 @@ function UnifiedHub() {
     if (token) refresh(token);
   }, [token, refresh]);
 
+  // Quien solo dirige empieza en sus campañas: «Personajes» le saldría vacía. Una vez, y nunca si ya ha elegido pestaña
+  const chosenTab = useRef(searchParams.has('tab'));
+  useEffect(() => {
+    if (chosenTab.current || !loaded.characters || !loaded.mastered) return;
+    chosenTab.current = true;
+    if (characters.length === 0 && masteredCampaigns.length > 0) setTab('mis-campañas');
+  }, [loaded, characters, masteredCampaigns]);
+
   const hasShared = publicCampaigns.some((c) => c.sharedWorld);
   useEffect(() => {
     if (token && tab === 'unirse' && hasShared) api.getBranches(token).then(setWorldTree, () => {}); // sin él, solo falta la rama
@@ -204,7 +212,7 @@ function UnifiedHub() {
         {(['personajes', 'mis-campañas', 'unirse'] as Tab[]).map((t) => (
           <button
             key={t}
-            onClick={() => setTab(t)}
+            onClick={() => { chosenTab.current = true; setTab(t); }}
             className={`px-4 py-2 capitalize ${tab === t ? 'text-gold-500 border-b-2 border-gold-500' : 'text-parchment-700'}`}
           >
             {t === 'mis-campañas' ? 'Mis Campañas' : t === 'unirse' ? 'Unirse' : t}

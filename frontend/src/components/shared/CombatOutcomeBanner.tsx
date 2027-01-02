@@ -1,6 +1,7 @@
 import { CombatLogEntry } from '@/lib/combatLog';
 import { CombatOutcome, CombatParticipant } from '@/lib/types';
 import { CombatFeed } from './CombatFeed';
+import { Fold } from './Fold';
 
 const OUTCOME: Record<CombatOutcome, { text: string; className: string }> = {
   victory: { text: '⚔ Victoria: no queda ningún enemigo en el combate.', className: 'border-arcane-500 text-arcane-400' },
@@ -19,7 +20,8 @@ export function CombatOutcomeBanner({ outcome, summary, entries, participants, o
         <button onClick={onClose} aria-label="Cerrar aviso" className="text-parchment-700 hover:text-parchment-300 text-xl leading-none">×</button>
       </div>
       {summary && <p className="text-sm text-parchment-300">{summary}</p>}
-      <CombatFeed entries={entries} participants={participants} />
+      {/* Plegado: abierto ocupa media pantalla y empuja la historia hacia abajo */}
+      {entries.length > 0 && <Fold title="Ver lo que ha pasado"><CombatFeed entries={entries} participants={participants} /></Fold>}
     </div>
   );
 }
