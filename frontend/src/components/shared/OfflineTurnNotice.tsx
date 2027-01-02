@@ -10,7 +10,7 @@ export function OfflineTurnNotice({ current, participants, presence, masterId }:
   return (
     <p role="status" className="text-sm text-gold-500 bg-gold-500/10 border border-gold-500 rounded-sm px-3 py-2">
       {!someoneWaits
-        ? `${name} no puede jugar su turno: ${current?.npc ? 'lo lleva el máster, que no tiene conexión' : 'no tiene conexión'}. Como nadie más sigue en pie, se le espera${current?.npc ? '' : '; el máster puede forzar el turno'}.`
+        ? `${name} no puede jugar su turno: ${current?.npc ? 'lo lleva el máster, que no tiene conexión' : 'no tiene conexión'}. Como no hay nadie más en pie y conectado, se le espera${current?.npc ? '' : '; el máster puede forzar el turno'}.`
         : current?.npc
           ? `${name} lo lleva el máster, que no tiene conexión. Si no vuelve en un minuto (menos, si se está cortando a menudo), actuará por su cuenta.`
           : `${name} no tiene conexión. Si no vuelve en un minuto (menos, si se está cortando a menudo), su turno pasará solo.`}
