@@ -37,7 +37,7 @@ de combate.
 - **303 habilidades**: 205 de las clases y 98 solo de enemigos
 - **43 estados alterados**, **8 tiendas**, 419 sitios en las ciudades y pueblos, y **69 recetas**
 - **10 salidas tras una derrota**: huir, caer presos, que alguien los recoja...
-- **32 sucesos de viaje**, doce con pelea, y el calendario de Velmara
+- **42 sucesos de viaje**, quince con pelea, y el calendario de Velmara
 - **20 aventuras preparadas**, de seis escenas: diez historias y lo que vino después de cada una, para los mundos donde ya se jugó; una para uno o dos jugadores y otra con duelos entre ellos, para dirigir sin escribir nada, con un mapa para cada combate y compañeros para quien juega a solas o en pareja
 
 **Mapa del mundo** (`world/` y `campaigns/position.*`): el máster coloca al grupo en Velmara, elige adónde va y ve la ruta y los días, a caballo, a pie o en barco. Al viajar pasan los días en el calendario de la partida (`world/calendar.rules.ts`) y, si el máster quiere, duermen por el camino y puede salirles algo al paso (`world/travel.rules.ts`). Los jugadores ven dónde están y qué día es. Al preparar un combate sale solo el mapa de ese lugar, y si vuelven, el mismo. Hay 110 pueblos, aldeas, posadas, torres y ruinas entre las ciudades, y cada máster puede poner los suyos, para su partida o para las de su rama del mundo público (`campaigns/places.*`).

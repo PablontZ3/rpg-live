@@ -58,7 +58,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `places.json` | 8 | Tipos de sitio para generar mapas: casa, calle, puente, cubierta de un barco… |
 | `world.json` | 1 | El mundo, Velmara: 27 territorios, 176 lugares (110 son pueblos, aldeas, posadas, torres y ruinas), 91 rutas y de quién es cada casilla. Es generado: no se edita a mano |
 | `calendar.json` | 1 | El calendario: en qué año empiezan las campañas y las estaciones |
-| `travel_events.json` | 32 | Lo que puede salirle al paso al grupo en un viaje, 12 con pelea |
+| `travel_events.json` | 42 | Lo que puede salirle al paso al grupo en un viaje, 15 con pelea |
 | `defeats.json` | 10 | Qué le pasa al grupo tras perder un combate: tres valen siempre y siete, según el enemigo |
 | `figures.json` | 39 | Personajes y grupos conocidos a los que les pueden pasar cosas en la crónica |
 | `outcomes.json` | 12 | Qué les puede pasar: muere, pierde su poder, vuelve… |
