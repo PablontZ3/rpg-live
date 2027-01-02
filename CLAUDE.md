@@ -174,7 +174,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - La XP de una victoria se entrega en la misma transacción que cierra el combate, y la de una misión en la que la completa (`characters.service.ts:grantXp`; `announceXp` avisa después). Lo que deba ocurrir todo o nada va así
 - **Peticiones repetidas**: cada petición del frontend que cambia algo lleva `Idempotency-Key` (`lib/api.ts:sendOnce`). Si la red se corta al recibir la respuesta, se repite con la misma clave y `common/idempotency.interceptor.ts` contesta lo de la primera vez sin hacerlo otra vez
 - Un combate activo por campaña, y un personaje en un solo combate aunque juegue en varias
-- Frontend: `useOnce` evita que un doble toque cree dos veces lo mismo. En `useCampaignSocket` los envíos usan `send`, que no guarda nada para después si no hay conexión. Al volver de un corte se piden otra vez la campaña y el chat
+- Frontend: `useOnce` evita que un doble toque cree dos veces lo mismo. Ni él ni `useAction` dejan repetir antes de lo que dura un doble clic (`lib/doubleClick.ts`), aunque el servidor ya haya contestado; en `send`, `TOLD_ONCE` hace lo mismo con la narración y las tiradas pedidas. En `useCampaignSocket` los envíos usan `send`, que no guarda nada para después si no hay conexión. Al volver de un corte se piden otra vez la campaña y el chat
 
 ## El mapa del mundo
 

@@ -24,6 +24,7 @@ describe('badInputMessage', () => {
     const unknown = (message: string) => new Prisma.PrismaClientUnknownRequestError(message, { clientVersion: '5' });
     expect(badInputMessage(unknown('invalid byte sequence for encoding "UTF8": 0x00'))).toBeTruthy();
     expect(badInputMessage(new Prisma.PrismaClientValidationError('Argument is missing', { clientVersion: '5' }))).toBeTruthy();
+    expect(badInputMessage(new Prisma.PrismaClientKnownRequestError('No CombatParticipant found', { code: 'P2025', clientVersion: '5' }))).toContain('ya no está');
     expect(badInputMessage(unknown('server closed the connection'))).toBeNull();
     expect(badInputMessage(new Error('out of range'))).toBeNull();
   });
