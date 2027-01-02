@@ -196,7 +196,15 @@ export interface Campaign {
   placesKey: string; // al cambiar, hay que volver a pedir los lugares de los másteres
   chronicleSize: number; // hazañas propias y noticias contadas
   branchId: string; // rama del mundo público en la que juega
+  marks?: CharacterMark[]; // lo que la historia le ha hecho a cada personaje
   hideEnemyHp: boolean; // los jugadores no ven la vida exacta de los enemigos
+}
+
+/** «Maldita», «vuelto niño»: lo pone el máster y no cambia ninguna regla */
+export interface CharacterMark {
+  id: string;
+  characterId: string;
+  text: string;
 }
 
 export type SubjectKind = 'person' | 'group' | 'place' | 'thing';

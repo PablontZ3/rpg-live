@@ -74,6 +74,9 @@ import { StatusEditor } from './status-editor';
 import { ShopControl } from './shop-control';
 import { getItemStats } from '@/lib/itemStats';
 import { questReward } from '@/lib/quests';
+import { MarkList } from '@/components/shared/MarkList';
+import { CharacterMarks } from './character-marks';
+import { Reinforcements } from './reinforcements';
 import { Fold } from '@/components/shared/Fold';
 import { SearchBox } from '@/components/shared/SearchBox';
 import { matches } from '@/lib/search';
@@ -432,6 +435,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
                   <span className={hp <= 0 ? 'text-ember-500' : 'text-parchment-500'}>{hp}/{Math.max(maxHp, hp)} HP</span>
                   <span className="basis-full pl-7 text-xs text-parchment-700">Nv.{level} · {resourceName} {mp}/{Math.max(maxMp, mp)}{m.scene && ` · en «${m.scene}»`}</span>
                 </button>
+                <MarkList marks={campaign.marks} characterId={m.character.id} className="pl-7 mt-1" />
               </li>
             );
           })}
@@ -591,8 +595,18 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             changes={socket.lastChanges}
             acting={acting}
             presence={presence}
-            latecomers={combatState.pvp ? [] : members.map((m: any) => m.character).filter((c: any) => c && c.currentHp > 0 && !combatState.participants.some((p) => p.character?.id === c.id))}
-            onAddCharacter={(characterId: string) => addToCombat(combatState.id, characterId)}
+            reinforcements={!combatState.pvp && (
+              <Reinforcements
+                campaignId={campaign.id}
+                characters={members.map((m: any) => m.character).filter((c: any) => c && c.currentHp > 0 && !combatState.participants.some((p) => p.character?.id === c.id))}
+                npcs={(campaign.npcs ?? []).filter((n: any) => n.currentHp > 0 && !combatState.participants.some((p) => p.npc?.id === n.id))}
+                enemies={(campaign.enemies ?? []).filter((e: any) => e.currentHp > 0 && !combatState.participants.some((p) => p.enemy?.id === e.id))}
+                enemyTemplates={enemyTemplates}
+                token={token}
+                onJoin={(arrivals) => addToCombat(combatState.id, arrivals)}
+                onChanged={() => refresh(token)}
+              />
+            )}
             onAdjustHp={(participantId: string, delta: number) => dmAdjustHp(participantId, combatState.id, delta)}
             maxHpOf={(p: CombatParticipant) => p.character
               ? members.find((m: any) => m.character?.id === p.character!.id)?.character.maxHp
@@ -684,6 +698,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       {selectedMemberId && (
         <PlayerDetailModal
           campaignId={campaign.id}
+          marks={campaign.marks ?? []}
           finished={finished}
           inCombat={!!combatState}
           member={members.find((m: any) => m.id === selectedMemberId)}
@@ -1081,7 +1096,7 @@ function GoldXpAdjuster({ characterId, token, onChanged }: any) {
   );
 }
 
-function PlayerDetailModal({ campaignId, finished, inCombat, member, token, itemTemplates, raceTemplates, classTemplates, backgrounds, onClose, onAdjustHp, onItemGranted, onKick }: any) {
+function PlayerDetailModal({ campaignId, marks, finished, inCombat, member, token, itemTemplates, raceTemplates, classTemplates, backgrounds, onClose, onAdjustHp, onItemGranted, onKick }: any) {
   useTutorial('master-jugador', inCombat);
   const hpChange = useQuantity(1_000_000, 10);
   const mpChange = useQuantity(1_000_000, 10);
@@ -1184,6 +1199,8 @@ function PlayerDetailModal({ campaignId, finished, inCombat, member, token, item
               </div>
             </div>
           </div>
+
+          <CharacterMarks campaignId={campaignId} character={c} marks={marks.filter((m: any) => m.characterId === c.id)} token={token} onChanged={onItemGranted} />
 
           <div data-tour="p-rewards">
             <GoldXpAdjuster characterId={c.id} token={token} onChanged={onItemGranted} />
@@ -1398,7 +1415,7 @@ function describeReward({ text, rewarded, absent }: { text: string; rewarded: st
   return `${text} para ${names.format(rewarded)}${rewarded.length > 1 ? ' (cada uno)' : ''}.${missed}`;
 }
 
-function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, acting, presence, latecomers, statusTemplates, maxHpOf, onEnemyLeaves, onRelocate, onSetTerrain, onAddObjective, onRemoveObjective, onAddCharacter, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
+function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, acting, presence, reinforcements, statusTemplates, maxHpOf, onEnemyLeaves, onRelocate, onSetTerrain, onAddObjective, onRemoveObjective, onAdjustHp, onSetStatus, onEndTurn, onFinish, onNpcAttack, onNpcGuard, onNpcMove }: any) {
   const [showMap, setShowMap] = useState(() => window.matchMedia('(min-width: 1024px)').matches); // en el móvil taparía a los participantes
   const currentParticipant = combatState.participants[combatState.turnIndex];
   const standing = combatState.participants.filter(isStanding);
@@ -1466,12 +1483,7 @@ function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, 
       <CombatObjectives objectives={combatState.objectives} onRemove={onRemoveObjective} />
       <CombatFeed entries={combatLog} participants={combatState.participants} />
       <ObjectiveForm onAdd={onAddObjective} rows={combatState.terrain ?? BARE_MAP} />
-      {latecomers.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="text-parchment-500">Meter en este combate a:</span>
-          {latecomers.map((c: any) => <button key={c.id} onClick={() => onAddCharacter(c.id)} className="btn-secondary px-2 py-1">{c.name}</button>)}
-        </div>
-      )}
+      {reinforcements}
       <div data-tour="c-controls" className="flex flex-wrap gap-2">
         <button onClick={onEndTurn} disabled={acting} className="btn-secondary text-sm disabled:opacity-40">Forzar avance de turno</button>
         <button onClick={onFinish} className="px-3 py-2 rounded-sm border border-ember-600 text-ember-400 hover:bg-ember-600/20 text-sm">Finalizar combate</button>

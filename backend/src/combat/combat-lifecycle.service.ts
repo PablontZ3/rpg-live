@@ -7,10 +7,10 @@ import { ContentService } from '../content/content.service';
 import { CharactersService, XpGrant } from '../characters/characters.service';
 import { RoomService } from '../realtime/room.service';
 import { PvpRules, PvpSetup, assignTeams, endsAtFirstBlood, pvpProblem, pvpRules, pvpSummary, recoverySummary } from './combat.pvp';
-import { nearestFreeCell, placeCombatants, placeTeams, roomFor } from './combat.grid';
+import { cellToEnter, nearestFreeCell, placeCombatants, placeTeams, roomFor } from './combat.grid';
 import { describeSpoils, isEmpty, rollLoot } from '../economy/loot.rules';
 import { rewardSummary, xpReceivers } from './combat.log';
-import { NPC_STATS, combatOutcome, teamsAhead } from './combat.sides';
+import { NPC_STATS, combatOutcome, isPartySide, teamsAhead } from './combat.sides';
 import { movementFor, rollInitiative, sortByInitiative } from './combat.formulas';
 
 export interface StartCombatDto {
@@ -24,6 +24,13 @@ export interface StartCombatDto {
   terrain?: string[]; // filas de un mapa, como en content/maps.json
   floor?: string; // id de content/floors.json: solo cambia el dibujo
   site?: { zone: string; place: string }; // con qué zona y sitio se preparó el mapa
+}
+
+/** Quién llega con el combate ya empezado */
+export interface Reinforcements {
+  characterIds?: string[];
+  npcIds?: string[];
+  enemyInstanceIds?: string[];
 }
 
 /** Sin la descripción: son notas del máster y este estado lo reciben todos */
@@ -141,33 +148,54 @@ export class CombatLifecycleService {
     return this.getCombatState(combat.id);
   }
 
-  /** Alguien llega con el combate empezado: entra el último de la ronda, junto a los suyos */
-  async addCharacter(combatId: string, characterId: string) {
+  /**
+   * Refuerzos: personajes, NPC o enemigos que llegan con el combate empezado. Actúan los últimos
+   * de la ronda. Los aliados salen junto a los suyos y los enemigos, por el borde. Devuelve sus nombres.
+   */
+  async reinforce(combatId: string, { characterIds = [], npcIds = [], enemyInstanceIds = [] }: Reinforcements): Promise<string[]> {
     const combat = await this.getCombatState(combatId);
     if (combat.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
     if (combat.pvp) throw new BadRequestException('No se puede entrar en un combate entre jugadores ya empezado.');
-    const character = await this.prisma.character.findUniqueOrThrow({ where: { id: characterId } });
-    if (character.currentHp <= 0) throw new BadRequestException(`${character.name} está sin vida: cúralo antes de meterlo en el combate.`);
-    const busy = await this.prisma.combatParticipant.count({ where: { characterId, combat: { status: 'ACTIVE' } } });
-    if (busy > 0) throw new BadRequestException(`${character.name} ya está en un combate.`);
+    const [characters, npcs, enemies] = await Promise.all([
+      this.prisma.character.findMany({ where: { id: { in: characterIds } } }),
+      this.prisma.npcInstance.findMany({ where: { id: { in: npcIds } } }),
+      this.prisma.enemyInstance.findMany({ where: { id: { in: enemyInstanceIds } } }),
+    ]);
+    const arrivals = [
+      ...await Promise.all(characters.map(async (c) => ({ ref: { characterId: c.id }, name: c.name, hp: c.currentHp, movement: this.characters.equippedEffects(await this.characters.findById(c.id)).movement, extra: {} }))),
+      ...npcs.map((n) => ({ ref: { npcId: n.id }, name: n.name, hp: n.currentHp, movement: movementFor(NPC_STATS.spd), extra: { maxHp: n.maxHp ?? n.currentHp } })),
+      ...enemies.map((e) => {
+        const template = this.content.findById('enemies', e.enemyId);
+        return { ref: { enemyId: e.id }, name: e.displayName ?? (template.name as string), hp: e.currentHp, movement: movementFor(template.speed), extra: {} };
+      }),
+    ];
+    if (arrivals.length === 0) throw new BadRequestException('Elige quién entra en el combate.');
+    for (const { name, hp } of arrivals) {
+      if (hp === null) throw new BadRequestException(`${name} no combate: ponle vida antes de meterlo.`);
+      if (hp <= 0) throw new BadRequestException(`${name} está sin vida: cúralo antes de meterlo en el combate.`);
+    }
+    const busy = await this.prisma.combatParticipant.findMany({ where: { OR: arrivals.map((a) => a.ref), combat: { status: 'ACTIVE' } } });
+    const already = arrivals.find(({ ref }) => busy.some((p) => Object.entries(ref).every(([key, id]) => p[key as 'npcId'] === id)));
+    if (already) throw new BadRequestException(`${already.name} ya está en un combate.`);
 
+    const ground = groundOf(this.content, combat);
     const placed = combat.participants.filter((p) => p.posX !== null && p.posY !== null);
+    const at = (p: { posX: number | null; posY: number | null }) => ({ x: p.posX!, y: p.posY! });
+    const occupied = placed.map(at);
+    const party = placed.filter((p) => isPartySide(p));
+    const standing = party.filter((p) => (p.character ?? p.npc ?? p.enemy)!.currentHp! > 0);
     const near = placed.find((p) => p.character) ?? placed[0];
-    const cell = near ? nearestFreeCell({ x: near.posX!, y: near.posY! }, placed.map((p) => ({ x: p.posX!, y: p.posY! })), groundOf(this.content, combat)) : null;
-    if (near && !cell) throw new BadRequestException(`No queda ninguna casilla libre para ${character.name}.`);
-    const { movement } = this.characters.equippedEffects(await this.characters.findById(characterId));
-    await this.prisma.combatParticipant.create({
-      data: {
-        combatId,
-        characterId,
-        // Por debajo de toda iniciativa: así no se desplaza `turnIndex`
-        initiative: Math.min(...combat.participants.map((p) => p.initiative)) - 1,
-        movementLeft: movement,
-        posX: cell?.x,
-        posY: cell?.y,
-      },
+    // Por debajo de toda iniciativa: así no se desplaza `turnIndex`
+    let initiative = Math.min(...combat.participants.map((p) => p.initiative));
+    const data = arrivals.map(({ ref, name, movement, extra }) => {
+      const cell = !near ? null : 'enemyId' in ref ? cellToEnter((standing.length > 0 ? standing : [near]).map(at), occupied, ground) : nearestFreeCell(at(near), occupied, ground);
+      if (near && !cell) throw new BadRequestException(`No queda ninguna casilla libre para ${name}.`);
+      if (cell) occupied.push(cell);
+      initiative -= 1;
+      return { combatId, ...ref, ...extra, initiative, movementLeft: movement, posX: cell?.x, posY: cell?.y };
     });
-    return character;
+    await this.prisma.combatParticipant.createMany({ data });
+    return arrivals.map((a) => a.name);
   }
 
   /**

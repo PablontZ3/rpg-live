@@ -24,6 +24,7 @@ import { AbsentNotice } from '@/components/shared/AbsentNotice';
 import { CharacterSwitchNotice } from '@/components/shared/CharacterSwitchNotice';
 import { TerrainChangeNotice } from './terrain-change-notice';
 import { ChatPanel } from '@/components/shared/ChatPanel';
+import { MarkList } from '@/components/shared/MarkList';
 import { MasterTyping } from '@/components/shared/MasterTyping';
 import { HealingPanel } from './healing-panel';
 import { CheerControls } from '@/components/shared/CheerControls';
@@ -567,7 +568,10 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           <div className="min-w-0">
             <h1 className={`text-2xl text-gold-500 break-words ${myParticipant ? 'lg:text-lg lg:leading-tight lg:truncate' : ''}`}>{character.name}</h1>
             {myParticipant && <p className={`hidden lg:block w-fit max-w-full truncate text-sm font-mono rounded-sm ${myTurn ? 'px-2 bg-ember-500' : 'text-parchment-500'}`}>{turnText}</p>}
-            <div className={myParticipant ? 'lg:hidden' : ''}><CharacterTitle character={character} /></div>
+            <div className={myParticipant ? 'lg:hidden' : ''}>
+              <CharacterTitle character={character} />
+              <MarkList marks={campaign?.marks} characterId={character.id} className="my-1" />
+            </div>
             <p className={`text-xs font-mono text-parchment-700 ${myParticipant ? 'lg:hidden' : ''}`}>Nv.{character.level} · {localizeName(raceTemplates, character.raceId)} · {localizeName(classTemplates, character.classId)}{character.backgroundId && ` · ${localizeName(backgrounds, character.backgroundId)}`} · <span className="text-gold-500">{character.gold} oro</span></p>
           </div>
         </div>
@@ -694,7 +698,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
         {tab === 'personaje' && (
           <div className="space-y-6">
             <StatsTab character={character} fullStats={fullStats} background={backgrounds.find((b) => b.id === character.backgroundId)} />
-            <PartyPanel members={campaign.members} ownCharacterId={character.id} characterHp={characterHp} presence={presence} classTemplates={classTemplates} />
+            <PartyPanel members={campaign.members} marks={campaign.marks} ownCharacterId={character.id} characterHp={characterHp} presence={presence} classTemplates={classTemplates} />
           </div>
         )}
         {tab === 'inventario' && <InventoryTab campaignId={campaign.id} canTrade={canTrade} character={character} token={token} itemTemplates={itemTemplates} combatState={combatState} members={campaign.members ?? []} npcs={campaign.npcs ?? []} onChanged={onCharacterChanged} />}

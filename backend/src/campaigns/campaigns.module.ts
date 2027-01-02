@@ -17,6 +17,8 @@ import { DefeatService } from './defeat.service';
 import { NotesController } from './notes.controller';
 import { NotesService } from './notes.service';
 import { GroupNotesController } from './group-notes.controller';
+import { MarksController } from './marks.controller';
+import { MarksService } from './marks.service';
 import { GroupNotesService } from './group-notes.service';
 import { TimeService } from './time.service';
 import { WorldModule } from '../world/world.module';
@@ -28,8 +30,8 @@ import { IsValidContentIdConstraint } from '../common/validators/is-valid-conten
 
 @Module({
   imports: [AuthModule, ContentModule, CharactersModule, WorldModule],
-  providers: [CampaignsService, EncountersService, PlacesService, PositionService, ChronicleService, BranchesService, PlaySessionsService, TimeService, DefeatService, NotesService, GroupNotesService, LobbyGateway, IsValidContentIdConstraint],
-  controllers: [CampaignsController, EncountersController, PositionController, PlacesController, ChronicleController, BranchesController, DefeatController, NotesController, GroupNotesController],
+  providers: [CampaignsService, EncountersService, PlacesService, PositionService, ChronicleService, BranchesService, PlaySessionsService, TimeService, DefeatService, NotesService, GroupNotesService, MarksService, LobbyGateway, IsValidContentIdConstraint],
+  controllers: [CampaignsController, EncountersController, PositionController, PlacesController, ChronicleController, BranchesController, DefeatController, NotesController, GroupNotesController, MarksController],
   exports: [CampaignsService, PlacesService],
 })
 export class CampaignsModule {}

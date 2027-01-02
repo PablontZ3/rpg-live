@@ -210,6 +210,20 @@ export function cellFarthestFrom(threats: Cell[], occupied: Cell[], ground?: Gro
   return best;
 }
 
+/** Por dónde entra un refuerzo enemigo: por el borde, lo más lejos posible de `threats` y desde donde se llega andando a ellas. Null si no cabe */
+export function cellToEnter(threats: Cell[], occupied: Cell[], ground?: Ground): Cell | null {
+  const { width, height } = ground ?? DEFAULT_SIZE;
+  const isEdge = ({ x, y }: Cell) => x === 0 || y === 0 || x === width - 1 || y === height - 1;
+  const connected = ground?.isRough && threats[0] ? new Set(routesFrom(threats[0], { standing: [], fallen: [], ground }).map((r) => keyOf(r.cell))) : null;
+  const free = openCells(occupied, ground);
+  const near = connected ? free.filter((cell) => connected.has(keyOf(cell))) : free;
+  const cells = near.length > 0 ? near : free;
+  const edge = cells.filter(isEdge);
+  const danger = (cell: Cell) => Math.min(...threats.map((t) => manhattan(cell, t)));
+  const [best] = (edge.length > 0 ? edge : cells).sort((a, b) => Number(!!ground?.hampers(a)) - Number(!!ground?.hampers(b)) || danger(b) - danger(a));
+  return best ?? null;
+}
+
 /** Reparte a los equipos por el borde del mapa, lo más separados posible y cada uno junto a los suyos */
 export function placeTeams(teams: string[][], manual: Record<string, Cell>, ground?: Ground): Record<string, Cell> {
   const result: Record<string, Cell> = {};

@@ -274,6 +274,10 @@ export const api = {
   saveNotes: (campaignId: string, text: string, before: string, token: string) =>
     request<{ text: string }>(`/campaigns/${campaignId}/notes`, { method: 'PUT', body: JSON.stringify({ text, before }) }, token),
   getGroupNotes: (campaignId: string, token: string) => request<GroupNote[]>(`/campaigns/${campaignId}/group-notes`, {}, token),
+  addMark: (campaignId: string, characterId: string, text: string, token: string) =>
+    request(`/campaigns/${campaignId}/marks`, { method: 'POST', body: JSON.stringify({ characterId, text }) }, token),
+  removeMark: (campaignId: string, markId: string, token: string) =>
+    request(`/campaigns/${campaignId}/marks/${markId}`, { method: 'DELETE' }, token),
   addGroupNote: (campaignId: string, text: string, token: string) =>
     request<GroupNote>(`/campaigns/${campaignId}/group-notes`, { method: 'POST', body: JSON.stringify({ text }) }, token),
   editGroupNote: (campaignId: string, noteId: string, text: string, token: string) =>

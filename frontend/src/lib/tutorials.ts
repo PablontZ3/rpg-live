@@ -244,6 +244,7 @@ const TUTORIALS = {
       { target: 'c-terrain', title: 'Un suceso en el mapa', text: 'El mapa se prepara antes de empezar. Si en plena pelea se hunde un puente o sube la lava, escribe qué ocurre y pinta el cambio: a los jugadores les sale un aviso.' },
       { target: 'c-relocate', title: 'Cambiar a alguien de sitio', text: 'Con el mapa abierto, elige aquí a quien sea y toca una casilla libre. Vale en cualquier turno y no provoca ataques.' },
       { target: 'c-participants', title: 'Corrige lo que haga falta', text: 'Escribe una cantidad para dañar o curar a cualquiera. En «Estados» pones o quitas veneno, aturdimiento y demás. Un enemigo también puede rendirse o huir.' },
+      { target: 'c-reinforcements', title: 'Refuerzos', text: 'Aquí entran más enemigos, un NPC que acude o el jugador que llega tarde, sin cortar el combate.' },
       { target: 'c-objective', title: 'Objetivos', text: 'Además de pelear, pueden tener que golpear una campana o cerrar un portal. Cada intento gasta la acción principal.' },
       { target: 'c-hide-hp', title: 'Vida oculta', text: 'Si lo marcas, los jugadores leen «con heridas graves» en vez de la vida exacta de cada enemigo. Tú la sigues viendo.' },
       { target: 'c-controls', title: 'Si se atasca', text: '«Forzar avance de turno» pasa al siguiente. «Finalizar combate» lo corta sin vencedor y sin experiencia.' },
@@ -256,6 +257,7 @@ const TUTORIALS = {
     chapter: 'recompensas',
     steps: [
       { target: 'p-vitals', title: 'Vida y recurso', text: 'Una trampa, una caída, una bendición: cámbialos cuando lo pida la historia, sin combate.' },
+      { target: 'p-marks', title: 'Marcas', text: 'Si la historia le deja huella, como una maldición o una deuda, apúntala aquí. La ve todo el grupo junto a su nombre y no cambia ninguna regla.' },
       { target: 'p-rewards', title: 'Oro y experiencia', text: 'Escribe la cantidad y usa + o −. Si con ella sube de nivel, recibe sus puntos al momento.' },
       { target: 'p-inventory', title: 'Objetos', text: 'Abre su inventario para quitarle los que quieras, o el catálogo para darle uno. También puedes inventarte uno que no esté.' },
       { title: 'Más abajo', text: 'Puedes cambiarle el personaje por otro de los suyos o expulsarlo de la campaña.' },
