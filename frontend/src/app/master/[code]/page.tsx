@@ -1725,14 +1725,30 @@ function NarrativeModal({ campaignId, scene, itemTemplates, onClose, onRaise, on
   );
 }
 
+const ONLY_MINE_KEY = 'rpg_master_only_mine';
+
 function EventLog({ events, ...rest }: any) {
+  const [onlyMine, setOnlyMine] = useState(() => localStorage.getItem(ONLY_MINE_KEY) === '1');
+  const shown = onlyMine ? events.filter((ev: any) => !ev.automatic) : events;
+  function toggle() {
+    setOnlyMine(!onlyMine);
+    localStorage.setItem(ONLY_MINE_KEY, onlyMine ? '0' : '1');
+  }
   return (
-    <ul className="space-y-3 max-h-96 overflow-y-auto">
-      {events.map((ev: any) => (
-        <EventLogItem key={ev.id} event={ev} {...rest} />
-      ))}
-      {events.length === 0 && <li className="text-parchment-700 text-sm">Todavía no se ha lanzado ningún evento.</li>}
-    </ul>
+    <>
+      {events.some((ev: any) => ev.automatic) && (
+        <label className="mb-3 flex w-fit items-center gap-2 text-xs text-parchment-500" title="Sin los descansos, premios, misiones, repartos y viajes que apunta el juego">
+          <input type="checkbox" checked={onlyMine} onChange={toggle} />
+          Ver solo lo que has narrado
+        </label>
+      )}
+      <ul className="space-y-3 max-h-96 overflow-y-auto">
+        {shown.map((ev: any) => (
+          <EventLogItem key={ev.id} event={ev} {...rest} />
+        ))}
+        {shown.length === 0 && <li className="text-parchment-700 text-sm">{events.length === 0 ? 'Todavía no se ha lanzado ningún evento.' : 'De lo último, no has narrado nada.'}</li>}
+      </ul>
+    </>
   );
 }
 

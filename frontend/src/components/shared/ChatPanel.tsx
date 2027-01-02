@@ -165,14 +165,17 @@ export function ChatPanel({ messages, userId, rolls = [], channels, privateTo, s
           </select>
         )}
         {speaker === OTHER_SPEAKER && <input aria-label="Nombre de quien habla" placeholder="¿Quién habla?" maxLength={60} value={customSpeaker} onChange={(e) => setCustomSpeaker(e.target.value)} className="w-36 bg-stone-800 border border-stone-600 rounded-sm px-2 py-2 text-sm" />}
+        {/* Juntos: si no caben en la fila, bajan los dos */}
+        <div className="flex flex-1 gap-2 min-w-[16.5rem] 2xl:min-w-[14rem]">
         <input
           value={draft}
           onChange={(e) => write(e.target.value)}
           maxLength={2000}
           placeholder="Mensaje o /d20…"
-          className="flex-1 min-w-[11rem] 2xl:min-w-[8.5rem] bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm"
+          className="flex-1 min-w-0 bg-stone-800 border border-stone-600 rounded-sm px-3 py-2 text-sm"
         />
         <button type="submit" disabled={needsRecipient || needsSpeaker} className="btn-secondary text-sm disabled:opacity-40">Enviar</button>
+        </div>
       </form>
     </div>
   );

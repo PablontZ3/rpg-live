@@ -350,7 +350,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Usar, dar y tirar',
         text: [
-          'Fuera de combate usas los objetos cuando quieras. En combate gastan tu acción secundaria, y algunos, como las bombas, solo sirven ahí.',
+          'Fuera de combate usas los objetos cuando quieras. En combate gastan tu acción secundaria, y algunos, como las bombas, solo sirven ahí. Si ahora no harían nada, «Usar» sale apagado y debajo pone por qué.',
           'Las pociones, el antídoto y las vendas también valen para un compañero en pie: elígelo antes de pulsar «Usar». En combate tienes que estar a su lado.',
           'Puedes dar objetos y oro a tus compañeros cuando no hay combate. Lo que tiras no se recupera.',
         ],
@@ -531,7 +531,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Una sesión, paso a paso',
         list: [
-          'Cuenta dónde están y qué ven, con «Nuevo evento narrativo».',
+          'Cuenta dónde están y qué ven, con «Nuevo evento narrativo». Debajo queda todo lo narrado; marca «Ver solo lo que has narrado» para quitar de la vista los descansos, premios y viajes que apunta el juego.',
           'Cuando intenten algo que pueda salir mal, pide una tirada de la pericia que toque. Junto a cada jugador ves si va con ventaja o desventaja, y en el desplegable puedes darle tú una. Con «Que solo la vean quienes tiran», los demás no se enteran.',
           'Si hay alguien enfrente, como un guardia que vigila, elige «Contra alguien que también tira»: un NPC, un enemigo o el nombre que escribas, con qué pericia se opone y cuánto suma. Su dado lo tira el juego.',
           'Si se les ocurre algo que no estaba en la decisión, añádelo en ella con «Añadir opción». Si ya no viene a cuento, «Cancelar decisión».',

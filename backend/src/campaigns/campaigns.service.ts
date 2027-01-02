@@ -330,7 +330,7 @@ export class CampaignsService {
         ? `${days > 1 ? `Pasan ${days} días y el grupo descansa` : 'El grupo hace un descanso largo'}: recupera toda la vida y el recurso, y los caídos se levantan.`
         : 'El grupo hace un descanso corto: quien está en pie recupera la mitad de la vida, y todos, la mitad del recurso.';
       const [event] = await this.prisma.$transaction([
-        this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: text + skipped } }),
+        this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: text + skipped, automatic: true } }),
         ...(type === 'long' ? this.time.pass(campaignId, days) : []),
       ]);
       this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
@@ -356,7 +356,7 @@ export class CampaignsService {
       for (const grant of grants) await this.characters.announceXp(grant);
 
       const text = `${rewardText(xp, describeSpoils(spoils, (id) => this.content.findById('items', id).name))} para ${new Intl.ListFormat('es').format(present.map((m) => m.character!.name))}${present.length > 1 ? ' (cada uno)' : ''}.`;
-      const event = await this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text } });
+      const event = await this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text, automatic: true } });
       this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
       this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
       return { message: absent.length > 0 ? `${text} Sin conexión, no lo reciben: ${absent.join(', ')}.` : text };
@@ -417,7 +417,7 @@ export class CampaignsService {
       const [, , event] = await this.prisma.$transaction([
         this.prisma.campaignMember.updateMany({ where: { campaignId }, data: { scene: null } }),
         this.prisma.campaignMember.updateMany({ where: { campaignId, userId: { in: userIds } }, data: { scene } }),
-        this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text } }),
+        this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text, automatic: true } }),
         // Quien se va sale de la tienda que hubiera abierta. El máster puede cambiarla de escena
         this.prisma.campaign.update({ where: { id: campaignId }, data: { shopAudience: leaving.length > 0 ? 'main' : null } }),
       ]);
@@ -538,7 +538,7 @@ export class CampaignsService {
     for (const grant of grants) await this.characters.announceXp(grant);
     if (what) {
       const event = await this.prisma.gameEvent.create({
-        data: { campaignId, type: 'NARRATION', text: `Misión completada: «${quest.title}». ${new Intl.ListFormat('es').format(names)}: ${text}${present.length > 1 ? ' (cada uno)' : ''}.` },
+        data: { campaignId, type: 'NARRATION', text: `Misión completada: «${quest.title}». ${new Intl.ListFormat('es').format(names)}: ${text}${present.length > 1 ? ' (cada uno)' : ''}.`, automatic: true },
       });
       this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
       this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
@@ -595,7 +595,7 @@ export class CampaignsService {
       include: {
         members: {
           include: {
-            character: { include: { inventory: true, learnedSkills: true } },
+            character: { include: { inventory: true, learnedSkills: true, statusEffects: { select: { statusId: true } } } },
             user: { select: { displayName: true } },
           },
           where: { kicked: false },

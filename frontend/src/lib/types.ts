@@ -335,6 +335,7 @@ export interface GameEvent {
   options?: string[] | null;
   resolution?: string | null;
   cancelled?: boolean; // una decisión que el máster ha retirado
+  automatic?: boolean; // lo ha escrito el juego: un descanso, un premio, un viaje…
   votes?: Record<string, string> | null; // userId → opción que prefiere
   recipientIds?: string[]; // a quién llegó, con el grupo separado; vacío = a todos
   createdAt: string;

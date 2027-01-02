@@ -86,6 +86,7 @@ import { LoadingText } from '@/components/shared/Working';
 import { StatusList } from '@/components/shared/StatusList';
 import { Character, CombatParticipant, CombatState } from '@/lib/types';
 import { usePlaces } from '@/hooks/usePlaces';
+import { uselessNow } from '@/lib/itemUse';
 import { whereText } from '@/lib/world';
 import { abilityModifier, formatModifier, cumulativeXpForLevel, localizeName } from '@/lib/stats';
 
@@ -720,7 +721,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
             <PartyPanel members={campaign.members} marks={campaign.marks} ownCharacterId={character.id} characterHp={characterHp} presence={presence} classTemplates={classTemplates} />
           </div>
         )}
-        {tab === 'inventario' && <InventoryTab campaignId={campaign.id} canTrade={canTrade} character={character} token={token} itemTemplates={itemTemplates} combatState={combatState} members={campaign.members ?? []} npcs={campaign.npcs ?? []} onChanged={onCharacterChanged} />}
+        {tab === 'inventario' && <InventoryTab campaignId={campaign.id} canTrade={canTrade} character={character} maxVitals={fullStats} characterHp={characterHp} token={token} itemTemplates={itemTemplates} combatState={combatState} members={campaign.members ?? []} npcs={campaign.npcs ?? []} onChanged={onCharacterChanged} />}
         {tab === 'tienda' && shop && <ShopPanel shop={shop} campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
         {tab === 'fabricar' && canTrade && <CraftingPanel campaignId={campaign.id} character={character} itemTemplates={itemTemplates} token={token} onChanged={onCharacterChanged} />}
         {tab === 'habilidades' && skillsTab}
@@ -811,7 +812,7 @@ function itemTooltip(def: any, statusTemplates: any[]): string {
   return [def.name, def.description, formatItemStatsMultiline(def, statusTemplates)].filter(Boolean).join('\n');
 }
 
-function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, combatState, members, npcs, onChanged }: { campaignId: string; canTrade: boolean; character: any; token: string; itemTemplates: any[]; combatState: any; members: any[]; npcs: any[]; onChanged: () => void }) {
+function InventoryTab({ campaignId, canTrade, character, maxVitals, characterHp, token, itemTemplates, combatState, members, npcs, onChanged }: { campaignId: string; canTrade: boolean; character: any; maxVitals: { maxHp: number; maxMp: number } | null; characterHp: Record<string, { currentHp: number }>; token: string; itemTemplates: any[]; combatState: any; members: any[]; npcs: any[]; onChanged: () => void }) {
   const [statusTemplates, setStatusTemplates] = useState<any[]>([]);
   const [targets, setTargets] = useState<Record<string, string>>({});
   const [openActions, setOpenActions] = useState<string | null>(null);
@@ -864,6 +865,19 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
     return null;
   }
 
+  /** Cómo está quien recibiría el objeto, con lo que se sabe en esta pantalla */
+  function patientOf(id: string) {
+    const fighter = combatState?.participants.find((p: any) => participantEntity(p)?.id === id);
+    const now: any = fighter && participantEntity(fighter);
+    const statusIds = fighter?.statuses?.map((s: any) => s.id);
+    if (id === character.id) {
+      return { name: null, hp: now?.currentHp ?? characterHp[id]?.currentHp ?? character.currentHp, mp: now?.currentMp ?? character.currentMp, maxHp: maxVitals?.maxHp, maxMp: maxVitals?.maxMp, statusIds: statusIds ?? character.statusEffects?.map((s: any) => s.statusId) };
+    }
+    const mate = members.find((m: any) => m.character?.id === id)?.character ?? npcs.find((npc) => npc.id === id);
+    if (!mate) return null;
+    return { name: mate.name, hp: now?.currentHp ?? characterHp[id]?.currentHp ?? mate.currentHp, mp: now?.currentMp ?? mate.currentMp, maxHp: mate.maxHp, maxMp: mate.maxMp, statusIds: statusIds ?? mate.statusEffects?.map((s: any) => s.statusId) };
+  }
+
   function Row(item: any) {
     const def = itemDefinition(item, itemTemplates);
     const name = def?.name ?? item.itemId;
@@ -873,6 +887,7 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
     const showMore = detailed === item.id;
     const options = usable ? targetOptions(def) : null;
     const targetId = options?.find((o) => o.id === targets[item.id] && !o.far)?.id ?? options?.[0]?.id;
+    const useless = usable ? uselessNow(def.usable, !!me, options ? patientOf(targetId ?? '') : patientOf(character.id), statusTemplates) : null;
 
     return (
       <li key={item.id} className="border border-stone-700 rounded-sm p-3" title={itemTooltip(def, statusTemplates)}>
@@ -906,13 +921,14 @@ function InventoryTab({ campaignId, canTrade, character, token, itemTemplates, c
               </select>
             )}
             {usable && (
-              <button onClick={() => use(item, targetId)} disabled={busy || !!blocked || itemsBanned || options?.length === 0} className="btn-secondary px-2 py-1 disabled:opacity-40">Usar</button>
+              <button onClick={() => use(item, targetId)} disabled={busy || !!blocked || itemsBanned || !!useless || options?.length === 0} className="btn-secondary px-2 py-1 disabled:opacity-40">Usar</button>
             )}
             {canTrade && (
               <button onClick={() => setOpenActions(openActions === item.id ? null : item.id)} aria-expanded={openActions === item.id} aria-label={`Dar o tirar ${name}`} className="btn-secondary px-2 py-1">Dar / tirar</button>
             )}
           </div>
         </div>
+        {useless && !blocked && !itemsBanned && <p className="mt-1 text-right text-xs text-parchment-700">{useless}</p>}
         {canTrade && openActions === item.id && (
           <ItemActions
             name={name}

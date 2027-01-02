@@ -292,6 +292,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `ChatPanel` es el chat compartido por jugador y máster. En la pantalla del jugador, desde 1280 px de ancho va fijo a la derecha (`chatAside`) y deja de ser una pestaña, salvo que lo pliegue (`rpg_chat_folded`). `MASTER_PRIVATE` solo lo ven el máster y su autor, también en el historial (`GET /chat/:campaignId/messages`)
 - El jugador ve la narración en `StoryPanel`. Al entrar o recargar, `hydrateEvents` y `hydrateChat` recuperan lo último (20 textos, 100 mensajes); `OlderButton` pide lo anterior por tandas (`common/history.ts`) hasta el principio, también con la campaña terminada
 
+- **Lo que escribe el juego** (descansos, premios, misiones, repartos, viajes…) se guarda con `GameEvent.automatic`: el máster puede ocultarlo de su lista (`EventLog`). Quien cree un `GameEvent` así debe ponerlo; lo que el máster redacta o elige contar (una derrota, una noticia) no lo lleva
 - **Buscar y guardar la historia** (`StoryBook`, `lib/storyBook.ts`): pide todas las tandas del historial, así que cada uno ve solo lo que le llegó
 - **Marcas** (`CharacterMark`, `campaigns/marks.service.ts`, `/campaigns/:id/marks`): lo que la historia le ha hecho a un personaje en esa campaña. Las pone el máster, las leen todos (`campaign.marks`, `MarkList`) y no cambian ninguna regla
 - **Notas** (`CampaignNotes`, `GET` y `PUT /campaigns/:id/notes`): un cuaderno por persona y campaña, que no lee nadie más. No lo lleves a `Campaign` ni a `CampaignMember`: sus datos los reciben todos. `useNotes` va en la página, no en la pestaña, para no perder lo escrito al cambiar. Cada guardado lleva lo que había antes (`before`): si otro dispositivo de la misma persona ha escrito entretanto, el servidor responde 409 y la web junta los dos textos (`lib/notes.ts:mergeNotes`)
@@ -518,7 +519,7 @@ Hay **9 slots**:
 
 **Curar fuera de combate**: `POST /characters/:id/skills/:skillId/use` gasta el recurso y aplica solo las curas de la habilidad, a quien esté en la misma escena y a los NPC con vida, que no están en ninguna. Las pociones, igual. En pantalla, `healing-panel.tsx`
 
-**Consumibles**: su efecto es el campo `usable` de `content/items.json`; el formato está en `backend/content/README.md`. Con `target: "ally"` valen para uno mismo o para un compañero en pie; en combate, al lado. Reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`.
+**Consumibles**: su efecto es el campo `usable` de `content/items.json`; el formato está en `backend/content/README.md`. Con `target: "ally"` valen para uno mismo o para un compañero en pie; en combate, al lado. Reglas en `combat/combat.items.ts`, ejecución en `combat/combat-items.service.ts`. La web apaga «Usar» y dice por qué si no haría nada (`lib/itemUse.ts:uselessNow`): si cambia una regla en `plan`, mírala también ahí.
 
 ## Creación de personaje
 
