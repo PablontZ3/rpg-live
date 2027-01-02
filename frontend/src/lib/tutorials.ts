@@ -108,6 +108,7 @@ const TUTORIALS = {
     chapter: 'niveles',
     steps: [
       { target: 'stat-points', title: 'Sube tus atributos', text: 'Cada nivel te da dos puntos. Pulsa + en el que quieras. En pleno combate no se puede.' },
+      { target: 'learn-proficiency', title: 'Gana pericias', text: 'A nivel 5, 10 y 15 eliges una pericia en la que tirarás con ventaja. Piénsalo: no se cambia después.' },
       { target: 'point-history', title: 'Qué elegiste', text: 'Aquí queda en qué gastaste los puntos de cada nivel.' },
       { target: 'point-history', title: '¿Te has equivocado?', text: 'Desde el nivel 2 puedes reiniciar tus puntos y repartirlos otra vez. Hace falta estar fuera de combate, con la vida y el recurso al máximo.' },
     ],
@@ -125,6 +126,7 @@ const TUTORIALS = {
     chapter: 'historia',
     steps: [
       { target: 'notes', title: 'Tu cuaderno', text: 'Apunta nombres, pistas o planes de esta partida. Se guarda solo, y nadie más lo lee, tampoco el máster.' },
+      { target: 'group-notes', title: 'El del grupo', text: 'Lo que apuntes aquí lo leen todos, también el máster, con tu nombre. Solo tú puedes cambiarlo.' },
     ],
   },
   mundo: {
@@ -205,9 +207,9 @@ const TUTORIALS = {
       { target: 'm-tabs', title: 'Va por pestañas', text: 'Historia, Mundo, Combate y Grupo. Al empezar un combate se abre la suya sola. En el móvil hay una más, Chat y dados.' },
       { target: 'm-adventure', title: 'Aventura preparada', text: '¿No tienes historia? Elige una en el desplegable. Trae los textos, las tiradas, la misión y los combates, y tú los vas lanzando escena a escena.' },
       { target: 'm-narrative', title: 'Narrativa', text: 'Cuenta lo que ocurre o plantea una decisión con opciones. Los jugadores votan y tú decides. Mientras esté abierta, puedes añadirle opciones o cancelarla.' },
-      { target: 'm-check', title: 'Pedir una tirada', text: '¿Consiguen abrir la puerta? Elige la pericia, la dificultad y quién tira. Ves quién va con ventaja o desventaja, y puedes dársela tú. Puedes esconder la dificultad, o que solo vean la tirada quienes la hacen.' },
+      { target: 'm-check', title: 'Pedir una tirada', text: '¿Consiguen abrir la puerta? Elige la pericia, la dificultad y quién tira. Ves quién va con ventaja o desventaja, y puedes dársela tú. Puedes esconder la dificultad, o que solo vean la tirada quienes la hacen. Si se enfrentan a un NPC o a un enemigo, que tire él también.' },
       { target: 'm-quests', title: 'Misiones', text: 'Apunta los objetivos y su recompensa. Se entrega al completarlas, a quien esté conectado.' },
-      { target: 'm-notes', title: 'Tus notas', text: 'Un cuaderno solo para ti: secretos, nombres, ideas. Se guarda solo.' },
+      { target: 'm-notes', title: 'Tus notas', text: 'Un cuaderno solo para ti: secretos, nombres, ideas. Se guarda solo. Debajo está el del grupo, que escribís entre todos.' },
       { target: 'm-world', title: 'Mundo', text: 'Coloca al grupo en el mapa buscando una ciudad o tocando un punto. Después, elige adónde van: ves la ruta y los días, puedes dejarlos a medio camino y eliges si puede salirles algo al paso. Abre «Qué hay aquí» para ver los sitios de la ciudad, contarlos o abrir una de sus tiendas. También puedes poner lugares vuestros. Los jugadores ven dónde están.' },
       { target: 'm-chronicle', title: 'La crónica', text: 'Cuando el grupo cambie el mundo, como al derrocar a un rey, apúntalo aquí. En el mundo público lo oirán otras partidas, y tú eliges qué noticias suyas cuentas a tus jugadores. Si choca con lo que otra hace a la vez, el mundo se divide en dos ramas.' },
       { target: 'm-encounter', title: 'Encuentro', text: 'Prepara un combate: quién lucha, contra qué enemigos y dónde empieza cada uno. También combates entre jugadores.' },

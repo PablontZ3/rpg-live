@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { CHECK_STATS } from './check.rules';
-import { Proficiency, contentCheckProblem, countedTraits, edgeOn, edgeProblems } from './proficiency.rules';
+import { Proficiency, contentCheckProblem, countedTraits, edgeOn, edgeProblems, learnProblem, learnedSource } from './proficiency.rules';
 
 const read = (file: string) => JSON.parse(readFileSync(join(process.cwd(), 'content', file), 'utf-8'));
 const proficiencies: Proficiency[] = read('proficiencies.json');
@@ -57,5 +57,23 @@ describe('contenido de las pericias', () => {
     expect(edgeProblems({ name: 'X', advantages: ['nope', 'history'], disadvantages: ['history'] }, exists)).toHaveLength(2);
     expect(contentCheckProblem({ label: 'X', stat: 'str', proficiency: 'history' }, proficiencies)).toContain('su pericia');
     expect(contentCheckProblem({ label: 'X', stat: 'str' }, proficiencies)).toContain('no tiene');
+  });
+});
+
+describe('pericias que dan los niveles', () => {
+  const stealth = { id: 'stealth', name: 'Sigilo', stat: 'dex' as const };
+
+  it('una a nivel 5, 10 y 15, y no donde ya hay ventaja', () => {
+    expect(learnProblem(4, [], [], stealth)).toBe('La próxima pericia se elige en el nivel 5.');
+    expect(learnProblem(5, [], [], stealth)).toBeNull();
+    expect(learnProblem(9, ['history'], [], stealth)).toBe('La próxima pericia se elige en el nivel 10.');
+    expect(learnProblem(20, ['history', 'arcana', 'nature'], [], stealth)).toContain('todas');
+    expect(learnProblem(10, [], [{ name: 'Ladrón', advantages: ['stealth'] }], stealth)).toBe('Ya tienes ventaja en Sigilo.');
+  });
+
+  it('quien baja de nivel deja de contar con las últimas', () => {
+    expect(learnedSource(20, ['history', 'stealth']).advantages).toEqual(['history', 'stealth']);
+    expect(edgeOn([learnedSource(9, ['history', 'stealth'])], 'stealth').edge).toBeNull();
+    expect(edgeOn([learnedSource(5, ['history', 'stealth']), { name: 'Despiste', disadvantages: ['history'] }], 'history')).toEqual({ edge: null, reason: 'Se anulan: ventaja por experiencia y desventaja por Despiste' });
   });
 });

@@ -512,7 +512,7 @@ Todo esto es público. Cuenta lo que cree la gente, no lo que ocurrió de verdad
 
 ## Pericias (`proficiencies.json`)
 
-De qué es cada tirada que pide el máster: Acrobacias, Historia, Persuasión… Cada una lleva `name`, `description` y `stat`, el atributo que suma. En pantalla se llaman «pericias» porque «Habilidades» son las de combate. Los trasfondos y los rasgos dicen en cuáles hay ventaja (dos dados y cuenta el mejor) o desventaja (cuenta el peor).
+De qué es cada tirada que pide el máster: Acrobacias, Historia, Persuasión… Cada una lleva `name`, `description` y `stat`, el atributo que suma. `opposedBy`, opcional, es la que se le propone al otro en una tirada enfrentada: al Sigilo, Percepción. En pantalla se llaman «pericias» porque «Habilidades» son las de combate. Los trasfondos y los rasgos dicen en cuáles hay ventaja (dos dados y cuenta el mejor) o desventaja (cuenta el peor).
 
 Una nueva sale sola en los desplegables y en la ficha. `npm test` comprueba que alguna tirada ya escrita la use.
 

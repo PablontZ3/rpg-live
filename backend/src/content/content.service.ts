@@ -145,6 +145,7 @@ export class ContentService implements OnModuleInit {
     for (const [file, sources] of [['backgrounds.json', this.findAll('backgrounds')], ['customization.json', this.findAll('customization')]] as const) {
       for (const source of sources) for (const problem of edgeProblems(source, (id) => this.indexes.proficiencies.has(id))) this.logger.warn(`${file}, "${source.id}": ${problem}`);
     }
+    for (const { id, opposedBy } of this.findAll('proficiencies')) if (opposedBy && !this.indexes.proficiencies.has(opposedBy)) this.logger.warn(`proficiencies.json, "${id}": no existe la pericia "${opposedBy}" de \`opposedBy\``);
     for (const type of ['adventures', 'travel_events', 'defeats'] as const) {
       for (const { id, check, scenes } of this.findAll(type)) {
         for (const written of [check, ...(scenes ?? []).map((s: any) => s.check)].filter(Boolean)) {

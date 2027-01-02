@@ -12,7 +12,7 @@ import { BURDEN, CoreStats, XpProgress, abilityModifier, critChance, maxHp, maxR
 import { skillRequiredLevel } from '../combat/combat.skills';
 import { MembershipEndedEvent } from '../campaigns/events/membership-ended.event';
 import { StyleField, styleError, traitsError } from './customization.rules';
-import { EdgeSource, countedTraits } from '../dice/proficiency.rules';
+import { EdgeSource, countedTraits, learnProblem, learnedSource } from '../dice/proficiency.rules';
 import { startingKit } from './background.rules';
 import { RestType, recovered, restedVitals } from './rest.rules';
 import { PointKind, guessStatOrder, levelsOfNextPoints, missingSkillPoints } from './points.rules';
@@ -266,9 +266,19 @@ export class CharactersService implements OnApplicationBootstrap {
   }
 
   /** Lo que da ventaja o desventaja a un personaje en las tiradas */
-  edgeSources({ backgroundId, traitIds }: Pick<Character, 'backgroundId' | 'traitIds'>): EdgeSource[] {
+  edgeSources({ level, backgroundId, traitIds, learnedProficiencies }: Pick<Character, 'level' | 'backgroundId' | 'traitIds' | 'learnedProficiencies'>): EdgeSource[] {
     const background = this.content.findAll('backgrounds').find((b) => b.id === backgroundId);
-    return [...(background ? [background] : []), ...this.countedTraitsOf(traitIds)];
+    return [...(background ? [background] : []), ...this.countedTraitsOf(traitIds), learnedSource(level, learnedProficiencies)];
+  }
+
+  /** La pericia que se gana a nivel 5, 10 y 15. No se cambia después: se elegiría la ventaja antes de cada tirada */
+  async learnProficiency(characterId: string, proficiencyId: string) {
+    const character = await this.prisma.character.findUniqueOrThrow({ where: { id: characterId } });
+    const proficiency = this.content.findById('proficiencies', proficiencyId);
+    const problem = learnProblem(character.level, character.learnedProficiencies, this.edgeSources(character), proficiency);
+    if (problem) throw new BadRequestException(problem);
+    await this.prisma.character.update({ where: { id: characterId }, data: { learnedProficiencies: { push: proficiency.id } } });
+    return { message: `Desde ahora tiras con ventaja en ${proficiency.name}.` };
   }
 
   private countedTraitsOf(traitIds: string[]) {

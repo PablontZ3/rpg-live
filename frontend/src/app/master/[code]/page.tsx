@@ -56,6 +56,7 @@ import { CombatObjectives } from '@/components/shared/CombatObjectives';
 import { Audience, otherScene, recipientNames } from '@/lib/scenes';
 import { isPendingDecision, optionLabel, votersOf } from '@/lib/votes';
 import { CheckPanel } from './check-panel';
+import { GroupNotes } from '@/components/shared/GroupNotes';
 import { encounterDifficulty, partyHealth } from '@/lib/encounters';
 import { EncounterEnemies } from './encounter-enemies';
 import { EncounterProposal } from './encounter-proposal';
@@ -154,7 +155,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
     combatState, events, presence, diceRolls, checks, checkError, clearCheckError, sendCheck, lobby, gameStarted, combatOutcome,
     startCombat, addToCombat, combatSummary, dmAdjustHp, dmSetStatus, dmEnemyLeaves, dmMove, dmSetTerrain, dmAddObjective, dmRemoveObjective, forceEndCombat, endTurn, raiseEvent, resolveEventLive, cancelEvent, addEventOption, rollDice,
     setReadyLive, kickPlayerLive, startGameLive, notifyCampaignChanged,
-    dmAdjustCharacterHp, characterHp, campaignChangedAt, syncCharacterHp,
+    dmAdjustCharacterHp, characterHp, campaignChangedAt, groupNotesChangedAt, syncCharacterHp,
     combatLog, clearCombatOutcome, combatError, clearCombatError, acting,
     basicAttack, guard, move, messages, unreadMessages, markMessagesRead, sendMessage, chatError, hydrateEvents, hydrateChat,
     actionError, clearActionError, connectionLost,
@@ -304,6 +305,10 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const nameOf = (userId: string) => members.find((m: any) => m.userId === userId)?.character?.name;
   const scene = otherScene(members);
   const goesOnFighting = (e: any) => e.isAlive !== false && e.currentHp > 0;
+  const rivals = [
+    ...(campaign.npcs ?? []).map((n: any) => ({ name: n.name as string })),
+    ...(campaign.enemies ?? []).filter((e: any) => goesOnFighting(e) && e.displayName).map((e: any) => ({ name: e.displayName as string, level: enemyTemplates.find((t) => t.id === e.enemyId)?.level as number | undefined })),
+  ].filter((r, i, all) => all.findIndex((other) => other.name === r.name) === i);
   const speakers: string[] = [...new Set<string>([...(campaign.npcs ?? []).map((n: any) => n.name), ...(campaign.enemies ?? []).filter(goesOnFighting).map((e: any) => e.displayName)].filter(Boolean))];
   /** Oculta lo que es de otra pestaña. «Chat y dados» solo existe en el móvil: en pantallas anchas equivale a Historia */
   const inTab = (name: MasterTab) => (tab === name ? '' : name === 'historia' && tab === 'chat' ? 'max-lg:hidden' : 'hidden');
@@ -492,6 +497,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
             checks={checks}
             characters={members.filter((m: any) => m.character).map((m: any) => m.character)}
             members={members}
+            rivals={rivals}
             error={checkError}
             onClearError={clearCheckError}
             onRequest={(check) => sendCheck('request_check', check)}
@@ -508,6 +514,8 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       <section data-tour="m-notes" className={`panel p-4 ${inTab('historia')}`}>
         <h2 className="text-parchment-300 mb-3">Tus notas</h2>
         <NotesPanel notes={notes} hint="Secretos, nombres, lo que prometió un NPC, ideas para la próxima sesión…" />
+        <h2 className="text-parchment-300 mt-6 mb-3">Cuaderno del grupo</h2>
+        {token && <GroupNotes campaignId={campaign.id} userId={decodeUserId(token)} isMaster changedAt={groupNotesChangedAt} token={token} />}
       </section>
       {tab === 'mundo' && (
         <section data-tour="m-world" className="panel p-4">

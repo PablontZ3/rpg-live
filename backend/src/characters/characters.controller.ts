@@ -7,6 +7,7 @@ import { UpdateStatsDto } from './dto/update-stats.dto';
 import { GrantItemDto, AdjustHpDto, EquipItemDto, AdjustResourceDto, AdjustXpDto } from './dto/grant-item.dto';
 import { AllocateStatDto } from './dto/allocate-stat.dto';
 import { ChooseSkillDto } from './dto/choose-skill.dto';
+import { LearnProficiencyDto } from './dto/learn-proficiency.dto';
 import { DmGuard } from '../auth/dm.guard';
 import { AccessService } from '../access/access.service';
 import { GameLockService } from '../realtime/game-lock.service';
@@ -172,6 +173,12 @@ export class CharactersController {
   async pointHistory(@Req() req, @Param('id') id: string) {
     await this.access.assertCanViewCharacter(id, req.user.sub);
     return this.characters.getPointHistory(id);
+  }
+
+  @Post(':id/proficiencies')
+  async learnProficiency(@Req() req, @Param('id') id: string, @Body() dto: LearnProficiencyDto) {
+    await this.access.assertCharacterOwner(id, req.user.sub);
+    return this.lock.characters([id], () => this.characters.learnProficiency(id, dto.proficiencyId));
   }
 
   // El propio jugador elige una de las dos habilidades ofrecidas en un tramo

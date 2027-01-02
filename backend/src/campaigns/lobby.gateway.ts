@@ -82,6 +82,11 @@ export class LobbyGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.server.to(this.rooms.campaignRoom(event.campaignCode)).emit('campaign_changed');
   }
 
+  @OnEvent('lobby.groupNotesChanged')
+  handleGroupNotesChanged(event: { campaignCode: string }) {
+    this.server.to(this.rooms.campaignRoom(event.campaignCode)).emit('group_notes_changed');
+  }
+
   @OnEvent('lobby.campaignDeleted')
   handleCampaignDeleted(event: CampaignDeletedEvent) {
     this.server.to(this.rooms.campaignRoom(event.campaignCode)).emit('campaign_deleted');

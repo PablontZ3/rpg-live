@@ -1,4 +1,4 @@
-import { diceText, publicCheck, rollCheck } from './check.rules';
+import { diceText, publicCheck, rollCheck, rollOpponent } from './check.rules';
 
 const stats = { str: 14, dex: 8, con: 10, int: 10, wis: 10, cha: 10, spd: 10 };
 
@@ -19,7 +19,17 @@ describe('tirada contra una dificultad', () => {
   });
 
   it('esconde la dificultad solo si el máster lo pide', () => {
-    expect(publicCheck({ hidden: true, difficulty: 15 }).difficulty).toBeNull();
-    expect(publicCheck({ hidden: false, difficulty: 15 }).difficulty).toBe(15);
+    expect(publicCheck({ hidden: true, isOpen: true, difficulty: 15 }).difficulty).toBeNull();
+    expect(publicCheck({ hidden: false, isOpen: true, difficulty: 15 }).difficulty).toBe(15);
+  });
+
+  it('en una enfrentada, lo que saca el otro es la dificultad y no se ve hasta que tiran todos', () => {
+    const dice = (...values: number[]) => () => values.shift()!;
+    const { opponent, difficulty } = rollOpponent({ name: 'Guardia', proficiencyId: 'perception', edge: 'disadvantage', modifier: 2 }, dice(0.8, 0.25)); // un 17 y un 6
+    expect({ opponent, difficulty }).toMatchObject({ opponent: { die: 6, otherDie: 17 }, difficulty: 8 });
+    expect(publicCheck({ hidden: false, isOpen: true, difficulty, opponent })).toMatchObject({ difficulty: null, opponent: { name: 'Guardia', proficiencyId: 'perception' } });
+    expect(JSON.stringify(publicCheck({ hidden: false, isOpen: true, difficulty, opponent }))).not.toContain('die');
+    expect(publicCheck({ hidden: false, isOpen: false, difficulty, opponent })).toMatchObject({ difficulty: 8, opponent: { die: 6 } });
+    expect(publicCheck({ hidden: true, isOpen: false, difficulty, opponent }).difficulty).toBeNull();
   });
 });
