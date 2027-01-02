@@ -573,7 +573,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
           <p role="status" className={`px-3 py-2 rounded-sm text-sm font-mono ${myTurn ? 'bg-ember-500' : 'bg-stone-800 text-parchment-500'}`}>
             {myTurn ? '¡Tu turno!' : `Ronda ${combatState.round} · ${participantName(combatState.participants[combatState.turnIndex])}`}
           </p>
-          {lastEvent && <a href="#historia" className="block truncate text-xs text-gold-500">📜 {lastEvent.text}</a>}
+          {lastEvent && <a href="#historia" className="block truncate text-xs text-gold-500">📜 {lastEvent.resolution ? `${lastEvent.text} ${lastEvent.resolution}` : lastEvent.text}</a>}
         </div>
       )}
       {/* Luchando en el ordenador, en una sola fila y más bajo: lo que ocupe se lo quita al mapa */}
@@ -669,7 +669,7 @@ function PlayerGame({ code, campaign, character, socket, token, itemTemplates, s
       )}
 
       {/* Luchando en el ordenador va al final, para que el mapa y los botones quepan sin bajar */}
-      {myParticipant && lastEvent && <a href="#historia" className="hidden lg:block mx-4 mb-3 truncate text-sm text-gold-500">📜 {lastEvent.text}</a>}
+      {myParticipant && lastEvent && <a href="#historia" className="hidden lg:block mx-4 mb-3 truncate text-sm text-gold-500">📜 {lastEvent.resolution ? `${lastEvent.text} ${lastEvent.resolution}` : lastEvent.text}</a>}
       <StoryPanel campaignId={campaign.id} campaignName={campaign.name} token={token} className={myParticipant ? 'lg:order-last' : ''} events={events} members={campaign.members} userId={decodeUserId(token)!} onVote={campaign.status === 'FINISHED' ? undefined : socket.voteEvent} onLoadOlder={socket.hasOlderEvents ? () => socket.loadOlderEvents(campaign.id) : undefined} />
 
       {/* En el móvil, en una fila fija abajo que se desliza: arriba quedaban lejos del pulgar y ocupaban tres */}

@@ -84,11 +84,11 @@ export class CheckService {
   /** Tira el personaje con el que el usuario juega en esa campaña. Queda también entre las tiradas de dados */
   async roll(campaignId: string, userId: string, checkId: unknown) {
     const check = await this.find(campaignId, checkId);
-    if (!check.isOpen) throw new BadRequestException('El máster ya ha cerrado esa tirada.');
     const member = await this.prisma.campaignMember.findFirst({ where: { campaignId, userId, kicked: false }, include: { character: { select: { id: true, name: true, level: true, backgroundId: true, traitIds: true, learnedProficiencies: true } } } });
     const character = member?.character;
     if (!character || !check.characterIds.includes(character.id)) throw new BadRequestException('Esa tirada no es para ti.');
     if (check.rolls.some((r) => r.characterId === character.id)) throw new BadRequestException('Ya has hecho esa tirada.');
+    if (!check.isOpen) throw new BadRequestException('El máster ya ha cerrado esa tirada.');
 
     const stat = check.stat as MainStatKey;
     const { edge, reason } = edgeOn(this.characters.edgeSources(character), check.proficiencyId, (check.edges as Record<string, Edge> | null)?.[character.id]);

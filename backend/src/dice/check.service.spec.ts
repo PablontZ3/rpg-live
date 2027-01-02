@@ -19,3 +19,15 @@ describe('tiradas de quien se va de la campaña', () => {
     expect(await release(['ana', 'leo'], ['leo'], ['ana'])).toEqual([]);
   });
 });
+
+it('a quien ya ha tirado desde otra ventana no se le dice que la cerró el máster', async () => {
+  const prisma = {
+    abilityCheck: { findFirst: async () => check, findUnique: async () => check },
+    campaignMember: { findFirst: async () => ({ character: { id: 'ana' } }) },
+  };
+  const check = { id: 't', campaignId: 'c', isOpen: false, characterIds: ['ana'], rolls: [{ characterId: 'ana' }] };
+  const service = new CheckService(prisma as any, {} as any, {} as any);
+  await expect(service.roll('c', 'u', 't')).rejects.toThrow('Ya has hecho esa tirada.');
+  check.rolls = [];
+  await expect(service.roll('c', 'u', 't')).rejects.toThrow('El máster ya ha cerrado esa tirada.');
+});
