@@ -28,6 +28,7 @@ describe('voces', () => {
     expect(voice('Berta')).toBe('voice_old_woman');
     expect(voice('Lobo')).toBeNull(); // manda el NPC
     expect(voice('Lobo 2')).toBe('voice_monster');
+    expect(voiceOfSpeaker('Lobo', [], enemies.slice(1), voices)).toBe('voice_monster'); // en pie solo queda «Lobo 2»
     expect(voice('Bandido')).toBeNull();
     expect(voice('Un pregonero')).toBeNull();
   });

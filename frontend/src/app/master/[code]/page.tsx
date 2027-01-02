@@ -37,6 +37,7 @@ import { CombatNow } from '@/components/shared/CombatNow';
 import { CombatFeed } from '@/components/shared/CombatFeed';
 import { CombatOutcomeBanner } from '@/components/shared/CombatOutcomeBanner';
 import { MAX_XP_AWARD, localizeName, movementFor } from '@/lib/stats';
+import { sharedNames } from '@/lib/names';
 import { slotName } from '@/lib/equipment';
 import { BEHAVIORS } from '@/lib/behaviors';
 import { deathSaveText, describePvp, guardianOf, isOffline, isPartySide, isStanding, participantEntity, participantName, wayOutText } from '@/lib/combat';
@@ -309,11 +310,14 @@ export default function MasterPage({ params }: { params: { code: string } }) {
   const nameOf = (userId: string) => members.find((m: any) => m.userId === userId)?.character?.name;
   const scene = otherScene(members);
   const goesOnFighting = (e: any) => e.isAlive !== false && e.currentHp > 0;
-  const rivals = [
-    ...(campaign.npcs ?? []).map((n: any) => ({ name: n.name as string })),
-    ...(campaign.enemies ?? []).filter((e: any) => goesOnFighting(e) && e.displayName).map((e: any) => ({ name: e.displayName as string, level: enemyTemplates.find((t) => t.id === e.enemyId)?.level as number | undefined })),
+  // Tras una pelea con diez ratas, una sola «Rata Gigante» en las listas
+  const standing = (campaign.enemies ?? []).filter((e: any) => goesOnFighting(e) && e.displayName);
+  const sharedName = sharedNames(standing.map((e: any) => e.displayName));
+  const rivals: { name: string; level?: number }[] = [
+    ...(campaign.npcs ?? []).filter((n: any) => n.name).map((n: any) => ({ name: n.name as string })),
+    ...standing.map((e: any) => ({ name: sharedName(e.displayName), level: enemyTemplates.find((t) => t.id === e.enemyId)?.level as number | undefined })),
   ].filter((r, i, all) => all.findIndex((other) => other.name === r.name) === i);
-  const speakers: string[] = [...new Set<string>([...(campaign.npcs ?? []).map((n: any) => n.name), ...(campaign.enemies ?? []).filter(goesOnFighting).map((e: any) => e.displayName)].filter(Boolean))];
+  const speakers = rivals.map((r) => r.name);
   /** Oculta lo que es de otra pestaña. «Chat y dados» solo existe en el móvil: en pantallas anchas equivale a Historia */
   const inTab = (name: MasterTab) => (tab === name ? '' : name === 'historia' && tab === 'chat' ? 'max-lg:hidden' : 'hidden');
   /** Los jugadores, el chat y los dados, que en una pantalla ancha están siempre al lado */
@@ -744,7 +748,12 @@ function PanelTutorial({ quiet }: { quiet: boolean }) {
 
 function WaitingRoomMaster({ campaign, members, onKick, onStart, onReadmit, notices, chat, isHere }: any) {
   useTutorial('master-espera');
-  const allReady = members.length > 0 && members.every((m: any) => m.isReady && m.character);
+  const missing = members.filter((m: any) => !m.isReady || !m.character);
+  const allReady = members.length > 0 && missing.length === 0;
+  function startAnyway() {
+    const names = missing.map((m: any) => m.character?.name ?? m.user?.displayName ?? 'Jugador').join(', ');
+    if (confirm(`Sin preparar: ${names}. Siguen en la partida y pueden entrar cuando quieran. ¿Empezar ya?`)) onStart();
+  }
   return (
     <main className="min-h-screen p-4 max-w-3xl mx-auto">
       <header className="panel p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -778,9 +787,12 @@ function WaitingRoomMaster({ campaign, members, onKick, onStart, onReadmit, noti
         <KickedPlayers players={campaign.kickedMembers} onReadmit={onReadmit} />
       </div>
 
-      <button data-tour="start-game" onClick={onStart} disabled={!allReady} className="btn-primary disabled:opacity-40">
-        {allReady ? 'Iniciar partida' : 'Esperando a que todos estén preparados con personaje elegido'}
-      </button>
+      <div data-tour="start-game" className="flex flex-wrap items-center gap-3">
+        <button onClick={onStart} disabled={!allReady} className="btn-primary disabled:opacity-40">
+          {allReady ? 'Iniciar partida' : 'Esperando a que todos estén preparados con personaje elegido'}
+        </button>
+        {!allReady && members.some((m: any) => m.character) && <button onClick={startAnyway} className="btn-secondary">Empezar sin esperar</button>}
+      </div>
 
       <div className="panel p-4 mt-4">
         <h2 className="text-sm text-parchment-500 mb-3">Chat</h2>

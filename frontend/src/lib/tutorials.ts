@@ -196,7 +196,7 @@ const TUTORIALS = {
     steps: [
       { target: 'room-code', title: 'Invita a tus jugadores', text: 'Pásales este código. Lo escriben en «Unirse», dentro del lobby.' },
       { target: 'waiting-players', title: 'Quién ha llegado', text: 'Ves quién está preparado. Si entra alguien que no debía, puedes expulsarlo, y readmitirlo después.' },
-      { target: 'start-game', title: 'Empieza', text: 'El botón se activa cuando todos se han marcado como preparados. Quien llegue más tarde podrá unirse con el código mientras la campaña esté abierta.' },
+      { target: 'start-game', title: 'Empieza', text: 'El botón se activa cuando todos se han marcado como preparados. Si alguien tarda, «Empezar sin esperar» no lo echa: podrá entrar después. Quien llegue más tarde podrá unirse con el código mientras la campaña esté abierta.' },
     ],
   },
   master: {

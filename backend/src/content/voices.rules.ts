@@ -3,6 +3,8 @@
  * el formato está en content/README.md. Solo cambian cómo suena lo que se lee.
  */
 
+import { isNumbered } from '../campaigns/enemy-names';
+
 export interface Voice {
   id: string;
   name: string;
@@ -25,7 +27,8 @@ export function voiceOfSpeaker(
 ): string | null {
   const npc = npcs.find((n) => n.name === speaker);
   if (npc) return npc.voiceId;
-  const category = enemies.find((e) => e.displayName === speaker)?.category;
+  // El máster elige «Goblin» aunque en pie solo queden Goblin 2 y Goblin 3
+  const category = (enemies.find((e) => e.displayName === speaker) ?? enemies.find((e) => e.displayName && isNumbered(e.displayName, speaker)))?.category;
   return voices.find((v) => !!category && v.enemyCategories?.includes(category))?.id ?? null;
 }
 

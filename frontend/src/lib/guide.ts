@@ -40,7 +40,7 @@ export const GUIDE: GuideChapter[] = [
         list: [
           'Crea un personaje en la pestaña «Personajes» del lobby.',
           'Ve a «Unirse», elige ese personaje y escribe el código que te haya pasado el máster, o entra en una de la lista.',
-          'En la sala de espera, márcate como preparado. El máster empieza cuando lo estén todos.',
+          'En la sala de espera, márcate como preparado. El máster empieza cuando lo estén todos, o antes si no quiere esperar.',
         ],
       },
       {

@@ -21,6 +21,8 @@ La app está publicada en internet y **lo que entra en `main` puede publicarse s
 - **Unirse**: unirse a campañas públicas o por código con un personaje
 - **Tus partidas**: volver a las campañas en las que juega (`GET /campaigns/playing`) o abandonarlas
 
+Se abre en Personajes o, para quien dirige y no tiene ninguno, en Mis Campañas.
+
 **No hay registro separado por rol.** Los usuarios nuevos se registran como `PLAYER` por defecto y se auto-promocionan a `MASTER` automáticamente al crear su primera campaña. Un usuario puede ser jugador Y máster con la misma cuenta.
 
 ## Convenciones de contenido
@@ -264,6 +266,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 
 - `Campaign.status`: `LOBBY` → `EXPLORATION` ⇄ `COMBAT`; fuera de combate el máster puede ponerla en `PAUSED` o `FINISHED` y volver (`PATCH /campaigns/:id/status`). En esos dos no se puede empezar un combate, y en `FINISHED` nadie se une
 - **Una campaña `FINISHED` solo se consulta**: todo cambio del máster (misiones, NPC, enemigos, eventos, tienda, personajes) pasa por `AccessService.assertNotFinished` o `assertCharacterMaster`, dentro de la cola. En `CampaignsService`, usa `change()`. Siguen valiendo el chat, los dados, editar los datos de la campaña y expulsar. En pantalla, un `<fieldset disabled>` por sección
+- El máster puede empezar sin que todos estén preparados («Empezar sin esperar»): nadie sale de la campaña
 - `maxPlayers` no puede quedar por debajo de los jugadores que hay
 - Un expulsado (`CampaignMember.kicked`) no puede volver a unirse hasta que el máster lo readmite, que borra su fila
 - Expulsar, abandonar o borrar un personaje se rechaza si está en un combate activo (`AccessService.assertNotInCombat`): dejaría un hueco en los turnos
@@ -279,7 +282,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - **Tirada contra una dificultad** (`AbilityCheck`): el máster la pide a uno o a varios (`request_check`, en `/dice`), cada jugador tira una vez con su atributo ya con el equipo (`roll_check`, reglas en `dice/check.rules.ts`) y se cierra sola cuando han tirado todos. Con `hidden`, los jugadores no reciben la dificultad (`publicCheck`); con `secret`, solo la ven quienes tiran y el máster (`recipientIds`). **Enfrentada** (`AbilityCheck.opponent`, `OpponentFields`): en vez de una dificultad, un NPC, un enemigo o quien escriba el máster, con lo que suma; el servidor tira su dado al pedirla (`rollOpponent`), lo que saca es la dificultad (empate, gana el personaje) y a los jugadores no les llega hasta que han tirado todos (`publicCheck`). Si alguien se va de la campaña, deja de esperársele (`lobby.memberLeft`, `releaseAbsent`). En pantalla, `check-panel.tsx` y `check-notice.tsx`, que se queda fijo arriba mientras la tirada espera, para que lo vea quien ha bajado por la página
 - El chat mezcla mensajes y tiradas; cada uno elige en su navegador si ve todas, solo las hechas a mano (de entrada) o ninguna (`ChatPanel`)
 - Los jugadores votan las decisiones (`vote_event`, `GameEvent.votes`): solo orienta, el resultado lo pone el máster
-- El máster puede escribir con el nombre de otro (`ChatMessage.speaker`): un NPC, un enemigo o el que ponga
+- El máster puede escribir con el nombre de otro (`ChatMessage.speaker`): un NPC, un enemigo o el que ponga. De los enemigos repetidos sale uno solo, sin número (`lib/names.ts:sharedNames`), también en las tiradas enfrentadas
 - Una decisión lleva al menos dos opciones distintas y se resuelve una sola vez, con una de ellas. Mientras está abierta, el máster le añade opciones (`add_event_option`, siempre detrás: las aventuras la reconocen por las primeras) o la retira (`cancel_event`, `GameEvent.cancelled`)
 - **«El máster está escribiendo»** (`master_typing`, en `/chat`, `{ writing, audience?, recipientId? }`): solo lo enciende el máster y solo lo ve quien va a recibirlo. No se guarda: hay que repetirlo cada 3 segundos (`lib/masterTyping.ts`), y cada pantalla lo quita a los 10 sin renovar; el servidor lo quita si el máster se desconecta. En pantalla, `MasterTyping`
 - **Voz**: `useNarration` (solo en la pantalla del jugador) lee en voz alta lo que llega en directo, narración y mensajes del máster, nunca lo privado ni el historial. `hooks/useVoice.ts` lleva la cola y los ajustes de cada navegador (`rpg_voice`); en pantalla, `VoiceButton`. Con qué voz habla cada uno sale de `content/voices.json` y `NpcInstance.voiceId`: el servidor la añade a `new_message` sin guardarla (`voiceOfSpeaker`)
