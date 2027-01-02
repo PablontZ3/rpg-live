@@ -66,6 +66,21 @@ describe('dificultad de un encuentro', () => {
     expect(enemies.find((e: any) => e.id === 'goblin').habitats).not.toContain('street');
   });
 
+  it('los sucesos de un viaje con sus propios enemigos tienen para cualquier nivel, sin relleno', () => {
+    const events = JSON.parse(readFileSync(join(__dirname, '../../content/travel_events.json'), 'utf8')).filter((e: any) => e.enemies);
+    expect(events.length).toBeGreaterThan(0);
+    for (const { id, fight, enemies: own } of events) {
+      const options = enemies.filter((e: any) => own.includes(e.id));
+      for (let level = 1; level <= 20; level++) {
+        for (const size of [1, 3, 5]) {
+          const party = Array(size).fill(level);
+          const ids = proposeEnemies(options, party, fight);
+          expect([id, level, size, difficultyOf(xp(ids), party)]).toEqual([id, level, size, fight]);
+        }
+      }
+    }
+  });
+
   it('a un grupo de nivel alto no le propone enemigos de relleno', () => {
     for (const category of new Set<string>(enemies.filter((e: any) => e.xpReward > 0).map((e: any) => e.category))) {
       for (const level of [14, 17, 20]) {

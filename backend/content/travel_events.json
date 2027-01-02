@@ -52,7 +52,7 @@
   {
     "id": "camp_attack",
     "name": "Ruido en la segunda guardia",
-    "text": "El fuego casi se ha apagado. Quien está de guardia oye un paso, luego nada, y luego muchos pasos a la vez.",
+    "text": "El fuego casi se ha apagado. Quien está de guardia oye un paso, luego nada, y luego otro paso, ya dentro de la luz.",
     "hint": "Es de noche y los pilla durmiendo: puedes dar la ventaja de iniciativa a los enemigos.",
     "fight": "balanced"
   },
@@ -148,7 +148,7 @@
       "failure": "Alguien suelta el aire. Los golpes suben por el costado del barco."
     },
     "fight": "hard",
-    "foes": ["Bestias", "Elementales", "Aberraciones", "No-muertos", "Dragones", "Plantas"]
+    "enemies": ["reef_crab", "black_eel", "lantern_jelly", "drowned_sailor", "pale_shark", "abyss_angler", "triton_raider", "giant_squid", "glacier_walrus", "sea_serpent", "island_turtle", "white_whale"]
   },
   {
     "id": "sand_ambush",
@@ -166,7 +166,7 @@
     "zones": ["ice"],
     "text": "Cruzáis un lago helado. Debajo de vuestros pies, algo oscuro sigue el mismo camino, a vuestro paso.",
     "fight": "balanced",
-    "foes": ["Bestias", "Elementales", "Aberraciones", "No-muertos", "Dragones", "Plantas"]
+    "enemies": ["reef_crab", "black_eel", "drowned_sailor", "pale_shark", "abyss_angler", "giant_squid", "glacier_walrus", "sea_serpent", "white_whale"]
   },
   {
     "id": "storm",
@@ -580,16 +580,16 @@
   },
   {
     "id": "press_gang",
-    "name": "Hombres que buscan voluntarios",
+    "name": "Buscan voluntarios",
     "by": ["road"],
-    "text": "Cinco hombres con el mismo sombrero cierran el camino. Buscan voluntarios para una guerra, dicen, y ya llevan a doce atados en fila.",
+    "text": "Alguien con un sombrero enorme cierra el camino. Busca voluntarios para una guerra, dice, y ya lleva a doce atados en fila.",
     "hint": "Si lo consiguen, no hace falta pelear: pulsa «Seguir el viaje» y listo.",
     "check": {
       "label": "Convencerlos de que os dejen pasar, y a los doce también",
       "stat": "cha",
       "proficiency": "intimidation",
       "difficulty": 15,
-      "success": "El del sombrero más grande os mira las manos, luego las armas, y decide que doce voluntarios dan mucho trabajo. Deja caer la llave.",
+      "success": "Os mira las manos, luego las armas, y decide que doce voluntarios dan mucho trabajo. Deja caer la llave.",
       "failure": "«Con ese carácter llegaréis a sargento», dice, y saca más cuerda."
     },
     "fight": "easy",

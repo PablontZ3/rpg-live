@@ -192,7 +192,8 @@ export function buildCompendium(data: CompendiumData): Entry[] {
   const summoned = new Set(data.classes.flatMap((c) => skillsByLevel(c).flatMap(([, ids]) => ids)).flatMap((id) => summonRefs(find('skills', id)?.effects).map((r) => r.id)));
 
   // `habitats` son zonas o tipos de sitio (`habitat` en places.json)
-  const habitatName = (id: string) => (find('zones', id)?.name ?? data.places.find((p) => p.habitat === id)?.name ?? id).toLowerCase();
+  const habitatPlace = (id: string) => data.places.find((p) => p.habitat === id);
+  const habitatName = (id: string) => (find('zones', id)?.name ?? habitatPlace(id)?.habitatName ?? habitatPlace(id)?.name ?? id).toLowerCase();
 
   const enemies = [...data.enemies]
     .sort((a, b) => (a.category ?? '').localeCompare(b.category ?? '', 'es') || a.level - b.level || byName(a, b))

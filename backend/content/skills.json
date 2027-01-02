@@ -6306,5 +6306,122 @@
     "description": "Una red de las de atrapar ladrones: quien no la esquive no puede moverse durante 2 turnos.",
     "upgradeable": false,
     "maxRank": 1
+  },
+  {
+    "id": "pincer_grip",
+    "name": "Tenaza",
+    "owner": "reef_crab",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 0.9,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "rooted",
+        "duration": 1
+      }
+    ],
+    "description": "Cierra la pinza y no la suelta: 1 turno sin moverse.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "eel_shock",
+    "name": "Calambrazo",
+    "owner": "black_eel",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.7,
+    "range": 2,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "stunned",
+        "duration": 1,
+        "chance": 0.25
+      }
+    ],
+    "description": "Una descarga a distancia que a veces aturde 1 turno.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "stinging_tentacles",
+    "name": "Tentáculos Urticantes",
+    "owner": "lantern_jelly",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 0.7,
+    "area": 1,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "poisoned",
+        "duration": 2
+      }
+    ],
+    "description": "Roza a todos los que estén junto al objetivo y los envenena 2 turnos.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "drag_under",
+    "name": "Arrastrar al Fondo",
+    "owner": "drowned_sailor",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 0.8,
+    "range": 2,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "rooted",
+        "duration": 2
+      }
+    ],
+    "description": "Tira de las piernas hacia abajo: 2 turnos sin moverse.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "ink_cloud",
+    "name": "Nube de Tinta",
+    "owner": "giant_squid",
+    "type": "main",
+    "school": "magic",
+    "damageSource": "stat",
+    "damageMultiplier": 0.5,
+    "range": 3,
+    "area": 1,
+    "cost": 0,
+    "effects": [
+      {
+        "type": "status",
+        "statusId": "blinded",
+        "duration": 2
+      }
+    ],
+    "description": "Tinta que ciega 2 turnos al objetivo y a quien esté pegado a él.",
+    "upgradeable": false,
+    "maxRank": 1
+  },
+  {
+    "id": "tidal_wave",
+    "name": "Golpe de Mar",
+    "owner": "sea_serpent",
+    "type": "main",
+    "damageSource": "weapon",
+    "damageMultiplier": 0.5,
+    "range": 4,
+    "area": 2,
+    "cost": 0,
+    "description": "Una ola que barre a todos los que estén a 2 casillas del objetivo.",
+    "upgradeable": false,
+    "maxRank": 1
   }
 ]

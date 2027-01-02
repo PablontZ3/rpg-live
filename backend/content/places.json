@@ -70,6 +70,8 @@
   {
     "id": "deck",
     "name": "Cubierta de un barco",
+    "habitat": "sea",
+    "habitatName": "Mar",
     "floor": "wood",
     "description": "Un barco con el mar a los dos lados y la carga por medio. De la zona no se nota nada.",
     "width": 12,
