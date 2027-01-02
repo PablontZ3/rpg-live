@@ -572,9 +572,9 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
     [act],
   );
 
-  /** Mete en el combate en curso a quien llegó cuando ya había empezado */
-  const addToCombat = useCallback((combatId: string, characterId: string) => {
-    adjust('add_to_combat', { combatId, characterId });
+  /** Mete en el combate en curso a quien llega cuando ya ha empezado: un personaje, NPC o enemigos ya colocados */
+  const addToCombat = useCallback((combatId: string, arrivals: { characterId?: string; npcIds?: string[]; enemyInstanceIds?: string[] }) => {
+    adjust('add_to_combat', { combatId, ...arrivals });
   }, [adjust]);
 
   const dmAdjustHp = useCallback(

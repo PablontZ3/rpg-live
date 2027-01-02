@@ -1,5 +1,5 @@
 import { HttpException, Injectable, Logger } from '@nestjs/common';
-import { CombatLifecycleService, CombatState, WayOut } from './combat-lifecycle.service';
+import { CombatLifecycleService, CombatState, Reinforcements, WayOut } from './combat-lifecycle.service';
 import { CombatAttackService } from './combat-attack.service';
 import { CombatMovementService } from './combat-movement.service';
 import { CombatLogService } from './combat-log.service';
@@ -70,8 +70,8 @@ export class CombatService {
     }
   }
 
-  addCharacter(combatId: string, characterId: string) {
-    return this.lifecycle.addCharacter(combatId, characterId);
+  reinforce(combatId: string, arrivals: Reinforcements) {
+    return this.lifecycle.reinforce(combatId, arrivals);
   }
 
   relocate(combatId: string, participantId: string, toX: number, toY: number) {

@@ -141,6 +141,7 @@ model Campaign {
   daysPassed   DayPassed[]
   notes        CampaignNotes[]
   groupNotes   GroupNote[]
+  marks        CharacterMark[]
 
   @@index([masterId])
   @@index([status])
@@ -162,6 +163,20 @@ model GroupNote {
 
   @@index([campaignId, createdAt])
   @@map("group_notes")
+}
+
+// Lo que la historia le ha hecho a un personaje en esa campaña: «maldito», «vuelto niño». Lo pone el máster, lo leen todos y no cambia ninguna regla
+model CharacterMark {
+  id          String    @id @default(uuid())
+  campaignId  String
+  campaign    Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  text        String
+  createdAt   DateTime  @default(now())
+
+  @@index([campaignId, characterId])
+  @@map("character_marks")
 }
 
 model CampaignNotes {
@@ -259,6 +274,7 @@ model Character {
   statusEffects  StatusEffectInstance[]
   combatants     CombatParticipant[]
   chatMessages   ChatMessage[]
+  marks          CharacterMark[]
   campaignHistory CampaignMember[] // en qué campañas ha participado este personaje
 
   createdAt DateTime @default(now())

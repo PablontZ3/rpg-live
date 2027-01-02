@@ -593,6 +593,7 @@ export class CampaignsService {
         npcs: { orderBy: { name: 'asc' } },
         events: { where: master ? {} : receivedBy(viewer ?? null), orderBy: { createdAt: 'desc' }, take: 20 },
         quests: true,
+        marks: { select: { id: true, characterId: true, text: true }, orderBy: { createdAt: 'asc' } },
         _count: { select: { deeds: true, news: true } },
       },
     });
@@ -627,7 +628,7 @@ export class CampaignsService {
     // Los enemigos ya colocados son una sorpresa, y la descripción de un NPC, notas del máster
     if (campaign.members.some((m) => m.userId === userId)) return { ...campaign, enemies: [], npcs: campaign.npcs.map((npc) => ({ ...npc, description: null })) };
     const wasKicked = (await this.prisma.campaignMember.count({ where: { campaignId: campaign.id, userId, kicked: true } })) > 0;
-    return { ...campaign, wasKicked, location: null, position: null, members: [], enemies: [], npcs: [], events: [], quests: [] };
+    return { ...campaign, wasKicked, location: null, position: null, members: [], enemies: [], npcs: [], events: [], quests: [], marks: [] };
   }
 
   /**

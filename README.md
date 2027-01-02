@@ -157,7 +157,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Sistema detecta automáticamente ataques de oportunidad al alejarse de enemigos
    - Enemigos resuelven sus turnos con IA
    - Todas las pantallas se sincronizan en tiempo real (`combat_state_updated`)
-   - El máster puede meter a quien llega tarde, salvo en un combate entre jugadores
+   - El máster puede meter a quien llega tarde y refuerzos (enemigos o NPC), salvo en un combate entre jugadores
 6. El máster puede:
    - Colocar al grupo en el mapa del mundo y hacerlo viajar
    - Apuntar hazañas en la crónica y contar las noticias de otras partidas

@@ -1,4 +1,4 @@
-import { Cell, cellFarthestFrom, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, manhattan, nearestFreeCell, pathTo, placeCombatants, roomFor } from './combat.grid';
+import { Cell, cellToEnter, cellFarthestFrom, cellInRange, cellToFlee, cellToShoot, cellToward, isInsideMap, manhattan, nearestFreeCell, pathTo, placeCombatants, roomFor } from './combat.grid';
 import { Ground, Terrain } from './combat.terrain';
 
 const free = { standing: [], fallen: [] };
@@ -68,6 +68,21 @@ describe('placeCombatants', () => {
     expect(cells.e0).toEqual({ x: 0, y: 0 });
     expect(Object.values(cells).every((c) => isInsideMap(c))).toBe(true);
     expect(new Set(Object.values(cells).map((c) => `${c.x},${c.y}`)).size).toBe(49);
+  });
+});
+
+describe('cellToEnter', () => {
+  it('entra por el borde, lejos de todos y sin pisar a nadie', () => {
+    expect(cellToEnter([at(0, 0)], [at(0, 0)])).toEqual(at(9, 9));
+    expect(cellToEnter([at(0, 0)], [at(0, 0), at(9, 9)])).not.toEqual(at(9, 9));
+    const { x, y } = cellToEnter([at(5, 5)], [at(5, 5)])!;
+    expect([x, y].some((n) => n === 0 || n === 9)).toBe(true);
+  });
+
+  it('no entra en una zona cerrada por muros', () => {
+    const wall: Terrain = { id: 'wall', name: 'Muro', symbol: '#', blocksMovement: true } as any;
+    const rows = ['......#.', '......#.', '......#.', '......#.', '......#.', '......#.', '......#.', '......#.'];
+    expect(cellToEnter([at(0, 0)], [at(0, 0)], new Ground(rows, [wall]))!.x).toBeLessThan(6);
   });
 });
 

@@ -435,16 +435,18 @@ export class CombatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     return this.broadcast(code, combatId, { lastAction: { type: 'notice', message } }, combatEnded);
   }
 
-  /** El máster mete a quien llega con el combate ya empezado */
+  /** El máster mete a quien llega con el combate ya empezado: personajes, NPC o enemigos ya colocados en la campaña */
   @UseGuards(WsJwtGuard)
   @SubscribeMessage('add_to_combat')
-  async addToCombat(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; characterId: string }) {
+  async addToCombat(@ConnectedSocket() client: Socket, @MessageBody() body: { combatId: string; characterId?: string; npcIds?: string[]; enemyInstanceIds?: string[] }) {
     return this.run(client, 'add_to_combat', async () => {
       const { id, code } = await this.access.assertCombatMaster(body.combatId, client.data.user.sub);
-      await this.lock.characters([body.characterId], async () => {
-        await this.access.assertCombatants(id, [body.characterId], []);
-        const character = await this.combat.addCharacter(body.combatId, body.characterId);
-        await this.broadcastNotice(code, body.combatId, `${character.name} se une al combate.`);
+      const { characterId, npcIds = [], enemyInstanceIds = [] } = body;
+      const characterIds = characterId ? [characterId] : [];
+      await this.lock.characters(characterIds, async () => {
+        await this.access.assertCombatants(id, characterIds, enemyInstanceIds, npcIds);
+        const names = await this.combat.reinforce(body.combatId, { characterIds, npcIds, enemyInstanceIds });
+        await this.broadcastNotice(code, body.combatId, `${new Intl.ListFormat('es').format(names)} ${names.length > 1 ? 'se unen' : 'se une'} al combate.`);
       }, id);
     });
   }

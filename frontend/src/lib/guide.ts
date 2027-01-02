@@ -151,6 +151,7 @@ export const GUIDE: GuideChapter[] = [
           'Vida: a 0, caes.',
           'Recurso: maná, furia, energía o como se llame en tu clase. Se gasta con las habilidades.',
           'Experiencia: no se pierde al subir de nivel; se va acumulando.',
+          'Debajo de tu nombre, las marcas que te ponga el máster: lo que la historia te ha hecho.',
           'Los avisos: quién falta, la narración del máster, las tiradas que te pide y los regalos.',
         ],
       },
@@ -408,6 +409,7 @@ export const GUIDE: GuideChapter[] = [
           'Grupo, Global y Combate los leen todos los de la partida.',
           '«Privado al máster» solo lo leéis tú y el máster, que puede contestarte también en privado.',
           'Escribe /d20 para tirar un dado, o /3d8+2 para tirar tres y sumar 2. Valen d4, d6, d8, d10, d12, d20 y d100, hasta 20 a la vez.',
+          'Tus tiradas salen con el nombre de tu personaje.',
           'Con el desplegable «Tiradas» eliges cuáles se mezclan con los mensajes.',
           '«Ver mensajes anteriores», arriba del todo, recupera los más antiguos.',
           'Abajo sale «El máster está escribiendo» mientras prepara un mensaje o una narración para ti, estés en la pestaña que estés.',
@@ -577,7 +579,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Durante el combate',
-        keywords: 'huir',
+        keywords: 'huir refuerzos',
         list: [
           'Los enemigos juegan solos. Cada uno tiene su forma de luchar.',
           'Puedes dañar, curar y poner o quitar estados a cualquiera.',
@@ -586,7 +588,8 @@ export const GUIDE: GuideChapter[] = [
           '«Se rinde» y «Huye» sacan a un enemigo del combate. Cuenta como vencido y da su experiencia; si huye, se lleva su botín. Sigue vivo en la campaña y no se puede deshacer.',
           '«Añadir un objetivo» pone algo que conseguir: cuántas veces, con qué tirada y junto a qué casilla. Cumplirlo no acaba el combate; si quieres que acabe, haz que los enemigos huyan.',
           'Con «Ocultar a los jugadores la vida exacta de los enemigos», en vez de la cifra leen cómo están: «con heridas leves», «a punto de caer»… Tú la ves siempre. El daño de cada golpe sigue saliendo en el registro.',
-          'Si alguien llega tarde, sale un botón para meterlo.',
+          'Si un jugador llega tarde, sale un botón para meterlo.',
+          'En «Refuerzos» metes más enemigos, o a un NPC que acude a ayudar, sin cortar el combate. Actúan los últimos de la ronda. Dan experiencia y botín como los demás. En los combates entre jugadores no entra nadie.',
           '«Forzar avance de turno» pasa al siguiente si alguien se ha quedado parado.',
           '«Finalizar combate» lo corta: nadie gana y no hay experiencia.',
         ],
@@ -616,7 +619,7 @@ export const GUIDE: GuideChapter[] = [
     sections: [
       {
         title: 'La ficha de un jugador',
-        text: ['Pulsa su nombre en «Jugadores». Ahí cambias su vida, su recurso, su oro, su experiencia y sus objetos, y ves qué eligió en cada nivel. Con «Darle un objeto inventado» le pones nombre y descripción a algo que no está en el catálogo: puede ser solo un recuerdo o funcionar como otro objeto.'],
+        text: ['Pulsa su nombre en «Jugadores». Ahí cambias su vida, su recurso, su oro, su experiencia y sus objetos, y ves qué eligió en cada nivel. Con «Darle un objeto inventado» le pones nombre y descripción a algo que no está en el catálogo: puede ser solo un recuerdo o funcionar como otro objeto.', 'Con «Marcas» apuntas lo que la historia le ha hecho, como «maldita por la bruja». La ve todo el grupo junto a su nombre y no cambia ninguna regla.'],
       },
       {
         title: 'Botín',

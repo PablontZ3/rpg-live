@@ -137,8 +137,10 @@ export class DiceGateway implements OnGatewayConnection {
       if (!VISIBILITIES.includes(visibility)) throw new BadRequestException('Esa visibilidad no existe.');
       // El máster elige qué jugador la ve; la de un jugador es suya y del máster
       const target = visibility === 'player_only' && userId === masterId ? await this.player(id, dto.targetUserId) : undefined;
+      // Como en las tiradas que pide el máster: con el nombre del personaje
+      const rolledBy = (userId === masterId ? null : (await this.access.findPlayer(id, userId))?.name) ?? client.data.user.displayName ?? 'Jugador';
       const payload = await this.dice.rollInCampaign({
-        campaignId: id, userId, rolledBy: client.data.user.displayName ?? 'Jugador', command: String(dto.command ?? ''), visibility, target,
+        campaignId: id, userId, rolledBy, command: String(dto.command ?? ''), visibility, target,
       });
 
       if (visibility === 'all') {

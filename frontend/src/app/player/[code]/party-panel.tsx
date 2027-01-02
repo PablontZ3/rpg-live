@@ -1,11 +1,13 @@
 import { CharacterBio, CharacterTitle, hasBio } from '@/components/shared/CharacterBio';
 import { CharacterPortrait } from '@/components/shared/CharacterPortrait';
+import { MarkList } from '@/components/shared/MarkList';
 import { StatBar } from '@/components/shared/StatBar';
 import { localizeName } from '@/lib/stats';
-import { CampaignMember } from '@/lib/types';
+import { CampaignMember, CharacterMark } from '@/lib/types';
 
 interface PartyPanelProps {
   members: CampaignMember[];
+  marks?: CharacterMark[];
   ownCharacterId: string;
   characterHp: Record<string, { currentHp: number }>;
   presence: { id: string }[];
@@ -13,7 +15,7 @@ interface PartyPanelProps {
 }
 
 /** Cómo están los compañeros, también fuera de combate */
-export function PartyPanel({ members, ownCharacterId, characterHp, presence, classTemplates }: PartyPanelProps) {
+export function PartyPanel({ members, marks, ownCharacterId, characterHp, presence, classTemplates }: PartyPanelProps) {
   const companions = members.filter((m) => m.character && m.character.id !== ownCharacterId);
   if (companions.length === 0) return null;
 
@@ -37,6 +39,7 @@ export function PartyPanel({ members, ownCharacterId, characterHp, presence, cla
                   </p>
                   <CharacterTitle character={character!} className="text-xs" />
                   <p className="text-xs font-mono text-parchment-700">Nv.{level} · {localizeName(classTemplates, classId)}</p>
+                  <MarkList marks={marks} characterId={character!.id} className="mt-1" />
                 </div>
               </div>
               <StatBar label="Vida" current={hp} max={Math.max(maxHp, hp)} color="ember" />
