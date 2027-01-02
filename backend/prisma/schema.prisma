@@ -49,6 +49,7 @@ model User {
   logins            ExternalLogin[]
 
   notes CampaignNotes[]
+  groupNotes GroupNote[]
   @@map("users")
 }
 
@@ -139,6 +140,7 @@ model Campaign {
   places       CampaignPlace[]
   daysPassed   DayPassed[]
   notes        CampaignNotes[]
+  groupNotes   GroupNote[]
 
   @@index([masterId])
   @@index([status])
@@ -147,6 +149,21 @@ model Campaign {
 }
 
 /// El cuaderno de cada uno, también del máster, en cada campaña. Aparte de CampaignMember para que no viaje con los datos que ven los demás
+// Un apunte del cuaderno del grupo: lo leen todos los de la campaña, y lo cambia quien lo escribió
+model GroupNote {
+  id         String   @id @default(uuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  userId     String? // null = esa cuenta ya no existe
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  author     String // con qué nombre firmaba ese día
+  text       String
+  createdAt  DateTime @default(now())
+
+  @@index([campaignId, createdAt])
+  @@map("group_notes")
+}
+
 model CampaignNotes {
   id         String   @id @default(uuid())
   campaignId String
@@ -202,6 +219,7 @@ model Character {
   // De dónde viene y en qué cree: solo historia (null = sin decidir, como los personajes anteriores)
   originId   String? // referencia a content/origins.json
   faithId    String? // referencia a content/faiths.json
+  learnedProficiencies String[] @default([]) // pericias en las que ha ganado ventaja al subir de nivel, en orden: una a nivel 5, 10 y 15
 
   level      Int @default(1)
   experience Int @default(0)
@@ -655,7 +673,8 @@ model AbilityCheck {
   stat         String // "str" | "dex" | "con" | "int" | "wis" | "cha" | "spd"
   proficiencyId String? // referencia a content/proficiencies.json; null = solo el atributo
   edges        Json? // lo que marca el máster: { characterId: "advantage" | "disadvantage" }
-  difficulty   Int
+  difficulty   Int // en una enfrentada, lo que ha sacado el otro
+  opponent     Json? // enfrentada: quién tira en contra y qué ha sacado (dice/check.rules.ts:Opponent)
   hidden       Boolean  @default(false) // los jugadores no ven la dificultad
   characterIds String[] // a quién se le pide
   recipientIds String[] @default([]) // qué jugadores la ven: una escena, o solo quienes tiran; vacío = todos

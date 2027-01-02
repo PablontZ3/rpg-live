@@ -12,3 +12,12 @@ export class SaveNotesDto {
   @IsOptional() @IsString() @MaxLength(MAX_NOTES)
   before?: string;
 }
+
+/** Réplica en frontend/src/components/shared/GroupNotes.tsx */
+export const MAX_GROUP_NOTE = 1000;
+
+export class GroupNoteDto {
+  @IsString()
+  @MaxLength(MAX_GROUP_NOTE, { message: `Un apunte no puede pasar de ${MAX_GROUP_NOTE} letras.` })
+  text: string;
+}

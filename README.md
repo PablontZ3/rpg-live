@@ -31,7 +31,7 @@ de combate.
 - **31 orígenes y 24 creencias** del mundo de Velmara, solo como historia
 - **39 personajes y grupos conocidos** del mundo, y 12 cosas que les pueden pasar en la crónica
 - **Personalización**: 77 retratos, 13 colores, 25 títulos (algunos se consiguen al subir de nivel) sin efecto en las reglas, y 30 rasgos
-- **20 pericias** (Acrobacias, Historia, Persuasión…) para las tiradas que pide el máster, con ventaja y desventaja según el trasfondo y los rasgos: una virtud, un defecto y una manía
+- **20 pericias** (Acrobacias, Historia, Persuasión…) para las tiradas que pide el máster, con ventaja y desventaja según el trasfondo y los rasgos: una virtud, un defecto y una manía. A nivel 5, 10 y 15 cada uno gana ventaja en una más
 - **127 enemigos**, cada uno con su nivel, su icono y los sitios donde vive, en 10 categorías: Bestias, No-muertos, Humanoides, Humanos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos; y 9 criaturas que invocan los jugadores
 - **290 objetos** en 7 categorías: 102 armas, 50 armaduras, 61 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros
 - **303 habilidades**: 205 de las clases y 98 solo de enemigos
@@ -166,7 +166,7 @@ No uses `prisma migrate dev` ni `prisma migrate reset` con esa base: pueden borr
    - Separar al grupo en dos escenas y narrar a cada una
    - Hablar por el chat de la campaña, también como un NPC o un enemigo; los jugadores también pueden escribirle en privado
    - Dar recompensas (oro, XP, objetos) con catálogos por categoría
-   - Pedir una tirada de una pericia o de un atributo contra una dificultad, dando ventaja o desventaja a quien quiera, a la vista o secreta, y si hace falta solo para quienes tiran
+   - Pedir una tirada de una pericia o de un atributo contra una dificultad o contra un NPC o un enemigo que también tira, dando ventaja o desventaja a quien quiera, a la vista o secreta, y si hace falta solo para quienes tiran
    - Dar experiencia y oro a todos los jugadores conectados a la vez
    - Repartir el botín de cada victoria (oro y objetos, según `backend/content/loot.json`)
    - Crear misiones con XP, oro y objetos, y abrir tiendas
@@ -201,7 +201,7 @@ Gana el último en pie o el último equipo. No entran enemigos ni NPC.
 - **Curar fuera de combate**: en la pestaña de habilidades, con las que curan o reaniman
 - **Chat**: `/d20` tira un dado y `/3d8+2`, varios con suma. Cada uno elige si ve todas las tiradas, solo las hechas a mano o ninguna
 - **El máster está escribiendo**: los jugadores lo ven abajo, en cualquier pestaña, mientras prepara un mensaje o una narración para ellos
-- **Notas**: cada jugador y el máster tienen un cuaderno por campaña, que solo lee su dueño
+- **Notas**: cada jugador y el máster tienen un cuaderno por campaña, que solo lee su dueño, y hay otro del grupo, que escriben y leen todos
 - **Buscar y guardar la historia**: debajo de la narración, con el chat si se quiere, en un archivo de texto
 - **Voz**: cada jugador puede escuchar lo que cuenta el máster y lo que dicen sus NPC, cada uno con su tono. Usa la voz del dispositivo o una descargable que funciona en el navegador
 - **Al recargar o volver de un corte** se recuperan el combate, el chat, las tiradas y la narración, y se avisa de lo que ha cambiado en el personaje

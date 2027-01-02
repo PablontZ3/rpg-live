@@ -59,6 +59,7 @@ export interface Character extends CoreStats {
   traitIds: string[];
   originId: string | null; // null = sin decidir
   faithId: string | null;
+  learnedProficiencies?: string[]; // pericias en las que ha ganado ventaja al subir de nivel, en orden
   backstory: string | null;
   level: number;
   experience: number;
@@ -344,7 +345,8 @@ export interface AbilityCheck {
   stat: string;
   proficiencyId?: string | null; // null = solo el atributo
   edges?: Record<string, 'advantage' | 'disadvantage'> | null; // lo que ha dado el máster a cada personaje
-  difficulty: number | null; // null = el máster no la enseña
+  difficulty: number | null; // null = el máster no la enseña, o es enfrentada y falta alguien por tirar
+  opponent?: CheckOpponent | null; // enfrentada: quién tira en contra
   hidden: boolean;
   characterIds: string[];
   recipientIds?: string[]; // qué jugadores la ven; vacío = todos
@@ -353,12 +355,32 @@ export interface AbilityCheck {
   createdAt: string;
 }
 
+/** Sus dados no llegan a los jugadores hasta que han tirado todos */
+export interface CheckOpponent {
+  name: string;
+  proficiencyId: string | null;
+  die?: number;
+  otherDie?: number | null;
+  edge?: 'advantage' | 'disadvantage' | null;
+  modifier?: number;
+}
+
+/** Un apunte del cuaderno del grupo */
+export interface GroupNote {
+  id: string;
+  userId: string | null;
+  author: string;
+  text: string;
+  createdAt: string;
+}
+
 export interface CheckRequest {
   label: string;
   stat: string;
   proficiencyId?: string | null;
   edges?: Record<string, 'advantage' | 'disadvantage'>;
-  difficulty: number;
+  difficulty?: number;
+  opponent?: { name: string; proficiencyId: string | null; bonus: number; edge: 'advantage' | 'disadvantage' | null }; // en vez de `difficulty`
   hidden: boolean;
   secret?: boolean; // solo la ven quienes tiran y el máster
   characterIds: string[];

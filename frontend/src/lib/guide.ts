@@ -158,7 +158,7 @@ export const GUIDE: GuideChapter[] = [
           'Inventario: lo que llevas puesto y tu mochila.',
           'Habilidades: tu árbol y, en combate, tus ataques.',
           'Nivel: repartir puntos de atributo.',
-          'Notas: tu cuaderno de esta partida. Solo lo lees tú.',
+          'Notas: tu cuaderno de esta partida, que solo lees tú, y el del grupo, que leéis todos.',
           'Misiones y chat. En un monitor, el chat está siempre a la derecha; con «Pasar a pestaña» lo quitas de ahí.',
           'Un número junto a «nivel» o «habilidades» son los puntos que te quedan por gastar.',
           'Mapa: solo en combate. En el ordenador lleva al lado los botones de atacar y terminar el turno, así que juegas el turno entero sin salir de ahí.',
@@ -362,6 +362,10 @@ export const GUIDE: GuideChapter[] = [
         text: ['Cada uno tiene un cuaderno en cada partida: los jugadores, en la pestaña «notas»; el máster, en «Historia». Se guarda solo y nadie más lo lee. Si escribes desde dos dispositivos a la vez, se juntan los dos textos.'],
       },
       {
+        title: 'El cuaderno del grupo',
+        text: ['En el mismo sitio, al lado de tus notas. Cada apunte va firmado y lo leéis todos, también el máster y quien esté en otra escena. Lo cambia quien lo escribió, y lo puede borrar además el máster.'],
+      },
+      {
         title: 'La voz del máster',
         text: [
           'Con el botón «Voz», arriba, se lee en voz alta lo que cuenta el máster y lo que dice por sus personajes, cada uno con su voz. Lo que te escribe en privado no se lee. Lo que hablan los jugadores y las tiradas tampoco. Cada uno la enciende en su dispositivo. Mientras lee puedes pausar, saltar al mensaje siguiente o callarla, y «Escuchar lo último» lo repite.',
@@ -375,6 +379,8 @@ export const GUIDE: GuideChapter[] = [
           'El máster pide una tirada, por ejemplo de Sigilo para no hacer ruido, y a los jugadores que elige les sale arriba el botón «Tirar», estén donde estén en la página. Es un dado de 20 más el modificador de su atributo, contando el equipo, y se supera si iguala o pasa la dificultad.',
           'Hay veinte pericias, como Acrobacias, Historia o Persuasión, y cada una usa un atributo. Tu trasfondo y tus rasgos te dan ventaja en unas y desventaja en otras: las ves en tu ficha, en «Pericias». El máster también puede darte una, por una buena idea o por ir a oscuras.',
           'Con ventaja tiras dos dados y cuenta el mejor; con desventaja, el peor. Tener varias no suma más, y si tienes de las dos clases se anulan y tiras normal.',
+          'A nivel 5, 10 y 15 ganas ventaja en una pericia más, la que tú elijas en «Nivel». No se puede cambiar después. Si en esa tenías desventaja, se anulan y tiras normal.',
+          'A veces tiras contra alguien: tu Sigilo contra la Percepción de un guardia, por ejemplo. Él también saca su dado y lo suma, y gana quien llegue más alto. Si empatáis, ganas tú. Lo que ha sacado no se ve hasta que habéis tirado todos.',
           'Con el grupo separado, solo la ven los de tu escena. El máster también puede pedirla en secreto: entonces solo la veis quienes tiráis y él.',
           'Si la dificultad es secreta, solo ves si lo has conseguido.',
         ],
@@ -500,6 +506,7 @@ export const GUIDE: GuideChapter[] = [
         list: [
           'Cuenta dónde están y qué ven, con «Nuevo evento narrativo».',
           'Cuando intenten algo que pueda salir mal, pide una tirada de la pericia que toque. Junto a cada jugador ves si va con ventaja o desventaja, y en el desplegable puedes darle tú una. Con «Que solo la vean quienes tiran», los demás no se enteran.',
+          'Si hay alguien enfrente, como un guardia que vigila, elige «Contra alguien que también tira»: un NPC, un enemigo o el nombre que escribas, con qué pericia se opone y cuánto suma. Su dado lo tira el juego.',
           'Si se les ocurre algo que no estaba en la decisión, añádelo en ella con «Añadir opción». Si ya no viene a cuento, «Cancelar decisión».',
           'Si llega la pelea, prepara un encuentro.',
           'Al ganar, reparte el botín y, si quieres, descansad a la vez. En «Grupo» puedes dar experiencia y oro a todo el grupo cuando se lo gane de otra forma.',

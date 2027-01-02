@@ -1,6 +1,6 @@
 import { Audience } from './scenes';
 import { OwnPlace } from './world';
-import { Account, AdventureProgress, CharacterStyle, AuthPayload, BranchStory, ChatMessage, Chronicle, DeedClash, DeedDraft, DiceRollResult, GameEvent, Journey, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, ShopsHere, StartingState, Whereabouts, WorldPosition, WorldTree } from './types';
+import { Account, AdventureProgress, CharacterStyle, AuthPayload, BranchStory, ChatMessage, Chronicle, DeedClash, DeedDraft, DiceRollResult, GameEvent, GroupNote, Journey, LoginProvider, NpcInstance, OauthResult, PointHistoryData, Shop, ShopsHere, StartingState, Whereabouts, WorldPosition, WorldTree } from './types';
 
 // Cliente REST mínimo. Todo pasa por /api en el backend (ver main.ts:setGlobalPrefix).
 import { API_URL } from './server';
@@ -201,6 +201,8 @@ export const api = {
     request<PointHistoryData>(`/characters/${id}/points`, {}, token),
   getSkillTree: (id: string, token: string) =>
     request(`/characters/${id}/skill-choices`, {}, token),
+  learnProficiency: (id: string, proficiencyId: string, token: string) =>
+    request<{ message: string }>(`/characters/${id}/proficiencies`, { method: 'POST', body: JSON.stringify({ proficiencyId }) }, token),
   chooseSkill: (id: string, data: { tier: number; skillId: string; fromRank: number }, token: string) =>
     request(`/characters/${id}/choose-skill`, { method: 'POST', body: JSON.stringify(data) }, token),
   /** Uno del catálogo o, con `name`, uno inventado que puede funcionar como otro (`itemId`) */
@@ -271,6 +273,13 @@ export const api = {
   /** `before`: lo que había al empezar a escribir. Si ya no es eso, contesta 409 */
   saveNotes: (campaignId: string, text: string, before: string, token: string) =>
     request<{ text: string }>(`/campaigns/${campaignId}/notes`, { method: 'PUT', body: JSON.stringify({ text, before }) }, token),
+  getGroupNotes: (campaignId: string, token: string) => request<GroupNote[]>(`/campaigns/${campaignId}/group-notes`, {}, token),
+  addGroupNote: (campaignId: string, text: string, token: string) =>
+    request<GroupNote>(`/campaigns/${campaignId}/group-notes`, { method: 'POST', body: JSON.stringify({ text }) }, token),
+  editGroupNote: (campaignId: string, noteId: string, text: string, token: string) =>
+    request<GroupNote>(`/campaigns/${campaignId}/group-notes/${noteId}`, { method: 'PUT', body: JSON.stringify({ text }) }, token),
+  removeGroupNote: (campaignId: string, noteId: string, token: string) =>
+    request(`/campaigns/${campaignId}/group-notes/${noteId}`, { method: 'DELETE' }, token),
   openCampaign: (id: string, token: string) => request(`/campaigns/${id}/open`, { method: 'POST' }, token),
   closeCampaign: (id: string, token: string) => request(`/campaigns/${id}/close`, { method: 'POST' }, token),
   startGame: (id: string, token: string) => request(`/campaigns/${id}/start`, { method: 'POST' }, token),

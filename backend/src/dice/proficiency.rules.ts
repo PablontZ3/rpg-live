@@ -14,6 +14,8 @@ export interface Proficiency {
   name: string;
   stat: MainStatKey;
   description?: string;
+  /** La que se le propone al otro en una tirada enfrentada: al Sigilo, Percepción */
+  opposedBy?: string;
 }
 
 /** Lo que da ventajas: un trasfondo o un rasgo. Las listas son ids de pericias */
@@ -33,6 +35,25 @@ export interface EdgeResult {
 /** De los rasgos solo cuenta el primero de cada tipo: los personajes anteriores podían repetirlos */
 export function countedTraits<T extends EdgeSource>(traits: T[]): T[] {
   return traits.filter((t, i) => traits.findIndex((other) => other.category === t.category) === i);
+}
+
+/** En estos niveles gana ventaja en una pericia más, a su elección */
+export const PROFICIENCY_LEVELS = [5, 10, 15];
+
+export const proficiencySlots = (level: number) => PROFICIENCY_LEVELS.filter((l) => level >= l).length;
+
+/** Lo ganado al subir de nivel. Quien baja deja de contar con las últimas, y las recupera al volver a subir */
+export function learnedSource(level: number, learned: string[] = []): EdgeSource {
+  return { name: 'experiencia', advantages: learned.slice(0, proficiencySlots(level)) };
+}
+
+/** Por qué no puede ganar ventaja en esa pericia, o `null` si puede */
+export function learnProblem(level: number, learned: string[], sources: EdgeSource[], proficiency: Proficiency): string | null {
+  if (learned.length >= proficiencySlots(level)) {
+    const next = PROFICIENCY_LEVELS[learned.length];
+    return next ? `La próxima pericia se elige en el nivel ${next}.` : 'Ya has elegido todas las pericias que dan los niveles.';
+  }
+  return sources.some((s) => s.advantages?.includes(proficiency.id)) ? `Ya tienes ventaja en ${proficiency.name}.` : null;
 }
 
 const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`);

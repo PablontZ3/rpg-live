@@ -9,6 +9,7 @@ export interface Proficiency {
   name: string;
   stat: string;
   description?: string;
+  opposedBy?: string; // la que se propone al otro en una enfrentada
 }
 
 export type Edge = 'advantage' | 'disadvantage';
@@ -31,6 +32,11 @@ export const EDGE_COLORS: Record<Edge, string> = { advantage: 'text-arcane-400',
 export const TRAIT_KINDS: [category: string, one: string][] = [['Virtudes', 'una virtud'], ['Defectos', 'un defecto'], ['Manías', 'una manía']];
 
 export const useProficiencies = () => useCatalog<Proficiency>('proficiencies');
+
+/** Réplica de backend/src/dice/proficiency.rules.ts: en estos niveles gana ventaja en una pericia más */
+export const PROFICIENCY_LEVELS = [5, 10, 15];
+const proficiencySlots = (level: number) => PROFICIENCY_LEVELS.filter((l) => level >= l).length;
+export const pendingProficiencies = ({ level, learnedProficiencies = [] }: Pick<Character, 'level' | 'learnedProficiencies'>) => Math.max(0, proficiencySlots(level) - learnedProficiencies.length);
 
 const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`);
 
@@ -62,10 +68,14 @@ export function missingTraits(options: CustomizationOption[], traitIds?: string[
 }
 
 /** Lo que da ventaja o desventaja a cada personaje */
-export function useEdgeSources(): (character: Partial<Pick<Character, 'backgroundId' | 'traitIds'>>) => EdgeSource[] {
+export function useEdgeSources(): (character: Partial<Pick<Character, 'backgroundId' | 'traitIds' | 'level' | 'learnedProficiencies'>>) => EdgeSource[] {
   const backgrounds = useCatalog<EdgeSource & { id: string }>('backgrounds');
   const options = useCustomization();
-  return ({ backgroundId, traitIds }) => [...backgrounds.filter((b) => b.id === backgroundId), ...countedTraits(options, traitIds)];
+  return ({ backgroundId, traitIds, level = 1, learnedProficiencies = [] }) => [
+    ...backgrounds.filter((b) => b.id === backgroundId),
+    ...countedTraits(options, traitIds),
+    { name: 'experiencia', advantages: learnedProficiencies.slice(0, proficiencySlots(level)) },
+  ];
 }
 
 /** Lo que elige el desplegable: una pericia o, sin ella, un atributo */
@@ -88,4 +98,4 @@ export function chanceOf(modifier: number, difficulty: number, edge: Edge | null
 }
 
 /** «17», o «17 y 6, cuenta el 17» */
-export const diceText = ({ die, otherDie }: AbilityCheck['rolls'][number]) => (otherDie == null ? `${die}` : `${die} y ${otherDie}, cuenta el ${die}: ${die}`);
+export const diceText = ({ die, otherDie }: Pick<AbilityCheck['rolls'][number], 'die' | 'otherDie'>) => (otherDie == null ? `${die}` : `${die} y ${otherDie}, cuenta el ${die}: ${die}`);

@@ -130,6 +130,7 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
   const [chatError, setChatError] = useState<string | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
   const [campaignChangedAt, setCampaignChangedAt] = useState<number>(0);
+  const [groupNotesChangedAt, setGroupNotesChangedAt] = useState<number>(0);
   const [resourceUpdate, setResourceUpdate] = useState<any>(null);
   const [itemGranted, setItemGranted] = useState<any>(null);
 
@@ -373,6 +374,7 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
     lobbySocket.current.on('player_kicked', () => setCampaignChangedAt(Date.now()));
     lobbySocket.current.on('campaign_deleted', () => setCampaignChangedAt(Date.now()));
     lobbySocket.current.on('campaign_changed', () => setCampaignChangedAt(Date.now()));
+    lobbySocket.current.on('group_notes_changed', () => setGroupNotesChangedAt(Date.now()));
     lobbySocket.current.on('game_started', (campaign) => {
       setGameStarted(campaign);
       // El estado de campaña que guardamos en `lobby` (de los últimos
@@ -443,6 +445,7 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
       lobbySocket.current?.off('lobby_updated');
       lobbySocket.current?.off('game_started');
       lobbySocket.current?.off('campaign_changed');
+      lobbySocket.current?.off('group_notes_changed');
       lobbySocket.current?.off('character_resource_updated');
       lobbySocket.current?.off('character_item_granted');
 
@@ -785,6 +788,7 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
     /** Quiénes luchaban, para leer el registro cuando ya ha acabado */
     lastParticipants: shown.current?.participants,
     campaignChangedAt,
+    groupNotesChangedAt: Math.max(groupNotesChangedAt, rejoinedAt), // también al volver de un corte
     notifyCampaignChanged,
     raiseEvent,
     cancelEvent,
