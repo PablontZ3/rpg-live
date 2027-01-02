@@ -295,6 +295,18 @@ export const GUIDE: GuideChapter[] = [
           'Si llegas con el combate empezado, el máster puede meterte.',
         ],
       },
+      {
+        title: 'Retirarse',
+        keywords: 'huir escapar salir abandonar',
+        text: [
+          'En tu turno, con la acción principal sin gastar y sin ningún enemigo al lado, puedes pulsar «Retirarte del combate». Sales con la vida que tienes y no ganas la experiencia de ese combate. Si tienes un enemigo pegado, aléjate antes: le darás un ataque de oportunidad.',
+          'Si os retiráis todos, el combate acaba sin vencedor. Si quien queda en pie se va y deja a otros en el suelo, es una derrota. En los combates entre jugadores no se puede.',
+        ],
+      },
+      {
+        title: 'Cuenta atrás',
+        text: ['A veces va a ocurrir algo: «El hielo se rompe en 3 rondas». Lo pone el máster, sale con ⏳ junto a los turnos y baja sola al empezar cada ronda.'],
+      },
     ],
   },
   {
@@ -507,11 +519,11 @@ export const GUIDE: GuideChapter[] = [
         text: [
           'Si es tu primera vez, o no has tenido tiempo de inventar nada, elige una en el desplegable de «Aventura preparada», que ya sale con la de vuestro nivel, y pulsa «Dirigir esta». Cada escena trae el texto que lees a los jugadores, una nota solo para ti y los botones de lo que pasa en ella: contar, preguntar qué hacen, pedir una tirada, crear a quien aparece, dar la recompensa, abrir la tienda o preparar el combate.',
           'Ocho de ellas, de nivel 1 a 20, se pueden jugar seguidas: al acabar una, el grupo tiene nivel para la siguiente. Otras tres van sueltas: «El velatorio de Casilda», para uno o dos jugadores; «El torneo de la espada prestada», donde pelean entre ellos, y «El faro que se fue», en alta mar, de nivel 5 a 8.',
-          'Las diez tienen continuación, con los mismos mapas y combates y otra historia. Si en vuestro mundo la primera ya ocurrió, porque la vivisteis vosotros o porque otro grupo la apuntó en la crónica, sale elegida «Lo que vino después». Puedes cambiar de una a otra con los dos botones de debajo del desplegable.',
+          'Las once tienen continuación, con los mismos mapas y combates y otra historia. Si en vuestro mundo la primera ya ocurrió, porque la vivisteis vosotros o porque otro grupo la apuntó en la crónica, sale elegida «Lo que vino después». Puedes cambiar de una a otra con los dos botones de debajo del desplegable.',
           'Los enemigos se eligen según cuántos sois y vuestro nivel, así que la misma aventura vale para tres que para siete. «Preparar el combate» lo deja todo marcado, con el mapa de esa escena ya puesto, y tú pulsas «Iniciar combate» cuando quieras.',
           'Si sois uno o dos, las escenas de combate te ofrecen añadir compañeros hasta ser tres. Luchan solos, crecen con el grupo y salen ya marcados al preparar el combate. Quedan en «NPC», y ahí los puedes quitar.',
           'Cada una pasa en un lugar del mapa del mundo. Si el grupo no está allí, un botón lo lleva.',
-          'En una tirada sale marcado quien mejor la hace, contando su ventaja, o todos si les toca a todos, y puedes cambiarlo. Si es una trampa, un botón quita la vida a quienes fallan. Si el grupo pierde un combate, elige qué les pasa y prepáralo otra vez cuando estén listos, con menos dificultad si quieres.',
+          'En una tirada sale marcado quien mejor la hace, contando su ventaja, o todos si les toca a todos, y puedes cambiarlo. Cuando han tirado todos, «Contar lo que ocurre» les lee el resultado. Si es una trampa, otro botón quita la vida a quienes fallan. Si el grupo pierde un combate, elige qué les pasa y prepáralo otra vez cuando estén listos, con menos dificultad si quieres.',
           'Cuando preguntas qué hacen, sus votos salen en la misma escena y ahí pulsas lo que ocurre. Lo que deciden y lo que consiguen en las tiradas cambia las escenas siguientes: te lo dice una nota y el combate se prepara ya con ello. En la última puedes completar la misión y contar un resumen con lo que decidieron, lo que intentaron y los combates que ganaron.',
           'Nada es obligatorio: sáltate escenas, repítelas o inventa por el medio. Por dónde vas se guarda en la campaña, así que puedes seguir desde otro dispositivo. Al dejarla te pregunta si quitas también a sus personajes.',
         ],
@@ -586,6 +598,8 @@ export const GUIDE: GuideChapter[] = [
           'Debajo del mapa, «Cambiar de sitio a» pone a cualquiera en la casilla que toques, sea de quien sea el turno: un empujón, una caída, una puerta. No gasta movimiento ni provoca ataques, pero la lava quema igual.',
           'El mapa se prepara antes de empezar. Para algo de la historia, como que se hunda un puente o suba la lava, está «Suceso que cambia el terreno», debajo del mapa: escribes qué ocurre, pintas el cambio y pulsas «Que ocurra». A los jugadores les sale un aviso con las casillas que cambian.',
           '«Se rinde» y «Huye» sacan a un enemigo del combate. Cuenta como vencido y da su experiencia; si huye, se lleva su botín. Sigue vivo en la campaña y no se puede deshacer.',
+          '«Se retira» saca del combate a un personaje o a un NPC cuando tú quieras, también a uno que ha caído. Conserva su vida y no gana la experiencia. Después puedes volver a meterlo.',
+          '«Poner una cuenta atrás» enseña a todos qué va a ocurrir y en cuántas rondas. Al llegar a cero avisa, y lo que pase lo haces tú: cambiar el terreno, traer refuerzos, quitar vida…',
           '«Añadir un objetivo» pone algo que conseguir: cuántas veces, con qué tirada y junto a qué casilla. Cumplirlo no acaba el combate; si quieres que acabe, haz que los enemigos huyan.',
           'Con «Ocultar a los jugadores la vida exacta de los enemigos», en vez de la cifra leen cómo están: «con heridas leves», «a punto de caer»… Tú la ves siempre. El daño de cada golpe sigue saliendo en el registro.',
           'Si un jugador llega tarde, sale un botón para meterlo.',

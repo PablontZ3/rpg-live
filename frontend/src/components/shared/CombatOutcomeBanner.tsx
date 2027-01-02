@@ -5,7 +5,7 @@ import { Fold } from './Fold';
 
 const OUTCOME: Record<CombatOutcome, { text: string; className: string }> = {
   victory: { text: '⚔ Victoria: no queda ningún enemigo en el combate.', className: 'border-arcane-500 text-arcane-400' },
-  defeat: { text: '💀 Derrota: todos los personajes han caído. La historia sigue: el máster decide cómo.', className: 'border-ember-500 text-ember-400' },
+  defeat: { text: '💀 Derrota: no queda en pie ningún personaje. La historia sigue: el máster decide cómo.', className: 'border-ember-500 text-ember-400' },
   pvp: { text: '⚔ Fin del combate entre jugadores.', className: 'border-gold-500 text-gold-500' },
   ended: { text: 'El combate ha terminado.', className: 'border-stone-600 text-parchment-500' },
 };

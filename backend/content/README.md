@@ -277,7 +277,7 @@ Historias ya escritas que el máster dirige desde su panel. `levels` son el nive
 | `hint` | Nota que solo ve el máster |
 | `cast` | Quién aparece, por su `id` en el `cast` de la aventura: el máster lo crea como NPC con un botón |
 | `options` | Decisión: dos opciones o más, con `label`, `text` (qué ocurre, para contarlo) y `changes` |
-| `check` | Tirada: `label`, `proficiency` (id de `proficiencies.json`), `stat` (el de esa pericia), `difficulty` (de 1 a 40) y qué pasa en `success` y `failure`. `onSuccess` y `onFailure` son listas de cambios. La hace quien más fácil lo tiene, contando su ventaja, salvo con `everyone: true`. `lifeLost` es la parte de la vida máxima que pierde quien falla (`0.25`), con un botón del máster |
+| `check` | Tirada: `label`, `proficiency` (id de `proficiencies.json`), `stat` (el de esa pericia), `difficulty` (de 1 a 40) y qué pasa en `success` y `failure`, que el máster lee a los jugadores con un botón: háblales de «vosotros». `onSuccess` y `onFailure` son listas de cambios. La hace quien más fácil lo tiene, contando su ventaja, salvo con `everyone: true`. `lifeLost` es la parte de la vida máxima que pierde quien falla (`0.25`), con un botón del máster |
 | `quest` | Misión: `title`, `description` y, si se quiere, `xpReward`, `goldReward` e `itemRewards`. Con `deed` (`text`, `subjectId`, `outcome`), al completarla propone esa hazaña para [la crónica](#la-crónica-figuresjson-y-outcomesjson) |
 | `reward` | Lo que se da a cada uno: `text` (de dónde sale) y `xpReward`, `goldReward` o `itemRewards` |
 | `shopId` | Tienda de `shops.json` que se abre |

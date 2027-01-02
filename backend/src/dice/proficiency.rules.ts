@@ -56,7 +56,7 @@ export function learnProblem(level: number, learned: string[], sources: EdgeSour
   return sources.some((s) => s.advantages?.includes(proficiency.id)) ? `Ya tienes ventaja en ${proficiency.name}.` : null;
 }
 
-const list = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`);
+const list = (names: string[]) => new Intl.ListFormat('es').format(names); // «Soldado e Insomnio»
 
 /** No se acumulan, y una de cada se anulan, haya las que haya */
 export function edgeOn(sources: EdgeSource[], proficiencyId: string | null | undefined, fromMaster?: Edge | null): EdgeResult {

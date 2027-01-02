@@ -60,6 +60,7 @@ const COMBAT_LABELS = {
   guard: 'Preparando la defensa…',
   attempt_objective: 'Intentándolo…',
   cheer: 'Animando…',
+  retreat: 'Retirándote…',
   move: 'Moviendo…',
   end_turn: 'Pasando el turno…',
 };
@@ -547,6 +548,9 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
     [act],
   );
 
+  /** Salir del combate en el turno propio, con la vida que se tiene */
+  const retreat = useCallback((payload: { combatId: string; participantId: string }) => act('retreat', payload), [act]);
+
   /** Un caído que ya no tira para levantarse anima a un compañero */
   const cheer = useCallback(
     (payload: { combatId: string; actorParticipantId: string; targetParticipantId: string }) => act('cheer', payload),
@@ -598,6 +602,10 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
   /** Un enemigo se rinde o huye */
   const dmEnemyLeaves = useCallback((participantId: string, how: 'surrendered' | 'fled') => adjust('dm_enemy_leaves', { participantId, how }), [adjust]);
 
+  /** El máster saca del combate a un personaje o a un NPC */
+  const dmRetreat = useCallback((combatId: string, participantId: string) => adjust('retreat', { combatId, participantId }), [adjust]);
+  const dmSetCountdown = useCallback((combatId: string, event: string, rounds: number) => adjust('dm_set_countdown', { combatId, event, rounds }), [adjust]);
+  const dmClearCountdown = useCallback((combatId: string) => adjust('dm_clear_countdown', { combatId }), [adjust]);
   const dmAddObjective = useCallback(
     (combatId: string, objective: Omit<CombatObjective, 'id' | 'done'>) => adjust('dm_add_objective', { combatId, ...objective }),
     [adjust],
@@ -754,6 +762,7 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
     guard,
     basicAttack,
     attemptObjective,
+    retreat,
     cheer,
     move,
     endTurn,
@@ -764,6 +773,9 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
     dmEnemyLeaves,
     dmMove,
     dmSetTerrain,
+    dmRetreat,
+    dmSetCountdown,
+    dmClearCountdown,
     dmAddObjective,
     dmRemoveObjective,
     forceEndCombat,

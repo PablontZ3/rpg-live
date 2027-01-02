@@ -81,3 +81,40 @@ describe('un solo combate', () => {
     expect(prisma.campaign.update).not.toHaveBeenCalled();
   });
 });
+
+describe('retirarse', () => {
+  function setUp({ pvp = null as unknown, turnIndex = 0, alone = false } = {}) {
+    const participants = [
+      { id: 'p1', characterId: 'ana', character: { name: 'Ana', currentHp: 5 }, initiative: 12 },
+      { id: 'p2', enemyId: 'g', enemy: { currentHp: 5 }, initiative: 8 },
+      ...(alone ? [] : [{ id: 'p3', characterId: 'leo', character: { name: 'Leo', currentHp: 0 }, initiative: 3 }]),
+    ];
+    const update = jest.fn();
+    const remove = jest.fn();
+    const prisma: any = {
+      $transaction: (steps: unknown[]) => Promise.all(steps),
+      combat: { findUnique: async () => ({ id: 'k', status: 'ACTIVE', pvp, round: 2, turnIndex, participants }), update },
+      combatParticipant: { findUniqueOrThrow: async () => ({ combatId: 'k' }), updateMany: jest.fn(), delete: remove },
+      statusEffectInstance: { deleteMany: jest.fn() },
+    };
+    const service = new CombatLifecycleService(prisma, {} as any, {} as any, {} as any);
+    jest.spyOn(service, 'checkAndFinishCombat').mockResolvedValue('defeat');
+    return { service, update, remove };
+  }
+
+  it('deja su puesto al siguiente y mira si el combate acaba', async () => {
+    const { service, update, remove } = setUp();
+    await expect(service.retreat('p1')).resolves.toMatchObject({ message: 'Ana se retira del combate.', abandoned: false, combatEnded: 'defeat' });
+    expect(remove).toHaveBeenCalledWith({ where: { id: 'p1' } });
+    expect(update).toHaveBeenCalledWith({ where: { id: 'k' }, data: { turnIndex: 0, round: 2, turnStarted: false } });
+  });
+
+  it('sin nadie más del grupo, el combate queda sin vencedor', async () => {
+    await expect(setUp({ alone: true }).service.retreat('p1')).resolves.toMatchObject({ abandoned: true, combatEnded: null });
+  });
+
+  it('no vale para los enemigos ni en un duelo', async () => {
+    await expect(setUp().service.retreat('p2')).rejects.toThrow('Solo pueden retirarse');
+    await expect(setUp({ pvp: {} }).service.retreat('p1')).rejects.toThrow('entre jugadores');
+  });
+});

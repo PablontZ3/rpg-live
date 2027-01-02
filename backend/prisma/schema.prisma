@@ -410,6 +410,7 @@ model Combat {
   turnIndex  Int          @default(0) // índice dentro de `participants` ordenados por iniciativa
   turnStarted Boolean     @default(false) // ya se han repuesto sus acciones y aplicado sus estados: si el servidor se para, no se repiten
 
+  countdown  Json? // qué ocurre y al empezar qué ronda (combat.objectives.ts:Countdown); null = sin cuenta atrás
   objectives Json? // lo que hay que conseguir en mitad del combate (combat.objectives.ts:Objective[])
   pvp        Json? // reglas de un combate entre jugadores (combat.pvp.ts:PvpRules); null = contra enemigos
   terrain    Json? // lo que hay en cada casilla: filas como las de content/maps.json, que dicen también lo que mide el mapa (combat.terrain.ts); null = suelo llano de 10×10

@@ -47,6 +47,20 @@ export function objectiveProblem({ stat, difficulty, needed, posX, posY }: Objec
   return null;
 }
 
+export const MAX_COUNTDOWN = 20;
+
+/** Algo que va a ocurrir y cuándo: «el hielo se rompe» al empezar la ronda `round`. Solo avisa; lo que pase lo hace el máster */
+export interface Countdown {
+  event: string;
+  round: number;
+}
+
+export const countdownProblem = (rounds: unknown): string | null => (isBetween(rounds, 1, MAX_COUNTDOWN) ? null : `Las rondas van de 1 a ${MAX_COUNTDOWN}.`);
+
+/** Lo que se cuenta al empezar una ronda, si es la de la cuenta atrás */
+export const countdownNotice = (countdown: Countdown | null, round: number): string | null =>
+  countdown?.round === round ? `Se acaba la cuenta atrás: «${countdown.event}».` : null;
+
 /** Hay que estar encima o al lado */
 export function isWithinReach(objective: Pick<Objective, 'posX' | 'posY'>, who: { posX: number | null; posY: number | null }): boolean {
   if (objective.posX === null || objective.posY === null || who.posX === null || who.posY === null) return true;
