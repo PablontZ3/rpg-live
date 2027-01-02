@@ -178,13 +178,13 @@ export class CharactersController {
   @Post(':id/proficiencies')
   async learnProficiency(@Req() req, @Param('id') id: string, @Body() dto: LearnProficiencyDto) {
     await this.access.assertCharacterOwner(id, req.user.sub);
-    return this.lock.characters([id], () => this.characters.learnProficiency(id, dto.proficiencyId));
+    return this.changingSheet(id, () => this.characters.learnProficiency(id, dto.proficiencyId));
   }
 
   // El propio jugador elige una de las dos habilidades ofrecidas en un tramo
   @Post(':id/choose-skill')
   async chooseSkill(@Req() req, @Param('id') id: string, @Body() dto: ChooseSkillDto) {
     await this.access.assertCharacterOwnerOrMaster(id, req.user.sub);
-    return this.lock.characters([id], () => this.characters.chooseSkill(id, dto.tier, dto.skillId, dto.fromRank));
+    return this.changingSheet(id, () => this.characters.chooseSkill(id, dto.tier, dto.skillId, dto.fromRank));
   }
 }

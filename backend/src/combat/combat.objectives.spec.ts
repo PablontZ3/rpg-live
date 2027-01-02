@@ -36,5 +36,6 @@ describe('cuenta atrás', () => {
     const ice = { event: 'El hielo se rompe', round: 4 };
     expect([3, 4, 5].map((round) => countdownNotice(ice, round))).toEqual([null, 'Se acaba la cuenta atrás: «El hielo se rompe».', null]);
     expect(countdownNotice(null, 4)).toBeNull();
+    expect(countdownNotice({ ...ice, told: true }, 4)).toBeNull();
   });
 });
