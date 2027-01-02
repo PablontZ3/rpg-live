@@ -6515,5 +6515,18 @@
     "description": "Aprieta hasta que cruje la armadura: inmoviliza 1 turno y la debilita 2.",
     "upgradeable": false,
     "maxRank": 1
+  },
+  {
+    "id": "patch_up",
+    "name": "Poner un Parche",
+    "owner": "ship_surgeon",
+    "type": "secondary",
+    "target": "ally",
+    "range": 4,
+    "cost": 0,
+    "effects": [{"type": "heal", "multiplier": 0.7}],
+    "description": "Un apaño rápido para el aliado más malherido.",
+    "upgradeable": false,
+    "maxRank": 1
   }
 ]

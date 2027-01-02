@@ -39,5 +39,7 @@
   {"id": "debt_apprentice", "name": "la aprendiza del cobrador", "kind": "person", "territory": "valtoria", "place": "valseca"},
   {"id": "fermin", "name": "Fermín el Breve", "kind": "person", "territory": "altarriba", "place": "altarriba"},
   {"id": "third_lighthouse", "name": "el tercer faro de Tresfaros", "kind": "thing", "territory": "orveda", "place": "tresfaros"},
-  {"id": "dona_remedios", "name": "doña Remedios, la de las parcelas", "kind": "person", "territory": "orveda", "place": "tresfaros"}
+  {"id": "dona_remedios", "name": "doña Remedios, la de las parcelas", "kind": "person", "territory": "orveda", "place": "tresfaros"},
+  {"id": "neighbor_below", "name": "el Vecino de Abajo", "kind": "person", "territory": "vharos", "place": "cuna_de_ascuas"},
+  {"id": "petronila", "name": "Petronila de Brasa y Brasa", "kind": "person", "territory": "vharos", "place": "cuna_de_ascuas"}
 ]
