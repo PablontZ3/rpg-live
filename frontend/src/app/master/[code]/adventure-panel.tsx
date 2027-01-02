@@ -243,7 +243,8 @@ export function AdventurePanel({ campaignId, saved, position, characters, member
 
       {original && <p className="text-sm text-parchment-500">Viene después de «{original.name}»: {before?.text ?? deedOf(original)?.text}{isOwnPast && ' Lo hicisteis vosotros: donde el texto dice «alguien», díselo a ellos.'}</p>}
 
-      {adventure.at && <AdventurePlace campaignId={campaignId} at={adventure.at} position={position} canMove={canFight} token={token} onChanged={onChanged} />}
+      {/* Con cada escena, una nueva: si no, seguiría el aviso de haberlos colocado */}
+      {adventure.at && <AdventurePlace key={index} campaignId={campaignId} at={adventure.at} position={position} canMove={canFight} token={token} onChanged={onChanged} />}
 
       {notice}
       {saveError && <p role="alert" className="text-sm text-ember-400">{saveError}</p>}

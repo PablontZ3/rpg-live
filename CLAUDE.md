@@ -344,7 +344,7 @@ Cada personaje tiene un árbol de habilidades que desbloquea por niveles, con si
 `User.role` enum (`PLAYER` | `MASTER`) todavía existe por compatibilidad con datos existentes, pero ahora funciona como una **capacidad auto-otorgada**:
 
 - **Registro**: Todos los nuevos usuarios se crean como `PLAYER` (sin elegir rol al registrarse)
-- **Auto-upgrade**: Al crear su primera campaña, el usuario se promociona automáticamente a `MASTER` (`campaigns.service.ts:create`) y la respuesta trae `newToken`, porque el rol va en el JWT
+- **Auto-upgrade**: Al crear su primera campaña, el usuario se promociona automáticamente a `MASTER` (`campaigns.service.ts:create`) y la respuesta trae `newToken`. Los demás dispositivos siguen con el token antiguo, así que `JwtStrategy` toma el rol de la base, no del JWT
 - **Permisos**: `role === 'MASTER'` (`DmGuard`) solo significa "dirige alguna campaña". Toda acción sobre una campaña, personaje o combate, por REST o por socket, debe comprobar además con `AccessService` (`backend/src/access/access.service.ts`) que es la suya
 - **Datos de campaña**: lo que sale del servidor pasa por `withoutPassword` (`campaigns/campaign.view.ts`); nunca devuelvas el `passwordHash`. A los jugadores no les llegan los enemigos ya colocados, que son sorpresa, ni las notas de los NPC (`findForUser`)
 

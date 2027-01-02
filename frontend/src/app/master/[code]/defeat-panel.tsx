@@ -80,7 +80,8 @@ function Choice({ defeat, onMap, catalog, busy, onChoose, children }: DefeatPane
       <div className="flex flex-wrap gap-x-4 gap-y-2 text-parchment-500">
         <label className="flex items-center gap-2">Pasan
           <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Días que pasan" className={field}>
-            {DAYS.map((d) => <option key={d} value={d}>{d === 0 ? 'solo unas horas' : d === 1 ? '1 día' : `${d} días`}</option>)}
+            {/* Los de la salida elegida, aunque no estén en la lista: si no, el desplegable enseñaría otros */}
+            {[...new Set([...DAYS, picked.days])].sort((a, b) => a - b).map((d) => <option key={d} value={d}>{d === 0 ? 'solo unas horas' : d === 1 ? '1 día' : `${d} días`}</option>)}
           </select>
         </label>
         <label className="flex items-center gap-2">Pierden

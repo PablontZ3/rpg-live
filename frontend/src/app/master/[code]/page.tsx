@@ -416,6 +416,7 @@ export default function MasterPage({ params }: { params: { code: string } }) {
       {!finished && (
         <LootPanel
           defeatId={campaign.defeat?.defeatId}
+          changedAt={campaignChangedAt}
           campaignId={campaign.id}
           characters={members.filter((m: any) => m.character).map((m: any) => ({ id: m.character.id, name: m.character.name, here: isHere(m.userId) }))}
           itemTemplates={itemTemplates}

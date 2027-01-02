@@ -27,16 +27,17 @@ interface LootPanelProps {
   token: string;
   defeatId?: string | null; // al contar una derrota pueden haber perdido oro
   combatId?: string; // al acabar uno puede haber botín nuevo
+  changedAt?: number; // el máster ha podido repartirlo desde otra ventana
   onChanged: () => void;
 }
 
 type Rest = 'short' | 'long';
 
 /** Botín de cada victoria, hasta que el máster lo reparte. Lo que suelta cada enemigo está en backend/content/loot.json */
-export function LootPanel({ campaignId, characters, itemTemplates, token, combatId, defeatId, onChanged }: LootPanelProps) {
+export function LootPanel({ campaignId, characters, itemTemplates, token, combatId, defeatId, changedAt, onChanged }: LootPanelProps) {
   const [pending, setPending] = useState<PendingLoot[]>([]);
   const load = useCallback(() => { api.getLoot(campaignId, token).then((l: any) => setPending(l)).catch(() => {}); }, [campaignId, token]);
-  useEffect(load, [load, combatId, defeatId]);
+  useEffect(load, [load, combatId, defeatId, changedAt]);
   const [rest, setRest] = useState<Rest | ''>(''); // se recuerda para la próxima victoria
   const { run, busy, notice, dismiss } = useAction(() => { load(); onChanged(); });
   useEffect(() => { if (combatId) dismiss(); }, [combatId]); // en el botín siguiente, el reparto anterior parecería el suyo

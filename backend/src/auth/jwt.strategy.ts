@@ -19,9 +19,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // para los sockets, nunca para la API.
     if (!payload.sub) throw new UnauthorizedException('Token sin usuario.');
     // Un token sigue siendo válido aunque su cuenta ya no exista (se borró la base): hay que volver a entrar
-    const user = await this.prisma.user.findUnique({ where: { id: payload.sub }, select: { id: true } });
+    const user = await this.prisma.user.findUnique({ where: { id: payload.sub }, select: { role: true } });
     if (!user) throw new UnauthorizedException('Tu cuenta ya no existe. Entra otra vez.');
     // Lo que se devuelve aquí queda disponible como `req.user`
-    return payload;
+    // El papel es el de la base y no el del token: quien crea su primera campaña en un dispositivo sigue entrado como jugador en los demás
+    return { ...payload, role: user.role };
   }
 }
