@@ -250,5 +250,14 @@
   { "id": "white_whale", "enemyId": "white_whale", "items": [
     { "itemId": "beast_fang", "chance": 0.8, "quantity": 4 },
     { "itemId": "greater_health_potion", "chance": 0.25 }
+  ] },
+  { "id": "old_crocodile", "enemyId": "old_crocodile", "items": [
+    { "itemId": "beast_fang", "chance": 0.7, "quantity": 2 },
+    { "itemId": "leather_armor", "chance": 0.1 }
+  ] },
+  { "id": "swamp_witch", "enemyId": "swamp_witch", "items": [
+    { "itemId": "poison_vial", "chance": 0.4 },
+    { "itemId": "antidote", "chance": 0.3 },
+    { "itemId": "greater_mana_potion", "chance": 0.15 }
   ] }
 ]

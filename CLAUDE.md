@@ -40,16 +40,16 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `customization.json` | 145 | 77 retratos, 13 colores, 25 títulos, solo narrativos, y 30 rasgos, que dan ventaja o desventaja en las tiradas |
 | `origins.json` | 31 | De dónde viene un personaje: los 27 territorios del mapa y cuatro que no salen en él. Solo historia |
 | `faiths.json` | 24 | En qué cree. Solo historia |
-| `icons.json` | 149 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
-| `enemies.json` | 148 | 139 enemigos en 10 categorías (Humanoides, Humanos, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
+| `icons.json` | 167 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
+| `enemies.json` | 166 | 157 enemigos en 10 categorías (Humanoides, Humanos, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
 | `items.json` | 291 | 102 armas (con 17 escudos y otros objetos de mano secundaria), 50 armaduras (con 21 yelmos), 62 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros |
-| `skills.json` | 309 | 205 de las clases (166 mejorables y 39 únicas) y 104 solo de enemigos |
+| `skills.json` | 316 | 205 de las clases (166 mejorables y 39 únicas) y 111 solo de enemigos |
 | `status_effects.json` | 43 | Estados alterados |
 | `shops.json` | 8 | Tiendas que abre el máster |
 | `markets.json` | 27 | Qué se vende más barato y qué no se vende en cada territorio |
 | `sites.json` | 419 | Los sitios de dentro de las ciudades y los pueblos: posadas, templos, tiendas… |
 | `recipes.json` | 69 | Recetas de fabricación |
-| `loot.json` | 53 | Botín: 10 categorías y 43 enemigos con ficha propia |
+| `loot.json` | 55 | Botín: 10 categorías y 45 enemigos con ficha propia |
 | `adventures.json` | 22 | Aventuras preparadas para el máster, de seis escenas cada una: once originales (ocho que se encadenan y tres sueltas) y una continuación de cada una |
 | `companions.json` | 3 | Compañeros para los grupos de uno o dos en las aventuras |
 | `voices.json` | 10 | Voces con las que se lee a los NPC y a los enemigos |
