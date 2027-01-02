@@ -110,7 +110,7 @@ export class PositionService {
       const rested = !slept || slept.rested === 0 ? '' : ' Duermen por el camino, y están descansados.';
       const message = `El grupo viaja ${journeyText(journey, spent / journey.days, onFoot)} y ${arrives && position.placeId ? `llega a ${position.text}` : `se detiene ${position.placeId ? 'en ' : ''}${position.text}`}.${left?.daysLeft ? ` ${stillLeft(left, world.placeAt(target)?.name)}` : ''}${rested}`;
       const [told] = await this.prisma.$transaction([
-        this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: message } }),
+        this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: message, automatic: true } }),
         this.prisma.campaign.update({ where: { id: campaignId }, data: { ...storedPosition(at), openShopId: null, journey: asJson(left) } }),
         ...this.time.pass(campaignId, journeyDays(journey, spent / journey.days)),
       ]);

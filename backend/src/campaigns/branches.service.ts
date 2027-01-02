@@ -145,7 +145,7 @@ export class BranchesService {
       // En el mundo original no se avisa: les llega como noticia, y pueden ser muchas partidas
       for (const c of campaigns.filter((c) => c.branchId !== MAIN_BRANCH && c.id !== actorId && c.status !== 'FINISHED')) {
         const text = `Vuestra rama del mundo se ha unido a otra: ya no chocan por ${subject}. Lo que pasó en la otra también ha pasado en la vuestra. Míralo en «Mundo» antes de seguir.`;
-        notices.push({ code: c.code, event: await tx.gameEvent.create({ data: { campaignId: c.id, type: 'SYSTEM', text, recipientIds: [c.masterId] } }) });
+        notices.push({ code: c.code, event: await tx.gameEvent.create({ data: { campaignId: c.id, type: 'SYSTEM', text, automatic: true, recipientIds: [c.masterId] } }) });
       }
       if (from === fresh) await tx.branch.delete({ where: { id: from } });
       else await tx.branch.update({ where: { id: from }, data: { mergedIntoId: into, mergedAt: new Date() } });

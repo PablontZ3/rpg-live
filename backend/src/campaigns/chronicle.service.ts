@@ -140,7 +140,7 @@ export class ChronicleService {
         const merges = shared ? await this.branches.settle(tx, campaignId, isSplit ? branch : undefined) : [];
         const isBranched = isSplit && !merges.some((m) => m.from === branch);
         const split = isBranched ? ` En ese momento el mundo se parte en dos. En la otra rama, lo que se cuenta es ${clash.said}. Esta es la vuestra.` : '';
-        const event = await tx.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: `Vuestra hazaña entra en la crónica de ${world.data.name}. ${text}${split}` } });
+        const event = await tx.gameEvent.create({ data: { campaignId, type: 'NARRATION', text: `Vuestra hazaña entra en la crónica de ${world.data.name}. ${text}${split}`, automatic: true } });
         return { deed, event, merges, isBranched };
       }, { timeout: 20_000 });
       this.announce(code, event);

@@ -537,6 +537,7 @@ model GameEvent {
   options    Json? // ["Abrir", "Escuchar", "Forzar", "Ignorar"]
   resolution String? // decidido por el máster
   cancelled  Boolean @default(false) // una decisión que el máster ha retirado sin elegir nada
+  automatic  Boolean @default(false) // lo ha escrito el juego, no el máster: un descanso, un premio, un viaje…
   votes      Json? // qué opción prefiere cada jugador: { userId: opción }. Solo orienta al máster
   recipientIds String[] @default([]) // a qué jugadores va, con el grupo separado; vacío = a todos
   createdAt  DateTime      @default(now())

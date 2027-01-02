@@ -80,7 +80,8 @@ export function CheckPanel({ checks, characters, members, rivals, error, onClear
       </form>
       <ErrorNotice message={error} onClose={onClearError} />
       {[...checks].reverse().map((c) => {
-        const waiting = c.isOpen ? characters.filter((p) => c.characterIds.includes(p.id) && !c.rolls.some((r) => r.characterId === p.id)) : [];
+        const waiting = characters.filter((p) => c.characterIds.includes(p.id) && !c.rolls.some((r) => r.characterId === p.id));
+        const unrolled = !c.isOpen && c.rolls.length === 0;
         const seenBy = recipientNames(c.recipientIds, members);
         return (
           <section key={c.id} aria-label={`Tirada: ${c.label}`} className="border-t border-stone-700 pt-3 space-y-1">
@@ -90,7 +91,8 @@ export function CheckPanel({ checks, characters, members, rivals, error, onClear
             </div>
             {seenBy && <p className="text-xs text-parchment-700">Solo la ve {seenBy}</p>}
             <CheckResults check={c} />
-            {waiting.length > 0 && <p className="text-xs text-parchment-700">Faltan: {waiting.map((p) => p.name).join(', ')}</p>}
+            {unrolled && <p className="text-xs text-parchment-700">Cerrada sin tirar</p>}
+            {!unrolled && waiting.length > 0 && <p className="text-xs text-parchment-700">{c.isOpen ? 'Faltan' : 'Sin tirar'}: {waiting.map((p) => p.name).join(', ')}</p>}
           </section>
         );
       })}

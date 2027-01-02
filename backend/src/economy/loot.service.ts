@@ -54,7 +54,7 @@ export class LootService {
     const text = shares.length > 0
       ? `${isLost ? 'El grupo recupera lo que le quitaron' : 'Reparto del botín'}. ${shares.map((s) => `${names.get(s.characterId)}: ${describeSpoils(s, itemName)}`).join('. ')}.`
       : isLost ? 'El grupo da por perdido lo que le quitaron.' : 'El grupo deja el botín donde estaba.';
-    const event = await this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text } });
+    const event = await this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text, automatic: true } });
     this.eventEmitter.emit('narrative.raised', { campaignCode: campaign.code, event });
     this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: campaign.code });
     return { message: text };
