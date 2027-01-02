@@ -99,7 +99,7 @@ export class EncountersService {
     const habitat = dto.zone && dto.place ? habitatOf(this.content.findById('zones', dto.zone).id, this.content.findById('places', dto.place)) : null;
     const all: any[] = this.content.findAll('enemies');
     const wanted = (e: any) => (!dto.category || e.category === dto.category) && (!dto.categories?.length || dto.categories.includes(e.category));
-    const local = (e: any) => !habitat || e.habitats?.includes(habitat);
+    const local = (e: any) => (dto.among ? dto.among.includes(e.id) : !habitat || e.habitats?.includes(habitat));
     const levels = members.map((m) => m.character!.level);
     const [life, whole] = [members.reduce((sum, m) => sum + m.character!.currentHp, 0), members.reduce((sum, m) => sum + this.characters.maxVitals(m.character!).hp, 0)];
     const leader = dto.leaderId ? this.content.findById('enemies', dto.leaderId) : undefined;

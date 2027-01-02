@@ -24,6 +24,8 @@ export interface TravelEvent {
   fight?: Difficulty;
   /** De qué categorías de enemies.json, si el texto lo da a entender */
   foes?: string[];
+  /** O solo de estos, por id: lo que sale de debajo del mar. Se usa en lugar de `foes` */
+  enemies?: string[];
   /** Dónde se pelea si no es donde dice el mapa del mundo: ids de places.json y zones.json */
   site?: { place: string; zone?: string };
 }
@@ -81,14 +83,15 @@ export function pickEvent(events: TravelEvent[], by: Means, zone: string, seen: 
 }
 
 /** Errores típicos al editar travel_events.json a mano */
-export function travelProblems(events: TravelEvent[], zoneIds: string[], categories: string[], placeIds: string[]): string[] {
+export function travelProblems(events: TravelEvent[], zoneIds: string[], categories: string[], placeIds: string[], enemyIds: string[]): string[] {
   return [
-    ...events.flatMap(({ id, name, text, by, zones, check, fight, foes, site }) => [
+    ...events.flatMap(({ id, name, text, by, zones, check, fight, foes, enemies, site }) => [
       ...(name && text ? [] : ['necesita `name` y `text`']),
       ...((by ?? []).filter((b) => !MEANS.includes(b)).map((b) => `\`by\` no puede ser "${b}": ${MEANS.join(', ')}`)),
       ...((zones ?? []).filter((z) => !zoneIds.includes(z)).map((z) => `no existe la zona "${z}"`)),
       ...(fight && !DIFFICULTIES.includes(fight) ? [`\`fight\` tiene que ser ${DIFFICULTIES.join(', ')}`] : []),
       ...((foes ?? []).filter((c) => !categories.includes(c)).map((c) => `no hay enemigos de la categoría "${c}"`)),
+      ...((enemies ?? []).filter((e) => !enemyIds.includes(e)).map((e) => `no existe el enemigo "${e}"`)),
       ...(site && !placeIds.includes(site.place) ? [`no existe el sitio "${site.place}"`] : []),
       ...(site?.zone && !zoneIds.includes(site.zone) ? [`no existe la zona "${site.zone}"`] : []),
       ...(check && !(check.label && STATS.includes(check.stat) && check.difficulty >= 1 && check.difficulty <= 30 && check.success && check.failure) ? ['a `check` le falta algo: `label`, `stat`, `difficulty`, `success` y `failure`'] : []),

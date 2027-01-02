@@ -135,7 +135,7 @@ Una duración de N son N turnos de quien lo lleva. Repetir un estado renueva su 
 | `icon` | Su dibujo en el mapa y en las listas: un id de [`icons.json`](#iconos-iconsjson). Si falta, sale una calavera |
 | `category` | Sección del catálogo del máster. Una nueva aparece sola |
 | `level` | Nivel del grupo para el que está pensado. Lo ve el máster |
-| `habitats` | Dónde vive: ids de `zones.json` y los `habitat` de `places.json` (`street`, `dungeon`, `underground`). De ahí salen «Los de por aquí» y las peleas de los viajes. Obligatorio, menos en las invocaciones |
+| `habitats` | Dónde vive: ids de `zones.json` y los `habitat` de `places.json` (`street`, `dungeon`, `underground`, `sea`). De ahí salen «Los de por aquí» y las peleas de los viajes. Obligatorio, menos en las invocaciones |
 | `hp` | Vida |
 | `damage` | Su golpe máximo: con 12 tira 2d6, también en sus hechizos y sus curas. Mejor par: con 13 también tira 2d6 |
 | `defense` | Su protección. Los 5 primeros puntos cuentan enteros y, del resto, uno de cada 4 |
@@ -386,6 +386,7 @@ Lo que puede salirle al grupo por el camino. En cada viaje se evita repetir, y s
 | `fight` | Opcional. Dificultad del combate (`easy`, `balanced` o `hard`), con enemigos de ese lugar |
 | `site` | Opcional. Dónde se pelea, si no es donde dice el mapa del mundo: `place`, un id de `places.json` (`{ "place": "deck" }`), y, si hace falta, `zone`, uno de `zones.json` |
 | `foes` | Opcional. De qué categorías de `enemies.json`, si el texto lo da a entender. Si ahí no hay de esas para el nivel del grupo, vienen de otro sitio |
+| `enemies` | Opcional. O solo de estos, por su id en `enemies.json`, en lugar de `foes`: lo que sube del fondo del mar. Pon de todos los niveles, de 1 a 20; lo comprueba `npm test` |
 
 ## Salidas tras una derrota (`defeats.json`)
 
@@ -412,6 +413,7 @@ El máster elige una zona y un sitio, y sale un mapa al azar; si el grupo está 
 | `width`, `height` | Casillas que mide, de 6 a 16 |
 | `zoneShare` | De 0 (dentro no se nota la zona) a 1 |
 | `habitat` | Qué enemigos hay ahí, sea cual sea la zona. Si falta, los de la zona |
+| `habitatName` | Opcional. Cómo se llama ese `habitat` en la guía, si no es como el sitio: «Mar» para la cubierta de un barco |
 
 | Campo de cada `features` | Qué hace |
 | --- | --- |

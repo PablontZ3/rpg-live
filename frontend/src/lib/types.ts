@@ -137,6 +137,7 @@ export interface TravelEvent {
   check?: { label: string; stat: string; proficiency?: string; difficulty: number; success: string; failure: string };
   fight?: string; // dificultad del combate
   foes?: string[]; // de qué categorías, si se sabe
+  enemies?: string[]; // o solo de estos
   site?: { place: string; zone?: string }; // dónde ocurre, si no es donde dice el mapa del mundo
 }
 

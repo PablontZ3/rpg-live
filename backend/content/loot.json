@@ -238,5 +238,17 @@
   { "id": "frost_giant", "enemyId": "frost_giant", "items": [
     { "itemId": "blue_glass", "chance": 0.5, "quantity": 2 },
     { "itemId": "greater_health_potion", "chance": 0.25 }
+  ] },
+  { "id": "giant_squid", "enemyId": "giant_squid", "items": [
+    { "itemId": "beast_fang", "chance": 0.5, "quantity": 2 },
+    { "itemId": "poison_vial", "chance": 0.3 }
+  ] },
+  { "id": "sea_serpent", "enemyId": "sea_serpent", "items": [
+    { "itemId": "dragon_scale", "chance": 0.3 },
+    { "itemId": "dragon_tooth", "chance": 0.3 }
+  ] },
+  { "id": "white_whale", "enemyId": "white_whale", "items": [
+    { "itemId": "beast_fang", "chance": 0.8, "quantity": 4 },
+    { "itemId": "greater_health_potion", "chance": 0.25 }
   ] }
 ]

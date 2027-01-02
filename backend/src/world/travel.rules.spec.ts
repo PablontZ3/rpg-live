@@ -8,8 +8,8 @@ const events = read('travel_events');
 
 describe('lo que pasa por el camino', () => {
   it('los JSON no tienen errores, y en cualquier zona puede pasar algo', () => {
-    expect(travelProblems(events, read('zones').map((z: any) => z.id), read('enemies').map((e: any) => e.category), read('places').map((p: any) => p.id))).toEqual([]);
-    expect(travelProblems([{ id: 'x', name: 'x', text: '', by: ['air' as any], zones: ['luna'], fight: 'imposible' as any, foes: ['Nadie'], site: { place: 'nube', zone: 'luna' } }], [], [], [])).toHaveLength(7);
+    expect(travelProblems(events, read('zones').map((z: any) => z.id), read('enemies').map((e: any) => e.category), read('places').map((p: any) => p.id), read('enemies').map((e: any) => e.id))).toEqual([]);
+    expect(travelProblems([{ id: 'x', name: 'x', text: '', by: ['air' as any], zones: ['luna'], fight: 'imposible' as any, foes: ['Nadie'], enemies: ['nadie'], site: { place: 'nube', zone: 'luna' } }], [], [], [], [])).toHaveLength(8);
     expect(calendarProblems(read('calendar'))).toEqual([]);
   });
 

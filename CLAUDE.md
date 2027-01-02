@@ -38,16 +38,16 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `customization.json` | 145 | 77 retratos, 13 colores, 25 títulos, solo narrativos, y 30 rasgos, que dan ventaja o desventaja en las tiradas |
 | `origins.json` | 31 | De dónde viene un personaje: los 27 territorios del mapa y cuatro que no salen en él. Solo historia |
 | `faiths.json` | 24 | En qué cree. Solo historia |
-| `icons.json` | 137 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
-| `enemies.json` | 136 | 127 enemigos en 10 categorías (Humanoides, Humanos, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
+| `icons.json` | 149 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
+| `enemies.json` | 148 | 139 enemigos en 10 categorías (Humanoides, Humanos, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
 | `items.json` | 290 | 102 armas (con 17 escudos y otros objetos de mano secundaria), 50 armaduras (con 21 yelmos), 61 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros |
-| `skills.json` | 303 | 205 de las clases (166 mejorables y 39 únicas) y 98 solo de enemigos |
+| `skills.json` | 309 | 205 de las clases (166 mejorables y 39 únicas) y 104 solo de enemigos |
 | `status_effects.json` | 43 | Estados alterados |
 | `shops.json` | 8 | Tiendas que abre el máster |
 | `markets.json` | 27 | Qué se vende más barato y qué no se vende en cada territorio |
 | `sites.json` | 419 | Los sitios de dentro de las ciudades y los pueblos: posadas, templos, tiendas… |
 | `recipes.json` | 69 | Recetas de fabricación |
-| `loot.json` | 50 | Botín: 10 categorías y 40 enemigos con ficha propia |
+| `loot.json` | 53 | Botín: 10 categorías y 43 enemigos con ficha propia |
 | `adventures.json` | 20 | Aventuras preparadas para el máster, de seis escenas cada una: diez originales (ocho que se encadenan y dos sueltas) y una continuación de cada una |
 | `companions.json` | 3 | Compañeros para los grupos de uno o dos en las aventuras |
 | `voices.json` | 10 | Voces con las que se lee a los NPC y a los enemigos |
@@ -183,7 +183,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `Campaign.worldX`, `worldY` y `worldZ` (`null` = sin colocar) solo los cambia `campaigns/position.service.ts`: colocar, viajar o quitar del mapa, solo el máster, nunca en combate ni con la campaña terminada. Viajar se narra y cierra la tienda abierta; colocar, no, salvo que la tienda sea de la ciudad que dejan. Es una sola posición para todo el grupo, también con dos escenas. A la web le llega como `campaign.position`, ya con su texto
 - **Viajar gasta días** (`Campaign.days`), justo los que se cuentan (`journeyDays`), y, si el máster lo marca, descansan (`rests`) y puede salirles algo al paso (`encounters`). Qué día y qué suceso lo deciden las reglas puras de `world/travel.rules.ts`; el grupo se para ahí, y lo que falta queda en `Campaign.journey`, que solo recibe el máster. Paran `MAX_INCIDENTS` veces como mucho por viaje. Colocar al grupo en otro punto lo borra; cambiar de altura, no. En pantalla, `journey-box.tsx`
 - **El calendario** (`calendar.json`, `world/calendar.rules.ts`): los días pasan solo por `TimeService.pass` (viajes y descansos largos, que duran los días que elija el máster), que además los apunta en `DayPassed` con su momento de verdad, porque de ahí salen las noticias. A la web le llega ya escrito, como `campaign.date`
-- **El mapa de pelea de cada punto** (`GET /campaigns/:id/battlefield`): el del último combate que hubo ahí (`Combat.worldX…`, `mapZone`, `mapPlace`, `terrain`) o, si no hubo, uno generado que en ese punto sale siempre igual. Con un suceso del viaje sin resolver, el del `site` de ese suceso (`travel_events.json`). `EncounterModal` lo pone de entrada; el de la escena de una aventura va por delante
+- **El mapa de pelea de cada punto** (`GET /campaigns/:id/battlefield`): el del último combate que hubo ahí (`Combat.worldX…`, `mapZone`, `mapPlace`, `terrain`) o, si no hubo, uno generado que en ese punto sale siempre igual. Con un suceso del viaje sin resolver, el del `site` de ese suceso (`travel_events.json`). Un suceso con `enemies` solo saca a esos (`among` en `/encounters/propose`): bajo el hielo no hay osos. `EncounterModal` lo pone de entrada; el de la escena de una aventura va por delante
 - `at`, en las aventuras, es dónde pasan: `AdventurePlace` ofrece llevar allí al grupo
 - En pantalla, `WorldMap` (compartido; se mueve y se amplía, y enseña más nombres cuanto más cerca), `master/[code]/world-panel.tsx` (con `place-form.tsx`) y la pestaña Mundo del jugador, que no sale en combate
 
@@ -214,7 +214,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `SavedEncounter` es del máster, no de la campaña: guarda `enemyId` y, solo si se lo puso él, el nombre (`campaigns/encounters.service.ts`, `/encounters`). Al colocarlo salen con toda la vida y marcados para el combate
 - A un enemigo que está luchando no se le cambia el nombre ni se le quita; "Quitar todos" lo respeta
 - Los números de los repetidos (Goblin 2), también entre las invocaciones, salen de `campaigns/enemy-names.ts`; los vencidos en combates ya acabados no cuentan (`ON_STAGE`). En pantalla, `encounter-enemies.tsx`
-- **Dificultad según el grupo** (`campaigns/encounter.rules.ts`): compara lo que suma el `xpReward` de los enemigos con `jugadores × 100 × (2 × nivel − 1) ÷ 6` (el doble a nivel 1), por `0,6 + 0,4 × parte de vida que les queda` (`healthFactor`, medido con el simulador). `/encounters/propose` busca enemigos de una categoría para esa cuenta, mezclando hasta cuatro tipos y dos curanderos (`behavior: "support"`) y sin enemigos por debajo de la mitad del nivel del grupo si hay tres tipos a su altura, sin colocarlos, y `/encounters/place` los coloca. Con `zone` y `place` solo salen los que viven ahí (`habitats` en `enemies.json`, `encounter.rules.ts:habitatOf`): es lo que propone de entrada, «Los de por aquí», si se sabe dónde pelean. `frontend/src/lib/encounters.ts` replica la estimación: si cambia uno, cambia el otro. En pantalla, `encounter-proposal.tsx`
+- **Dificultad según el grupo** (`campaigns/encounter.rules.ts`): compara lo que suma el `xpReward` de los enemigos con `jugadores × 100 × (2 × nivel − 1) ÷ 6` (el doble a nivel 1), por `0,6 + 0,4 × parte de vida que les queda` (`healthFactor`, medido con el simulador). `/encounters/propose` busca enemigos de una categoría para esa cuenta, mezclando hasta cuatro tipos y dos curanderos (`behavior: "support"`) y sin enemigos por debajo de la mitad del nivel del grupo si hay tres tipos a su altura, sin colocarlos, y `/encounters/place` los coloca. Con `zone` y `place` solo salen los que viven ahí (`habitats` en `enemies.json`, `encounter.rules.ts:habitatOf`; en la cubierta de un barco, los de `sea`): es lo que propone de entrada, «Los de por aquí», si se sabe dónde pelean. `frontend/src/lib/encounters.ts` replica la estimación: si cambia uno, cambia el otro. En pantalla, `encounter-proposal.tsx`
 
 ## Aventuras preparadas
 

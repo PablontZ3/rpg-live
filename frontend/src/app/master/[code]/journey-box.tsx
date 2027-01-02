@@ -46,10 +46,10 @@ export function OpenJourneyBox({ campaignId, journey, position, characters, even
   const edgeOf = (c: Character) => edgeOn(sourcesOf(c), check?.proficiency);
   const rollers = check ? usualRollers({ ...check }, characters, (c) => edgeOf(c).edge) : [];
 
-  const prepare = ({ fight, foes }: TravelEvent) => run(async () => {
+  const prepare = ({ fight, foes, enemies }: TravelEvent) => run(async () => {
     if (standing.length === 0) throw new Error('No hay ningún personaje en pie para luchar.');
     for (const id of placed) await api.removeEnemy(campaignId, id, token).catch(() => {}); // al repetirlo sobran los de antes, si siguen ahí
-    const { enemyIds }: any = await api.proposeEncounter({ campaignId, characterIds: standing.map((c) => c.id), difficulty: fight!, categories: foes, zone: event?.site?.zone ?? position.zone, place: event?.site?.place ?? position.site }, token);
+    const { enemyIds }: any = await api.proposeEncounter({ campaignId, characterIds: standing.map((c) => c.id), difficulty: fight!, categories: enemies ? undefined : foes, among: enemies, zone: event?.site?.zone ?? position.zone, place: event?.site?.place ?? position.site }, token);
     const { enemyInstanceIds }: any = await api.placeEnemies(campaignId, enemyIds, token);
     setPlaced(enemyInstanceIds);
     onEnemiesPlaced(enemyInstanceIds);

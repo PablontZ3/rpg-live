@@ -59,6 +59,14 @@ export class ProposeEncounterDto {
   @IsString({ each: true })
   categories?: string[];
 
+  /** O solo de estos del catálogo, elegidos por nivel y categoría como los demás: lo que sale de debajo del mar */
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_ENCOUNTER_ENEMIES)
+  @IsString({ each: true })
+  among?: string[];
+
   /** Solo los que viven en esa zona y ese sitio. Van juntos */
   @IsOptional()
   @IsString()

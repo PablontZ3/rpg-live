@@ -40,6 +40,8 @@ export interface Place extends Zone, MapSize {
   zoneShare: number;
   /** Qué enemigos hay aquí (`habitats` en enemies.json). Sin él, los de la zona */
   habitat?: string;
+  /** Cómo se llama ese `habitat` en la guía, si no es como el sitio */
+  habitatName?: string;
 }
 
 /** Lo que tiene que quedar libre: si no, no caben los combatientes */
