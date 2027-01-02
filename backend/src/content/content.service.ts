@@ -168,7 +168,7 @@ export class ContentService implements OnModuleInit {
     for (const problem of [...terrainKindProblems(this.findAll('terrain')), ...mapProblems(this.findAll('maps'), this.findAll('terrain')), ...mapgenProblems(this.findAll('zones'), this.findAll('places'), this.findAll('terrain')), ...worldProblems(this.findAll('world'), this.findAll('zones').map((z) => z.id))]) this.logger.warn(problem);
     for (const problem of chronicleProblems({ worlds: this.findAll('world'), figures: this.findAll('figures'), outcomes: this.findAll('outcomes') }, this.findAll('adventures'))) this.logger.warn(problem);
     for (const problem of [...calendarProblems(this.findAll('calendar')), ...travelProblems(this.findAll('travel_events'), this.findAll('zones').map((z) => z.id), this.findAll('enemies').map((e) => e.category), this.findAll('places').map((p) => p.id), this.findAll('enemies').map((e) => e.id))]) this.logger.warn(problem);
-    for (const problem of defeatProblems(this.findAll('defeats'), this.findAll('enemies').map((e) => e.category))) this.logger.warn(problem);
+    for (const problem of defeatProblems(this.findAll('defeats'), this.findAll('enemies').map((e) => e.category), this.findAll('zones').map((z) => z.id), this.findAll('places').map((p) => p.id))) this.logger.warn(problem);
     for (const type of ['maps', 'zones', 'places'] as const) {
       for (const { id, floor } of this.findAll(type)) if (floor && !this.indexes.floors.has(floor)) this.logger.warn(`${FILES[type]}, "${id}": no existe el suelo "${floor}"`);
     }

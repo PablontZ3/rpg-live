@@ -42,7 +42,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `faiths.json` | 24 | En qué cree. Solo historia |
 | `icons.json` | 149 | Dibujo de cada enemigo e invocación (campo `icon`), y el de por defecto |
 | `enemies.json` | 148 | 139 enemigos en 10 categorías (Humanoides, Humanos, Bestias, No-muertos, Demonios, Elementales, Dragones, Aberraciones, Plantas, Constructos) y 9 criaturas que invocan los jugadores (categoría Invocaciones) |
-| `items.json` | 290 | 102 armas (con 17 escudos y otros objetos de mano secundaria), 50 armaduras (con 21 yelmos), 61 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros |
+| `items.json` | 291 | 102 armas (con 17 escudos y otros objetos de mano secundaria), 50 armaduras (con 21 yelmos), 62 accesorios, 34 consumibles, 21 materiales, 12 objetos de misión y 10 tesoros |
 | `skills.json` | 309 | 205 de las clases (166 mejorables y 39 únicas) y 104 solo de enemigos |
 | `status_effects.json` | 43 | Estados alterados |
 | `shops.json` | 8 | Tiendas que abre el máster |
@@ -50,7 +50,7 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `sites.json` | 419 | Los sitios de dentro de las ciudades y los pueblos: posadas, templos, tiendas… |
 | `recipes.json` | 69 | Recetas de fabricación |
 | `loot.json` | 53 | Botín: 10 categorías y 43 enemigos con ficha propia |
-| `adventures.json` | 20 | Aventuras preparadas para el máster, de seis escenas cada una: diez originales (ocho que se encadenan y dos sueltas) y una continuación de cada una |
+| `adventures.json` | 22 | Aventuras preparadas para el máster, de seis escenas cada una: once originales (ocho que se encadenan y tres sueltas) y una continuación de cada una |
 | `companions.json` | 3 | Compañeros para los grupos de uno o dos en las aventuras |
 | `voices.json` | 10 | Voces con las que se lee a los NPC y a los enemigos |
 | `terrain.json` | 6 | Lo que puede haber en una casilla del mapa: muro, roca, árbol, mueble, agua y lava |
@@ -60,9 +60,9 @@ Todo lo "de diseño" (razas, clases, enemigos, objetos, habilidades, estados alt
 | `places.json` | 8 | Tipos de sitio para generar mapas: casa, calle, puente, cubierta de un barco… |
 | `world.json` | 1 | El mundo, Velmara: 27 territorios, 176 lugares (110 son pueblos, aldeas, posadas, torres y ruinas), 91 rutas y de quién es cada casilla. Es generado: no se edita a mano |
 | `calendar.json` | 1 | El calendario: en qué año empiezan las campañas y las estaciones |
-| `travel_events.json` | 42 | Lo que puede salirle al paso al grupo en un viaje, 15 con pelea |
-| `defeats.json` | 10 | Qué le pasa al grupo tras perder un combate: tres valen siempre y siete, según el enemigo |
-| `figures.json` | 39 | Personajes y grupos conocidos a los que les pueden pasar cosas en la crónica |
+| `travel_events.json` | 50 | Lo que puede salirle al paso al grupo en un viaje, 19 con pelea |
+| `defeats.json` | 12 | Qué le pasa al grupo tras perder un combate: tres valen siempre, siete según el enemigo y dos según el sitio (en un barco y en el hielo) |
+| `figures.json` | 41 | Personajes y grupos conocidos a los que les pueden pasar cosas en la crónica |
 | `outcomes.json` | 12 | Qué les puede pasar: muere, pierde su poder, vuelve… |
 
 El formato de cada archivo está en `backend/content/README.md`. Si añades o quitas contenido, actualiza esta tabla y la de `README.md`.
@@ -223,7 +223,7 @@ El combate se desarrolla en un mapa de cuadrícula:
 - `content/adventures.json`: historias por escenas (texto, nota del máster, personajes, decisión, tirada, misión, recompensa, tienda y combate). En pantalla, `master/[code]/adventure-panel.tsx`. Usa los mismos eventos y peticiones que hacerlo a mano
 - El combate de una escena es una dificultad y una lista de enemigos posibles; `/encounters/propose` elige cuántos con `enemyIds` y `leaderId`, y `EncounterModal` se abre con ellos marcados (`placedEnemies`)
 - **Las decisiones y tiradas cambian escenas** con `changes`, `onSuccess` y `onFailure` (`SceneChange`): dificultad, ventaja de iniciativa, saltarse el combate o texto añadido. Lo calcula `lib/adventures.ts:changesIn`. Si los dos bandos ganan la ventaja, se anula (`advantageIn`)
-- **Las que llevan `players` van sueltas**: fuera de la cadena, y para ese número de jugadores («El velatorio de Casilda», para uno o dos; «El torneo de la espada prestada», con duelos). Una escena con `duel` abre el encuentro «Entre jugadores» con sus reglas puestas
+- **Las que llevan `players` van sueltas**: fuera de la cadena, y para ese número de jugadores («El velatorio de Casilda», para uno o dos; «El torneo de la espada prestada», con duelos; «El faro que se fue», en el mar, desde dos). Una escena con `duel` abre el encuentro «Entre jugadores» con sus reglas puestas
 - **Cada una tiene su continuación** (`after`): lo que se juega en un mundo donde la original ya ocurrió. Solo trae la historia; niveles, sitio, combates, mapas y recompensas los hereda al cargarse (`adventures.rules.ts:withSequels`). Quien lea `adventures.json` sin pasar por `ContentService` debe usar `withSequels` o saltárselas
   - La web propone la que toca según la crónica (`lib/adventures.ts:alreadyHappened`) o las misiones de la campaña, y el máster puede elegir la otra
   - Su texto vale para cualquier final de la original, y no dice quién la vivió («alguien»). Su `deed` es de otra persona, para saber cuál de las dos ha pasado ya
@@ -510,6 +510,7 @@ Hay **9 slots**:
 
 **Tras una derrota**: al cerrar el combate, `Campaign.defeat` guarda que hay una por resolver (solo la recibe el máster). Él elige una salida de `defeats.json` y retoca texto, días y oro (`campaigns/defeat.service.ts`, reglas en `defeat.rules.ts`, `POST` y `DELETE /campaigns/:id/defeat`; en pantalla, `defeat-panel.tsx`, encima de las pestañas)
 - Se aplica una sola vez y solo a quienes lucharon, NPC incluidos. `recovery` nunca quita vida. Empezar otro combate borra la derrota pendiente
+- Con `zones` o `places`, una salida solo encaja si se luchó ahí (`Combat.mapZone`, `mapPlace`), y es la que se propone
 - El oro perdido se queda en `Combat.loot` de esa derrota, con `owners`, hasta que el máster lo devuelve desde `LootPanel` («Lo que les quitaron»)
 - Con `refuge` despiertan en el lugar habitado más cercano (`World.refuge`), salvo con el grupo en dos escenas
 

@@ -365,7 +365,7 @@ export class CombatLifecycleService {
       if (outcome === 'defeat') {
         // El máster elige cómo sigue la historia (campaigns/defeat.service.ts)
         const foes = [...new Set(combat.participants.filter((p) => p.enemy && !p.isSummon && !p.isAlly).map((p) => this.content.findById('enemies', p.enemy!.enemyId).category as string))];
-        await tx.campaign.update({ where: { id: combat.campaignId }, data: { defeat: { combatId, foes, defeatId: null, since: new Date().toISOString() } } });
+        await tx.campaign.update({ where: { id: combat.campaignId }, data: { defeat: { combatId, foes, zone: combat.mapZone, place: combat.mapPlace, defeatId: null, since: new Date().toISOString() } } });
         return { outcome, rewards: [], restored: [] };
       }
       if (outcome === 'pvp') return this.settlePvp(tx, combat);

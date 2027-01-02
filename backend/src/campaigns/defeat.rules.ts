@@ -15,6 +15,9 @@ export interface Defeat {
   hint?: string;
   /** Tras quiénes encaja: categorías de enemies.json. Si falta, tras cualquiera */
   foes?: string[];
+  /** Solo encaja si se luchó ahí: ids de zones.json o de places.json */
+  zones?: string[];
+  places?: string[];
   check?: { label: string; stat: string; difficulty: number; success: string; failure: string };
   /** Con qué parte de la vida y del recurso vuelven en sí, de 0 a 1 */
   recovery: number;
@@ -30,6 +33,9 @@ export interface OpenDefeat {
   combatId: string;
   /** De qué categorías eran los enemigos */
   foes: string[];
+  /** Dónde se luchó, si se sabe (`Combat.mapZone` y `mapPlace`) */
+  zone?: string | null;
+  place?: string | null;
   /** Lo que ha elegido el máster; null = aún nada */
   defeatId: string | null;
   /** Cuándo de verdad, para no confundir su tirada con otra anterior */
@@ -54,17 +60,19 @@ export function consequencesText({ recovery, days, taken, place }: { recovery: n
 }
 
 /** Errores típicos al editar defeats.json a mano */
-export function defeatProblems(defeats: Defeat[], categories: string[]): string[] {
+export function defeatProblems(defeats: Defeat[], categories: string[], zoneIds: string[], placeIds: string[]): string[] {
   const isShare = (n: unknown) => typeof n === 'number' && n >= 0 && n <= 1;
   return [
-    ...defeats.flatMap(({ id, name, description, text, foes, check, recovery, days, goldLoss }) => [
+    ...defeats.flatMap(({ id, name, description, text, foes, zones, places, check, recovery, days, goldLoss }) => [
       ...(name && description && text ? [] : ['necesita `name`, `description` y `text`']),
       ...(isShare(recovery) && recovery > 0 ? [] : ['`recovery` tiene que ser mayor que 0 y como mucho 1']),
       ...(isShare(goldLoss) ? [] : ['`goldLoss` va de 0 a 1']),
       ...(Number.isInteger(days) && days >= 0 && days <= MAX_DEFEAT_DAYS ? [] : [`\`days\` tiene que ser un entero de 0 a ${MAX_DEFEAT_DAYS}`]),
       ...(foes ?? []).filter((c) => !categories.includes(c)).map((c) => `no hay enemigos de la categoría "${c}"`),
+      ...(zones ?? []).filter((z) => !zoneIds.includes(z)).map((z) => `no existe la zona "${z}"`),
+      ...(places ?? []).filter((p) => !placeIds.includes(p)).map((p) => `no existe el sitio "${p}"`),
       ...(check && !(check.label && STATS.includes(check.stat) && check.difficulty >= 1 && check.difficulty <= 30 && check.success && check.failure) ? ['a `check` le falta algo: `label`, `stat`, `difficulty`, `success` y `failure`'] : []),
     ].map((problem) => `defeats.json, "${id}": ${problem}`)),
-    ...(defeats.some((d) => !d.foes) ? [] : ['defeats.json: hace falta alguna salida sin `foes`, que valga tras cualquier enemigo']),
+    ...(defeats.some((d) => !d.foes && !d.zones && !d.places) ? [] : ['defeats.json: hace falta alguna salida sin `foes`, `zones` ni `places`, que valga siempre']),
   ];
 }
