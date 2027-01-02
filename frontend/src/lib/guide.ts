@@ -9,6 +9,8 @@ import { plain } from './search';
  */
 export interface GuideSection {
   title: string;
+  /** Otras palabras con las que alguien buscaría esto y que el texto no usa */
+  keywords?: string;
   text?: string[];
   list?: string[];
 }
@@ -111,7 +113,7 @@ export const GUIDE: GuideChapter[] = [
       {
         title: 'Unirse',
         text: [
-          'En «Unirse», elige primero el personaje. Luego escribe el código, o pega el enlace que te hayan pasado, o elige una de la lista. Si se juega en el mundo público, dice en qué rama, y puedes leer su historia antes de entrar. Solo salen ahí hasta que empiezan; después se entra con el código, si el máster la mantiene abierta.',
+          'En «Unirse», elige primero el personaje. Luego escribe el código, o pega el enlace que te hayan pasado, o elige una de la lista; si tiene contraseña, sale ahí mismo dónde ponerla. Si se juega en el mundo público, dice en qué rama, y puedes leer su historia antes de entrar. Solo salen ahí hasta que empiezan; después se entra con el código, si el máster la mantiene abierta.',
           'Cada campaña dice en qué mundo se juega. En el público, lo que haga tu personaje puede contarse en otras partidas, y no se te pregunta antes. En el privado, se queda en la vuestra.',
           'Una vez dentro, no puedes cambiar de personaje. El máster sí puede cambiártelo por otro de los tuyos.',
         ],
@@ -129,6 +131,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Si se te va la conexión',
+        keywords: 'internet desconectarse',
         text: [
           'Tienes un minuto para volver sin perder nada. Después, tu turno pasa solo si hay otro jugador esperando, y no recibes la experiencia de los combates ni las recompensas de las misiones que terminen mientras faltas.',
           'Si te cortas varias veces seguidas, ese minuto es la suma de todos los cortes; vuelve a estar entero cuando aguantas un minuto conectado. Y si al ganar un combate no queda ningún jugador conectado, la experiencia es para todos los que luchabais: la tendrás al volver.',
@@ -169,6 +172,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Recuperar vida y recurso',
+        keywords: 'curar descansar maná',
         list: [
           'Con pociones, tuyas o de un compañero que esté a tu lado, y habilidades de curación. En «habilidades», «Curar ahora» sirve también fuera de combate. Los NPC que luchan con vosotros se curan igual.',
           'Al subir de nivel ganas la vida y el recurso nuevos, pero no te cura lo que te falte.',
@@ -184,6 +188,7 @@ export const GUIDE: GuideChapter[] = [
     sections: [
       {
         title: 'De quién es el turno',
+        keywords: 'orden de turnos iniciativa quién va primero',
         text: [
           'Al empezar, cada uno tira un dado de 20 y le suma su Velocidad. Ese es el orden durante todo el combate.',
           'Encima del mapa sale quién va después: el primero, en dorado, es quien juega ahora. La raya separa esta ronda de la siguiente.',
@@ -220,10 +225,12 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Ataques de oportunidad',
+        keywords: 'huir escapar retirarse',
         text: ['Si te alejas de un enemigo que tienes al lado, te ataca gratis. Antes de moverte te lo preguntamos. A los enemigos les pasa lo mismo al alejarse de ti.'],
       },
       {
         title: 'Cómo se decide si aciertas',
+        keywords: 'fallar golpear puntería armadura',
         text: [
           'Se tira un dado de 20 y se le suma tu modificador y los bonos de tu clase o de la habilidad. Si iguala o supera la Armadura del objetivo, aciertas. Los hechizos van contra su defensa mágica.',
           'La Armadura solo sirve para que fallen: no reduce el daño del golpe que acierta.',
@@ -261,6 +268,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Si caes a 0',
+        keywords: 'morir muerte muerto reanimar resucitar',
         text: [
           'En cada turno tuyo se hace sola una tirada de salvación, con un dado de 20. Con 10 o más es un éxito; con menos, un fallo. Un 1 cuenta como dos fallos, y un 20 te levanta en el acto.',
           'Con tres éxitos te levantas con un 10 % de tu vida y actúas a partir del turno siguiente. Con tres fallos dejas de tirar, y un compañero tiene que reanimarte con una habilidad o un objeto. Mientras tanto puedes animar a uno de los tuyos una vez por ronda, aunque no sea tu turno: acertará mejor en su próximo turno.',
@@ -280,6 +288,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Cómo termina',
+        keywords: 'huir rendirse retirada ganar perder',
         text: [
           'Ganáis cuando caen, se rinden o huyen todos los enemigos. La experiencia se reparte entre los que están conectados, también los caídos (o entre todos, si no queda nadie conectado), y el máster reparte el botín.',
           'Si llegas con el combate empezado, el máster puede meterte.',
@@ -294,6 +303,7 @@ export const GUIDE: GuideChapter[] = [
     sections: [
       {
         title: 'Subir de nivel',
+        keywords: 'experiencia xp',
         text: ['El nivel máximo es el 20. Subir no te cura. Cada nivel te da más vida, más recurso y 2 puntos de atributo, y cada dos niveles, un punto de habilidad.'],
       },
       {
@@ -305,6 +315,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Cambiar de idea',
+        keywords: 'reiniciar puntos resetear',
         text: ['En la pestaña «nivel», «Reiniciar mis puntos» te devuelve todos los gastados. Tienes que estar fuera de combate, con la vida y el recurso al máximo.'],
       },
       {
@@ -320,6 +331,7 @@ export const GUIDE: GuideChapter[] = [
     sections: [
       {
         title: 'Equiparte',
+        keywords: 'armadura ponerse',
         text: ['Hay nueve huecos: cabeza, torso, dos accesorios, dos anillos, cuello y las dos manos. Con un arma a dos manos no puedes llevar nada en la otra.'],
       },
       {
@@ -391,6 +403,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Chat y dados',
+        keywords: 'susurrar privado',
         list: [
           'Grupo, Global y Combate los leen todos los de la partida.',
           '«Privado al máster» solo lo leéis tú y el máster, que puede contestarte también en privado.',
@@ -528,6 +541,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Problemas con un jugador',
+        keywords: 'echar expulsar molestar',
         text: [
           'Desde su ficha puedes expulsarlo; no podrá volver hasta que lo readmitas. En combate no se puede expulsar a quien está luchando.',
           'También puedes cambiarle el personaje por otro de los suyos. El nuevo se queda con sus misiones y tiradas pendientes.',
@@ -563,6 +577,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Durante el combate',
+        keywords: 'huir',
         list: [
           'Los enemigos juegan solos. Cada uno tiene su forma de luchar.',
           'Puedes dañar, curar y poner o quitar estados a cualquiera.',
@@ -609,6 +624,7 @@ export const GUIDE: GuideChapter[] = [
       },
       {
         title: 'Si pierden el combate',
+        keywords: 'morir derrota',
         text: [
           'Cuando caen todos, arriba del todo eliges qué pasa: huyen, los recoge alguien, caen presos, les roban... Salen primero las que van con los enemigos que los han vencido. Cambia el texto, los días que pasan y el oro que pierden, y pulsa «Contarlo y seguir».',
           'Vuelven en sí quienes han luchado, NPC incluidos, con la parte de la vida que diga cada salida. Si los recoge alguien y el grupo está en el mapa del mundo, despiertan en el pueblo o la ciudad más cercana. Con el grupo separado en dos escenas, no se mueven.',
@@ -683,7 +699,7 @@ export function searchGuide(query: string): { chapter: GuideChapter; section: Gu
   return GUIDE
     .flatMap((chapter) => chapter.sections.map((section) => ({ chapter, section })))
     .filter(({ chapter, section }) => {
-      const all = plain([chapter.title, section.title, ...(section.text ?? []), ...(section.list ?? [])].join(' '));
+      const all = plain([chapter.title, section.title, section.keywords ?? '', ...(section.text ?? []), ...(section.list ?? [])].join(' '));
       return words.every((w) => all.includes(w));
     })
     .sort((a, b) => Number(inTitle(b)) - Number(inTitle(a)));

@@ -1436,7 +1436,7 @@ function CombatControl({ combatState, combatLog, replay, onSkipReplay, changes, 
       <TurnOrder combatState={combatState} />
       {combatState.pvp && <p className="text-gold-500">Entre jugadores: {describePvp(combatState.pvp)}.</p>}
       <CombatNow entries={combatLog} participants={combatState.participants} current={currentParticipant} replay={replay} onSkip={onSkipReplay} />
-      {!replay && <OfflineTurnNotice current={currentParticipant} presence={presence} />}
+      {!replay && <OfflineTurnNotice current={currentParticipant} participants={combatState.participants} presence={presence} />}
 
       {npcTurn && (
         <fieldset disabled={acting} className="min-w-0">
@@ -1856,7 +1856,7 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
   const searching = !!query.trim();
 
   // Agrupar enemigos por categoría, y dentro por nivel
-  const found = enemyTemplates.filter((e) => matches(query, e.name)).sort((a, b) => a.level - b.level);
+  const found = enemyTemplates.filter((e) => matches(query, e.name, e.category)).sort((a, b) => a.level - b.level);
   const categorizedEnemies = found.reduce((acc, enemy) => {
     const category = enemy.category || 'Sin Categoría';
     if (!acc[category]) acc[category] = [];
@@ -1869,7 +1869,7 @@ function EnemyCatalog({ enemyTemplates, skillTemplates, selectedId, onSelect }: 
   return (
     <div className="space-y-2 max-h-96 overflow-y-auto mb-2">
       <SearchBox label="Buscar un enemigo" value={query} onChange={setQuery} />
-      {found.length === 0 && <p className="text-sm text-parchment-700">No hay ningún enemigo con ese nombre.</p>}
+      {found.length === 0 && <p className="text-sm text-parchment-700">No hay ningún enemigo con ese nombre ni de ese tipo.</p>}
       {categories.map((category) => (
         <div key={category} className="border border-stone-700 rounded-sm">
           <button

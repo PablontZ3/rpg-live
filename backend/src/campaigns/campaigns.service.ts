@@ -349,7 +349,7 @@ export class CampaignsService {
       const grants = await this.prisma.$transaction((tx) => this.giveToEach(tx, present, spoils, xp));
       for (const grant of grants) await this.characters.announceXp(grant);
 
-      const text = `${rewardText(xp, describeSpoils(spoils, (id) => this.content.findById('items', id).name))} para ${present.map((m) => m.character!.name).join(', ')}${present.length > 1 ? ' (cada uno)' : ''}.`;
+      const text = `${rewardText(xp, describeSpoils(spoils, (id) => this.content.findById('items', id).name))} para ${new Intl.ListFormat('es').format(present.map((m) => m.character!.name))}${present.length > 1 ? ' (cada uno)' : ''}.`;
       const event = await this.prisma.gameEvent.create({ data: { campaignId, type: 'NARRATION', text } });
       this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
       this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
@@ -526,7 +526,7 @@ export class CampaignsService {
     for (const grant of grants) await this.characters.announceXp(grant);
     if (what) {
       const event = await this.prisma.gameEvent.create({
-        data: { campaignId, type: 'NARRATION', text: `Misión completada: «${quest.title}». ${names.join(', ')}: ${text}${present.length > 1 ? ' (cada uno)' : ''}.` },
+        data: { campaignId, type: 'NARRATION', text: `Misión completada: «${quest.title}». ${new Intl.ListFormat('es').format(names)}: ${text}${present.length > 1 ? ' (cada uno)' : ''}.` },
       });
       this.eventEmitter.emit('narrative.raised', { campaignCode: code, event });
       this.eventEmitter.emit('lobby.campaignChanged', { campaignCode: code });
