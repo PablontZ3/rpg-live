@@ -94,7 +94,7 @@ describe('retirarse', () => {
     const prisma: any = {
       $transaction: (steps: unknown[]) => Promise.all(steps),
       combat: { findUnique: async () => ({ id: 'k', status: 'ACTIVE', pvp, round: 2, turnIndex, participants }), update },
-      combatParticipant: { findUniqueOrThrow: async () => ({ combatId: 'k' }), updateMany: jest.fn(), delete: remove },
+      combatParticipant: { findUnique: async () => ({ combatId: 'k' }), updateMany: jest.fn(), delete: remove },
       statusEffectInstance: { deleteMany: jest.fn() },
     };
     const service = new CombatLifecycleService(prisma, {} as any, {} as any, {} as any);

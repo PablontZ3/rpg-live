@@ -38,6 +38,11 @@ const watchedCombat = {
   clear: (code: string) => localStorage.removeItem(watchedCombat.key(code)),
 };
 
+/** Lo que un doble clic contaría o pediría dos veces a los jugadores. Repetirlo a propósito, más tarde, sí vale */
+const TOLD_ONCE = ['raise_event', 'request_check'];
+const DOUBLE_CLICK_MS = 700;
+let lastTold = { sent: '', at: 0 };
+
 /**
  * Envía solo si hay conexión. Socket.IO guardaría lo enviado durante un corte y
  * lo soltaría al volver, cuando el combate ya puede ir por otro turno.
@@ -46,6 +51,11 @@ function send(socket: Socket | null, event: string, payload: unknown, onError: (
   if (!socket?.connected) {
     onError('Sin conexión con el servidor: no se ha enviado. Inténtalo cuando vuelva.');
     return false;
+  }
+  if (TOLD_ONCE.includes(event)) {
+    const sent = `${event} ${JSON.stringify(payload)}`;
+    if (sent === lastTold.sent && Date.now() - lastTold.at < DOUBLE_CLICK_MS) return true;
+    lastTold = { sent, at: Date.now() };
   }
   socket.emit(event, payload);
   return true;
@@ -355,7 +365,7 @@ export function useCampaignSocket({ token, campaignCode, live }: UseCampaignSock
     });
 
     narrativeSocket.current.on('narrative_event', (event: GameEvent) => {
-      setEvents((prev) => [event, ...prev]);
+      setEvents((prev) => [event, ...prev.filter((e) => e.id !== event.id)]); // la campaña, pedida por otro aviso, ha podido traerla antes
       listener.current?.onNarrative(event);
     });
     narrativeSocket.current.on('narrative_voted', ({ id, votes }: Pick<GameEvent, 'id' | 'votes'>) =>

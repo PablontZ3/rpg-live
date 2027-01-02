@@ -229,7 +229,9 @@ export class CombatLifecycleService {
    * combate se cierra sin vencedor (`abandoned`); si los que quedan han caído, es una derrota.
    */
   async retreat(participantId: string): Promise<{ message: string; combatEnded: CombatOutcome; abandoned: boolean }> {
-    const { combatId } = await this.prisma.combatParticipant.findUniqueOrThrow({ where: { id: participantId }, select: { combatId: true } });
+    const participant = await this.prisma.combatParticipant.findUnique({ where: { id: participantId }, select: { combatId: true } });
+    if (!participant) throw new BadRequestException('Ya no está en el combate.'); // un doble toque
+    const { combatId } = participant;
     const combat = await this.getCombatState(combatId);
     if (combat.status !== 'ACTIVE') throw new BadRequestException('Este combate ya ha terminado.');
     if (combat.pvp) throw new BadRequestException('De un combate entre jugadores no se sale a medias: que lo cierre el máster.');

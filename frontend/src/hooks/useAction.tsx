@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { afterDoubleClick } from '@/lib/doubleClick';
 
 /**
  * Acción contra el servidor con su resultado a la vista: el `message` que
@@ -14,6 +15,7 @@ export function useAction(onChanged: () => void) {
 
   async function run(action: () => Promise<any>) {
     if (running.current) return;
+    const startedAt = Date.now();
     running.current = true;
     setBusy(true);
     setResult(null);
@@ -24,8 +26,10 @@ export function useAction(onChanged: () => void) {
     } catch (err: any) {
       setResult({ text: err.message || 'No se pudo hacer. Inténtalo de nuevo.', isError: true });
     } finally {
-      running.current = false;
-      setBusy(false);
+      afterDoubleClick(startedAt, () => {
+        running.current = false;
+        setBusy(false);
+      });
     }
   }
 
